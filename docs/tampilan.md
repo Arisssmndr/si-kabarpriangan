@@ -12,10 +12,13 @@ Dokumen ini merupakan pedoman baku (*design system guideline*) antarmuka aplikas
 
 ### 4 Prinsip Inti UI/UX SiKAPRI:
 
-1. **High Contrast & Readability First**: Teks operasional, nominal rupiah, dan label formulir wajib terbaca jelas tanpa menimbulkan kelelahan mata staf saat bekerja maraton menjelang *deadline cutoff* cetak koran.
-2. **Keseragaman Format Transaksi & Kwitansi**: Komponen nota pesanan iklan, bukti bayar kasir, dan surat jalan sirkulasi memiliki tata letak (*layout*) yang seirama dan konsisten di seluruh modul.
-3. **Pemberitahuan Interaktif yang Bersahabat**: Menggunakan bahasa Indonesia baku yang sopan, lugas, dan instruktif, menolak pesan galat teknis berbahasa Inggris yang membingungkan staf.
-4. **Keamanan Visual**: Melindungi data sensitif pada antarmuka (seperti tombol intip kata sandi aman) dan memastikan tampilan siap cetak (*print-ready*) dengan resolusi tajam.
+**High Contrast & Readability First**: Teks operasional, nominal rupiah, dan label formulir wajib terbaca jelas tanpa menimbulkan kelelahan mata staf saat bekerja maraton menjelang *deadline cutoff* cetak koran.
+
+**Keseragaman Format Transaksi & Kwitansi**: Komponen nota pesanan iklan, bukti bayar kasir, dan surat jalan sirkulasi memiliki tata letak (*layout*) yang seirama dan konsisten di seluruh modul.
+
+**Pemberitahuan Interaktif yang Bersahabat**: Menggunakan bahasa Indonesia baku yang sopan, lugas, dan instruktif, menolak pesan galat teknis berbahasa Inggris yang membingungkan staf.
+
+**Keamanan Visual**: Melindungi data sensitif pada antarmuka (seperti tombol intip kata sandi aman) dan memastikan tampilan siap cetak (*print-ready*) dengan resolusi tajam.
 
 ---
 
@@ -216,9 +219,14 @@ Setiap halaman cetak nota, kwitansi, atau formulir order koran wajib memiliki me
 
 Sebelum rilis atau demonstrasi ke pembimbing, pastikan setiap halaman lolos uji:
 
-- [X] Tidak ada teks abu-abu pudar di deskripsi dan label form (wajib `text-black`).
-- [X] Field password memiliki tombol mata intip yang berfungsi lancar.
-- [X] Halaman login tidak memiliki tautan lupa password publik.
-- [X] Grid/kartu statistik tidak saling tumpang tindih pada resolusi layar 1366x768 (laptop standar kantor) maupun 1920x1080.
-- [X] Format kwitansi dan bukti order seragam antara Iklan Koran, Priangan TV, dan Sirkulasi.
-- [X] Alert kesalahan menggunakan Bahasa Indonesia lugas dan solutif.
+Tidak ada teks abu-abu pudar di deskripsi dan label form (wajib `text-black`).
+
+Field password memiliki tombol mata intip yang berfungsi lancar.
+
+Halaman login tidak memiliki tautan lupa password publik.
+
+Grid/kartu statistik tidak saling tumpang tindih pada resolusi layar 1366x768 (laptop standar kantor) maupun 1920x1080.
+
+Format kwitansi dan bukti order seragam antara Iklan Koran, Priangan TV, dan Sirkulasi.
+
+Alert kesalahan menggunakan Bahasa Indonesia lugas dan solutif.

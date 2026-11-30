@@ -3,7 +3,7 @@
         <!-- Header Halaman (60-30-10) -->
         <div class="print:hidden bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -23,7 +23,7 @@
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 <form method="GET" action="{{ route('accounting.sirkulasi.faktur-bulanan') }}" class="flex items-center gap-2">
                     <input type="month" name="bulan" value="{{ $bulanPilihan }}" 
-                           class="h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                           class="h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                     <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
                         Filter
                     </button>
@@ -82,7 +82,7 @@
                 <p class="text-xl sm:text-2xl font-bold text-rose-600 mt-1 font-mono tabular-nums">
                     {{ number_format($totalReturEks, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-500">eks</span>
                 </p>
-                <span class="text-xs text-rose-500 mt-1 block font-mono">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span>
+                <span class="text-xs text-rose-500 mt-1 block font-mono tabular-nums">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
@@ -90,7 +90,7 @@
                 <p class="text-xl sm:text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalTagihanBersih, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block font-mono">{{ number_format($totalOplahNetto, 0, ',', '.') }} eks terjual bersih</span>
+                <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">{{ number_format($totalOplahNetto, 0, ',', '.') }} eks terjual bersih</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
@@ -98,7 +98,7 @@
                 <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalSisaPiutang, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-kp-blue-700 mt-1 block font-mono">Terbayar: Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</span>
+                <span class="text-xs text-kp-blue-700 mt-1 block font-mono tabular-nums">Terbayar: Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</span>
             </div>
         </div>
 
@@ -117,7 +117,7 @@
             </div>
 
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5">No. Faktur</th>
@@ -136,32 +136,32 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($fakturList as $f)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700">
                                     {{ $f->no_faktur }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $f->nama_agen }}
-                                    <span class="block text-xs font-mono font-normal text-slate-500">{{ $f->kode_agen }} &bull; {{ $f->kategori_agen === '11' ? 'Agen Besar' : 'Sub-Agen' }}</span>
+                                    <span class="block text-xs font-mono tabular-nums font-normal text-slate-500">{{ $f->kode_agen }} &bull; {{ $f->kategori_agen === '11' ? 'Agen Besar' : 'Sub-Agen' }}</span>
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-600 text-xs">
                                     {{ $f->wilayah ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 tabular-nums">
                                     {{ number_format($f->total_oplah_kirim, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-rose-600 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-rose-600 tabular-nums">
                                     {{ number_format($f->total_retur_eks, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700 tabular-nums">
                                     {{ number_format($f->oplah_bersih, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono text-xs tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-xs tabular-nums">
                                     Rp {{ number_format($f->tarif_per_eks, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 tabular-nums">
                                     Rp {{ number_format($f->total_tagihan_bersih, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-700 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-700 tabular-nums">
                                     Rp {{ number_format($f->sisa_piutang, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
@@ -214,13 +214,13 @@
                     <h3 class="text-sm font-bold text-slate-900">Riwayat Verifikasi Fisik Retur Koran (BAPR)</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Berita Acara Pengembalian Retur fisik yang disetujui Akuntansi sebagai pengurang tagihan.</p>
                 </div>
-                <span class="px-2 py-0.5 rounded text-xs font-mono font-bold bg-slate-100 text-slate-700">
+                <span class="px-2 py-0.5 rounded text-xs font-mono tabular-nums font-bold bg-slate-100 text-slate-700">
                     {{ $returList->count() }} BAPR
                 </span>
             </div>
 
             <div class="overflow-x-auto min-h-[160px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5">No. BAPR</th>
@@ -235,7 +235,7 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($returList as $r)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3 px-3.5 font-mono font-bold text-kp-blue-700">
+                                <td class="py-3 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700">
                                     {{ $r->no_bapr }}
                                 </td>
                                 <td class="py-3 px-3.5 text-xs text-slate-600">
@@ -243,12 +243,12 @@
                                 </td>
                                 <td class="py-3 px-3.5 font-semibold text-slate-900">
                                     {{ $r->nama_agen }}
-                                    <span class="block text-xs font-mono font-normal text-slate-500">{{ $r->kode_agen }}</span>
+                                    <span class="block text-xs font-mono tabular-nums font-normal text-slate-500">{{ $r->kode_agen }}</span>
                                 </td>
                                 <td class="py-3 px-3.5 text-right font-mono tabular-nums">
                                     {{ number_format($r->jumlah_retur_fisik, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3 px-3.5 text-right font-mono font-bold text-rose-600 tabular-nums">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-rose-600 tabular-nums">
                                     {{ number_format($r->jumlah_retur_disetujui, 0, ',', '.') }} eks
                                 </td>
                                 <td class="py-3 px-3.5 text-xs text-slate-600 max-w-[250px] truncate" title="{{ $r->catatan_kondisi }}">
@@ -319,7 +319,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Agen Sirkulasi <span class="text-rose-500">*</span></label>
-                            <select name="agen_id" required class="w-full h-10 px-3 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
+                            <select name="agen_id" required class="w-full h-11 px-3.5 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
                                 <option value="">-- Pilih Agen --</option>
                                 @foreach($daftarAgen as $ag)
                                     <option value="{{ $ag->id }}">{{ $ag->nama_agen }} ({{ $ag->kode_agen }}) - {{ $ag->wilayah ?? 'Rute' }}</option>
@@ -331,12 +331,12 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Verifikasi <span class="text-rose-500">*</span></label>
                                 <input type="date" name="tanggal_retur" value="{{ date('Y-m-d') }}" required
-                                       class="w-full h-10 px-3 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
+                                       class="w-full h-11 px-3.5 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Retur Disetujui (Eks) <span class="text-rose-500">*</span></label>
                                 <input type="number" name="jumlah_retur_disetujui" min="0" required placeholder="Contoh: 25"
-                                       class="w-full h-10 px-3 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono font-bold">
+                                       class="w-full h-11 px-3.5 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono tabular-nums font-bold">
                             </div>
                         </div>
 

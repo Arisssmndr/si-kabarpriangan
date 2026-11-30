@@ -4,7 +4,7 @@
         <!-- 1. Header Halaman (Palet 60-30-10 & Action Cetak) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -40,50 +40,50 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Penerimaan Kas</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($penerimaanPelanggan, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-400 mt-0.5 block">Bulan lalu: Rp {{ number_format($prevTotalKasMasuk, 0, ',', '.') }}</span>
+                <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($penerimaanPelanggan, 0, ',', '.') }}</div>
+                <span class="text-xs text-slate-400 mt-0.5 block font-mono tabular-nums">Bulan lalu: Rp {{ number_format($prevTotalKasMasuk, 0, ',', '.') }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pengeluaran Kas</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($pembayaranOperasional, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-400 mt-0.5 block">Bulan lalu: Rp {{ number_format($prevTotalKasKeluar, 0, ',', '.') }}</span>
+                <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($pembayaranOperasional, 0, ',', '.') }}</div>
+                <span class="text-xs text-slate-400 mt-0.5 block font-mono tabular-nums">Bulan lalu: Rp {{ number_format($prevTotalKasKeluar, 0, ',', '.') }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Kas Bersih Operasi</span>
-                <div class="text-xl font-bold {{ $arusKasOperasi >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }} mt-1 font-mono">Rp {{ number_format($arusKasOperasi, 0, ',', '.') }}</div>
+                <div class="text-xl sm:text-2xl font-bold {{ $arusKasOperasi >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }} mt-1 font-mono tabular-nums">Rp {{ number_format($arusKasOperasi, 0, ',', '.') }}</div>
                 <span class="text-xs text-slate-400 mt-0.5 block">Net OCF periode berjalan</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Akhir Kas &amp; Bank</span>
-                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-400 mt-0.5 block">Awal: Rp {{ number_format($saldoAwalKas, 0, ',', '.') }}</span>
+                <div class="text-xl sm:text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</div>
+                <span class="text-xs text-slate-400 mt-0.5 block font-mono tabular-nums">Awal: Rp {{ number_format($saldoAwalKas, 0, ',', '.') }}</span>
             </div>
         </div>
 
         <!-- 3. Filter Periode Mandiri (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <form method="GET" action="{{ route('accounting.laporan.arus-kas') }}" id="filterForm" class="flex flex-col sm:flex-row sm:items-end gap-3">
-                <div>
+            <form method="GET" action="{{ route('accounting.laporan.arus-kas') }}" id="filterForm" class="flex flex-col sm:flex-row sm:items-end gap-3 w-full sm:w-auto">
+                <div class="w-full sm:w-auto">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Periode Laporan</label>
                     <input type="month" 
                            name="periode" 
                            id="inputPeriode"
                            value="{{ $periode }}" 
-                           class="h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                           class="w-full sm:w-56 h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
-                <div class="flex items-center gap-2">
-                    <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
                         Terapkan
                     </button>
                     <button type="button" onclick="setBulan('{{ date('Y-m') }}')"
-                            class="h-10 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer {{ $periode === date('Y-m') ? 'font-bold bg-slate-200' : '' }}">
+                            class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer {{ $periode === date('Y-m') ? 'font-bold bg-slate-200' : '' }}">
                         Bulan Ini
                     </button>
                     <button type="button" onclick="setBulan('{{ date('Y-m', strtotime('-1 month')) }}')"
-                            class="h-10 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer {{ $periode === date('Y-m', strtotime('-1 month')) ? 'font-bold bg-slate-200' : '' }}">
+                            class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer {{ $periode === date('Y-m', strtotime('-1 month')) ? 'font-bold bg-slate-200' : '' }}">
                         Bulan Lalu
                     </button>
-                    <a href="{{ route('accounting.laporan.arus-kas') }}" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center">
+                    <a href="{{ route('accounting.laporan.arus-kas') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
                         Reset
                     </a>
                 </div>
@@ -117,67 +117,67 @@
                         I. Arus Kas dari Aktivitas Operasi
                     </h4>
                 </div>
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto"><table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead>
-                        <tr class="bg-slate-50/50 border-b border-slate-200 text-2xs text-slate-500 uppercase tracking-wider">
+                        <tr class="bg-slate-50/50 border-b border-slate-200 text-2xs text-slate-500 uppercase tracking-wider whitespace-nowrap">
                             <th class="py-2 px-4 text-left font-semibold">Uraian Transaksi</th>
-                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono">{{ \Carbon\Carbon::parse($periode . '-01')->translatedFormat('M Y') }}</th>
-                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono text-slate-400">{{ \Carbon\Carbon::parse($prevPeriode . '-01')->translatedFormat('M Y') }}</th>
-                            <th class="py-2 px-4 text-right font-semibold w-36 font-mono text-slate-400">MoM</th>
+                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono tabular-nums">{{ \Carbon\Carbon::parse($periode . '-01')->translatedFormat('M Y') }}</th>
+                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono tabular-nums text-slate-400">{{ \Carbon\Carbon::parse($prevPeriode . '-01')->translatedFormat('M Y') }}</th>
+                            <th class="py-2 px-4 text-right font-semibold w-36 font-mono tabular-nums text-slate-400">MoM</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Penerimaan Kas dari Pelanggan Iklan</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 Rp {{ number_format($penerimaanIklan, 0, ',', '.') }}
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 Rp {{ number_format($prevPenerimaanIklan, 0, ',', '.') }}
                             </td>
                             @php $deltaIklan = $penerimaanIklan - $prevPenerimaanIklan; @endphp
-                            <td class="py-2.5 px-4 text-right font-mono text-xs {{ $deltaIklan >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs {{ $deltaIklan >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
                                 {{ $deltaIklan >= 0 ? '+' : '' }}Rp {{ number_format($deltaIklan, 0, ',', '.') }}
                             </td>
                         </tr>
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Penerimaan Kas dari Pelanggan Sirkulasi &amp; Agen</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 Rp {{ number_format($penerimaanSirkulasi, 0, ',', '.') }}
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 Rp {{ number_format($prevPenerimaanSirkulasi, 0, ',', '.') }}
                             </td>
                             @php $deltaSirk = $penerimaanSirkulasi - $prevPenerimaanSirkulasi; @endphp
-                            <td class="py-2.5 px-4 text-right font-mono text-xs {{ $deltaSirk >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs {{ $deltaSirk >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
                                 {{ $deltaSirk >= 0 ? '+' : '' }}Rp {{ number_format($deltaSirk, 0, ',', '.') }}
                             </td>
                         </tr>
                         @if($penerimaanLainnya > 0 || $prevPenerimaanLainnya > 0)
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Penerimaan Kas / Bank Operasional Lainnya</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 Rp {{ number_format($penerimaanLainnya, 0, ',', '.') }}
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 Rp {{ number_format($prevPenerimaanLainnya, 0, ',', '.') }}
                             </td>
                             @php $deltaLain = $penerimaanLainnya - $prevPenerimaanLainnya; @endphp
-                            <td class="py-2.5 px-4 text-right font-mono text-xs {{ $deltaLain >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs {{ $deltaLain >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
                                 {{ $deltaLain >= 0 ? '+' : '' }}Rp {{ number_format($deltaLain, 0, ',', '.') }}
                             </td>
                         </tr>
                         @endif
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Pembayaran Komisi Humas (KH) &amp; Insentif</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 @if($pengeluaranKomisi > 0)
                                     (Rp {{ number_format($pengeluaranKomisi, 0, ',', '.') }})
                                 @else
                                     Rp 0
                                 @endif
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 @if($prevPengeluaranKomisi > 0)
                                     (Rp {{ number_format($prevPengeluaranKomisi, 0, ',', '.') }})
                                 @else
@@ -185,20 +185,20 @@
                                 @endif
                             </td>
                             @php $deltaKomisi = $pengeluaranKomisi - $prevPengeluaranKomisi; @endphp
-                            <td class="py-2.5 px-4 text-right font-mono text-xs text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs text-slate-500">
                                 {{ $deltaKomisi != 0 ? ($deltaKomisi > 0 ? '+' : '') . 'Rp ' . number_format($deltaKomisi, 0, ',', '.') : '-' }}
                             </td>
                         </tr>
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Pengeluaran Kas untuk Beban Operasional Kasir (BKK)</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 @if($pengeluaranOperasionalLain > 0)
                                     (Rp {{ number_format($pengeluaranOperasionalLain, 0, ',', '.') }})
                                 @else
                                     Rp 0
                                 @endif
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 @if($prevPengeluaranOps > 0)
                                     (Rp {{ number_format($prevPengeluaranOps, 0, ',', '.') }})
                                 @else
@@ -206,26 +206,25 @@
                                 @endif
                             </td>
                             @php $deltaOps = $pengeluaranOperasionalLain - $prevPengeluaranOps; @endphp
-                            <td class="py-2.5 px-4 text-right font-mono text-xs text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs text-slate-500">
                                 {{ $deltaOps != 0 ? ($deltaOps > 0 ? '+' : '') . 'Rp ' . number_format($deltaOps, 0, ',', '.') : '-' }}
                             </td>
                         </tr>
                         <tr class="bg-kp-blue-50/70 font-bold border-t border-kp-blue-200 text-slate-900">
                             <td class="py-3 px-4 uppercase text-xs">Arus Kas Bersih dari Aktivitas Operasi</td>
-                            <td class="py-3 px-4 text-right font-mono text-sm text-kp-blue-700">
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-sm text-kp-blue-700">
                                 Rp {{ number_format($arusKasOperasi, 0, ',', '.') }}
                             </td>
-                            <td class="py-3 px-4 text-right font-mono text-sm text-slate-700">
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-700">
                                 Rp {{ number_format($prevArusKasOperasi, 0, ',', '.') }}
                             </td>
                             @php $deltaOCF = $arusKasOperasi - $prevArusKasOperasi; @endphp
-                            <td class="py-3 px-4 text-right font-mono text-xs font-bold {{ $deltaOCF >= 0 ? 'text-kp-blue-700' : 'text-rose-700' }}">
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-xs font-bold {{ $deltaOCF >= 0 ? 'text-kp-blue-700' : 'text-rose-700' }}">
                                 {{ $deltaOCF >= 0 ? '+' : '' }}Rp {{ number_format($deltaOCF, 0, ',', '.') }}
                             </td>
                         </tr>
                     </tbody>
-                </table>
-            </div>
+                </table></div>
 
             <!-- II. AKTIVITAS INVESTASI & PENDANAAN -->
             <div class="border border-slate-200 rounded-xl overflow-hidden">
@@ -234,69 +233,68 @@
                         II. Arus Kas dari Aktivitas Investasi &amp; Pendanaan
                     </h4>
                 </div>
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto"><table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead>
-                        <tr class="bg-slate-50/50 border-b border-slate-200 text-2xs text-slate-500 uppercase tracking-wider">
+                        <tr class="bg-slate-50/50 border-b border-slate-200 text-2xs text-slate-500 uppercase tracking-wider whitespace-nowrap">
                             <th class="py-2 px-4 text-left font-semibold">Uraian Transaksi</th>
-                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono">{{ \Carbon\Carbon::parse($periode . '-01')->translatedFormat('M Y') }}</th>
-                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono text-slate-400">{{ \Carbon\Carbon::parse($prevPeriode . '-01')->translatedFormat('M Y') }}</th>
-                            <th class="py-2 px-4 text-right font-semibold w-36 font-mono text-slate-400">MoM</th>
+                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono tabular-nums">{{ \Carbon\Carbon::parse($periode . '-01')->translatedFormat('M Y') }}</th>
+                            <th class="py-2 px-4 text-right font-semibold w-44 font-mono tabular-nums text-slate-400">{{ \Carbon\Carbon::parse($prevPeriode . '-01')->translatedFormat('M Y') }}</th>
+                            <th class="py-2 px-4 text-right font-semibold w-36 font-mono tabular-nums text-slate-400">MoM</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Pengeluaran Pembelian Aset Tetap &amp; Mesin Cetak</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">
                                 @if($pembelianAsetTetap > 0)
                                     (Rp {{ number_format($pembelianAsetTetap, 0, ',', '.') }})
                                 @else
                                     Rp 0
                                 @endif
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">
                                 @if($prevPembelianAset > 0)
                                     (Rp {{ number_format($prevPembelianAset, 0, ',', '.') }})
                                 @else
                                     Rp 0
                                 @endif
                             </td>
-                            <td class="py-2.5 px-4 text-right font-mono text-xs text-slate-500">-</td>
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs text-slate-500">-</td>
                         </tr>
                         <tr class="hover:bg-slate-50/50">
                             <td class="py-2.5 px-4 text-slate-700">Aktivitas Modal Saham &amp; Pendanaan</td>
-                            <td class="py-2.5 px-4 text-right font-mono font-medium text-slate-900">Rp 0</td>
-                            <td class="py-2.5 px-4 text-right font-mono text-slate-500">Rp 0</td>
-                            <td class="py-2.5 px-4 text-right font-mono text-xs text-slate-500">-</td>
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums font-medium text-slate-900">Rp 0</td>
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-slate-500">Rp 0</td>
+                            <td class="py-2.5 px-4 text-right font-mono tabular-nums text-xs text-slate-500">-</td>
                         </tr>
                         <tr class="bg-slate-50 font-bold border-t border-slate-200 text-slate-900">
                             <td class="py-3 px-4 uppercase text-xs">Arus Kas Bersih Investasi &amp; Pendanaan</td>
-                            <td class="py-3 px-4 text-right font-mono text-sm text-slate-900">
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-900">
                                 Rp {{ number_format($arusKasInvestasi + $arusKasPendanaan, 0, ',', '.') }}
                             </td>
-                            <td class="py-3 px-4 text-right font-mono text-sm text-slate-700">
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-sm text-slate-700">
                                 Rp {{ number_format($prevArusKasInvestasi + $prevArusKasPendanaan, 0, ',', '.') }}
                             </td>
-                            <td class="py-3 px-4 text-right font-mono text-xs text-slate-500">-</td>
+                            <td class="py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-500">-</td>
                         </tr>
                     </tbody>
-                </table>
-            </div>
+                </table></div>
 
             <!-- III. REKONSILIASI SALDO KAS & BANK (PALET 60-30-10) -->
             <div class="p-4 bg-kp-blue-50/70 border border-kp-blue-200 rounded-xl space-y-2 text-sm">
                 <div class="flex items-center justify-between font-semibold text-slate-700">
                     <span>Saldo Kas Awal Periode</span>
-                    <span class="font-mono">Rp {{ number_format($saldoAwalKas, 0, ',', '.') }}</span>
+                    <span class="font-mono tabular-nums">Rp {{ number_format($saldoAwalKas, 0, ',', '.') }}</span>
                 </div>
                 <div class="flex items-center justify-between font-semibold text-slate-700">
                     <span>Kenaikan (Penurunan) Bersih Kas</span>
-                    <span class="font-mono font-bold text-slate-900">
+                    <span class="font-mono tabular-nums font-bold text-slate-900">
                         {{ $kenaikanBersihKas >= 0 ? '+' : '' }}Rp {{ number_format($kenaikanBersihKas, 0, ',', '.') }}
                     </span>
                 </div>
                 <div class="border-t border-kp-blue-200 pt-2.5 flex items-center justify-between font-black text-slate-900">
                     <span class="uppercase tracking-wider text-xs sm:text-sm">Saldo Kas Akhir Periode (Kas &amp; Setara Kas)</span>
-                    <span class="font-mono text-base text-kp-blue-700">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</span>
+                    <span class="font-mono tabular-nums text-base text-kp-blue-700">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</span>
                 </div>
             </div>
 
@@ -310,11 +308,11 @@
                 <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                     <div class="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Voucher Kas Masuk (BKM)</span>
-                        <span class="text-xs font-mono font-bold text-kp-blue-700">{{ count($transaksiMasuk) }} Dokumen</span>
+                        <span class="text-xs font-mono tabular-nums font-bold text-kp-blue-700">{{ count($transaksiMasuk) }} Dokumen</span>
                     </div>
                     <div class="overflow-x-auto max-h-96">
-                        <table class="w-full text-xs">
-                            <thead class="bg-slate-50/50 text-slate-600 border-b border-slate-200 sticky top-0">
+                        <table class="w-full text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50/50 text-slate-600 border-b border-slate-200 sticky top-0 whitespace-nowrap">
                                 <tr>
                                     <th class="py-2 px-3 text-left font-semibold">No. BKM / Tgl</th>
                                     <th class="py-2 px-3 text-left font-semibold">Pembayar / Sumber</th>
@@ -322,11 +320,11 @@
                                     <th class="py-2 px-3 text-right font-semibold">Nominal</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                                 @forelse($transaksiMasuk as $km)
                                     <tr class="hover:bg-slate-50/50">
                                         <td class="py-2.5 px-3">
-                                            <div class="font-mono font-bold text-slate-900">{{ $km->no_bkm ?? $km->no_kuitansi ?? '-' }}</div>
+                                            <div class="font-mono tabular-nums font-bold text-slate-900">{{ $km->no_bkm ?? $km->no_kuitansi ?? '-' }}</div>
                                             <div class="text-3xs text-slate-400">{{ \Carbon\Carbon::parse($km->tgl_transaksi ?? $km->tanggal_terima)->format('d/m/Y') }}</div>
                                         </td>
                                         <td class="py-2.5 px-3">
@@ -338,7 +336,7 @@
                                                 {{ $km->metode_bayar ?? 'tunai' }}
                                             </span>
                                         </td>
-                                        <td class="py-2.5 px-3 text-right font-mono font-bold text-kp-blue-700">
+                                        <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-kp-blue-700">
                                             +Rp {{ number_format($km->jumlah_dibayar ?? $km->jumlah_diterima, 0, ',', '.') }}
                                         </td>
                                     </tr>
@@ -348,19 +346,18 @@
                                     </tr>
                                 @endforelse
                             </tbody>
-                        </table>
-                    </div>
+                        </table></div>
                 </div>
 
                 <!-- Voucher Kas Keluar (BKK) -->
                 <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                     <div class="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Voucher Kas Keluar (BKK)</span>
-                        <span class="text-xs font-mono font-bold text-rose-700">{{ count($transaksiKeluar) }} Dokumen</span>
+                        <span class="text-xs font-mono tabular-nums font-bold text-rose-700">{{ count($transaksiKeluar) }} Dokumen</span>
                     </div>
                     <div class="overflow-x-auto max-h-96">
-                        <table class="w-full text-xs">
-                            <thead class="bg-slate-50/50 text-slate-600 border-b border-slate-200 sticky top-0">
+                        <table class="w-full text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50/50 text-slate-600 border-b border-slate-200 sticky top-0 whitespace-nowrap">
                                 <tr>
                                     <th class="py-2 px-3 text-left font-semibold">No. BKK / Tgl</th>
                                     <th class="py-2 px-3 text-left font-semibold">Penerima / Keterangan</th>
@@ -368,11 +365,11 @@
                                     <th class="py-2 px-3 text-right font-semibold">Nominal</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                                 @forelse($transaksiKeluar as $kk)
                                     <tr class="hover:bg-slate-50/50">
                                         <td class="py-2.5 px-3">
-                                            <div class="font-mono font-bold text-slate-900">{{ $kk->no_bkk ?? '-' }}</div>
+                                            <div class="font-mono tabular-nums font-bold text-slate-900">{{ $kk->no_bkk ?? '-' }}</div>
                                             <div class="text-3xs text-slate-400">{{ \Carbon\Carbon::parse($kk->tanggal_keluar)->format('d/m/Y') }}</div>
                                         </td>
                                         <td class="py-2.5 px-3">
@@ -384,7 +381,7 @@
                                                 {{ $kk->kategori_beban ?? $kk->kategori ?? 'Operasional' }}
                                             </span>
                                         </td>
-                                        <td class="py-2.5 px-3 text-right font-mono font-bold text-rose-600">
+                                        <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-rose-600">
                                             -Rp {{ number_format($kk->nominal_keluar ?? $kk->jumlah_keluar, 0, ',', '.') }}
                                         </td>
                                     </tr>
@@ -394,8 +391,7 @@
                                     </tr>
                                 @endforelse
                             </tbody>
-                        </table>
-                    </div>
+                        </table></div>
                 </div>
 
             </div>

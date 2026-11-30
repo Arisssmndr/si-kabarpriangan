@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -22,7 +22,7 @@
 
             <div class="flex items-center gap-2 shrink-0">
                 <div class="text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                    Total Piutang Awal: <strong class="text-slate-900 font-mono">Rp {{ number_format($totalPiutangAwal, 0, ',', '.') }}</strong>
+                    Total Piutang Awal: <strong class="text-slate-900 font-mono tabular-nums">Rp {{ number_format($totalPiutangAwal, 0, ',', '.') }}</strong>
                 </div>
             </div>
         </div>
@@ -42,22 +42,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Agen</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_agen'] ?? 0) }} Agen</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_agen'] ?? 0) }} Agen</div>
                 <p class="text-xs text-slate-400 mt-0.5">Seluruh mitra distribusi</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Agen Bersaldo</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['agen_bersaldo'] ?? 0) }} Agen</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['agen_bersaldo'] ?? 0) }} Agen</div>
                 <p class="text-xs text-slate-400 mt-0.5">Memiliki sisa piutang > Rp 0</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Piutang Awal</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($stats['total_piutang_awal'] ?? 0, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_piutang_awal'] ?? 0, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Akumulasi buku sirkulasi</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Rata-rata Piutang</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($stats['rata_piutang'] ?? 0, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['rata_piutang'] ?? 0, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Per agen aktif bersaldo</p>
             </div>
         </div>
@@ -109,7 +109,7 @@
         <!-- 4. Pure Tabel Saldo Awal Agen -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -125,11 +125,11 @@
                         @forelse($daftarAgen as $key => $agen)
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $agen->kode_agen }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $agen->kode_agen }}</td>
                                 <td class="py-3 px-3.5">{{ $agen->nama_agen }}</td>
                                 <td class="py-3 px-3.5">{{ $agen->wilayah ?: '-' }}</td>
-                                <td class="py-3 px-3.5 text-center font-mono">{{ number_format($agen->jatah_default) }} eks</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono">
+                                <td class="py-3 px-3.5 text-center font-mono tabular-nums">{{ number_format($agen->jatah_default) }} eks</td>
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($agen->saldo_piutang, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">
@@ -139,7 +139,7 @@
                                         <input type="number" 
                                                name="saldo_piutang" 
                                                value="{{ (int) $agen->saldo_piutang }}" 
-                                               class="w-24 h-8 px-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono text-right focus:bg-white focus:outline-none focus:border-kp-blue-600 transition" />
+                                               class="w-24 h-8 px-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-mono tabular-nums text-right focus:bg-white focus:outline-none focus:border-kp-blue-600 transition" />
                                         <button type="submit" 
                                                 title="Simpan Saldo"
                                                 class="h-8 px-2.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-lg shadow-2xs transition cursor-pointer">

@@ -23,7 +23,7 @@
         <!-- Header Halaman -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -133,7 +133,7 @@
         <!-- Tabel Daftar Tagihan Vendor -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[320px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200">
                         <tr>
                             <th class="py-3 px-3.5">No. Tagihan / Invoice</th>
@@ -153,16 +153,16 @@
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="py-3 px-3.5">
-                                    <span class="font-mono font-bold text-kp-blue-700 text-sm block">{{ $row->no_tagihan }}</span>
-                                    <span class="text-xs text-slate-500 font-mono">Inv: {{ $row->no_invoice_vendor ?: '-' }}</span>
+                                    <span class="font-mono tabular-nums font-bold text-kp-blue-700 text-sm block">{{ $row->no_tagihan }}</span>
+                                    <span class="text-xs text-slate-500 font-mono tabular-nums">Inv: {{ $row->no_invoice_vendor ?: '-' }}</span>
                                 </td>
                                 <td class="py-3 px-3.5">
                                     <span class="font-semibold text-slate-900 block">{{ $row->nama_vendor }}</span>
-                                    <span class="text-xs text-slate-500">{{ $row->kategori_beban }} &bull; <span class="font-mono">{{ $row->kode_perkiraan_beban }}</span></span>
+                                    <span class="text-xs text-slate-500">{{ $row->kategori_beban }} &bull; <span class="font-mono tabular-nums">{{ $row->kode_perkiraan_beban }}</span></span>
                                 </td>
                                 <td class="py-3 px-3.5">
-                                    <span class="font-mono text-xs text-slate-700 block">Tgl: {{ \Carbon\Carbon::parse($row->tanggal_tagihan)->format('d/m/Y') }}</span>
-                                    <span class="font-mono text-xs {{ $isOverdue ? 'text-rose-700 font-bold' : 'text-slate-500' }}">
+                                    <span class="font-mono tabular-nums text-xs text-slate-700 block">Tgl: {{ \Carbon\Carbon::parse($row->tanggal_tagihan)->format('d/m/Y') }}</span>
+                                    <span class="font-mono tabular-nums text-xs {{ $isOverdue ? 'text-rose-700 font-bold' : 'text-slate-500' }}">
                                         J/T: {{ $row->jatuh_tempo ? \Carbon\Carbon::parse($row->jatuh_tempo)->format('d/m/Y') : '-' }}
                                     </span>
                                 </td>
@@ -201,7 +201,7 @@
                                             Bayar Utang
                                         </button>
                                     @elseif($row->jurnalAkui)
-                                        <span class="font-mono text-xs text-slate-500">{{ $row->jurnalAkui->no_jurnal }}</span>
+                                        <span class="font-mono tabular-nums text-xs text-slate-500">{{ $row->jurnalAkui->no_jurnal }}</span>
                                     @else
                                         <span class="text-xs text-slate-400">-</span>
                                     @endif
@@ -241,12 +241,12 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Vendor / Supplier</label>
                                 <input type="text" name="nama_vendor" required placeholder="Contoh: PT Aspex Kumbong / Percetakan"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Invoice Vendor</label>
                                 <input type="text" name="no_invoice_vendor" placeholder="Opsional"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 font-mono focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-kp-blue-600" />
                             </div>
                         </div>
 
@@ -254,23 +254,23 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Beban</label>
                                 <input type="text" name="kategori_beban" required value="Kertas & Tinta Cetak"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Tagihan</label>
                                 <input type="date" name="tanggal_tagihan" required value="{{ date('Y-m-d') }}"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jatuh Tempo</label>
                                 <input type="date" name="jatuh_tempo" value="{{ date('Y-m-d', strtotime('+30 days')) }}"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pos Akun Beban / Persediaan (Debet GL)</label>
-                            <select name="kode_perkiraan_beban" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <select name="kode_perkiraan_beban" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                 @foreach($daftarAkunBeban as $akun)
                                     <option value="{{ $akun->kode_perkiraan }}">{{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}</option>
                                 @endforeach
@@ -281,29 +281,29 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">DPP (Rp)</label>
                                 <input type="number" step="1" min="1" name="dpp" required x-model.number="dppVal"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">PPN (Rp)</label>
                                 <input type="number" step="1" min="0" name="ppn" x-model.number="ppnVal"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Potongan PPh 23 (Rp)</label>
                                 <input type="number" step="1" min="0" name="pph23" x-model.number="pph23Val"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                         </div>
 
                         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                             <span class="font-semibold text-slate-700">Neto Utang ke Vendor ({{ $akunUtangDefault['kode'] ?? '' }}):</span>
-                            <span class="font-mono font-bold text-kp-blue-700 text-sm" x-text="'Rp ' + Math.max(0, (Number(dppVal||0) + Number(ppnVal||0) - Number(pph23Val||0))).toLocaleString('id-ID')"></span>
+                            <span class="font-mono tabular-nums font-bold text-kp-blue-700 text-sm" x-text="'Rp ' + Math.max(0, (Number(dppVal||0) + Number(ppnVal||0) - Number(pph23Val||0))).toLocaleString('id-ID')"></span>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Keterangan</label>
                             <input type="text" name="keterangan" placeholder="Keterangan tambahan pembelian / termin..."
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
 
                         <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -312,10 +312,10 @@
                         </label>
 
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
                                 Simpan Tagihan Vendor
                             </button>
-                            <button type="button" @click="modalCatat = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalCatat = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>
@@ -332,7 +332,7 @@
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                             <h3 class="text-sm font-bold text-slate-900">Pelunasan Tagihan Vendor</h3>
-                            <p class="text-xs text-slate-500 mt-0.5 font-mono" x-text="bayarNoTagihan + ' - ' + bayarVendor"></p>
+                            <p class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums" x-text="bayarNoTagihan + ' - ' + bayarVendor"></p>
                         </div>
                         <button type="button" @click="modalBayar = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
                     </div>
@@ -343,11 +343,11 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Bayar</label>
                                 <input type="date" name="tanggal_bayar" required value="{{ date('Y-m-d') }}"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Metode</label>
-                                <select name="metode_bayar" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                <select name="metode_bayar" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                     <option value="transfer">Transfer Bank</option>
                                     <option value="tunai">Tunai Kasir</option>
                                     <option value="giro">Cek / Giro</option>
@@ -357,7 +357,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sumber Kas / Rekening Bank</label>
-                            <select name="kode_perkiraan_kas_bank" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <select name="kode_perkiraan_kas_bank" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                 @foreach($akunPembayaran as $kode => $nama)
                                     <option value="{{ $kode }}">{{ $kode }} - {{ $nama }}</option>
                                 @endforeach
@@ -367,20 +367,20 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal Dibayar (Maks Rp <span x-text="Number(bayarSisa||0).toLocaleString('id-ID')"></span>)</label>
                             <input type="number" step="1" min="1" name="nominal_bayar" required x-model.number="nominalBayar"
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Pembayaran</label>
                             <input type="text" name="keterangan" placeholder="No. referensi transfer / keterangan..."
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
 
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
                                 Posting Pembayaran ke GL
                             </button>
-                            <button type="button" @click="modalBayar = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalBayar = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>

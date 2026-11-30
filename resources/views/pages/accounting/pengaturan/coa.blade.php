@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -50,22 +50,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Akun Aktif</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_akun'] ?? 0) }} Akun</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_akun'] ?? 0) }} Akun</div>
                 <p class="text-xs text-slate-400 mt-0.5">Seluruh bagan perkiraan</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akiva &amp; Kas (Head 1)</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">{{ number_format($stats['total_aset'] ?? 0) }} Akun</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($stats['total_aset'] ?? 0) }} Akun</div>
                 <p class="text-xs text-slate-400 mt-0.5">Kas, bank, piutang, aset</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Kewajiban &amp; Modal (2-3)</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_kewajiban'] ?? 0) }} Akun</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_kewajiban'] ?? 0) }} Akun</div>
                 <p class="text-xs text-slate-400 mt-0.5">Utang lancar &amp; ekuitas</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Nominal &amp; Beban (4-6)</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_operasional'] ?? 0) }} Akun</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_operasional'] ?? 0) }} Akun</div>
                 <p class="text-xs text-slate-400 mt-0.5">Pendapatan, HPP, operasional</p>
             </div>
         </div>
@@ -133,16 +133,16 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Perkiraan (7 Segmen)</label>
-                            <input type="text" name="kode_perkiraan" required placeholder="Contoh: 1.00.04.01.01.01.00003" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                            <input type="text" name="kode_perkiraan" required placeholder="Contoh: 1.00.04.01.01.01.00003" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Perkiraan</label>
-                            <input type="text" name="nama_perkiraan" required placeholder="Contoh: Piutang Iklan Pemerintahan" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                            <input type="text" name="nama_perkiraan" required placeholder="Contoh: Piutang Iklan Pemerintahan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kepala Akun</label>
-                                <select name="kepala" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                                <select name="kepala" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                     <option value="1">1 - Aset / Aktiva</option>
                                     <option value="2">2 - Kewajiban / Utang</option>
                                     <option value="3">3 - Ekuitas / Modal</option>
@@ -155,7 +155,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Saldo Normal</label>
-                                <select name="saldo_normal" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                                <select name="saldo_normal" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                     <option value="debet">Debet</option>
                                     <option value="kredit">Kredit</option>
                                 </select>
@@ -163,7 +163,7 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Akun</label>
-                            <input type="text" name="kategori" required placeholder="Contoh: Aset Lancar / Beban Operasional" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                            <input type="text" name="kategori" required placeholder="Contoh: Aset Lancar / Beban Operasional" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                         </div>
                         <div class="pt-3 flex gap-2">
                             <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer">
@@ -192,7 +192,7 @@
                         @csrf
                         <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1">
                             <p class="font-semibold text-slate-800">Format kolom CSV (pemisah koma atau titik koma):</p>
-                            <code class="block font-mono text-xs text-kp-blue-700">kode_perkiraan,nama_perkiraan,kepala,kategori,saldo_normal</code>
+                            <code class="block font-mono tabular-nums text-xs text-kp-blue-700">kode_perkiraan,nama_perkiraan,kepala,kategori,saldo_normal</code>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih File CSV (.csv / .txt)</label>
@@ -221,7 +221,7 @@
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
                             <h3 class="text-sm font-bold text-slate-900">Atur Saldo Awal COA</h3>
-                            <p class="text-xs text-slate-500 mt-0.5 font-mono" x-text="kode + ' - ' + nama"></p>
+                            <p class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums" x-text="kode + ' - ' + nama"></p>
                         </div>
                         <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">&times;</button>
                     </div>
@@ -231,12 +231,12 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saldo Awal (Rp)</label>
                             <input type="number" step="1" min="0" name="saldo_awal" x-model="saldo" required
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Cutoff Saldo Awal</label>
                             <input type="date" name="saldo_awal_tanggal" x-model="tgl"
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
                         <div class="pt-2 flex gap-2">
                             <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
@@ -254,7 +254,7 @@
         <!-- Pure Tabel Bagan Akun (COA) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[350px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -270,17 +270,17 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarAkun as $key => $akun)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono">{{ $daftarAkun->firstItem() + $key }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono text-xs">{{ $akun->kode_perkiraan }}</td>
+                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono tabular-nums">{{ $daftarAkun->firstItem() + $key }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums text-xs">{{ $akun->kode_perkiraan }}</td>
                                 <td class="py-3 px-3.5">{{ $akun->nama_perkiraan }}</td>
                                 <td class="py-3 px-3.5 text-xs text-slate-500">{{ $akun->kategori ?: '-' }}</td>
-                                <td class="py-3 px-3.5 text-center font-mono font-semibold">{{ $akun->kepala }}</td>
+                                <td class="py-3 px-3.5 text-center font-mono tabular-nums font-semibold">{{ $akun->kepala }}</td>
                                 <td class="py-3 px-3.5 text-center">
                                     <span class="text-xs font-semibold px-2 py-0.5 rounded-md uppercase {{ $akun->saldo_normal === 'debet' ? 'bg-kp-blue-50 text-kp-blue-700' : 'bg-slate-100 text-slate-700' }}">
                                         {{ $akun->saldo_normal }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 text-right font-mono font-semibold text-slate-900">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900">
                                     Rp {{ number_format($akun->saldo_awal ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">

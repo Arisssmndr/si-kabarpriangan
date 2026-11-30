@@ -98,7 +98,7 @@
         <!-- 4. Tabel Data Murni (Tanpa Header / Info yang Menyatu di Atas Tabel) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 uppercase font-semibold text-xs tracking-wider whitespace-nowrap">
                         @if($tab === 'penjualan')
                             <tr>

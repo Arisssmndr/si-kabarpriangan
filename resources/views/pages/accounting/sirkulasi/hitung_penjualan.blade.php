@@ -4,7 +4,7 @@
         <!-- Header Halaman Bersih (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -50,19 +50,19 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Jumlah Agen Aktif</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($daftarAgen->count()) }} Agen</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($daftarAgen->count()) }} Agen</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Jatah Harian Total</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($totalJatah) }} eks/hari</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalJatah) }} eks/hari</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Hari Kalender / Harga</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ $estimasiHari ?? 30 }} Hari &bull; Rp {{ number_format($hargaKoran, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ $estimasiHari ?? 30 }} Hari &bull; Rp {{ number_format($hargaKoran, 0, ',', '.') }}</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Total Omset Bulanan</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($totalOmset, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalOmset, 0, ',', '.') }}</div>
             </div>
         </div>
 
@@ -93,7 +93,7 @@
                     <input type="month" 
                            name="bulan" 
                            value="{{ $bulanPilihan }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -112,7 +112,7 @@
         <!-- Tombol Aksi Posting GL Sirkulasi (Terpisah Mandiri) -->
         <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
             <div class="text-xs text-slate-500">
-                Omset koran sirkulasi periode bulan <span class="font-mono font-bold text-slate-800">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y') }}</span> ({{ $estimasiHari ?? 30 }} Hari Kalender)
+                Omset koran sirkulasi periode bulan <span class="font-mono tabular-nums font-bold text-slate-800">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y') }}</span> ({{ $estimasiHari ?? 30 }} Hari Kalender)
             </div>
             <div>
                 @if(!$sudahDihitung)
@@ -144,7 +144,7 @@
         <!-- Pure Tabel Data Jatah Penjualan Agen -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -166,13 +166,13 @@
                                 $omsetAgen = $rowCalc ? $rowCalc['nominal'] : ($totalEks * $hargaKoran);
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono text-xs">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $agen->kode_agen }}</td>
+                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums text-xs">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $agen->kode_agen }}</td>
                                 <td class="py-3 px-3.5 text-slate-800 font-medium">{{ $agen->nama_agen }}</td>
                                 <td class="py-3 px-3.5 text-slate-600">{{ $agen->wilayah ?: '-' }}</td>
-                                <td class="py-3 px-3.5 text-center font-mono text-slate-700">{{ number_format($agen->jatah_default) }} eks</td>
-                                <td class="py-3 px-3.5 text-center font-mono text-slate-700">{{ number_format($totalEks) }} eks</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono">
+                                <td class="py-3 px-3.5 text-center font-mono tabular-nums text-slate-700">{{ number_format($agen->jatah_default) }} eks</td>
+                                <td class="py-3 px-3.5 text-center font-mono tabular-nums text-slate-700">{{ number_format($totalEks) }} eks</td>
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($omsetAgen, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">

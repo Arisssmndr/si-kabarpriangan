@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -25,22 +25,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Log Tercatat</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_log'] ?? 0) }} Aktivitas</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_log'] ?? 0) }} Aktivitas</div>
                 <p class="text-xs text-slate-400 mt-0.5">Sejak sistem aktif</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Aktivitas Hari Ini</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">{{ number_format($stats['hari_ini'] ?? 0) }} Aksi</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($stats['hari_ini'] ?? 0) }} Aksi</div>
                 <p class="text-xs text-slate-400 mt-0.5">{{ date('d M Y') }}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Modul Terlindungi</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_modul'] ?? 0) }} Modul</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_modul'] ?? 0) }} Modul</div>
                 <p class="text-xs text-slate-400 mt-0.5">Cakupan audit trail</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Operator Tercatat</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['user_tercatat'] ?? 0) }} User</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['user_tercatat'] ?? 0) }} User</div>
                 <p class="text-xs text-slate-400 mt-0.5">Otentikasi tercatat</p>
             </div>
         </div>
@@ -75,7 +75,7 @@
                     <input type="date" 
                            name="dari" 
                            value="{{ request('dari') }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2">
@@ -83,7 +83,7 @@
                     <input type="date" 
                            name="sampai" 
                            value="{{ request('sampai') }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -102,7 +102,7 @@
         <!-- Pure Tabel Log Audit -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[350px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -111,14 +111,14 @@
                             <th class="py-3 px-3.5">Aksi</th>
                             <th class="py-3 px-3.5">Modul / Target</th>
                             <th class="py-3 px-3.5">Keterangan Aktivitas</th>
-                            <th class="py-3 px-3.5 text-right font-mono text-xs">IP Address</th>
+                            <th class="py-3 px-3.5 text-right font-mono tabular-nums text-xs">IP Address</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($logs as $key => $log)
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $logs->firstItem() + $key }}</td>
-                                <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600 font-mono">
+                                <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i:s') }}
                                 </td>
                                 <td class="py-3 px-3.5 font-bold text-slate-900">{{ $log->user?->name ?? 'Sistem / Otomatis' }}</td>
@@ -129,7 +129,7 @@
                                 </td>
                                 <td class="py-3 px-3.5 font-semibold text-xs text-slate-700">{{ $log->modul ?: 'AKUNTANSI' }}</td>
                                 <td class="py-3 px-3.5 max-w-md truncate text-xs">{{ $log->keterangan }}</td>
-                                <td class="py-3 px-3.5 text-right font-mono text-xs text-slate-400">{{ $log->ip_address ?: '127.0.0.1' }}</td>
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums text-xs text-slate-400">{{ $log->ip_address ?: '127.0.0.1' }}</td>
                             </tr>
                         @empty
                             <tr>

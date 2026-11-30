@@ -285,6 +285,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
 
     // 2. Khusus Petugas Inkaso (Mobile-First Lapangan): Terima Tugas, Tagihan Aktif & Setoran BSK
     Route::middleware('role:petugas_inkaso,inkaso,faktur,keuangan,admin_keuangan,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
+        Route::get('/live-sync', [InkasoController::class, 'liveSync'])->name('live-sync');
         Route::get('/mobile', [InkasoController::class, 'mobileIndex'])->name('mobile');
         Route::post('/penugasan/{id}/konfirmasi', [InkasoController::class, 'konfirmasiPenugasan'])->name('penugasan.konfirmasi');
         Route::post('/simpan-setoran-lapangan', [InkasoController::class, 'simpanSetoranLapangan'])->name('setoran-lapangan.store');

@@ -3,14 +3,15 @@
 
         <!-- Navigasi Balik -->
         <div class="flex items-center justify-between gap-2">
-            <a href="{{ route('keuangan.inkaso.mobile') }}" class="min-h-[44px] px-3 inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-[#0E527B] hover:bg-slate-50 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                <span>Kembali ke Tagihan Lapangan</span>
+            <a href="{{ $backUrl ?? route('keuangan.inkaso.mobile', ['tab' => 'riwayat']) }}" class="min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:text-[#0E527B] hover:bg-slate-50 shadow-2xs transition active:scale-95">
+                <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                <span>Kembali</span>
             </a>
             <span class="text-xs font-mono text-slate-600 font-bold bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">{{ $setoran->no_bsk }}</span>
         </div>
 
         <!-- Kartu Tanda Terima Digital BSK (Standar 60-30-10 Kp-Blue) -->
+        <div id="inkaso-bsk-live-wrapper">
         <div class="bg-white border-2 border-[#0E527B]/30 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5 text-center relative overflow-hidden">
             
             <!-- Watermark / Banner Status -->
@@ -158,14 +159,62 @@
 
             <!-- Tombol Navigasi Aksi Bawah -->
             <div class="pt-2">
-                <a href="{{ route('keuangan.inkaso.mobile') }}" 
-                   class="w-full h-12 px-4 rounded-2xl bg-[#0E527B] hover:bg-[#0A3D5C] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-                    <svg class="w-5 h-5 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                    <span>Kembali ke Tagihan</span>
+                <a href="{{ $backUrl ?? route('keuangan.inkaso.mobile', ['tab' => 'riwayat']) }}" 
+                   class="w-full h-12 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-[#0E527B] text-sm font-bold flex items-center justify-center gap-2 shadow-2xs transition cursor-pointer active:scale-98">
+                    <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <span>Kembali</span>
                 </a>
             </div>
 
         </div>
+        </div><!-- /#inkaso-bsk-live-wrapper -->
 
     </div>
+
+    <!-- Script Live Synchronization BSK -->
+    <script>
+        (function() {
+            let lastFingerprint = null;
+            let isSyncing = false;
+            const syncEndpoint = '{{ route("keuangan.inkaso.live-sync", ["scope" => "surat", "surat_grup" => $setoran->no_bsk]) }}';
+
+            async function checkLiveStatus() {
+                if (isSyncing) return;
+                try {
+                    const res = await fetch(syncEndpoint, {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!lastFingerprint) {
+                        lastFingerprint = data.fingerprint;
+                        return;
+                    }
+                    if (data.fingerprint !== lastFingerprint) {
+                        isSyncing = true;
+                        const pageRes = await fetch(window.location.href, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                            cache: 'no-store'
+                        });
+                        if (pageRes.ok) {
+                            const html = await pageRes.text();
+                            const doc = new DOMParser().parseFromString(html, 'text/html');
+                            const curEl = document.getElementById('inkaso-bsk-live-wrapper');
+                            const newEl = doc.getElementById('inkaso-bsk-live-wrapper');
+                            if (curEl && newEl) {
+                                curEl.innerHTML = newEl.innerHTML;
+                                lastFingerprint = data.fingerprint;
+                            }
+                        }
+                    }
+                } catch(e) {} finally {
+                    isSyncing = false;
+                }
+            }
+
+            setInterval(checkLiveStatus, 3500);
+            setTimeout(checkLiveStatus, 1200);
+        })();
+    </script>
 </x-mobile-inkaso-layout>

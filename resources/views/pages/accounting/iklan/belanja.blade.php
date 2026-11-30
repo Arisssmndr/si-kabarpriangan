@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -25,22 +25,22 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Transaksi</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_transaksi'] ?? 0) }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_transaksi'] ?? 0) }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Semua order iklan</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Belanja</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($stats['total_omset'] ?? 0, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_omset'] ?? 0, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Nilai bruto & neto</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Piutang Belum Lunas</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($stats['total_piutang'] ?? 0, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_piutang'] ?? 0, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Sisa tagihan klien</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Transaksi Lunas</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_lunas'] ?? 0) }} Order</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_lunas'] ?? 0) }} Order</div>
                 <p class="text-xs text-slate-400 mt-0.5">Selesai terbayar</p>
             </div>
         </div>
@@ -82,7 +82,7 @@
                     <input type="date" 
                            name="dari" 
                            value="{{ $dari ?? '' }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -101,7 +101,7 @@
         <!-- 4. Pure Data Tabel Riwayat Transaksi -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -133,17 +133,17 @@
                                 $isLunas = ($piutang <= 0);
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono">
+                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono tabular-nums">
                                     {{ method_exists($riwayat, 'firstItem') ? ($riwayat->firstItem() + $key) : ($key + 1) }}
                                 </td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $noFaktur }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noFaktur }}</td>
                                 <td class="py-3 px-3.5 text-slate-600">{{ $tgl ? \Carbon\Carbon::parse($tgl)->format('d/m/Y') : '-' }}</td>
                                 <td class="py-3 px-3.5 max-w-xs truncate text-slate-900 font-medium">{{ $pemasang }}</td>
                                 <td class="py-3 px-3.5 text-slate-600">{{ $kategori }}</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono">
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($tagihan, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-3.5 text-right font-mono {{ $piutang > 0 ? 'text-slate-900 font-semibold' : 'text-slate-400' }}">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums {{ $piutang > 0 ? 'text-slate-900 font-semibold' : 'text-slate-400' }}">
                                     Rp {{ number_format($piutang, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">

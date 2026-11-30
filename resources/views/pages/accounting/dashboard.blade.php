@@ -10,7 +10,7 @@
         <!-- Header Halaman Standar (Palet 60-30-10, Selaras Dashboard Iklan) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 relative z-20">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -114,7 +114,7 @@
                                            name="dari"
                                            value="{{ $dari }}"
                                            required
-                                           class="w-full h-10 px-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs" />
                                 </div>
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Sampai Tanggal</label>
@@ -122,11 +122,11 @@
                                            name="sampai"
                                            value="{{ $sampai }}"
                                            required
-                                           class="w-full h-10 px-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs" />
                                 </div>
                             </div>
                             <button type="submit"
-                                    class="w-full h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
+                                    class="w-full h-11 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs">
                                 <span>Tampilkan</span>
                             </button>
                         </form>
@@ -162,7 +162,7 @@
                     Rp {{ number_format($omsetUsaha, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    Retur/Koreksi: <span class="font-semibold text-slate-700 font-mono">Rp {{ number_format($totalRetur, 0, ',', '.') }}</span>
+                    Retur/Koreksi: <span class="font-semibold text-slate-700 font-mono tabular-nums">Rp {{ number_format($totalRetur, 0, ',', '.') }}</span>
                 </span>
             </div>
 
@@ -173,7 +173,7 @@
                     Rp {{ number_format($penerimaanKas, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    Realisasi kas: <span class="font-semibold text-kp-blue-700 font-mono">{{ $rasioKasMasuk }}%</span> terhadap omset
+                    Realisasi kas: <span class="font-semibold text-kp-blue-700 font-mono tabular-nums">{{ $rasioKasMasuk }}%</span> terhadap omset
                 </span>
             </div>
 
@@ -184,7 +184,7 @@
                     Rp {{ number_format($piutangUsaha, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    <span class="font-semibold text-slate-700 font-mono">{{ number_format($fakturBelumLunasCount) }}</span> faktur &amp; agen aktif
+                    <span class="font-semibold text-slate-700 font-mono tabular-nums">{{ number_format($fakturBelumLunasCount) }}</span> faktur &amp; agen aktif
                 </span>
             </div>
 
@@ -195,7 +195,7 @@
                     Rp {{ number_format($estimasiLabaBersih, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    Beban riil: <span class="font-semibold text-slate-700 font-mono">Rp {{ number_format($totalBebanRiil, 0, ',', '.') }}</span> &bull; Margin {{ $marginLaba }}%
+                    Beban riil: <span class="font-semibold text-slate-700 font-mono tabular-nums">Rp {{ number_format($totalBebanRiil, 0, ',', '.') }}</span> &bull; Margin {{ $marginLaba }}%
                 </span>
             </div>
         </div>
@@ -258,7 +258,7 @@
                     {{ number_format($bebanBelumPostingCount) }} <span class="text-xs font-sans font-normal text-slate-500">BKK Pending</span>
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    Nominal belum GL: <span class="font-semibold text-slate-700 font-mono">Rp {{ number_format($bebanBelumPostingNominal, 0, ',', '.') }}</span>
+                    Nominal belum GL: <span class="font-semibold text-slate-700 font-mono tabular-nums">Rp {{ number_format($bebanBelumPostingNominal, 0, ',', '.') }}</span>
                 </span>
             </div>
 
@@ -274,7 +274,7 @@
                     {{ number_format($jurnalPeriodeCount) }} <span class="text-xs font-sans font-normal text-slate-500">Jurnal</span>
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block">
-                    Total mutasi: <span class="font-semibold text-slate-700 font-mono">Rp {{ number_format($jurnalPeriodeNominal, 0, ',', '.') }}</span>
+                    Total mutasi: <span class="font-semibold text-slate-700 font-mono tabular-nums">Rp {{ number_format($jurnalPeriodeNominal, 0, ',', '.') }}</span>
                 </span>
             </div>
         </div>
@@ -287,7 +287,7 @@
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100 gap-2">
                             <div class="flex items-center gap-2 min-w-0">
                                 <h3 class="text-sm font-bold text-slate-900 truncate">{{ $ch['nama'] }}</h3>
-                                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 font-mono shrink-0">
+                                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 font-mono tabular-nums shrink-0">
                                     {{ $ch['count'] }}
                                 </span>
                             </div>
@@ -299,7 +299,7 @@
                         <div class="py-3.5">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pendapatan</span>
-                                <span class="text-xs font-mono font-bold text-kp-blue-700">{{ $ch['percent'] }}% porsi</span>
+                                <span class="text-xs font-mono tabular-nums font-bold text-kp-blue-700">{{ $ch['percent'] }}% porsi</span>
                             </div>
                             <div class="text-xl font-bold text-kp-blue-700 font-mono tabular-nums tracking-tight mt-1 whitespace-nowrap">
                                 Rp {{ number_format($ch['omzet'], 0, ',', '.') }}
@@ -456,7 +456,7 @@
                     <canvas id="revenueShareChart"></canvas>
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                         <span class="text-xs font-medium text-slate-500">Total Omset</span>
-                        <span class="text-sm font-bold text-slate-900 font-mono">
+                        <span class="text-sm font-bold text-slate-900 font-mono tabular-nums">
                             {{ number_format($omsetUsaha / 1000000, 1, ',', '.') }} Jt
                         </span>
                     </div>
@@ -478,9 +478,9 @@
                                     <span class="w-2.5 h-2.5 rounded-xs {{ $dotColors[$key] ?? 'bg-slate-400' }} shrink-0"></span>
                                     <span class="font-semibold text-slate-800 truncate">{{ $ch['nama'] }}</span>
                                 </div>
-                                <span class="font-bold text-slate-900 font-mono">{{ $ch['percent'] }}%</span>
+                                <span class="font-bold text-slate-900 font-mono tabular-nums">{{ $ch['percent'] }}%</span>
                             </div>
-                            <div class="text-xs font-mono text-kp-blue-700 font-bold">
+                            <div class="text-xs font-mono tabular-nums text-kp-blue-700 font-bold">
                                 Rp {{ number_format($ch['omzet'], 0, ',', '.') }}
                             </div>
                         </div>
@@ -509,9 +509,9 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+                <table class="w-full text-left border-collapse whitespace-nowrap">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-700 uppercase tracking-wider whitespace-nowrap">
                             <th class="py-3 px-4">Tanggal</th>
                             <th class="py-3 px-4">No. Jurnal</th>
                             <th class="py-3 px-4">Sumber</th>
@@ -524,10 +524,10 @@
                     <tbody class="divide-y divide-slate-100 text-sm">
                         @forelse($jurnalTerbaru as $jur)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-4 text-slate-600 font-mono text-xs whitespace-nowrap">
+                                <td class="py-3 px-4 text-slate-600 font-mono tabular-nums text-xs whitespace-nowrap">
                                     {{ \Carbon\Carbon::parse($jur->tanggal)->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3 px-4 font-semibold text-kp-blue-700 font-mono text-xs whitespace-nowrap">
+                                <td class="py-3 px-4 font-semibold text-kp-blue-700 font-mono tabular-nums text-xs whitespace-nowrap">
                                     {{ $jur->no_jurnal }}
                                 </td>
                                 <td class="py-3 px-4">
@@ -537,7 +537,7 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="font-medium text-slate-900 line-clamp-1">{{ $jur->keterangan }}</div>
-                                    <div class="text-xs text-slate-400 font-mono">{{ $jur->referensi }}</div>
+                                    <div class="text-xs text-slate-400 font-mono tabular-nums">{{ $jur->referensi }}</div>
                                 </td>
                                 <td class="py-3 px-4 text-right font-mono tabular-nums text-slate-900 font-semibold whitespace-nowrap">
                                     {{ number_format($jur->total_debet, 0, ',', '.') }}

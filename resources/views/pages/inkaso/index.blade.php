@@ -193,6 +193,59 @@
                     terbayar: parseFloat(el.getAttribute('data-terbayar')) || 0,
                     piutang: parseFloat(el.getAttribute('data-piutang')) || 0,
                 }));
+            },
+            init() {
+                // Silent Live Sync Polling for Desktop Inkaso
+                let lastFingerprint = null;
+                let isSyncing = false;
+                const syncEndpoint = '{{ route("keuangan.inkaso.live-sync", ["scope" => "desktop"]) }}';
+
+                const checkSync = async () => {
+                    if (isSyncing) return;
+                    if (this.showAssignModal || this.showSetoranModal || this.showLaporanModal) return;
+                    const active = document.activeElement;
+                    if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return;
+
+                    try {
+                        const res = await fetch(syncEndpoint, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            cache: 'no-store'
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        if (!lastFingerprint) {
+                            lastFingerprint = data.fingerprint;
+                            return;
+                        }
+                        if (data.fingerprint !== lastFingerprint) {
+                            isSyncing = true;
+                            const pageRes = await fetch(window.location.href, {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                                cache: 'no-store'
+                            });
+                            if (pageRes.ok) {
+                                const html = await pageRes.text();
+                                const doc = new DOMParser().parseFromString(html, 'text/html');
+                                const curEl = document.getElementById('inkaso-desktop-live-wrapper');
+                                const newEl = doc.getElementById('inkaso-desktop-live-wrapper');
+                                if (curEl && newEl) {
+                                    const scrollY = window.scrollY;
+                                    curEl.innerHTML = newEl.innerHTML;
+                                    if (window.Alpine) {
+                                        try { window.Alpine.initTree(curEl); } catch(e) {}
+                                    }
+                                    window.scrollTo({ top: scrollY, behavior: 'instant' });
+                                    lastFingerprint = data.fingerprint;
+                                }
+                            }
+                        }
+                    } catch(e) {} finally {
+                        isSyncing = false;
+                    }
+                };
+
+                setInterval(checkSync, 4000);
+                setTimeout(checkSync, 1500);
             }
         };
     }
@@ -236,6 +289,9 @@
                 {{ session('error') }}
             </div>
         @endif
+
+        <!-- Live Synchronized Container (No-Refresh Desktop Sync) -->
+        <div id="inkaso-desktop-live-wrapper" class="space-y-6">
 
         <!-- KPI Ringkas Inkaso -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1360,6 +1416,7 @@
                 </div>
             </div>
         </div>
+        </div><!-- /#inkaso-desktop-live-wrapper -->
 
         <!-- ============================================== -->
         <!-- MODAL 1: FORM ASSIGN PETUGAS INKASO           -->

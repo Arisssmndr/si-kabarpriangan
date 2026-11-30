@@ -4,7 +4,7 @@
         <!-- 1. Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -47,8 +47,8 @@
                         <div>
                             <div class="text-xs font-bold text-slate-900">1. Penarikan Penjualan &amp; Pembayaran</div>
                             <div class="text-xs text-slate-500">
-                                Pending iklan: <span class="font-mono font-bold">{{ $unpostedSummary['iklan_unpulled'] ?? 0 }}</span> &bull;
-                                Kas masuk belum GL: <span class="font-mono font-bold">{{ ($unpostedSummary['kas_masuk_iklan_unpulled'] ?? 0) + ($unpostedSummary['kas_masuk_sirkulasi_unpulled'] ?? 0) }}</span>
+                                Pending iklan: <span class="font-mono tabular-nums font-bold">{{ $unpostedSummary['iklan_unpulled'] ?? 0 }}</span> &bull;
+                                Kas masuk belum GL: <span class="font-mono tabular-nums font-bold">{{ ($unpostedSummary['kas_masuk_iklan_unpulled'] ?? 0) + ($unpostedSummary['kas_masuk_sirkulasi_unpulled'] ?? 0) }}</span>
                             </div>
                         </div>
                     </div>
@@ -60,8 +60,8 @@
                         <div>
                             <div class="text-xs font-bold text-slate-900">2. Verifikasi Beban Kasir &amp; Draft Jurnal</div>
                             <div class="text-xs text-slate-500">
-                                BKK pending GL: <span class="font-mono font-bold">{{ $unpostedSummary['beban_unpulled_count'] ?? 0 }}</span> &bull;
-                                Jurnal Draft: <span class="font-mono font-bold">{{ $unpostedSummary['draft_jurnal_count'] ?? 0 }}</span>
+                                BKK pending GL: <span class="font-mono tabular-nums font-bold">{{ $unpostedSummary['beban_unpulled_count'] ?? 0 }}</span> &bull;
+                                Jurnal Draft: <span class="font-mono tabular-nums font-bold">{{ $unpostedSummary['draft_jurnal_count'] ?? 0 }}</span>
                             </div>
                         </div>
                     </div>
@@ -72,7 +72,7 @@
                         </span>
                         <div>
                             <div class="text-xs font-bold text-slate-900">3. Keseimbangan General Ledger ({{ $periodeKey ?? date('Y-m') }})</div>
-                            <div class="text-xs text-slate-500 font-mono">
+                            <div class="text-xs text-slate-500 font-mono tabular-nums">
                                 D: Rp {{ number_format($glTotalDebet ?? 0, 0, ',', '.') }} | K: Rp {{ number_format($glTotalKredit ?? 0, 0, ',', '.') }}
                             </div>
                         </div>
@@ -87,7 +87,7 @@
                                name="periode_key"
                                value="{{ $periodeKey ?? date('Y-m') }}"
                                required
-                               class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
 
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -121,7 +121,7 @@
             <!-- Pure Tabel Status Periode Pembukuan -->
             <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto min-h-[300px]">
-                    <table class="w-full text-left text-sm border-collapse">
+                    <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -139,14 +139,14 @@
                                     $isLocked = ($p->status === 'terkunci');
                                 @endphp
                                 <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono">{{ $key + 1 }}</td>
-                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $pKey }}</td>
+                                    <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono tabular-nums">{{ $key + 1 }}</td>
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $pKey }}</td>
                                     <td class="py-3 px-3.5">
                                         <span class="text-xs font-semibold px-2 py-0.5 rounded-md {{ $isLocked ? 'bg-slate-100 text-slate-700 border border-slate-300' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
                                             {{ $isLocked ? 'Terkunci (Closed)' : 'Aktif (Open)' }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3.5 font-mono text-slate-600">{{ $p->ditutup_pada ? \Carbon\Carbon::parse($p->ditutup_pada)->format('d/m/Y H:i') : '-' }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600">{{ $p->ditutup_pada ? \Carbon\Carbon::parse($p->ditutup_pada)->format('d/m/Y H:i') : '-' }}</td>
                                     <td class="py-3 px-3.5 text-slate-800">{{ $p->ditutupOleh?->name ?? ($isLocked ? 'Administrator' : '-') }}</td>
                                     <td class="py-3 px-3.5 text-center">
                                         @if($isLocked)
@@ -190,7 +190,7 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Periode</label>
-                            <input type="text" name="periode_key" x-model="selectedPeriode" readonly class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900" />
+                            <input type="text" name="periode_key" x-model="selectedPeriode" readonly class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Pembukaan Periode (Wajib Audit Trail)</label>

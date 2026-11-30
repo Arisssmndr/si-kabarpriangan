@@ -62,7 +62,7 @@ class SistemConfig extends Model
     public static function isPastCutoff(): bool
     {
         $cutoffTime = self::getJamCutoff();
-        $now = now()->format('H:i');
+        $now = now('Asia/Jakarta')->format('H:i');
         return $now >= $cutoffTime;
     }
 
@@ -80,7 +80,7 @@ class SistemConfig extends Model
     public static function isPastCutoffSirkulasi(): bool
     {
         $cutoffTime = self::getJamCutoffSirkulasi();
-        $now = now()->format('H:i');
+        $now = now('Asia/Jakarta')->format('H:i');
         return $now >= $cutoffTime;
     }
 }

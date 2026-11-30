@@ -6,7 +6,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -26,7 +26,7 @@
             <div class="flex items-center gap-3 shrink-0 flex-wrap">
                 <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                     <span class="text-slate-400">Memo Baru:</span>
-                    <span class="text-slate-900 font-mono font-bold">{{ $nextNoMemo }}</span>
+                    <span class="text-slate-900 font-mono tabular-nums font-bold">{{ $nextNoMemo }}</span>
                 </div>
 
                 <!-- Tombol Utama: Otorisasi Buka Data (Buka Modal Mengambang) -->
@@ -72,8 +72,8 @@
                         <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                             <div class="text-xs space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-mono font-bold text-kp-blue-700">{{ $pm->nomor_memo }}</span>
-                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono font-semibold">Target Edisi: {{ $pm->periode }}</span>
+                                    <span class="font-mono tabular-nums font-bold text-kp-blue-700">{{ $pm->nomor_memo }}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono tabular-nums font-semibold">Target Edisi: {{ $pm->periode }}</span>
                                     <span class="text-slate-500">Pemohon: <strong class="text-slate-800">{{ $pm->diketahui_oleh ?? 'Divisi Sirkulasi' }}</strong></span>
                                 </div>
                                 <div class="text-slate-700"><span class="font-semibold text-slate-900">Alasan:</span> {{ $pm->alasan }}</div>
@@ -124,7 +124,7 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Memo</span>
-                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono">{{ number_format($stats['total'] ?? 0) }}</span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">{{ number_format($stats['total'] ?? 0) }}</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -134,7 +134,7 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Menunggu Otorisasi</span>
-                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono">{{ number_format($stats['menunggu_otorisasi'] ?? 0) }}</span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">{{ number_format($stats['menunggu_otorisasi'] ?? 0) }}</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -144,7 +144,7 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Disetujui / Terbuka</span>
-                    <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono">{{ number_format($stats['disetujui'] ?? 0) }}</span>
+                    <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono tabular-nums">{{ number_format($stats['disetujui'] ?? 0) }}</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -186,7 +186,7 @@
                     <input type="date" 
                            name="dari" 
                            value="{{ request('dari') }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2">
@@ -196,7 +196,7 @@
                     <input type="date" 
                            name="sampai" 
                            value="{{ request('sampai') }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -217,7 +217,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[360px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 text-center w-12">No</th>
@@ -235,7 +235,7 @@
                                 <td class="py-3.5 px-3.5 text-center text-slate-400 font-normal">
                                     {{ $daftarMemo->firstItem() + $key }}
                                 </td>
-                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
                                     {{ $memo->nomor_memo ?? '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-semibold text-slate-900">
@@ -357,7 +357,7 @@
                                        name="no_memo" 
                                        value="{{ $nextNoMemo }}" 
                                        readonly
-                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed select-none" />
+                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
                             </div>
 
                             <div>
@@ -453,7 +453,7 @@
                 confirmButtonText: 'Tutup',
                 confirmButtonColor: '#0A72AC',
                 customClass: {
-                    popup: 'rounded-2xl',
+                    popup: 'rounded-xl',
                     confirmButton: 'rounded-xl text-xs font-bold px-5 py-2.5'
                 }
             });

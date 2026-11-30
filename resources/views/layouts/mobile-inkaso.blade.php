@@ -49,12 +49,42 @@
             box-shadow: 0 2px 8px rgba(14, 82, 123, 0.05);
             border: 1px solid #E2E8F0;
         }
+        .inkaso-main {
+            padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px));
+        }
+        @media print {
+            header, footer, nav, aside, .inkaso-header, .no-print, [no-print] {
+                display: none !important;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden !important;
+                visibility: hidden !important;
+            }
+            body, html {
+                background: #FFFFFF !important;
+                background-image: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: auto !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .inkaso-main, main {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+        }
     </style>
 </head>
 <body class="antialiased bg-slate-50 min-h-screen flex flex-col text-slate-800 overflow-y-auto" x-data="{ showLogoutModal: false }">
 
     <!-- Top Mobile Navigation Header (Standar 60-30-10 KP-Blue) -->
-    <header class="inkaso-header text-white px-4 py-4 sticky top-0 z-30 shadow-md border-b-2 border-[#FFB900]" style="background-color: #0E527B !important; background: linear-gradient(135deg, #0E527B 0%, #07334F 100%) !important; color: #FFFFFF !important; border-bottom: 2px solid #FFB900 !important;">
+    <header class="inkaso-header no-print text-white px-4 py-4 sticky top-0 z-30 shadow-md border-b-2 border-[#FFB900]">
         <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <img src="{{ asset('kabarpriangan.png') }}" 
@@ -82,7 +112,7 @@
     </header>
 
     <!-- Main Content Mobile Container (Max Width LG, Tanpa Nav Side, Padding Bawah Ekstra agar tidak terpotong navbar) -->
-    <main class="flex-1 max-w-lg w-full mx-auto p-4 sm:p-5" style="padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px)) !important;">
+    <main class="inkaso-main flex-1 max-w-lg w-full mx-auto p-4 sm:p-5">
         {{ $slot }}
     </main>
 

@@ -146,6 +146,30 @@
             white-space: nowrap !important;
         }
 
+        /* Pengecualian: Sub-tabel / Nested Table di dalam baris data tidak menggunakan header biru korporat */
+        table table > thead,
+        table.no-brand-table > thead,
+        .sub-table > thead {
+            background-color: #f1f5f9 !important;
+            border-bottom: 1.5px solid #cbd5e1 !important;
+        }
+
+        table table > thead th,
+        table table > thead td,
+        table.no-brand-table > thead th,
+        table.no-brand-table > thead td,
+        .sub-table > thead th,
+        .sub-table > thead td {
+            background-color: transparent !important;
+            color: #334155 !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.03em !important;
+            padding-top: 0.375rem !important;
+            padding-bottom: 0.375rem !important;
+        }
+
         /* Pastikan judul kolom tabel di semua halaman Divisi Iklan, Sirkulasi, Accounting & Kasir selalu berwarna putih */
         @media screen {
             html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,

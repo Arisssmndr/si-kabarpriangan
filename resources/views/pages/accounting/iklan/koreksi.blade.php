@@ -6,7 +6,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -26,7 +26,7 @@
             <div class="flex items-center gap-3 shrink-0 flex-wrap">
                 <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                     <span class="text-slate-400">Bukti Berikutnya:</span>
-                    <span class="text-slate-900 font-mono font-bold">{{ $nextNoBukti }}</span>
+                    <span class="text-slate-900 font-mono tabular-nums font-bold">{{ $nextNoBukti }}</span>
                 </div>
 
                 <!-- Tombol Utama: Terbitkan Nota Kredit -->
@@ -65,28 +65,28 @@
             <!-- Card 1: Total Dokumen CN -->
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Dokumen CN</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_count'] ?? 0) }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_count'] ?? 0) }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Tercatat resmi GL</p>
             </div>
 
             <!-- Card 2: Total Nilai Koreksi -->
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Koreksi</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</div>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Pengurang piutang & omset</p>
             </div>
 
             <!-- Card 3: Faktur Disesuaikan -->
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Faktur Disesuaikan</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono">{{ number_format($stats['total_faktur'] ?? 0) }}</div>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_faktur'] ?? 0) }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Faktur dipotong CN</p>
             </div>
 
             <!-- Card 4: Faktur Siap Koreksi -->
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Faktur Belum Lunas</span>
-                <div class="text-lg font-bold text-rose-600 mt-1 font-mono">{{ number_format($stats['faktur_aktif'] ?? 0) }}</div>
+                <div class="text-lg font-bold text-rose-600 mt-1 font-mono tabular-nums">{{ number_format($stats['faktur_aktif'] ?? 0) }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Koran, Online, TV, Paket</p>
             </div>
         </div>
@@ -96,18 +96,18 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
             <form method="GET" action="{{ route('accounting.iklan.koreksi') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-12 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pencarian Dokumen</label>
                     <input type="text" 
                            name="q" 
                            value="{{ request('q') }}"
                            placeholder="No. Bukti, Faktur, Klien, Keterangan..." 
-                           class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saluran Media</label>
-                    <select name="media" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="media" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('media', 'all') === 'all' ? 'selected' : '' }}>Semua Media</option>
                         <option value="koran" {{ request('media') === 'koran' ? 'selected' : '' }}>Koran Cetak</option>
                         <option value="online" {{ request('media') === 'online' ? 'selected' : '' }}>Iklan Online</option>
@@ -116,9 +116,9 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Alasan</label>
-                    <select name="kategori_alasan" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="kategori_alasan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('kategori_alasan', 'all') === 'all' ? 'selected' : '' }}>Semua Alasan</option>
                         <option value="KOMPLAIN_CETAK" {{ request('kategori_alasan') === 'KOMPLAIN_CETAK' ? 'selected' : '' }}>Komplain Cetak / Naskah</option>
                         <option value="GAGAL_TAYANG" {{ request('kategori_alasan') === 'GAGAL_TAYANG' ? 'selected' : '' }}>Gagal Tayang / Batal Sebagian</option>
@@ -128,33 +128,34 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" 
                            name="dari" 
                            value="{{ request('dari') }}"
-                           class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
                     <input type="date" 
                            name="sampai" 
                            value="{{ request('sampai') }}"
-                           class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
-                <div class="sm:col-span-1 flex gap-1.5">
+                <div class="sm:col-span-12 lg:col-span-2 flex items-center gap-2">
                     <button type="submit" 
                             title="Terapkan Filter"
-                            class="flex-1 h-10 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
-                        Cari
+                            class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <span>Cari</span>
                     </button>
                     @if(request()->hasAny(['q', 'media', 'kategori_alasan', 'status_piutang', 'dari', 'sampai']))
                         <a href="{{ route('accounting.iklan.koreksi') }}" 
                            title="Reset Filter"
-                           class="h-10 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 transition flex items-center justify-center">
-                            ↺
+                           class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl border border-slate-300 transition flex items-center justify-center">
+                            <span>Reset</span>
                         </a>
                     @endif
                 </div>
@@ -166,7 +167,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[350px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <caption class="sr-only">Riwayat Nota Kredit (Credit Note)</caption>
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
@@ -185,21 +186,21 @@
                         @forelse($daftarCn as $key => $cn)
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <!-- No -->
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono">
+                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums">
                                     {{ $daftarCn->firstItem() + $key }}
                                 </td>
 
                                 <!-- No Bukti CN -->
                                 <td class="py-3 px-3.5">
-                                    <span class="font-bold text-slate-900 font-mono block">{{ $cn->no_bukti }}</span>
+                                    <span class="font-bold text-slate-900 font-mono tabular-nums block">{{ $cn->no_bukti }}</span>
                                     @if($cn->jurnal)
-                                        <span class="text-xs text-slate-400 font-mono">GL: {{ $cn->jurnal->no_jurnal }}</span>
+                                        <span class="text-xs text-slate-400 font-mono tabular-nums">GL: {{ $cn->jurnal->no_jurnal }}</span>
                                     @endif
                                 </td>
 
                                 <!-- No Faktur & Media Badge -->
                                 <td class="py-3 px-3.5">
-                                    <span class="font-mono font-semibold text-slate-800 block">{{ $cn->no_faktur }}</span>
+                                    <span class="font-mono tabular-nums font-semibold text-slate-800 block">{{ $cn->no_faktur }}</span>
                                     @php
                                         $mediaBadge = match(strtolower((string) ($cn->media_type ?? ''))) {
                                             'koran'  => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'border' => 'border-kp-blue-200', 'label' => 'Koran Cetak'],
@@ -244,12 +245,12 @@
                                 </td>
 
                                 <!-- Tanggal Koreksi -->
-                                <td class="py-3 px-3.5 text-slate-600 font-mono">
+                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($cn->tanggal_koreksi)->translatedFormat('d/m/Y') }}
                                 </td>
 
                                 <!-- Nilai Koreksi -->
-                                <td class="py-3 px-3.5 text-right font-mono">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums">
                                     <span class="font-bold text-slate-900 block">Rp {{ number_format($cn->jumlah_koreksi, 0, ',', '.') }}</span>
                                     @if($cn->ppn_koreksi > 0)
                                         <span class="text-xs text-slate-400 block">PPN: Rp {{ number_format($cn->ppn_koreksi, 0, ',', '.') }}</span>
@@ -257,7 +258,7 @@
                                 </td>
 
                                 <!-- Sisa Piutang Setelah Koreksi -->
-                                <td class="py-3 px-3.5 text-right font-mono font-semibold">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-semibold">
                                     @if($cn->saldo_setelah_koreksi <= 0)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Lunas (Rp 0)
@@ -359,7 +360,7 @@
                                        id="modal_nomor_bukti"
                                        value="{{ $nextNoBukti }}" 
                                        readonly
-                                       class="w-full h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-600 cursor-not-allowed select-none" />
+                                       class="w-full h-11 px-3.5.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
                             </div>
 
                             <div>
@@ -371,7 +372,7 @@
                                        id="modal_tanggal"
                                        value="{{ date('Y-m-d') }}" 
                                        required
-                                       class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
                         </div>
 
@@ -399,7 +400,7 @@
                                     id="modal_select_faktur"
                                     onchange="handleFakturSelection(this)"
                                     required 
-                                    class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih dari Faktur Aktif --</option>
                                 @foreach($daftarFaktur as $f)
                                     <option value="{{ $f['no_faktur'] }}" 
@@ -422,7 +423,7 @@
                                 </span>
                                 <div class="text-right">
                                     <span class="text-slate-500 text-xs block">Sisa Piutang Berjalan:</span>
-                                    <span class="font-mono font-bold text-slate-900 text-sm" id="infoSisaPiutang">Rp 0</span>
+                                    <span class="font-mono tabular-nums font-bold text-slate-900 text-sm" id="infoSisaPiutang">Rp 0</span>
                                 </div>
                             </div>
                             <div class="pt-1 border-t border-kp-blue-200/40 flex items-center justify-between">
@@ -439,7 +440,7 @@
                             <select name="kategori_alasan" 
                                     id="modal_kategori_alasan"
                                     required 
-                                    class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="KOMPLAIN_CETAK">1. Komplain Cetak / Salah Naskah / Posisi Halaman</option>
                                 <option value="GAGAL_TAYANG">2. Gagal Tayang / Slot Siaran Batal Sebagian</option>
                                 <option value="DISKON_SUSULAN">3. Diskon Khusus Kebijakan Pimpinan / Direksi</option>
@@ -463,7 +464,7 @@
                                        oninput="handleNominalInput(this)" 
                                        placeholder="0" 
                                        required 
-                                       class="flex-1 h-10 px-3.5 bg-transparent text-sm font-mono font-bold text-slate-900 border-none focus:outline-none focus:ring-0" />
+                                       class="flex-1 h-11 px-3.5.5 bg-transparent text-sm font-mono tabular-nums font-bold text-slate-900 border-none focus:outline-none focus:ring-0" />
                             </div>
 
                             <p id="alertMelebihiPiutang" class="hidden mt-1.5 text-xs text-rose-600 font-medium">
@@ -471,7 +472,7 @@
                             </p>
 
                             <!-- Live Split Preview: DPP vs PPN -->
-                            <div id="splitPpnPreview" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between font-mono">
+                            <div id="splitPpnPreview" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between font-mono tabular-nums">
                                 <span>Alokasi Jurnal:</span>
                                 <div>
                                     <span class="mr-3">DPP (Omset): <strong id="lblDppSplit" class="text-slate-800">Rp 0</strong></span>

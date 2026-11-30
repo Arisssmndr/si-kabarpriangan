@@ -4,7 +4,7 @@
         <!-- 1. Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -49,17 +49,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mutasi Masuk</span>
-                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Penerimaan transfer & kasir</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mutasi Keluar</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($totalKeluar, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalKeluar, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Pengeluaran & beban bank</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Net Arus Kas Bank</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($saldoMutasi, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($saldoMutasi, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Surplus / defisit kas bank</p>
             </div>
         </div>
@@ -91,7 +91,7 @@
                     <input type="month" 
                            name="bulan" 
                            value="{{ $bulanPilihan }}" 
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -112,7 +112,7 @@
             <!-- Mutasi Masuk -->
             <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto min-h-[300px]">
-                    <table class="w-full text-left text-sm border-collapse">
+                    <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3.5">Tanggal</th>
@@ -129,10 +129,10 @@
                                     $nominalMasuk = (float) ($in->jumlah_dibayar ?? $in->jumlah_diterima ?? 0);
                                 @endphp
                                 <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="py-3 px-3.5 text-slate-600 font-mono text-xs">{{ $tglMasuk ? \Carbon\Carbon::parse($tglMasuk)->format('d/m/Y') : '-' }}</td>
-                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $noBuktiMasuk }}</td>
+                                    <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums text-xs">{{ $tglMasuk ? \Carbon\Carbon::parse($tglMasuk)->format('d/m/Y') : '-' }}</td>
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noBuktiMasuk }}</td>
                                     <td class="py-3 px-3.5 max-w-[180px] truncate">{{ $in->terima_dari ?: ($in->nama_pembayar ?: ($in->keterangan ?: '-')) }}</td>
-                                    <td class="py-3 px-3.5 text-right font-mono font-bold text-kp-blue-700">
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">
                                         Rp {{ number_format($nominalMasuk, 0, ',', '.') }}
                                     </td>
                                 </tr>
@@ -149,7 +149,7 @@
             <!-- Mutasi Keluar -->
             <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto min-h-[300px]">
-                    <table class="w-full text-left text-sm border-collapse">
+                    <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                             <tr>
                                 <th class="py-3 px-3.5">Tanggal</th>
@@ -162,9 +162,9 @@
                             @forelse($mutasiKeluar as $out)
                                 <tr class="hover:bg-slate-50/70 transition">
                                     <td class="py-3 px-3.5 text-slate-600">{{ \Carbon\Carbon::parse($out->tanggal_keluar)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $out->no_bkk ?: ('BKK-' . $out->id) }}</td>
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $out->no_bkk ?: ('BKK-' . $out->id) }}</td>
                                     <td class="py-3 px-3.5 max-w-[180px] truncate">{{ $out->keterangan }}</td>
-                                    <td class="py-3 px-3.5 text-right font-mono font-bold text-slate-900">
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
                                         Rp {{ number_format($out->nominal_keluar ?: $out->jumlah_keluar ?: 0, 0, ',', '.') }}
                                     </td>
                                 </tr>
@@ -185,18 +185,18 @@
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="text-sm font-bold text-slate-900">Rekonsiliasi Rekening Koran ({{ $bulanPilihan }})</h2>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-mono tabular-nums">
                             Saldo Buku BCA: Rp {{ number_format($saldoBukuBca ?? 0, 0, ',', '.') }}
                         </span>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200 font-mono tabular-nums">
                             Saldo Buku BJB: Rp {{ number_format($saldoBukuBjb ?? 0, 0, ',', '.') }}
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1">
-                        Total Baris: <span class="font-mono font-bold">{{ $rekonStats['total'] ?? 0 }}</span> &bull;
-                        Cocok (Matched): <span class="font-mono font-bold text-kp-blue-700">{{ $rekonStats['matched'] ?? 0 }}</span> &bull;
-                        Jurnal Penyesuaian: <span class="font-mono font-bold text-slate-800">{{ $rekonStats['adjusted'] ?? 0 }}</span> &bull;
-                        Belum Cocok: <span class="font-mono font-bold text-rose-700">{{ $rekonStats['unmatched'] ?? 0 }}</span>
+                        Total Baris: <span class="font-mono tabular-nums font-bold">{{ $rekonStats['total'] ?? 0 }}</span> &bull;
+                        Cocok (Matched): <span class="font-mono tabular-nums font-bold text-kp-blue-700">{{ $rekonStats['matched'] ?? 0 }}</span> &bull;
+                        Jurnal Penyesuaian: <span class="font-mono tabular-nums font-bold text-slate-800">{{ $rekonStats['adjusted'] ?? 0 }}</span> &bull;
+                        Belum Cocok: <span class="font-mono tabular-nums font-bold text-rose-700">{{ $rekonStats['unmatched'] ?? 0 }}</span>
                     </p>
                 </div>
 
@@ -215,7 +215,7 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200">
                         <tr>
                             <th class="py-3 px-3.5">Tanggal &amp; Bank</th>
@@ -231,17 +231,17 @@
                         @forelse($rekonList ?? [] as $rek)
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3 px-3.5">
-                                    <span class="font-mono text-xs text-slate-900 font-bold block">{{ \Carbon\Carbon::parse($rek->tanggal_transaksi)->format('d/m/Y') }}</span>
+                                    <span class="font-mono tabular-nums text-xs text-slate-900 font-bold block">{{ \Carbon\Carbon::parse($rek->tanggal_transaksi)->format('d/m/Y') }}</span>
                                     <span class="text-xs font-semibold text-kp-blue-700">{{ $rek->rekening_bank }} ({{ $rek->kode_perkiraan_bank }})</span>
                                 </td>
                                 <td class="py-3 px-3.5 max-w-xs truncate font-medium text-slate-900">{{ $rek->uraian_bank }}</td>
-                                <td class="py-3 px-3.5 font-mono text-xs text-slate-500">{{ $rek->referensi_bank ?: '-' }}</td>
+                                <td class="py-3 px-3.5 font-mono tabular-nums text-xs text-slate-500">{{ $rek->referensi_bank ?: '-' }}</td>
                                 <td class="py-3 px-3.5 text-center">
                                     <span class="px-2 py-0.5 rounded-md text-xs font-semibold {{ $rek->tipe_mutasi === 'kredit_masuk' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                         {{ $rek->tipe_mutasi === 'kredit_masuk' ? 'Kredit (Masuk)' : 'Debet (Keluar)' }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 text-right font-mono font-bold text-slate-900">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
                                     Rp {{ number_format($rek->nominal, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">
@@ -302,7 +302,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rekening Bank</label>
-                                <select name="rekening_bank" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                <select name="rekening_bank" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                     <option value="BCA">Bank BCA Giro</option>
                                     <option value="BJB">Bank BJB Giro</option>
                                 </select>
@@ -310,13 +310,13 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Transaksi Bank</label>
                                 <input type="date" name="tanggal_transaksi" required value="{{ date('Y-m-d') }}"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tipe Mutasi Koran</label>
-                                <select name="tipe_mutasi" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                <select name="tipe_mutasi" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                     <option value="kredit_masuk">Kredit (Uang Masuk / Jasa Giro)</option>
                                     <option value="debet_keluar">Debet (Uang Keluar / Biaya Admin)</option>
                                 </select>
@@ -324,24 +324,24 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal (Rp)</label>
                                 <input type="number" step="1" min="1" name="nominal" required placeholder="25000"
-                                       class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                             </div>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Uraian Rekening Koran</label>
                             <input type="text" name="uraian_bank" required placeholder="Contoh: Biaya Administrasi Bank Bulanan / Setoran Klien"
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Referensi Koran</label>
                             <input type="text" name="referensi_bank" placeholder="Opsional"
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600" />
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
                                 Simpan Baris Rekening Koran
                             </button>
-                            <button type="button" @click="modalRekon = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalRekon = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>

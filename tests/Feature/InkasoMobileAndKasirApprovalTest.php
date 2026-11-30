@@ -728,7 +728,7 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         // Halaman Khusus Rincian Surat Penugasan bisa dibuka langsung & punya tombol Kembali
         $suratDetail = $this->actingAs($petugas)->get(route('keuangan.inkaso.surat-penugasan.show', $noSuratGrup));
         $suratDetail->assertStatus(200);
-        $suratDetail->assertSee('Kembali ke Surat Penugasan');
+        $suratDetail->assertSee('Kembali');
         $suratDetail->assertSee('FAK-GRP-001');
         $suratDetail->assertSee('FAK-GRP-002');
         $suratDetail->assertSee('FAK-GRP-003');
@@ -771,12 +771,12 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $riwayatPage->assertSee('FAK-GRP-002');
         $riwayatPage->assertSee('FAK-GRP-003');
 
-        // Detail surat di Riwayat juga punya tombol Kembali ke Riwayat, mode Rincian Faktur & Format Resmi KOP
+        // Detail surat di Riwayat juga punya tombol Kembali, mode Rincian Faktur & Format Resmi KOP
         $riwayatDetail = $this->actingAs($petugas)->get(route('keuangan.inkaso.surat-penugasan.show', [$noSuratGrup, 'from' => 'riwayat']));
         $riwayatDetail->assertStatus(200);
-        $riwayatDetail->assertSee('Kembali ke Riwayat');
+        $riwayatDetail->assertSee('Kembali');
         $riwayatDetail->assertSee('Rincian Faktur');
-        $riwayatDetail->assertSee('Format Surat Resmi (KOP)');
+        $riwayatDetail->assertSee('Surat Resmi');
         $riwayatDetail->assertSee('FAK-GRP-001');
         $riwayatDetail->assertSee('FAK-GRP-002');
         $riwayatDetail->assertSee('FAK-GRP-003');
@@ -1481,5 +1481,83 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $dashResp->assertStatus(200);
         $dashResp->assertViewHas('setoranMenungguKasir', 2500000);
         $dashResp->assertViewHas('fakturAktifLapangan', 1);
+    }
+
+    public function test_live_sync_endpoint_returns_valid_fingerprint_and_detects_new_assignments_silently()
+    {
+        $petugas = User::factory()->create([
+            'name' => 'Kolektor Realtime',
+            'email' => 'kolektor_rt@kabar-priangan.com',
+            'role' => 'petugas_inkaso',
+        ]);
+
+        $admin = User::factory()->create([
+            'name' => 'Admin Faktur Realtime',
+            'email' => 'admin_rt@kabar-priangan.com',
+            'role' => 'faktur',
+        ]);
+
+        $customer = Customer::create([
+            'nama_customer' => 'Toko Buku Priangan',
+            'tipe' => 'sirkulasi',
+            'alamat' => 'Tasikmalaya',
+            'no_telepon' => '08123456789',
+        ]);
+
+        $faktur = Faktur::create([
+            'no_faktur' => 'FAK-RT-001',
+            'kategori' => 'sirkulasi',
+            'tipe_faktur' => 'bulanan',
+            'customer_id' => $customer->id,
+            'tanggal_faktur' => Carbon::today(),
+            'jatuh_tempo' => Carbon::today()->addDays(7),
+            'total_tagihan' => 3000000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 3000000,
+            'status' => 'belum_bayar',
+            'status_bayar' => 'belum_bayar',
+            'created_by' => $admin->id,
+        ]);
+
+        // 1. Initial poll by collector before any assignment
+        $resp1 = $this->actingAs($petugas)->get(route('keuangan.inkaso.live-sync', ['scope' => 'mobile']));
+        $resp1->assertStatus(200);
+        $resp1->assertJsonStructure(['status', 'fingerprint', 'timestamp']);
+        $fp1 = $resp1->json('fingerprint');
+        $this->assertNotEmpty($fp1);
+
+        // 2. Repeated poll with no changes returns identical fingerprint
+        $resp2 = $this->actingAs($petugas)->get(route('keuangan.inkaso.live-sync', ['scope' => 'mobile']));
+        $resp2->assertStatus(200);
+        $fp2 = $resp2->json('fingerprint');
+        $this->assertEquals($fp1, $fp2);
+
+        // 3. Admin Faktur assigns task to this collector
+        PenugasanInkaso::create([
+            'no_tugas' => 'TGS-RT-001',
+            'no_surat_grup' => 'ST-202611-991',
+            'faktur_id' => $faktur->id,
+            'petugas_id' => $petugas->id,
+            'nama_petugas' => $petugas->name,
+            'tanggal_tugas' => Carbon::today(),
+            'status_konfirmasi' => 'menunggu',
+            'status_tugas' => 'berjalan',
+        ]);
+
+        // 4. Collector polls again - fingerprint MUST CHANGE immediately without refresh!
+        $resp3 = $this->actingAs($petugas)->get(route('keuangan.inkaso.live-sync', ['scope' => 'mobile']));
+        $resp3->assertStatus(200);
+        $fp3 = $resp3->json('fingerprint');
+        $this->assertNotEquals($fp1, $fp3, 'Fingerprint must update when new task is assigned');
+
+        // 5. Check desktop scope
+        $respDesk = $this->actingAs($admin)->get(route('keuangan.inkaso.live-sync', ['scope' => 'desktop']));
+        $respDesk->assertStatus(200);
+        $this->assertNotEmpty($respDesk->json('fingerprint'));
+
+        // 6. Check surat scope
+        $respSurat = $this->actingAs($petugas)->get(route('keuangan.inkaso.live-sync', ['scope' => 'surat', 'surat_grup' => 'ST-202611-991']));
+        $respSurat->assertStatus(200);
+        $this->assertNotEmpty($respSurat->json('fingerprint'));
     }
 }

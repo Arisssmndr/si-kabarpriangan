@@ -177,6 +177,12 @@ class KartuIklanController extends Controller
         $totalNominal = $totalNetto;
         $totalFaktur = $totalCount;
 
+        $jamCutoff = SistemConfig::getJamCutoff();
+        $isPastCutoff = SistemConfig::isPastCutoff();
+        $isLocked = DailyCutoff::isDateLocked($tanggalPilihan);
+        $isToday = ($tanggalPilihan === Carbon::today()->toDateString());
+        $isPastDate = ($tanggalPilihan < Carbon::today()->toDateString());
+
         return view('pages.accounting.iklan.hitung_penjualan', compact(
             'tanggalPilihan',
             'sudahDihitung',
@@ -191,196 +197,27 @@ class KartuIklanController extends Controller
             'totalFaktur',
             'q',
             'kanal',
-            'status'
+            'status',
+            'jamCutoff',
+            'isPastCutoff',
+            'isLocked',
+            'isToday',
+            'isPastDate'
         ));
     }
 
     public function prosesIklanHitungPenjualan(Request $request)
     {
         $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
-        $periodeKey = Carbon::parse($tanggal)->format('Y-m');
 
-        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
-            return redirect()->back()->with('error', "Periode {$periodeKey} sudah ditutup (terkunci). Pembentukan jurnal penjualan ditolak.");
+        $result = $this->accountingService->prosesHitungPenjualanIklan($tanggal, auth()->id());
+
+        if (!$result['success']) {
+            return redirect()->back()->with('error', $result['message']);
         }
-
-        $todayStr = now('Asia/Jakarta')->toDateString();
-        if ($tanggal === $todayStr && !DailyCutoff::isDateLocked($tanggal) && !SistemConfig::isPastCutoff()) {
-            $jamCutoff = SistemConfig::getJamCutoff();
-            return redirect()->back()->with('error', "Penjualan tanggal hari ini ({$tanggal}) belum melewati jam cut-off ({$jamCutoff} WIB). Penarikan omset penjualan iklan hanya dapat dilakukan setelah batas cut-off tercapai atau tanggal berganti.");
-        }
-
-        if (LogHitungAkuntansi::sudahDihitung('penjualan_iklan', $tanggal)) {
-            return redirect()->back()->with('error', "Penjualan tanggal {$tanggal} sudah pernah dihitung.");
-        }
-
-        $daftarKoran = TransaksiKoran::whereDate('tanggal_muatkoran', $tanggal)
-            ->where('status_order', '!=', 'Batal')
-            ->get();
-
-        $daftarOnline = TransaksiOnline::where(function ($q) use ($tanggal) {
-                $q->whereDate('tanggal_muatiklanonline', $tanggal)
-                  ->orWhereDate('tanggal_transaksionline', $tanggal);
-            })
-            ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
-            ->get();
-
-        $daftarTv = TransaksiPriangan::where(function ($q) use ($tanggal) {
-                $q->whereDate('tanggal_muatiklanpriangan', $tanggal)
-                  ->orWhereDate('tanggal_transaksipriangan', $tanggal);
-            })
-            ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
-            ->get();
-
-        $tagihanKoran = (float) $daftarKoran->sum('totaltagihan_transaksikoran');
-        $ppnKoran = (float) $daftarKoran->sum('ppn_transaksikoran');
-        $dppKoran = max(0, $tagihanKoran - $ppnKoran);
-
-        $tagihanOnline = (float) $daftarOnline->sum('totaltagihan_transaksionline');
-        $ppnOnline = (float) $daftarOnline->sum('ppn_transaksionline');
-        $dppOnline = max(0, $tagihanOnline - $ppnOnline);
-
-        $tagihanTv = (float) $daftarTv->sum('totaltagihan_transaksipriangan');
-        $ppnTv = (float) $daftarTv->sum('ppn_transaksipriangan');
-        $dppTv = max(0, $tagihanTv - $ppnTv);
-
-        $totalNominal = $tagihanKoran + $tagihanOnline + $tagihanTv;
-        $totalPpn = $ppnKoran + $ppnOnline + $ppnTv;
-        $totalFaktur = $daftarKoran->count() + $daftarOnline->count() + $daftarTv->count();
-
-        if ($totalNominal <= 0) {
-            return redirect()->back()->with('error', "Tidak ada transaksi muat iklan pada tanggal {$tanggal} untuk dihitung.");
-        }
-
-        DB::transaction(function () use (
-            $tanggal, $totalFaktur, $totalNominal, $totalPpn, $dppKoran, $dppOnline, $dppTv,
-            $tagihanKoran, $tagihanOnline, $tagihanTv, $daftarKoran, $daftarOnline, $daftarTv
-        ) {
-            LogHitungAkuntansi::create([
-                'jenis'             => 'penjualan_iklan',
-                'tanggal_transaksi' => $tanggal,
-                'total_faktur'      => $totalFaktur,
-                'total_nominal'     => $totalNominal,
-                'status'            => 'sukses',
-                'user_id'           => auth()->id() ?? 1,
-                'catatan'           => "Penarikan penjualan iklan harian {$totalFaktur} order (Koran: Rp " . number_format($tagihanKoran, 0, ',', '.') . ", Online: Rp " . number_format($tagihanOnline, 0, ',', '.') . ", TV: Rp " . number_format($tagihanTv, 0, ',', '.') . ").",
-            ]);
-
-            $noJurnal = JurnalUmum::generateNomorJurnal($tanggal);
-            $jurnal = JurnalUmum::create([
-                'no_jurnal'    => $noJurnal,
-                'tanggal'      => $tanggal,
-                'tipe'         => 'auto',
-                'sumber'       => 'iklan',
-                'referensi'    => "MUAT/{$tanggal}",
-                'keterangan'   => "Penjualan Iklan Multi-Kanal Tanggal {$tanggal}",
-                'total_debet'  => $totalNominal,
-                'total_kredit' => $totalNominal,
-                'is_balanced'  => true,
-                'status'       => 'posted',
-                'user_id'      => auth()->id() ?? 1,
-            ]);
-
-            $urutan = 1;
-            $akunPiutangIklan = $this->accountingService->getMappedAccount('piutang_iklan');
-            $akunPpnKeluaran = $this->accountingService->getMappedAccount('ppn_keluaran');
-            $akunPendapatanKoran = $this->accountingService->getMappedAccount('pendapatan_koran');
-            $akunPendapatanOnline = $this->accountingService->getMappedAccount('pendapatan_online');
-            $akunPendapatanTv = $this->accountingService->getMappedAccount('pendapatan_tv');
-
-            JurnalUmumDetail::create([
-                'jurnal_umum_id' => $jurnal->id,
-                'kode_perkiraan' => $akunPiutangIklan['kode'],
-                'nama_perkiraan' => $akunPiutangIklan['nama'],
-                'debet'          => $totalNominal,
-                'kredit'         => 0,
-                'urutan'         => $urutan++,
-            ]);
-
-            if ($totalPpn > 0) {
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunPpnKeluaran['kode'],
-                    'nama_perkiraan' => $akunPpnKeluaran['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $totalPpn,
-                    'urutan'         => $urutan++,
-                ]);
-            }
-
-            if ($dppKoran > 0) {
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunPendapatanKoran['kode'],
-                    'nama_perkiraan' => $akunPendapatanKoran['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $dppKoran,
-                    'urutan'         => $urutan++,
-                ]);
-            }
-
-            if ($dppOnline > 0) {
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunPendapatanOnline['kode'],
-                    'nama_perkiraan' => $akunPendapatanOnline['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $dppOnline,
-                    'urutan'         => $urutan++,
-                ]);
-            }
-
-            if ($dppTv > 0) {
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunPendapatanTv['kode'],
-                    'nama_perkiraan' => $akunPendapatanTv['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $dppTv,
-                    'urutan'         => $urutan++,
-                ]);
-            }
-
-            TransaksiKoran::whereDate('tanggal_muatkoran', $tanggal)
-                ->where('status_order', '!=', 'Batal')
-                ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
-
-            foreach ($daftarKoran as $tk) {
-                FakturSyncService::syncFromTransaksi($tk, 'koran');
-            }
-            foreach ($daftarOnline as $to) {
-                FakturSyncService::syncFromTransaksi($to, 'online');
-            }
-            foreach ($daftarTv as $tt) {
-                FakturSyncService::syncFromTransaksi($tt, 'tv');
-            }
-
-            TransaksiOnline::where(function ($q) use ($tanggal) {
-                    $q->whereDate('tanggal_muatiklanonline', $tanggal)
-                      ->orWhereDate('tanggal_transaksionline', $tanggal);
-                })
-                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
-                ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
-
-            TransaksiPriangan::where(function ($q) use ($tanggal) {
-                    $q->whereDate('tanggal_muatiklanpriangan', $tanggal)
-                      ->orWhereDate('tanggal_transaksipriangan', $tanggal);
-                })
-                ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
-                ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
-
-            PaketIklan::whereDate('tanggal_transaksi', $tanggal)
-                ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
-
-            AuditLogAkuntansi::catat(
-                'HITUNG_PENJUALAN',
-                'IKLAN',
-                "Hitung penjualan iklan tanggal {$tanggal} sebesar Rp " . number_format($totalNominal, 0, ',', '.') . " (Jurnal: {$noJurnal})"
-            );
-        });
 
         return redirect()->route('accounting.iklan.hitung-penjualan', ['tanggal' => $tanggal])
-            ->with('success', "Penjualan tanggal {$tanggal} berhasil dihitung dan diposting ke GL.");
+            ->with('success', $result['message']);
     }
 
     public function iklanHitungPembayaran(Request $request)
