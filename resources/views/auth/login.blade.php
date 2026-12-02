@@ -115,13 +115,32 @@
                     </label>
                 </div>
 
-                <!-- Google reCAPTCHA v2 (Standar Industri: Terpasang Normal & Presisi) -->
+                <!-- Google reCAPTCHA v2 (Explicit Render + Mirror Fallback recaptcha.net) -->
                 <div class="pt-2">
-                    <div class="flex justify-center">
-                        <div class="g-recaptcha inline-block" 
-                             data-sitekey="{{ $recaptchaSiteKey ?? config('services.recaptcha.site_key') }}"
-                             data-callback="onCaptchaVerified"
-                             data-expired-callback="onCaptchaExpired"></div>
+                    <div class="relative flex flex-col items-center justify-center min-h-[78px]">
+                        <div x-show="captchaStatus === 'loading'"
+                             class="w-[304px] h-[78px] rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center gap-2 text-xs font-medium text-slate-500">
+                            <svg class="w-4 h-4 animate-spin text-[#0A72AC]" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                            </svg>
+                            <span>Memuat verifikasi reCAPTCHA...</span>
+                        </div>
+
+                        <div id="kp-recaptcha-box"
+                             :class="captchaStatus === 'failed' ? 'hidden' : 'inline-block'"></div>
+
+                        <div x-show="captchaStatus === 'failed'"
+                             x-cloak
+                             class="w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-center text-xs text-amber-800 space-y-1.5">
+                            <p class="font-semibold">Widget Google reCAPTCHA tidak dapat dimuat.</p>
+                            <p class="text-[11px] text-amber-700">Pastikan koneksi internet aktif dan nonaktifkan AdBlocker / Tracking Prevention browser untuk halaman ini.</p>
+                            <button type="button"
+                                    @click="reloadRecaptcha()"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition cursor-pointer">
+                                Muat Ulang Captcha
+                            </button>
+                        </div>
                     </div>
                     <!-- Inline Error Bersih Tanpa Alert Mengagetkan -->
                     <p x-show="captchaError" 
@@ -213,8 +232,62 @@
         </div>
     </div>
 
-    <!-- Script Logika Alpine.js: Standar Industri Tanpa Modal / Alert Mengagetkan -->
+    <!-- Script Logika Alpine.js + Explicit reCAPTCHA Loader -->
     <script>
+        window.kpRecaptchaSiteKey = @json($recaptchaSiteKey ?? config('services.recaptcha.site_key'));
+        window.kpRecaptchaWidgetId = null;
+
+        window.renderKpRecaptchaWidget = function() {
+            const box = document.getElementById('kp-recaptcha-box');
+            if (!box || typeof grecaptcha === 'undefined' || typeof grecaptcha.render !== 'function') {
+                return false;
+            }
+            if (window.kpRecaptchaWidgetId !== null) {
+                if (window.loginComponent) {
+                    window.loginComponent.captchaStatus = 'ready';
+                }
+                return true;
+            }
+            try {
+                box.innerHTML = '';
+                if (window.loginComponent) {
+                    window.loginComponent.captchaStatus = 'ready';
+                }
+                window.kpRecaptchaWidgetId = grecaptcha.render('kp-recaptcha-box', {
+                    sitekey: window.kpRecaptchaSiteKey,
+                    callback: (token) => window.onCaptchaVerified && window.onCaptchaVerified(token),
+                    'expired-callback': () => window.onCaptchaExpired && window.onCaptchaExpired(),
+                });
+                return true;
+            } catch (err) {
+                return false;
+            }
+        };
+
+        window.onRecaptchaApiReady = function() {
+            window.renderKpRecaptchaWidget();
+        };
+
+        window.loadRecaptchaScript = function(useMirror = false) {
+            const existing = document.getElementById('kp-recaptcha-script');
+            if (existing) existing.remove();
+
+            const script = document.createElement('script');
+            script.id = 'kp-recaptcha-script';
+            script.async = true;
+            script.defer = true;
+            const host = useMirror ? 'https://www.recaptcha.net' : 'https://www.google.com';
+            script.src = `${host}/recaptcha/api.js?onload=onRecaptchaApiReady&render=explicit&hl=id`;
+            script.onerror = function() {
+                if (!useMirror) {
+                    window.loadRecaptchaScript(true);
+                } else if (window.loginComponent) {
+                    window.loginComponent.captchaStatus = 'failed';
+                }
+            };
+            document.head.appendChild(script);
+        };
+
         function loginState(initialLockout) {
             return {
                 showPass: false,
@@ -222,6 +295,7 @@
                 isLocked: initialLockout > 0,
                 lockoutSeconds: parseInt(initialLockout) || 0,
                 captchaError: false,
+                captchaStatus: 'loading',
                 minutes: '00',
                 seconds: '00',
                 progressPercent: 100,
@@ -253,6 +327,33 @@
                         this.updateDisplay();
                         this.startTimer();
                     }
+
+                    // 3. Muat dan render Google reCAPTCHA secara eksplisit (dengan fallback mirror & indikator status)
+                    if (!window.renderKpRecaptchaWidget()) {
+                        window.loadRecaptchaScript(false);
+                        setTimeout(() => {
+                            if (this.captchaStatus === 'loading' && window.kpRecaptchaWidgetId === null) {
+                                window.loadRecaptchaScript(true);
+                                setTimeout(() => {
+                                    if (this.captchaStatus === 'loading' && window.kpRecaptchaWidgetId === null) {
+                                        this.captchaStatus = 'failed';
+                                    }
+                                }, 4000);
+                            }
+                        }, 3500);
+                    }
+                },
+
+                reloadRecaptcha() {
+                    window.kpRecaptchaWidgetId = null;
+                    this.captchaStatus = 'loading';
+                    this.captchaError = false;
+                    window.loadRecaptchaScript(false);
+                    setTimeout(() => {
+                        if (this.captchaStatus === 'loading' && window.kpRecaptchaWidgetId === null) {
+                            this.captchaStatus = 'failed';
+                        }
+                    }, 5000);
                 },
 
                 updateDisplay() {
@@ -306,7 +407,9 @@
                     let captchaResponse = '';
                     if (typeof grecaptcha !== 'undefined') {
                         try {
-                            captchaResponse = grecaptcha.getResponse();
+                            captchaResponse = window.kpRecaptchaWidgetId !== null
+                                ? grecaptcha.getResponse(window.kpRecaptchaWidgetId)
+                                : grecaptcha.getResponse();
                         } catch (err) {
                             captchaResponse = '';
                         }
