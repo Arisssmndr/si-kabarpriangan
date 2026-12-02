@@ -1963,8 +1963,7 @@
                 </div>
 
                 <!-- 1. TABEL MASTER ANGGARAN (DOS) -->
-                @php $isTabelMasterActive = request()->routeIs('keuangan.anggaran.tabel.*'); @endphp
-                <div x-data="{ open: {{ $isTabelMasterActive ? 'true' : 'false' }} }" class="space-y-0.5 pt-2">
+                <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
                             1. Tabel Master (DOS)
@@ -1972,51 +1971,47 @@
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
 
-                    <button type="button"
-                            @click="sidebarCollapsed ? window.location.href='{{ route('keuangan.anggaran.tabel.bidang') }}' : (open = !open)"
-                            :title="sidebarCollapsed ? 'Tabel Master (Bidang / COA / Bank)' : ''"
-                            class="group w-full flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 cursor-pointer {{ $isTabelMasterActive ? 'bg-white/15 text-white font-bold border border-white/20 shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold border border-transparent' }}"
-                            :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                    @php $isSub = request()->routeIs('keuangan.anggaran.tabel.bidang'); @endphp
+                    <a href="{{ route('keuangan.anggaran.tabel.bidang') }}" 
+                       :title="sidebarCollapsed ? 'Master Bidang (01-21)' : ''"
+                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isTabelMasterActive ? 'text-white' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Tabel Master (3 Menu)</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Master Bidang (01-21)</span>
                         </div>
-                        <div x-show="!sidebarCollapsed" class="flex items-center gap-1.5 shrink-0">
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-white/15 text-white">DOS</span>
-                            <svg class="w-3.5 h-3.5 transition-transform duration-200 text-sky-200/80" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">DOS</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('keuangan.anggaran.tabel.perkiraan'); @endphp
+                    <a href="{{ route('keuangan.anggaran.tabel.perkiraan') }}" 
+                       :title="sidebarCollapsed ? 'Perkiraan Priangan' : ''"
+                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                             </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Perkiraan Priangan</span>
                         </div>
-                    </button>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">COA</span>
+                    </a>
 
-                    <div x-cloak x-show="open && !sidebarCollapsed"
-                         x-transition:enter="transition ease-out duration-150"
-                         x-transition:enter-start="opacity-0 -translate-y-1"
-                         x-transition:enter-end="opacity-100 translate-y-0"
-                         class="pl-3 ml-3.5 space-y-0.5 border-l border-white/15 pt-0.5 pb-1">
-                        @php $isSub = request()->routeIs('keuangan.anggaran.tabel.bidang'); @endphp
-                        <a href="{{ route('keuangan.anggaran.tabel.bidang') }}" 
-                           class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                            <span class="truncate">Master Bidang (01-21)</span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">DOS</span>
-                        </a>
-
-                        @php $isSub = request()->routeIs('keuangan.anggaran.tabel.perkiraan'); @endphp
-                        <a href="{{ route('keuangan.anggaran.tabel.perkiraan') }}" 
-                           class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                            <span class="truncate">Perkiraan Priangan</span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">COA</span>
-                        </a>
-
-                        @php $isSub = request()->routeIs('keuangan.anggaran.tabel.rekening-bank'); @endphp
-                        <a href="{{ route('keuangan.anggaran.tabel.rekening-bank') }}" 
-                           class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                            <span class="truncate">Rekening Bank Priangan</span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Bank</span>
-                        </a>
-                    </div>
+                    @php $isSub = request()->routeIs('keuangan.anggaran.tabel.rekening-bank'); @endphp
+                    <a href="{{ route('keuangan.anggaran.tabel.rekening-bank') }}" 
+                       :title="sidebarCollapsed ? 'Rekening Bank Priangan' : ''"
+                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Rekening Bank Priangan</span>
+                        </div>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Bank</span>
+                    </a>
                 </div>
 
                 <!-- 2. ENTRY & REALISASI BP -->
