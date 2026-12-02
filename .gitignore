@@ -18,9 +18,12 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/backups
 /vendor
 Homestead.json
 Homestead.yaml
 Thumbs.db
-/scratch
-
+~$*
+~*.tmp
+/scratch/
+/TA/

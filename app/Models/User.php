@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+use Illuminate\Support\Facades\Cache;
+
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
@@ -22,6 +24,17 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'foto',
+        'telepon',
+        'status',
+        'failed_login_attempts',
+        'locked_until',
+        'last_login_at',
+        'last_login_ip',
+        'last_login_device',
+        'last_login_browser',
+        'last_login_user_agent',
+        'last_seen_at',
     ];
 
     /**
@@ -44,7 +57,149 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'locked_until' => 'datetime',
+            'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
+            'failed_login_attempts' => 'integer',
         ];
+    }
+
+    /**
+     * URL Foto Profil Pengguna (Mendukung folder public uploads maupun storage).
+     */
+    public function getFotoUrlAttribute(): ?string
+    {
+        if ($this->foto) {
+            if (file_exists(public_path('uploads/avatars/' . $this->foto))) {
+                return asset('uploads/avatars/' . $this->foto);
+            }
+            if (file_exists(storage_path('app/public/avatars/' . $this->foto))) {
+                return asset('storage/avatars/' . $this->foto);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Cek apakah pengguna saat ini sedang aktif (Online) di dalam aplikasi.
+     * Standar: Ada di Cache dengan TTL 3 menit ATAU last_seen_at dalam 3 menit terakhir.
+     */
+    public function isOnline(): bool
+    {
+        return Cache::has('user-is-online-' . $this->id) 
+            || ($this->last_seen_at && $this->last_seen_at->greaterThanOrEqualTo(now()->subMinutes(3)));
+    }
+
+    /**
+     * Label ramah manusia untuk status terakhir aktif staf.
+     */
+    public function getLastSeenTextAttribute(): string
+    {
+        if ($this->isOnline()) {
+            return 'Aktif Sekarang';
+        }
+
+        if (! $this->last_seen_at) {
+            return 'Nonaktif';
+        }
+
+        return 'Nonaktif (' . $this->last_seen_at->diffForHumans() . ')';
+    }
+
+    /**
+     * Format jam & tanggal terakhir admin/staf login ke website (WIB).
+     */
+    public function getFormattedLastLoginAttribute(): string
+    {
+        return \App\Support\ClientDeviceInspector::formatLoginDateTime($this->last_login_at);
+    }
+
+    /**
+     * Alamat IP login terakhir yang sudah diresolv (LAN / Client IP).
+     */
+    public function getResolvedLastLoginIpAttribute(): string
+    {
+        if (! $this->last_login_at && ! $this->last_login_ip) {
+            return '-';
+        }
+
+        if ($this->last_login_ip && ! in_array($this->last_login_ip, ['127.0.0.1', '::1'], true)) {
+            return $this->last_login_ip;
+        }
+
+        return \App\Support\ClientDeviceInspector::resolveIp(null, $this->last_login_ip);
+    }
+
+    /**
+     * Nama perangkat & OS saat login terakhir.
+     */
+    public function getResolvedLastLoginDeviceAttribute(): string
+    {
+        if (! empty($this->last_login_device)) {
+            return $this->last_login_device;
+        }
+
+        if (! empty($this->last_login_user_agent)) {
+            return \App\Support\ClientDeviceInspector::resolveDeviceName($this->last_login_user_agent, $this->last_login_ip);
+        }
+
+        return '-';
+    }
+
+    /**
+     * Nama & versi Web Browser saat login terakhir.
+     */
+    public function getResolvedLastLoginBrowserAttribute(): string
+    {
+        if (! empty($this->last_login_browser)) {
+            return $this->last_login_browser;
+        }
+
+        if (! empty($this->last_login_user_agent)) {
+            return \App\Support\ClientDeviceInspector::resolveBrowser($this->last_login_user_agent);
+        }
+
+        return '-';
+    }
+
+    /**
+     * Relasi ke Activity Logs
+     */
+    public function activityLogs()
+    {
+        return $this->hasMany(\App\Models\ActivityLog::class);
+    }
+
+    /**
+     * Cek apakah status user adalah Active
+     */
+    public function isActive(): bool
+    {
+        return ($this->status ?? 'active') === 'active';
+    }
+
+    /**
+     * Cek apakah status user adalah Review
+     */
+    public function isReview(): bool
+    {
+        return ($this->status ?? 'active') === 'review';
+    }
+
+    /**
+     * Cek apakah status user adalah Disable
+     */
+    public function isDisable(): bool
+    {
+        return ($this->status ?? 'active') === 'disable';
+    }
+
+    /**
+     * Cek apakah user sedang terkunci sementara
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked_until && $this->locked_until->isFuture();
     }
 
     /**
@@ -82,35 +237,7 @@ class User extends Authenticatable
             return true;
         }
 
-        if ($division === 'keuangan') {
-            return $this->hasRole('keuangan', 'admin_keuangan', 'faktur', 'anggaran', 'kasir', 'kepala_divisi');
-        }
-
         return $this->hasRole($division);
-    }
-
-    /**
-     * Cek apakah user adalah Manajer Keuangan (atau Administrator).
-     */
-    public function isManajerKeuangan(): bool
-    {
-        return $this->isAdmin() || $this->hasRole('keuangan', 'admin_keuangan');
-    }
-
-    /**
-     * Cek apakah user memiliki akses peran Faktur.
-     */
-    public function isFaktur(): bool
-    {
-        return $this->isAdmin() || $this->hasRole('faktur', 'keuangan', 'admin_keuangan');
-    }
-
-    /**
-     * Cek apakah user memiliki akses peran Anggaran.
-     */
-    public function isAnggaran(): bool
-    {
-        return $this->isAdmin() || $this->hasRole('anggaran', 'keuangan', 'admin_keuangan');
     }
 
     /**
@@ -122,15 +249,29 @@ class User extends Authenticatable
         return match ($normalized) {
             'administrator', 'admin' => 'Administrator',
             'iklan' => 'Divisi Iklan',
-            'keuangan', 'admin_keuangan' => 'Manajer Keuangan',
-            'faktur' => 'Staf Faktur',
-            'anggaran' => 'Staf Anggaran',
+            'faktur' => 'Divisi Faktur',
+            'anggaran' => 'Divisi Anggaran',
+            'keuangan', 'admin_keuangan' => 'Divisi Keuangan',
             'accounting' => 'Divisi Accounting',
             'sirkulasi' => 'Divisi Sirkulasi',
             'kasir' => 'Divisi Kasir',
-            'petugas_inkaso' => 'Petugas Inkaso',
+            'petugas_inkaso', 'inkaso' => 'Petugas Inkaso',
             'kepala_divisi' => 'Kepala Divisi',
             default => ucfirst($this->role ?? 'Staf'),
+        };
+    }
+
+    /**
+     * Label unit pelaksana untuk kop laporan & cetakan modul Kasir.
+     */
+    public function kasirReportUnitLabel(): string
+    {
+        $normalized = strtolower(trim((string) $this->role));
+
+        return match ($normalized) {
+            'kasir' => 'Divisi Kasir',
+            'administrator', 'admin', 'keuangan', 'admin_keuangan', 'kepala_divisi' => 'Manager Keuangan',
+            default => $this->role_label,
         };
     }
 

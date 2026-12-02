@@ -65,6 +65,12 @@ return new class extends Migration
                 if (!Schema::hasColumn('faktur', 'no_order')) {
                     $table->string('no_order')->nullable()->after('no_faktur');
                 }
+                if (!Schema::hasColumn('faktur', 'sales_nama')) {
+                    $table->string('sales_nama')->nullable()->after('customer_id');
+                }
+                if (!Schema::hasColumn('faktur', 'status_bayar')) {
+                    $table->string('status_bayar')->nullable()->after('status');
+                }
                 if (!Schema::hasColumn('faktur', 'materi_iklan')) {
                     $table->text('materi_iklan')->nullable()->after('tipe_faktur');
                 }

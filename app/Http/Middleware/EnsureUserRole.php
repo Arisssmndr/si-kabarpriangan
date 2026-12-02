@@ -32,7 +32,12 @@ class EnsureUserRole
             return $next($request);
         }
 
-        // Jika tidak memiliki akses, arahkan kembali ke dashboard divisinya sendiri
-        return redirect()->route('dashboard')->with('error', 'Akses ditolak: Anda tidak memiliki izin untuk mengakses halaman divisi tersebut.');
+        // Khusus Petugas Inkaso: Selalu arahkan ke Portal Mobile Inkaso Lapangan jika membuka halaman divisi desktop lain
+        if ($user->hasRole('petugas_inkaso') || $user->hasRole('inkaso')) {
+            return redirect()->route('keuangan.inkaso.mobile');
+        }
+
+        // Jika tidak memiliki akses, tolak dengan HTTP 403 Forbidden (Anti-Tembak URL / RBAC Hardening)
+        abort(403, 'Akses ditolak: Anda tidak memiliki izin untuk mengakses halaman divisi tersebut.');
     }
 }

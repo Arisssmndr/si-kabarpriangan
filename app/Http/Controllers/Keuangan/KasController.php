@@ -296,7 +296,8 @@ class KasController extends Controller
         $totalTertagih = (float) $list->sum(fn($p) => (float) $p->pembayaran->sum('nominal_bayar'));
         $totalSisa = (float) $list->sum(fn($p) => $p->faktur ? (float) $p->faktur->sisa_piutang : 0);
 
-        return view('pages.keuangan.inkaso.cetak-rekap', compact(
+        $viewName = view()->exists('pages.inkaso.cetak-rekap') ? 'pages.inkaso.cetak-rekap' : 'pages.keuangan.inkaso.cetak-rekap';
+        return view($viewName, compact(
             'dari',
             'sampai',
             'list',

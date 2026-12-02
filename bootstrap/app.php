@@ -3,7 +3,6 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 
@@ -14,15 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+        $middleware->append(\App\Http\Middleware\SecurityHeadersMiddleware::class);
+        $middleware->append(\App\Http\Middleware\EnsureAccountActive::class);
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserRole::class,
+            'kasir.shift' => \App\Http\Middleware\EnsurePreviousShiftClosed::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->respond(function ($response, $e, $request) {
-            if ($response->getStatusCode() === 419) {
-                return redirect()->route('login')->with('warning', 'Sesi Anda telah kedaluwarsa. Silakan muat ulang atau login kembali.');
-            }
-            return $response;
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
+            return redirect()->route('login')->with('warning', 'Sesi Anda telah berakhir. Silakan masuk kembali.');
         });
     })->create();

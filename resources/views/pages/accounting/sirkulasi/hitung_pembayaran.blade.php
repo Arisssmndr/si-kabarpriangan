@@ -1,0 +1,204 @@
+<x-app-layout>
+    <div class="space-y-5">
+
+        <!-- Header Halaman Bersih (Palet 60-30-10) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
+                            Hitung Pembayaran Sirkulasi
+                        </h1>
+                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                            Kartu Sirkulasi
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">
+                        Posting setoran kasir agen sirkulasi dan pelunasan piutang koran ke GL.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                @if($sudahDihitung)
+                    <div class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
+                    </div>
+                @else
+                    <div class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span>Belum Dihitung</span>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        @if(session('success'))
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        <!-- Metric Cards (Report Informasi Setoran Kas Sirkulasi) -->
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500">Jumlah Transaksi Setoran</span>
+                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }} Bukti</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500">Total Setoran Kas Masuk</span>
+                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalSetoran, 0, ',', '.') }}</div>
+            </div>
+        </div>
+
+        <!-- 3. Toolbar Pencarian & Filter Mandiri (Standar Divisi Iklan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <form method="GET" action="{{ route('accounting.sirkulasi.hitung-pembayaran') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-5">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Pencarian Data
+                    </label>
+                    <input type="text" 
+                           name="q" 
+                           value="{{ request('q', $q ?? '') }}" 
+                           placeholder="Ketik no bukti, nama agen, atau keterangan..."
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Metode Pembayaran
+                    </label>
+                    <select name="metode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="all" {{ request('metode', $metode ?? 'all') === 'all' ? 'selected' : '' }}>Semua Metode</option>
+                        <option value="tunai" {{ request('metode', $metode ?? '') === 'tunai' ? 'selected' : '' }}>Kasir Tunai</option>
+                        <option value="bca" {{ request('metode', $metode ?? '') === 'bca' ? 'selected' : '' }}>Transfer BCA</option>
+                        <option value="bjb" {{ request('metode', $metode ?? '') === 'bjb' ? 'selected' : '' }}>Transfer BJB</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Tanggal Penerimaan
+                    </label>
+                    <input type="date" 
+                           name="tanggal" 
+                           value="{{ $tanggalPilihan }}" 
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                </div>
+
+                <div class="sm:col-span-2 flex gap-2">
+                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
+                        Cari
+                    </button>
+                    @if(request()->hasAny(['q', 'metode']) || request('tanggal') != date('Y-m-d'))
+                        <a href="{{ route('accounting.sirkulasi.hitung-pembayaran') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+
+        <!-- Tombol Aksi Posting Kas/Bank (Terpisah Mandiri) -->
+        <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="text-xs text-slate-500">
+                Penerimaan setoran kasir sirkulasi tanggal <span class="font-mono tabular-nums font-bold text-slate-800">{{ \Carbon\Carbon::parse($tanggalPilihan)->isoFormat('D MMMM Y') }}</span>
+            </div>
+            <div>
+                @if(!$sudahDihitung)
+                    <form method="POST" action="{{ route('accounting.sirkulasi.hitung-pembayaran.proses') }}">
+                        @csrf
+                        <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
+                        <button type="submit" 
+                                onclick="return confirmSubmit(this, event, {
+                                    title: 'Posting Kas/Bank Sirkulasi?',
+                                    text: 'Posting setoran kas/bank sirkulasi tanggal {{ $tanggalPilihan }}? Jurnal pelunasan piutang koran akan dibentuk ke GL.',
+                                    theme: 'blue',
+                                    icon: 'journal',
+                                    confirmText: 'Ya, Hitung &amp; Posting'
+                                })"
+                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                            <span>Hitung &amp; Posting Kas/Bank</span>
+                        </button>
+                    </form>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-xs rounded-xl">
+                        <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <span>Setoran Kasir Tanggal Ini Sudah Diposting ke GL</span>
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        <!-- Pure Tabel Data Setoran Kasir -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto min-h-[300px]">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
+                        <tr>
+                            <th class="py-3 px-3.5 w-12 text-center">No</th>
+                            <th class="py-3 px-3.5">No. Bukti Kas Masuk</th>
+                            <th class="py-3 px-3.5">Nama Agen</th>
+                            <th class="py-3 px-3.5">Metode Bayar</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5 text-right">Nominal Setoran</th>
+                            <th class="py-3 px-3.5 text-center w-10"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
+                        @forelse($daftarSetoran as $key => $s)
+                            @php
+                                $noBukti = $s->no_kuitansi ?? $s->no_bkm ?? ('BKM-' . $s->id);
+                                $namaAgen = $s->agen?->nama_agen ?? $s->nama_pembayar ?? $s->terima_dari ?? 'Agen Sirkulasi';
+                                $metode = $s->metode_bayar ?? 'tunai';
+                                $nominal = (float) ($s->jumlah_dibayar ?? $s->jumlah_diterima ?? 0);
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums text-xs">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noBukti }}</td>
+                                <td class="py-3 px-3.5 text-slate-800 font-medium">{{ $namaAgen }}</td>
+                                <td class="py-3 px-3.5">
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
+                                        {{ $metode }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3.5 max-w-xs truncate text-slate-600">{{ $s->keterangan ?: 'Setoran koran harian' }}</td>
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
+                                    Rp {{ number_format($nominal, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-3.5 text-center">
+                                    <x-action-dropdown align="right">
+                                        <a href="{{ route('accounting.sirkulasi.saldo-awal', ['q' => $s->agen?->kode_agen ?? $namaAgen]) }}" class="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50">
+                                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            <span>Saldo Agen</span>
+                                        </a>
+                                        <a href="{{ route('accounting.cetak.sirkulasi', ['tab' => 'penerimaan_kasir', 'tgl_mulai' => $tanggalPilihan, 'tgl_selesai' => $tanggalPilihan]) }}" class="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50">
+                                            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                            <span>Cetak Bukti Kasir</span>
+                                        </a>
+                                    </x-action-dropdown>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                                    Tidak ada data setoran sirkulasi pada filter ini.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</x-app-layout>

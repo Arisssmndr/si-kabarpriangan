@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'SIKAPRI - Kasir Iklan Kabar Priangan') }}</title>
+    <!-- Proteksi Ketat Anti-Index Mesin Pencari (Internal Enterprise Security) -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+    <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+
+    <title>{{ config('app.name', 'Kabar Priangan - Kasir Iklan Kabar Priangan') }}</title>
     <link rel="icon" href="{{ asset('kabarpriangan.png') }}" type="image/png">
 
     <!-- Fonts: Plus Jakarta Sans (Standar Media Cetak Modern) -->
@@ -24,6 +28,7 @@
         integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g=="
         crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="{{ asset('js/html5-qrcode.min.js') }}"></script>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -61,7 +66,133 @@
             font-size: 14px !important;
         }
 
-        /* Standard Print CSS Kabar Priangan (Kwitansi Kasir, BP, & Rekapitulasi) */
+        /* Modal Backdrop Full Viewport Coverage di atas header & sidebar (Hanya di layar, bukan print) */
+        @media screen {
+            .modal-print-overlay,
+            div.fixed.inset-0.z-50 {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100vw !important;
+                height: 100vh !important;
+                margin: 0 !important;
+                z-index: 99999 !important;
+            }
+        }
+
+        /* Standar Collapsed Sidebar */
+        .sidebar-is-collapsed nav span.truncate,
+        .sidebar-is-collapsed nav span.rounded-full,
+        .sidebar-is-collapsed nav span.rounded-md,
+        .sidebar-is-collapsed nav .uppercase,
+        .sidebar-is-collapsed nav .grid-cols-3,
+        .sidebar-is-collapsed nav .text-\[9px\],
+        .sidebar-is-collapsed nav .text-\[10px\] {
+            display: none !important;
+        }
+        .sidebar-is-collapsed nav a,
+        .sidebar-is-collapsed nav button {
+            justify-content: center !important;
+            padding-left: 0.5rem !important;
+            padding-right: 0.5rem !important;
+        }
+
+        /* Sembunyikan scrollbar bawaan browser tapi tetap bisa di-scroll (Cursor / Scrollbar Non) */
+        .no-scrollbar,
+        .overflow-x-auto,
+        .overflow-y-auto,
+        .table-responsive,
+        .sidebar-scroll,
+        aside nav,
+        aside {
+            -ms-overflow-style: none !important;  /* IE and Edge */
+            scrollbar-width: none !important;  /* Firefox */
+        }
+
+        .no-scrollbar::-webkit-scrollbar,
+        .overflow-x-auto::-webkit-scrollbar,
+        .overflow-y-auto::-webkit-scrollbar,
+        .table-responsive::-webkit-scrollbar,
+        .sidebar-scroll::-webkit-scrollbar,
+        aside nav::-webkit-scrollbar,
+        aside::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+        }
+
+        /* Global Table Header Styling untuk Seluruh Halaman (Kecuali Dokumen Cetak) */
+        table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead {
+            background-color: #0A72AC !important;
+            border-bottom: 3.5px solid #FFB900 !important;
+        }
+
+        table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead tr,
+        table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th {
+            background-color: transparent !important;
+        }
+
+        table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+        table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td {
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            font-size: 13px !important;
+            letter-spacing: 0.04em !important;
+            padding-top: 0.625rem !important;
+            padding-bottom: 0.625rem !important;
+            white-space: nowrap !important;
+        }
+
+        /* Pengecualian: Sub-tabel / Nested Table di dalam baris data tidak menggunakan header biru korporat */
+        table table > thead,
+        table.no-brand-table > thead,
+        .sub-table > thead {
+            background-color: #f1f5f9 !important;
+            border-bottom: 1.5px solid #cbd5e1 !important;
+        }
+
+        table table > thead th,
+        table table > thead td,
+        table.no-brand-table > thead th,
+        table.no-brand-table > thead td,
+        .sub-table > thead th,
+        .sub-table > thead td {
+            background-color: transparent !important;
+            color: #334155 !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.03em !important;
+            padding-top: 0.375rem !important;
+            padding-bottom: 0.375rem !important;
+        }
+
+        /* Pastikan judul kolom tabel di semua halaman Divisi Iklan, Sirkulasi, Accounting & Kasir selalu berwarna putih */
+        @media screen {
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *:not(input):not(select):not(button),
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *:not(input):not(select):not(button) {
+                color: #FFFFFF !important;
+            }
+        }
+
+        /* Standar Cetak Dokumen & Kuitansi Resmi (Anti Tampilan Screenshot & Bebas Elemen Web) */
         @media print {
             @page {
                 size: auto;
@@ -71,7 +202,7 @@
             html, body {
                 background: #ffffff !important;
                 color: #000000 !important;
-                font-size: 11pt !important;
+                font-size: 10pt !important;
                 width: 100% !important;
                 height: auto !important;
                 min-height: auto !important;
@@ -80,6 +211,24 @@
                 overflow: visible !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+            }
+
+            body.is-kasir-view table {
+                width: 100% !important;
+                max-width: 100% !important;
+                font-size: 8.5pt !important;
+                table-layout: auto !important;
+                border-collapse: collapse !important;
+            }
+
+            body.is-kasir-view th,
+            body.is-kasir-view td {
+                padding: 4px 6px !important;
+                font-size: 8.5pt !important;
+            }
+
+            .overflow-x-auto {
+                overflow: visible !important;
             }
 
             /* 1. Sembunyikan SEMUA elemen web di luar dokumen cetak */
@@ -137,19 +286,21 @@
                 display: grid !important;
             }
 
-            /* 4. Saat mencetak kuitansi modal, sembunyikan seluruh isi halaman belakang */
-            body:has(.print-document-sheet) main > div > div > .space-y-6:first-child,
-            body:has(.print-document-sheet) [class*="space-y-6"]:not(:has(.print-document-sheet)),
+            /* 4. Saat mencetak kuitansi modal, sembunyikan seluruh isi halaman belakang secara total */
+            body:has(.modal-print-overlay:not([style*="display: none"])) main *:not(:has(.modal-print-overlay:not([style*="display: none"]))):not(.modal-print-overlay):not(.modal-print-overlay *),
             .print-hide-when-modal-open {
                 display: none !important;
             }
 
-            /* 5. Hilangkan backdrop gelap fixed pada modal cetak */
-            .modal-print-overlay {
+            /* 5. Hilangkan backdrop gelap fixed & batasan tinggi 92vh/100vh pada modal cetak */
+            .modal-print-overlay,
+            .modal-print-overlay > div {
                 position: static !important;
                 inset: auto !important;
                 width: 100% !important;
+                max-width: 100% !important;
                 height: auto !important;
+                max-height: none !important;
                 background: transparent !important;
                 backdrop-filter: none !important;
                 padding: 0 !important;
@@ -159,16 +310,17 @@
                 overflow: visible !important;
             }
 
-            /* 6. Ubah pop-up menjadi lembar dokumen cetak asli */
-            .print-document-sheet {
+            /* 6. Ubah pop-up menjadi lembar dokumen cetak asli (Continuous Form Dot Matrix) */
+            .print-document-sheet,
+            .dot-matrix-container {
                 position: static !important;
                 width: 100% !important;
-                max-width: 180mm !important;
+                max-width: 100% !important;
                 height: auto !important;
                 max-height: none !important;
                 overflow: visible !important;
-                border: 2px solid #000000 !important;
-                border-radius: 4px !important;
+                border: none !important;
+                border-radius: 0 !important;
                 box-shadow: none !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
@@ -177,13 +329,21 @@
                 page-break-inside: avoid !important;
             }
 
+            .tractor-feed {
+                display: none !important;
+            }
+
             .print-document-body {
                 overflow: visible !important;
                 max-height: none !important;
-                padding: 16px 20px !important;
+                height: auto !important;
+                padding: 8px 12px !important;
             }
 
-            /* Sembunyikan footer modal (Tombol Tutup & Tombol Cetak) di dalam dokumen */
+            /* Sembunyikan footer/toolbar modal (Tombol Tutup & Tombol Cetak) di dalam dokumen */
+            .modal-print-overlay .print\:hidden,
+            .modal-print-overlay [class*="print:hidden"],
+            .modal-print-overlay .no-print,
             .print-document-sheet .print\:hidden,
             .print-document-sheet [class*="print:hidden"],
             .print-document-sheet button,
@@ -197,7 +357,7 @@
                 border: none !important;
             }
 
-            .print-document-sheet * {
+            .print-document-sheet *:not(.text-emerald-700):not(.text-cyan-800):not(.text-cyan-900):not(.text-amber-800):not(.text-amber-900):not(.text-blue-900) {
                 color: #000000 !important;
             }
 
@@ -227,6 +387,12 @@
                 border-collapse: collapse !important;
             }
 
+            .report-print-container thead,
+            .report-print-container thead tr {
+                background-color: #f1f5f9 !important;
+                border-bottom: 2px solid #334155 !important;
+            }
+
             .report-print-container th, 
             .report-print-container td {
                 border: 1px solid #334155 !important;
@@ -242,16 +408,49 @@
     </style>
 </head>
 
-<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900">
-    <div x-data="{ mobileMenuOpen: false }" class="min-h-screen flex bg-slate-100">
+@php
+    $isIklanView = request()->routeIs(
+        'iklan.*',
+        'iklankoran.*',
+        'iklanonline.*',
+        'iklanpriangan.*',
+        'transaksikoran.*',
+        'transaksionline.*',
+        'transaksipriangan.*',
+        'transaksipaket.*',
+        'pembayaran-iklan.*',
+        'laporan.*',
+        'pelanggan.*',
+        'sales-ae.*',
+        'jenis-iklan.*',
+        'kategori-media.*',
+        'kop-kota.*',
+        'kop-iklan.*'
+    );
+    $isSirkulasiView = request()->routeIs('sirkulasi.*');
+    $isAccountingView = request()->routeIs('accounting.*');
+    $isKasirView = request()->routeIs('kasir.*');
+@endphp
 
-        <!-- 1. Desktop Sidebar Navigation (Fixed on Left, 60% Blue Kabar Priangan) -->
-        <div class="hidden md:flex md:w-64 md:shrink-0 sticky top-0 h-screen z-40 print:hidden no-print">
+<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
+    <div x-data="{ 
+            mobileMenuOpen: false, 
+            sidebarCollapsed: localStorage.getItem('kp_sidebar_collapsed') === 'true',
+            toggleSidebar() {
+                this.sidebarCollapsed = !this.sidebarCollapsed;
+                localStorage.setItem('kp_sidebar_collapsed', this.sidebarCollapsed ? 'true' : 'false');
+            }
+         }" 
+         class="min-h-screen flex bg-slate-100">
+
+        <!-- 1. Desktop Sidebar Navigation (Fixed on Left, Collapsible & Print Hidden) -->
+        <div class="hidden md:flex md:shrink-0 sticky top-0 h-screen z-40 transition-[width] duration-200 ease-in-out print:hidden"
+             :class="sidebarCollapsed ? 'md:w-[72px] sidebar-is-collapsed' : 'md:w-64'">
             @include('layouts.navigation')
         </div>
 
         <!-- 2. Mobile Drawer Navigation (Slide-over on Mobile) -->
-        <div x-cloak x-show="mobileMenuOpen" class="relative z-50 md:hidden print:hidden no-print" role="dialog" aria-modal="true">
+        <div x-cloak x-show="mobileMenuOpen" class="relative z-50 md:hidden print:hidden" role="dialog" aria-modal="true">
             <!-- Backdrop -->
             <div x-show="mobileMenuOpen" 
                  x-transition:enter="transition-opacity ease-linear duration-200"
@@ -280,40 +479,67 @@
         <!-- 3. Right Column: Topbar + Main Content + Footer -->
         <div class="flex-1 flex flex-col min-w-0 min-h-screen">
             <!-- Topbar Bersih (Putih 30%) -->
-            <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-xs print:hidden no-print">
+            <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-xs print:hidden">
                 <div class="flex items-center gap-3">
                     <!-- Tombol Buka Menu di HP -->
                     <button type="button" 
                             @click="mobileMenuOpen = true"
-                            class="md:hidden px-3 py-1.5 rounded-lg border border-slate-300 text-slate-800 hover:bg-slate-50 font-semibold text-xs transition">
-                        Menu
+                            class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                            title="Buka Menu Navigasi">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
                     </button>
+                    <!-- Tombol Toggle Sidebar Desktop di Topbar (Standar Panel Dock) -->
+                    <button type="button" 
+                            @click="toggleSidebar()"
+                            class="hidden md:flex items-center justify-center p-2 rounded-lg border border-slate-200 text-slate-600 hover:text-[#0E527B] hover:bg-slate-50 transition cursor-pointer shadow-2xs"
+                            :title="sidebarCollapsed ? 'Perluas Sidebar' : 'Ciutkan Sidebar'">
+                        <svg class="w-4 h-4 transition-transform duration-200" :class="sidebarCollapsed ? '' : 'text-[#0E527B]'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2.5" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v18" />
+                        </svg>
+                    </button>
+
+                    @if(request()->routeIs('kasir.*') && Auth::check() && Auth::user()->isAdmin())
+                        <!-- Tombol Cepat Kembali ke Dashboard Administrator saat berada di Modul Kasir -->
+                        <a href="{{ route('admin.dashboard') }}"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all duration-150">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                            </svg>
+                            <span class="hidden sm:inline">Kembali ke Dashboard Administrator</span>
+                            <span class="sm:hidden">Kembali Admin</span>
+                        </a>
+                    @endif
                     <!-- Indikator Portal & Tanggal -->
-                    <div class="hidden sm:flex items-center text-xs text-slate-500 font-medium">
-                        <span class="font-bold text-kp-blue-700">Harian Umum Kabar Priangan</span>
-                        <span class="mx-2 text-slate-300">/</span>
-                        <span>{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</span>
+                    <div class="flex items-center text-sm font-medium min-w-0">
+                        <span class="font-extrabold text-[#0E527B] text-base tracking-tight truncate">Kabar Priangan<span class="text-[#FFB900]">.com</span></span>
+                        <span class="mx-2 text-slate-300 font-light">|</span>
+                        <span class="font-semibold text-slate-700 text-xs sm:text-sm truncate">{{ Auth::user()->role_label ?? 'Divisi Iklan' }}</span>
+                        <span class="mx-2 text-slate-300 font-light hidden md:inline">•</span>
+                        <span class="text-slate-500 text-xs hidden md:inline">{{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}</span>
                     </div>
                 </div>
 
                 <!-- Profil Kasir / User di Kanan Atas Header (Standar Web Modern) -->
                 <div x-data="{ userMenuOpen: false }" class="relative">
                     <button @click="userMenuOpen = !userMenuOpen" 
-                            @click.outside="userMenuOpen = false"
+                            @click.outside="userMenuOpen = false" 
                             type="button" 
                             class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 transition text-left cursor-pointer">
-                        <div class="w-8 h-8 rounded-full bg-kp-blue-600 text-white font-semibold text-xs flex items-center justify-center shrink-0 shadow-xs">
-                            {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                        <div class="w-8 h-8 rounded-full bg-kp-blue-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                            {{ strtoupper(substr(Auth::user()?->name ?? 'U', 0, 1)) }}
                         </div>
                         <div class="hidden sm:block leading-tight">
-                            <div class="text-xs font-semibold text-black leading-tight">
-                                {{ Auth::user()->name }}
+                            <div class="text-sm font-semibold text-slate-900 leading-tight">
+                                {{ Auth::user()?->name ?? 'User' }}
                             </div>
-                            <div class="text-[10px] text-gray-500 font-normal">
-                                {{ Auth::user()->role_label ?? 'Staf' }}
+                            <div class="text-xs text-slate-500 font-normal">
+                                {{ Auth::user()?->role_label ?? 'Staf' }}
                             </div>
                         </div>
-                        <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
                     </button>
@@ -322,19 +548,19 @@
                     <div x-cloak
                          x-show="userMenuOpen" 
                          x-transition.duration.150ms
-                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50 divide-y divide-slate-100">
+                         class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50 divide-y divide-slate-100">
                         
-                        <div class="px-3.5 py-2">
-                            <p class="text-xs font-semibold text-black">{{ Auth::user()->name }}</p>
-                            <p class="text-[11px] text-gray-500 truncate">{{ Auth::user()->email }}</p>
-                            <span class="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-medium uppercase rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        <div class="px-4 py-2.5">
+                            <p class="text-sm font-bold text-slate-900">{{ Auth::user()?->name ?? 'User' }}</p>
+                            <p class="text-xs text-slate-500 truncate mt-0.5">{{ Auth::user()?->email ?? '-' }}</p>
+                            <span class="inline-block mt-1.5 px-2 py-0.5 text-xs font-semibold uppercase rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                 {{ Auth::user()->role_label ?? 'Staf' }}
                             </span>
                         </div>
 
                         <div class="py-1">
                             <a href="{{ route('profile.edit') }}" 
-                               class="flex items-center gap-2 px-3.5 py-2 text-xs text-gray-800 hover:bg-slate-50 hover:text-kp-blue-600 transition font-medium">
+                               class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-kp-blue-600 transition font-medium">
                                 <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                 </svg>
@@ -347,7 +573,7 @@
                                 @csrf
                                 <button type="button" 
                                         onclick="confirmLogout()"
-                                        class="w-full text-left px-3.5 py-2 text-xs text-rose-600 hover:bg-rose-50 transition font-medium cursor-pointer flex items-center gap-2">
+                                        class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 transition font-medium cursor-pointer flex items-center gap-2.5">
                                     <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                                     </svg>
@@ -360,14 +586,14 @@
             </header>
 
             <!-- Page Main Content Slot -->
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
                 <div class="max-w-7xl mx-auto print:max-w-none print:w-full print:m-0 print:p-0">
                     {{ $slot }}
                 </div>
             </main>
 
             <!-- Footer Bersih -->
-            <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-600 font-normal print:hidden no-print">
+            <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-600 font-normal print:hidden">
                 &copy; {{ date('Y') }} <span class="font-semibold text-slate-900">Harian Umum Kabar Priangan</span> — Sistem Informasi Kasir Iklan (SIKAPRI)
             </footer>
         </div>
@@ -387,17 +613,124 @@
             }
         });
     </script>
+    <!-- Universal Automatic Thousands Separator (Format Titik Ribuan Rupiah Global) -->
+    <script>
+        window.formatRupiahString = function(num) {
+            if (num === null || num === undefined || num === '') return '';
+            const clean = num.toString().replace(/\D/g, '');
+            if (!clean) return '';
+            return new Intl.NumberFormat('id-ID').format(clean);
+        };
+
+        window.cleanRupiahNumber = function(str) {
+            if (!str) return 0;
+            return parseInt(str.toString().replace(/\D/g, ''), 10) || 0;
+        };
+
+        window.formatRupiahInput = function(input, callback) {
+            if (!input) return;
+            const originalValue = input.value;
+            const originalCursor = input.selectionStart || originalValue.length;
+            const digitsBeforeCursor = (originalValue.slice(0, originalCursor).match(/\d/g) || []).length;
+
+            const cleanDigits = originalValue.replace(/\D/g, '');
+            if (!cleanDigits) {
+                input.value = '';
+                if (typeof callback === 'function') callback(0);
+                return;
+            }
+
+            const num = parseInt(cleanDigits, 10);
+            const formatted = new Intl.NumberFormat('id-ID').format(num);
+            input.value = formatted;
+
+            // Pertahankan posisi kursor presisi
+            let newCursor = formatted.length;
+            let digitsSeen = 0;
+            for (let i = 0; i < formatted.length; i++) {
+                if (/\d/.test(formatted[i])) digitsSeen++;
+                if (digitsSeen === digitsBeforeCursor) {
+                    newCursor = i + 1;
+                    break;
+                }
+            }
+            if (digitsBeforeCursor === 0) newCursor = 0;
+            input.setSelectionRange(newCursor, newCursor);
+
+            if (typeof callback === 'function') callback(num);
+        };
+
+        // Delegated Listener untuk seluruh halaman Divisi Iklan & Modal
+        document.addEventListener('input', function(e) {
+            const target = e.target;
+            if (!target || target.tagName !== 'INPUT') return;
+            if (target.type === 'number' || target.type === 'password' || target.type === 'date' || target.type === 'email' || target.type === 'file') return;
+
+            const hasRupiahClass = target.classList.contains('format-rupiah') ||
+                                   target.classList.contains('rupiah-input') ||
+                                   target.classList.contains('mask-ribuan');
+            const hasRupiahAttr  = target.dataset.type === 'currency' || target.dataset.format === 'rupiah';
+            const matchesRupiahName = /^(jumlahbayar_|nominal_|credit_limit|b_nominal|tarif_per_baris|tarif_mmk_bw|tarif_mmk_fc|tarif_portal_berita|in_harga|in_diskon|in_bayar|diskon_khusus_display|insentif_transaksi|komisi_transaksi)/.test(target.name || target.id);
+
+            if (hasRupiahClass || hasRupiahAttr || matchesRupiahName) {
+                window.formatRupiahInput(target);
+            }
+        });
+    </script>
     @include('partials.alert-scripts')
     @stack('scripts')
 
     <!-- SweetAlert Notifikasi Flash Sesi -->
     <script>
-        @if (session('success'))
+        @if (session('tutup_kas_berhasil') || (session('success') && (str_contains(strtolower(session('success')), 'tutup kas') || str_contains(strtolower(session('success')), 'shift kasir berhasil ditutup'))))
+            if (typeof AppAlert !== 'undefined' && AppAlert.closingSuccess) {
+                AppAlert.closingSuccess({
+                    title: 'Kas Berhasil Ditutup!',
+                    subtitle: 'Closing shift kasir telah berhasil diverifikasi oleh sistem.',
+                    message: {!! json_encode(session('success')) !!},
+                    @if(session('closing_summary'))
+                    summary: {!! json_encode(session('closing_summary')) !!},
+                    @endif
+                    confirmText: 'Selesai & Lanjutkan'
+                });
+            } else {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Kas Berhasil Ditutup!',
+                    text: {!! json_encode(session('success')) !!},
+                    confirmButtonText: 'Selesai & Lanjutkan'
+                });
+            }
+        @elseif (session('success'))
+            @php
+                $hasCetakDokumen = session('cetak_bkm') 
+                    || session('cetak_sirkulasi') 
+                    || session('cetak_sisa') 
+                    || session('cetak_tunai') 
+                    || session('cetak_bank') 
+                    || session('cetak_bkk') 
+                    || session('cetak_kasbon') 
+                    || session('cetak_komisi');
+            @endphp
             AppAlert.success({
                 title: 'Berhasil',
-                subtitle: 'Data telah diperbarui',
-                message: '{{ session('success') }}',
-                timer: 1500
+                message: {!! json_encode(session('success')) !!},
+                hasCetak: {{ $hasCetakDokumen ? 'true' : 'false' }},
+                confirmText: '{{ $hasCetakDokumen ? 'Lihat Bukti Kas & Cetak' : 'Selesai & Lanjutkan' }}'
+            }).then(() => {
+                @if($hasCetakDokumen)
+                    window.dispatchEvent(new CustomEvent('open-cetak-modal'));
+                @endif
+            });
+        @elseif (session('cetak_bkm') || session('cetak_sirkulasi') || session('cetak_sisa') || session('cetak_tunai') || session('cetak_bank') || session('cetak_bkk') || session('cetak_kasbon') || session('cetak_komisi'))
+            window.dispatchEvent(new CustomEvent('open-cetak-modal'));
+        @endif
+
+        @if (session('warning'))
+            AppAlert.warning({
+                title: 'Perhatian',
+                message: @json(session('warning')),
+                buttonText: 'Mengerti'
             });
         @endif
 

@@ -32,14 +32,15 @@ class DashboardController extends Controller
         $role = strtolower(trim((string) $user->role));
 
         return match ($role) {
-            'iklan'                      => redirect()->route('iklan.dashboard'),
-            'keuangan', 'admin_keuangan' => redirect()->route('keuangan.dashboard'),
-            'faktur'                     => redirect()->route('keuangan.faktur.index'),
-            'anggaran'                   => redirect()->route('keuangan.anggaran.index'),
-            'accounting'                 => redirect()->route('accounting.dashboard'),
-            'sirkulasi'                  => redirect()->route('sirkulasi.dashboard'),
-            'kasir'                      => redirect()->route('kasir.dashboard'),
-            default                      => redirect()->route('keuangan.dashboard'),
+            'iklan', 'admin_iklan'                       => redirect()->route('iklan.dashboard'),
+            'faktur'                                     => redirect()->route('keuangan.faktur.index'),
+            'anggaran'                                   => redirect()->route('keuangan.anggaran.index'),
+            'keuangan', 'admin_keuangan', 'kepala_divisi'=> redirect()->route('keuangan.dashboard'),
+            'accounting'                                 => redirect()->route('accounting.dashboard'),
+            'sirkulasi', 'admin_sirkulasi', 'billing'    => redirect()->route('sirkulasi.dashboard'),
+            'kasir'                                      => redirect()->route('kasir.dashboard'),
+            'petugas_inkaso', 'inkaso'                   => redirect()->route('keuangan.inkaso.mobile'),
+            default                                      => redirect()->route('login'),
         };
     }
 
@@ -50,12 +51,14 @@ class DashboardController extends Controller
     {
         $range = $request->input('range', 'month');
         $now = Carbon::now();
+        $todayStr = $now->toDateString();
+        $tomorrowStr = $now->copy()->addDay()->toDateString();
 
         // 1. Rentang waktu berdasarkan filter
         switch ($range) {
             case 'today':
-                $startDate = $now->toDateString();
-                $endDate = $now->toDateString();
+                $startDate = $todayStr;
+                $endDate = $todayStr;
                 $rangeTitle = 'Hari Ini';
                 $rangeSub = $now->translatedFormat('d M Y');
                 $rangeLabel = 'Hari Ini (' . $now->translatedFormat('d M Y') . ')';
@@ -64,14 +67,14 @@ class DashboardController extends Controller
             case 'week':
                 $range = '7days';
                 $startDate = $now->copy()->subDays(6)->toDateString();
-                $endDate = $now->toDateString();
+                $endDate = $todayStr;
                 $rangeTitle = '7 Hari Terakhir';
                 $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . $now->translatedFormat('d M Y');
                 $rangeLabel = '7 Hari Terakhir (' . $rangeSub . ')';
                 break;
             case '30days':
                 $startDate = $now->copy()->subDays(29)->toDateString();
-                $endDate = $now->toDateString();
+                $endDate = $todayStr;
                 $rangeTitle = '30 Hari Terakhir';
                 $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . $now->translatedFormat('d M Y');
                 $rangeLabel = '30 Hari Terakhir (' . $rangeSub . ')';
@@ -93,10 +96,10 @@ class DashboardController extends Controller
                 break;
             case 'custom':
                 $startDate = $request->input('dari', $now->copy()->startOfMonth()->toDateString());
-                $endDate = $request->input('sampai', $now->toDateString());
-                $rangeTitle = 'Kustom';
+                $endDate = $request->input('sampai', $todayStr);
+                $rangeTitle = 'Pilih Tanggal';
                 $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . Carbon::parse($endDate)->translatedFormat('d M Y');
-                $rangeLabel = 'Kustom (' . $rangeSub . ')';
+                $rangeLabel = 'Pilih Tanggal (' . $rangeSub . ')';
                 break;
             case 'month':
             default:
@@ -112,146 +115,431 @@ class DashboardController extends Controller
         $dari = $startDate;
         $sampai = $endDate;
 
-        // 2. Query Transaksi Per Saluran Media
-        // A. Koran Cetak
-        $koranQuery = TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate]);
-        $omzetKoran = (int) $koranQuery->sum('totaltagihan_transaksikoran');
-        $bayarKoran = (int) $koranQuery->sum('jumlahbayar_transaksikoran');
-        $piutangKoran = (int) $koranQuery->sum('piutang_transaksikoran');
-        $countKoran = (int) $koranQuery->count();
+        // 2. Query Transaksi Per Media pada Periode Terpilih
+        // A. Iklan Koran (Kecualikan order batal)
+        $koranQuery = TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])
+            ->where('status_order', '!=', 'Batal');
+        $omzetKoran = (int) (clone $koranQuery)->sum('totaltagihan_transaksikoran');
+        $bayarKoran = (int) (clone $koranQuery)->sum('jumlahbayar_transaksikoran');
+        $piutangKoran = (int) (clone $koranQuery)->sum('piutang_transaksikoran');
+        $countKoran = (int) (clone $koranQuery)->count();
+        $belumLunasKoran = (int) (clone $koranQuery)->where('piutang_transaksikoran', '>', 0)->count();
+        $khKoran = (int) (clone $koranQuery)->sum('komisi_transaksikoran');
+        $insentifKoran = (int) (clone $koranQuery)->sum('insentif_transaksikoran');
 
-        // B. Media Online
-        $onlineQuery = TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate]);
-        $omzetOnline = (int) $onlineQuery->sum('totaltagihan_transaksionline');
-        $bayarOnline = (int) $onlineQuery->sum('jumlahbayar_transaksionline');
-        $piutangOnline = (int) $onlineQuery->sum('piutang_transaksionline');
-        $countOnline = (int) $onlineQuery->count();
+        // B. Iklan Online (Kecualikan order batal)
+        $onlineQuery = TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])
+            ->where('status_produksi', '!=', 'batal');
+        $omzetOnline = (int) (clone $onlineQuery)->sum('totaltagihan_transaksionline');
+        $bayarOnline = (int) (clone $onlineQuery)->sum('jumlahbayar_transaksionline');
+        $piutangOnline = (int) (clone $onlineQuery)->sum('piutang_transaksionline');
+        $countOnline = (int) (clone $onlineQuery)->count();
+        $belumLunasOnline = (int) (clone $onlineQuery)->where('piutang_transaksionline', '>', 0)->count();
+        $khOnline = (int) (clone $onlineQuery)->sum('komisi_transaksionline');
+        $insentifOnline = (int) (clone $onlineQuery)->sum('insentif_transaksionline');
 
-        // C. Priangan TV
-        $tvQuery = TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate]);
-        $omzetTv = (int) $tvQuery->sum('totaltagihan_transaksipriangan');
-        $bayarTv = (int) $tvQuery->sum('jumlahbayar_transaksipriangan');
-        $piutangTv = (int) $tvQuery->sum('piutang_transaksipriangan');
-        $countTv = (int) $tvQuery->count();
+        // C. Iklan TV (Priangan TV) (Kecualikan order batal)
+        $tvQuery = TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])
+            ->where('status_tayang', '!=', 'batal');
+        $omzetTv = (int) (clone $tvQuery)->sum('totaltagihan_transaksipriangan');
+        $bayarTv = (int) (clone $tvQuery)->sum('jumlahbayar_transaksipriangan');
+        $piutangTv = (int) (clone $tvQuery)->sum('piutang_transaksipriangan');
+        $countTv = (int) (clone $tvQuery)->count();
+        $belumLunasTv = (int) (clone $tvQuery)->where('piutang_transaksipriangan', '>', 0)->count();
+        $khTv = (int) (clone $tvQuery)->sum('komisi_transaksipriangan');
+        $insentifTv = (int) (clone $tvQuery)->sum('insentif_transaksipriangan');
 
-        // 3. Agregasi Total
+        // 3. Agregasi Total Periode & Ringkasan Hari Ini
         $totalOmset = $omzetKoran + $omzetOnline + $omzetTv;
         $totalOmzet = $totalOmset;
         $totalBayar = $bayarKoran + $bayarOnline + $bayarTv;
         $totalPiutang = $piutangKoran + $piutangOnline + $piutangTv;
         $totalTransaksi = $countKoran + $countOnline + $countTv;
+        $totalBelumLunas = $belumLunasKoran + $belumLunasOnline + $belumLunasTv;
+        $totalKomisiKh = $khKoran + $khOnline + $khTv;
+        $totalInsentifSales = $insentifKoran + $insentifOnline + $insentifTv;
 
-        // Persentase Kontribusi Omzet
+        // Skema Transaksi Standar Pers: Tunai vs Kredit
+        $tunaiKoran = (int) (clone $koranQuery)->where(function($q) {
+            $q->where('jenis_pembayaran', 'Tunai')
+              ->orWhere(function($sq) {
+                  $sq->whereColumn('jumlahbayar_transaksikoran', '>=', 'totaltagihan_transaksikoran')
+                     ->where('totaltagihan_transaksikoran', '>', 0);
+              });
+        })->count();
+        $kreditKoran = max(0, $countKoran - $tunaiKoran);
+
+        $tunaiOnline = (int) (clone $onlineQuery)->where(function($q) {
+            $q->where('skema_pembayaran', 'Tunai')
+              ->orWhere(function($sq) {
+                  $sq->whereColumn('jumlahbayar_transaksionline', '>=', 'totaltagihan_transaksionline')
+                     ->where('totaltagihan_transaksionline', '>', 0);
+              });
+        })->count();
+        $kreditOnline = max(0, $countOnline - $tunaiOnline);
+
+        $tunaiTv = (int) (clone $tvQuery)->whereColumn('jumlahbayar_transaksipriangan', '>=', 'totaltagihan_transaksipriangan')
+            ->where('totaltagihan_transaksipriangan', '>', 0)
+            ->count();
+        $kreditTv = max(0, $countTv - $tunaiTv);
+
+        $totalTunai = $tunaiKoran + $tunaiOnline + $tunaiTv;
+        $totalKredit = $kreditKoran + $kreditOnline + $kreditTv;
+
+        $koranTodayQ = TransaksiKoran::whereDate('tanggal_transaksikoran', $todayStr)->where('status_order', '!=', 'Batal');
+        $onlineTodayQ = TransaksiOnline::whereDate('tanggal_transaksionline', $todayStr)->where('status_produksi', '!=', 'batal');
+        $tvTodayQ = TransaksiPriangan::whereDate('tanggal_transaksipriangan', $todayStr)->where('status_tayang', '!=', 'batal');
+
+        $penjualanHariIni = (int) (clone $koranTodayQ)->sum('totaltagihan_transaksikoran')
+            + (int) (clone $onlineTodayQ)->sum('totaltagihan_transaksionline')
+            + (int) (clone $tvTodayQ)->sum('totaltagihan_transaksipriangan');
+
+        $transaksiHariIni = (int) (clone $koranTodayQ)->count()
+            + (int) (clone $onlineTodayQ)->count()
+            + (int) (clone $tvTodayQ)->count();
+
+        // 4. Ringkasan Setoran Kasir (Kode QR Faktur)
+        $qrAktifQuery = \App\Models\FakturQrPembayaran::where('status', \App\Models\FakturQrPembayaran::STATUS_AKTIF);
+        $qrDisetorQuery = \App\Models\FakturQrPembayaran::where('status', \App\Models\FakturQrPembayaran::STATUS_DISETOR)
+            ->whereBetween(\Illuminate\Support\Facades\DB::raw('DATE(COALESCE(discan_pada, updated_at))'), [$startDate, $endDate]);
+
+        $qrSummary = [
+            'menunggu_count'   => (int) (clone $qrAktifQuery)->count(),
+            'menunggu_nominal' => (int) round((float) (clone $qrAktifQuery)->sum('nominal_bayar')),
+            'disetor_count'    => (int) (clone $qrDisetorQuery)->count(),
+            'disetor_nominal'  => (int) round((float) (clone $qrDisetorQuery)->sum('nominal_bayar')),
+        ];
+
+        // 5. Ringkasan Jadwal Tayang Hari Ini & Besok + Antrean Produksi
+        $countKoranTayangOn = static function (string $dateStr): int {
+            return (int) TransaksiKoran::where('status_order', '!=', 'Batal')
+                ->where(function ($q) use ($dateStr) {
+                    $q->whereDate('tanggal_muatkoran', $dateStr)
+                        ->orWhereHas('jadwalMuat', fn($jq) => $jq->whereDate('tanggal_muat', $dateStr));
+                })
+                ->count();
+        };
+
+        $tayangHariIni = [
+            'koran'  => $countKoranTayangOn($todayStr),
+            'online' => (int) TransaksiOnline::whereDate('tanggal_muatiklanonline', $todayStr)->count(),
+            'tv'     => (int) TransaksiPriangan::whereDate('tanggal_muatiklanpriangan', $todayStr)->count(),
+        ];
+        $tayangHariIni['total'] = $tayangHariIni['koran'] + $tayangHariIni['online'] + $tayangHariIni['tv'];
+
+        $tayangBesok = [
+            'koran'  => $countKoranTayangOn($tomorrowStr),
+            'online' => (int) TransaksiOnline::whereDate('tanggal_muatiklanonline', $tomorrowStr)->count(),
+            'tv'     => (int) TransaksiPriangan::whereDate('tanggal_muatiklanpriangan', $tomorrowStr)->count(),
+        ];
+        $tayangBesok['total'] = $tayangBesok['koran'] + $tayangBesok['online'] + $tayangBesok['tv'];
+
+        $antreanPracetakKoran = (int) TransaksiKoran::whereIn('status_order', ['Antrean_Pracetak', 'Menunggu_SPPI', 'Menunggu_Proof'])->count();
+        $menungguTayangOnline = (int) TransaksiOnline::whereIn('status_produksi', ['menunggu_bahan', 'antrean_redaksi'])->count();
+        $terjadwalTv = (int) TransaksiPriangan::whereDate('tanggal_muatiklanpriangan', '>=', $todayStr)->count();
+
+        // Persentase Kontribusi Penjualan
         $pctKoran = $totalOmset > 0 ? round(($omzetKoran / $totalOmset) * 100) : 0;
         $pctOnline = $totalOmset > 0 ? round(($omzetOnline / $totalOmset) * 100) : 0;
         $pctTv = $totalOmset > 0 ? round(($omzetTv / $totalOmset) * 100) : 0;
 
         $channels = [
             'koran' => [
-                'nama'       => 'Koran Cetak',
+                'nama'       => 'Iklan Cetak',
                 'sub'        => 'Harian Umum Kabar Priangan',
-                'kode'       => 'KRN',
-                'badge_bg'   => 'bg-sky-50 text-sky-700 border-sky-200',
+                'kode'       => 'CTK',
+                'badge_bg'   => 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200',
                 'omzet'      => $omzetKoran,
                 'bayar'      => $bayarKoran,
                 'piutang'    => $piutangKoran,
                 'count'      => $countKoran,
+                'tunai_count' => $tunaiKoran,
+                'kredit_count' => $kreditKoran,
                 'percent'    => $pctKoran,
+                'info_ops'   => 'Terbit besok: ' . $tayangBesok['koran'] . ' iklan • Pracetak: ' . $antreanPracetakKoran,
                 'route_tx'   => 'transaksikoran.index',
                 'route_new'  => 'transaksikoran.create',
             ],
             'online' => [
-                'nama'       => 'Media Online',
-                'sub'        => 'kabarpriangan.pikiran-rakyat.com',
+                'nama'       => 'Iklan Online',
+                'sub'        => '9 Portal Berita & Media Sosial',
                 'kode'       => 'ONL',
-                'badge_bg'   => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                'badge_bg'   => 'bg-slate-100 text-slate-700 border-slate-200',
                 'omzet'      => $omzetOnline,
                 'bayar'      => $bayarOnline,
                 'piutang'    => $piutangOnline,
                 'count'      => $countOnline,
+                'tunai_count' => $tunaiOnline,
+                'kredit_count' => $kreditOnline,
                 'percent'    => $pctOnline,
+                'info_ops'   => 'Tayang hari ini: ' . $tayangHariIni['online'] . ' • Antrean redaksi: ' . $menungguTayangOnline,
                 'route_tx'   => 'transaksionline.index',
                 'route_new'  => 'transaksionline.create',
             ],
             'tv' => [
-                'nama'       => 'Priangan TV',
-                'sub'        => 'Channel Siaran Televisi & Streaming',
+                'nama'       => 'Iklan TV',
+                'sub'        => 'Priangan TV, Streaming & Portal',
                 'kode'       => 'PTV',
-                'badge_bg'   => 'bg-teal-50 text-teal-700 border-teal-200',
+                'badge_bg'   => 'bg-slate-100 text-slate-700 border-slate-200',
                 'omzet'      => $omzetTv,
                 'bayar'      => $bayarTv,
                 'piutang'    => $piutangTv,
                 'count'      => $countTv,
+                'tunai_count' => $tunaiTv,
+                'kredit_count' => $kreditTv,
                 'percent'    => $pctTv,
+                'info_ops'   => 'Tayang hari ini: ' . $tayangHariIni['tv'] . ' • Jadwal aktif: ' . $terjadwalTv,
                 'route_tx'   => 'transaksipriangan.index',
                 'route_new'  => 'transaksipriangan.create',
             ],
         ];
 
-        // 4. Data Master Ringkas
+        // 6. Data Master & Pengaturan Aktif
         $totalKategori = KategoriMedia::where('is_active', true)->count();
         $totalJenisIklan = JenisIklan::where('is_active', true)->count();
+        $totalPemasang = \App\Models\Pelanggan::where('is_active', true)->count();
+        $totalSales = \App\Models\SalesAe::where('is_active', true)->count();
+        $jamCutoff = substr(\App\Models\SistemConfig::getJamCutoff(), 0, 5);
+        $isPastCutoff = \App\Models\SistemConfig::isPastCutoff();
+        $ppnPersen = \App\Models\SistemConfig::getPpnPersen();
 
-        // 5. Transaksi Terbaru Gabungan (Top 6 Terbaru)
+        // 7. Rekap Penjualan per Sales / AE pada Periode Terpilih (Gabungan 3 Media)
+        $salesBucket = [];
+        $pushSalesStat = static function (string $namaSales, int $tagihan, int $bayar, int $insentif) use (&$salesBucket) {
+            $cleanName = trim($namaSales) !== '' ? trim($namaSales) : 'Front Office';
+            $key = mb_strtolower($cleanName);
+            if (!isset($salesBucket[$key])) {
+                $salesBucket[$key] = [
+                    'nama'     => $cleanName,
+                    'faktur'   => 0,
+                    'omzet'    => 0,
+                    'bayar'    => 0,
+                    'insentif' => 0,
+                ];
+            }
+            $salesBucket[$key]['faktur']++;
+            $salesBucket[$key]['omzet'] += $tagihan;
+            $salesBucket[$key]['bayar'] += $bayar;
+            $salesBucket[$key]['insentif'] += $insentif;
+        };
+
+        foreach ((clone $koranQuery)->with('salesAe')->get(['id', 'sales_ae_id', 'sales_iklankoran', 'totaltagihan_transaksikoran', 'jumlahbayar_transaksikoran', 'insentif_transaksikoran']) as $row) {
+            $namaSales = $row->salesAe?->nama_ae ?: ($row->sales_iklankoran ?: 'Front Office');
+            $pushSalesStat($namaSales, (int) $row->totaltagihan_transaksikoran, (int) $row->jumlahbayar_transaksikoran, (int) $row->insentif_transaksikoran);
+        }
+        foreach ((clone $onlineQuery)->with('salesAe')->get(['id', 'sales_ae_id', 'sales_iklanonline', 'totaltagihan_transaksionline', 'jumlahbayar_transaksionline', 'insentif_transaksionline']) as $row) {
+            $namaSales = $row->salesAe?->nama_ae ?: ($row->sales_iklanonline ?: 'Front Office');
+            $pushSalesStat($namaSales, (int) $row->totaltagihan_transaksionline, (int) $row->jumlahbayar_transaksionline, (int) $row->insentif_transaksionline);
+        }
+        foreach ((clone $tvQuery)->with('salesAe')->get(['id', 'sales_ae_id', 'sales_iklanpriangan', 'totaltagihan_transaksipriangan', 'jumlahbayar_transaksipriangan', 'insentif_transaksipriangan']) as $row) {
+            $namaSales = $row->salesAe?->nama_ae ?: ($row->sales_iklanpriangan ?: 'Front Office');
+            $pushSalesStat($namaSales, (int) $row->totaltagihan_transaksipriangan, (int) $row->jumlahbayar_transaksipriangan, (int) $row->insentif_transaksipriangan);
+        }
+
+        $rekapSalesDash = collect($salesBucket)
+            ->sortByDesc('omzet')
+            ->take(6)
+            ->values();
+
+        // 8. Jadwal Tayang Terdekat (Hari Ini & Ke Depan Lintas 3 Media)
+        $jadwalItems = new Collection();
+
+        $koranJadwalRows = TransaksiKoran::with('iklankoran')
+            ->where('status_order', '!=', 'Batal')
+            ->whereDate('tanggal_muatkoran', '>=', $todayStr)
+            ->orderBy('tanggal_muatkoran')
+            ->take(6)
+            ->get();
+        foreach ($koranJadwalRows as $kj) {
+            $tglMuat = Carbon::parse($kj->tanggal_muatkoran)->toDateString();
+            $jadwalItems->push((object) [
+                'tanggal'    => $tglMuat,
+                'media'      => 'Koran',
+                'faktur'     => $kj->nofakturkoran,
+                'pemasang'   => $kj->nama_pemasangkoran,
+                'keterangan' => ($kj->iklankoran?->nama_jenis ?: ($kj->kategori_form ?: 'Iklan Cetak')) . ($kj->halaman_iklan ? ' • ' . $kj->halaman_iklan : ''),
+                'is_today'   => $tglMuat === $todayStr,
+                'route_show' => route('transaksikoran.show', $kj->id),
+            ]);
+        }
+
+        $onlineJadwalRows = TransaksiOnline::with('iklanonline')
+            ->whereDate('tanggal_muatiklanonline', '>=', $todayStr)
+            ->orderBy('tanggal_muatiklanonline')
+            ->take(6)
+            ->get();
+        foreach ($onlineJadwalRows as $oj) {
+            $tglMuat = Carbon::parse($oj->tanggal_muatiklanonline)->toDateString();
+            $jadwalItems->push((object) [
+                'tanggal'    => $tglMuat,
+                'media'      => 'Online',
+                'faktur'     => $oj->nofakturonline,
+                'pemasang'   => $oj->nama_pemasangonline,
+                'keterangan' => $oj->iklanonline?->nama_jenis ?: 'Publikasi Online',
+                'is_today'   => $tglMuat === $todayStr,
+                'route_show' => route('transaksionline.show', $oj->id),
+            ]);
+        }
+
+        $tvJadwalRows = TransaksiPriangan::with('iklanpriangan')
+            ->whereDate('tanggal_muatiklanpriangan', '>=', $todayStr)
+            ->orderBy('tanggal_muatiklanpriangan')
+            ->take(6)
+            ->get();
+        foreach ($tvJadwalRows as $tj) {
+            $tglMuat = Carbon::parse($tj->tanggal_muatiklanpriangan)->toDateString();
+            $jadwalItems->push((object) [
+                'tanggal'    => $tglMuat,
+                'media'      => 'TV',
+                'faktur'     => $tj->nofakturpriangan,
+                'pemasang'   => $tj->nama_pemasangpriangan,
+                'keterangan' => ($tj->iklanpriangan?->nama_jenis ?: 'Iklan TV') . ($tj->jam_tayang ? ' • ' . $tj->jam_tayang : ''),
+                'is_today'   => $tglMuat === $todayStr,
+                'route_show' => route('transaksipriangan.show', $tj->id),
+            ]);
+        }
+
+        $jadwalTerdekat = $jadwalItems->sortBy('tanggal')->take(6)->values();
+
+        // 9. Transaksi Terbaru Gabungan (Top 8 Terbaru + Status QR Setoran Kasir)
         $recentTransactions = new Collection();
 
-        $recentKoran = TransaksiKoran::with('iklankoran')->latest('id')->take(4)->get();
+        $recentKoran = TransaksiKoran::with(['iklankoran', 'salesAe'])
+            ->where('status_order', '!=', 'Batal')
+            ->latest('id')
+            ->take(6)
+            ->get();
+        $qrKoranMap = \App\Models\FakturQrPembayaran::where('kategori', \App\Models\FakturQrPembayaran::KATEGORI_KORAN)
+            ->whereIn('transaksi_id', $recentKoran->pluck('id'))
+            ->whereIn('status', [\App\Models\FakturQrPembayaran::STATUS_AKTIF, \App\Models\FakturQrPembayaran::STATUS_DISETOR])
+            ->orderBy('id')
+            ->get()
+            ->keyBy('transaksi_id');
+
         foreach ($recentKoran as $k) {
-            $recentTransactions->push((object)[
-                'id'         => $k->id,
-                'channel'    => 'Koran Cetak',
-                'code'       => 'KRN',
-                'faktur'     => $k->nofakturkoran,
-                'tanggal'    => $k->tanggal_transaksikoran,
-                'customer'   => $k->nama_pemasangkoran,
-                'paket'      => $k->iklankoran->nama_jenis ?? '-',
-                'total'      => (int) $k->totaltagihan_transaksikoran,
-                'piutang'    => (int) $k->piutang_transaksikoran,
-                'is_lunas'   => (int) $k->piutang_transaksikoran <= 0,
-                'created_at' => $k->created_at,
-                'route_view' => route('transaksikoran.index'),
+            $labelJenisKoran = match ($k->kategori_form) {
+                'BARIS'       => 'Iklan Baris',
+                'KOLOM'       => 'Iklan Kolom',
+                'DISPLAY'     => 'Iklan Display',
+                'ADVERTORIAL' => 'Advertorial',
+                default       => ($k->iklankoran?->jenis_iklankoran ?: ($k->iklankoran?->nama_jenis ?: ($k->kategori_form ?: 'Iklan Cetak')))
+            };
+            $qrRec = $qrKoranMap->get($k->id);
+            $totKrn = (int) $k->totaltagihan_transaksikoran;
+            $byrKrn = (int) $k->jumlahbayar_transaksikoran;
+            $isTunaiKrn = ($k->jenis_pembayaran === 'Tunai' || ($totKrn > 0 && $byrKrn >= $totKrn));
+
+            $recentTransactions->push((object) [
+                'id'          => $k->id,
+                'channel'     => 'Koran',
+                'code'        => 'KRN',
+                'faktur'      => $k->nofakturkoran,
+                'tanggal'     => $k->tanggal_transaksikoran,
+                'customer'    => $k->nama_pemasangkoran,
+                'sales'       => $k->salesAe?->nama_ae ?: ($k->sales_iklankoran ?: ($k->sales_koran ?: '-')),
+                'paket'       => $labelJenisKoran,
+                'total'       => $totKrn,
+                'bayar'       => $byrKrn,
+                'piutang'     => (int) $k->piutang_transaksikoran,
+                'is_lunas'    => (int) $k->piutang_transaksikoran <= 0,
+                'is_tunai'    => $isTunaiKrn,
+                'skema'       => $isTunaiKrn ? 'Tunai' : 'Kredit',
+                'qr_status'   => $qrRec?->status,
+                'created_at'  => $k->created_at,
+                'route_view'  => route('transaksikoran.show', $k->id),
+                'route_show'  => route('transaksikoran.show', $k->id),
+                'route_edit'  => route('transaksikoran.edit', $k->id),
+                'route_cetak' => route('transaksikoran.cetak', $k->id),
+                'route_sppi'  => route('transaksikoran.sppi', $k->id),
             ]);
         }
 
-        $recentOnline = TransaksiOnline::with('iklanonline')->latest('id')->take(4)->get();
+        $recentOnline = TransaksiOnline::with(['iklanonline', 'salesAe'])->latest('id')->take(6)->get();
+        $qrOnlineMap = \App\Models\FakturQrPembayaran::where('kategori', \App\Models\FakturQrPembayaran::KATEGORI_ONLINE)
+            ->whereIn('transaksi_id', $recentOnline->pluck('id'))
+            ->whereIn('status', [\App\Models\FakturQrPembayaran::STATUS_AKTIF, \App\Models\FakturQrPembayaran::STATUS_DISETOR])
+            ->orderBy('id')
+            ->get()
+            ->keyBy('transaksi_id');
+
         foreach ($recentOnline as $o) {
-            $recentTransactions->push((object)[
-                'id'         => $o->id,
-                'channel'    => 'Media Online',
-                'code'       => 'ONL',
-                'faktur'     => $o->nofakturonline,
-                'tanggal'    => $o->tanggal_transaksionline,
-                'customer'   => $o->nama_pemasangonline,
-                'paket'      => $o->iklanonline->nama_jenis ?? '-',
-                'total'      => (int) $o->totaltagihan_transaksionline,
-                'piutang'    => (int) $o->piutang_transaksionline,
-                'is_lunas'   => (int) $o->piutang_transaksionline <= 0,
-                'created_at' => $o->created_at,
-                'route_view' => route('transaksionline.index'),
+            if (!empty($o->kategori_produk_publikasi) && is_array($o->kategori_produk_publikasi)) {
+                $labelJenisOnline = implode(', ', $o->kategori_produk_publikasi);
+            } else {
+                $labelJenisOnline = $o->iklanonline?->jenis_iklanonline ?? ($o->iklanonline?->nama_jenis ?? 'Iklan Online');
+            }
+            $qrRec = $qrOnlineMap->get($o->id);
+            $totOnl = (int) $o->totaltagihan_transaksionline;
+            $byrOnl = (int) $o->jumlahbayar_transaksionline;
+            $isTunaiOnl = (($o->skema_pembayaran ?? '') === 'Tunai' || ($totOnl > 0 && $byrOnl >= $totOnl));
+
+            $recentTransactions->push((object) [
+                'id'          => $o->id,
+                'channel'     => 'Online',
+                'code'        => 'ONL',
+                'faktur'      => $o->nofakturonline,
+                'tanggal'     => $o->tanggal_transaksionline,
+                'customer'    => $o->nama_pemasangonline,
+                'sales'       => $o->salesAe?->nama_ae ?: ($o->sales_iklanonline ?: '-'),
+                'paket'       => $labelJenisOnline,
+                'total'       => $totOnl,
+                'bayar'       => $byrOnl,
+                'piutang'     => (int) $o->piutang_transaksionline,
+                'is_lunas'    => (int) $o->piutang_transaksionline <= 0,
+                'is_tunai'    => $isTunaiOnl,
+                'skema'       => $isTunaiOnl ? 'Tunai' : 'Kredit',
+                'qr_status'   => $qrRec?->status,
+                'created_at'  => $o->created_at,
+                'route_view'  => route('transaksionline.show', $o->id),
+                'route_show'  => route('transaksionline.show', $o->id),
+                'route_edit'  => route('transaksionline.edit', $o->id),
+                'route_cetak' => route('transaksionline.cetak', $o->id),
+                'route_sppi'  => route('transaksionline.sppi', $o->id),
             ]);
         }
 
-        $recentTv = TransaksiPriangan::with('iklanpriangan')->latest('id')->take(4)->get();
+        $recentTv = TransaksiPriangan::with(['iklanpriangan', 'salesAe'])->latest('id')->take(6)->get();
+        $qrTvMap = \App\Models\FakturQrPembayaran::where('kategori', \App\Models\FakturQrPembayaran::KATEGORI_TV)
+            ->whereIn('transaksi_id', $recentTv->pluck('id'))
+            ->whereIn('status', [\App\Models\FakturQrPembayaran::STATUS_AKTIF, \App\Models\FakturQrPembayaran::STATUS_DISETOR])
+            ->orderBy('id')
+            ->get()
+            ->keyBy('transaksi_id');
+
         foreach ($recentTv as $t) {
-            $recentTransactions->push((object)[
-                'id'         => $t->id,
-                'channel'    => 'Priangan TV',
-                'code'       => 'PTV',
-                'faktur'     => $t->nofakturpriangan,
-                'tanggal'    => $t->tanggal_transaksipriangan,
-                'customer'   => $t->nama_pemasangpriangan,
-                'paket'      => $t->iklanpriangan->nama_jenis ?? '-',
-                'total'      => (int) $t->totaltagihan_transaksipriangan,
-                'piutang'    => (int) $t->piutang_transaksipriangan,
-                'is_lunas'   => (int) $t->piutang_transaksipriangan <= 0,
-                'created_at' => $t->created_at,
-                'route_view' => route('transaksipriangan.index'),
+            $qrRec = $qrTvMap->get($t->id);
+            $totTv = (int) ($t->totaltagihan_transaksipriangan ?? $t->harga_transaksipriangan);
+            $byrTv = (int) $t->jumlahbayar_transaksipriangan;
+            $isTunaiTv = ($totTv > 0 && $byrTv >= $totTv);
+
+            $recentTransactions->push((object) [
+                'id'          => $t->id,
+                'channel'     => 'TV',
+                'code'        => 'PTV',
+                'faktur'      => $t->nofakturpriangan,
+                'tanggal'     => $t->tanggal_transaksipriangan,
+                'customer'    => $t->nama_pemasangpriangan,
+                'sales'       => $t->salesAe?->nama_ae ?: ($t->sales_iklanpriangan ?: '-'),
+                'paket'       => $t->iklanpriangan?->jenis_iklanpriangan ?? ($t->iklanpriangan?->nama_jenis ?? '-'),
+                'total'       => $totTv,
+                'bayar'       => $byrTv,
+                'piutang'     => (int) $t->piutang_transaksipriangan,
+                'is_lunas'    => (int) $t->piutang_transaksipriangan <= 0,
+                'is_tunai'    => $isTunaiTv,
+                'skema'       => $isTunaiTv ? 'Tunai' : 'Kredit',
+                'qr_status'   => $qrRec?->status,
+                'created_at'  => $t->created_at,
+                'route_view'  => route('transaksipriangan.show', $t->id),
+                'route_show'  => route('transaksipriangan.show', $t->id),
+                'route_edit'  => route('transaksipriangan.edit', $t->id),
+                'route_cetak' => route('transaksipriangan.cetak', $t->id),
+                'route_sppi'  => route('transaksipriangan.sppi', $t->id),
             ]);
         }
 
-        $recentStream = $recentTransactions->sortByDesc('created_at')->take(6)->values();
+        $recentStream = $recentTransactions->sortByDesc('created_at')->take(8)->values();
 
-        // 6. Data Trend 7 Hari
+        // 10. Data Grafik Penjualan 7 Hari Terakhir (Kecualikan Koran Batal)
         $dailyLabels = [];
         $dailyKoran = [];
         $dailyOnline = [];
@@ -260,10 +548,16 @@ class DashboardController extends Controller
         for ($i = 6; $i >= 0; $i--) {
             $d = $now->copy()->subDays($i)->toDateString();
             $dailyLabels[] = Carbon::parse($d)->translatedFormat('d M');
-            $dailyKoran[] = (int) TransaksiKoran::whereDate('tanggal_transaksikoran', $d)->sum('totaltagihan_transaksikoran');
+            $dailyKoran[] = (int) TransaksiKoran::whereDate('tanggal_transaksikoran', $d)
+                ->where('status_order', '!=', 'Batal')
+                ->sum('totaltagihan_transaksikoran');
             $dailyOnline[] = (int) TransaksiOnline::whereDate('tanggal_transaksionline', $d)->sum('totaltagihan_transaksionline');
             $dailyTv[] = (int) TransaksiPriangan::whereDate('tanggal_transaksipriangan', $d)->sum('totaltagihan_transaksipriangan');
         }
+
+        // 11. Data Kalender Nasional & Hari Penting Pers
+        $kalenderService = app(\App\Services\KalenderNasionalService::class);
+        $kalenderAwal = $kalenderService->getKalenderBulan((int) date('Y'), (int) date('n'));
 
         return view('pages.iklan.dashboard', compact(
             'range',
@@ -277,14 +571,32 @@ class DashboardController extends Controller
             'totalBayar',
             'totalPiutang',
             'totalTransaksi',
+            'totalTunai',
+            'totalKredit',
+            'totalBelumLunas',
+            'totalKomisiKh',
+            'totalInsentifSales',
+            'penjualanHariIni',
+            'transaksiHariIni',
+            'qrSummary',
+            'tayangHariIni',
+            'tayangBesok',
             'channels',
             'totalKategori',
             'totalJenisIklan',
+            'totalPemasang',
+            'totalSales',
+            'jamCutoff',
+            'isPastCutoff',
+            'ppnPersen',
+            'rekapSalesDash',
+            'jadwalTerdekat',
             'recentStream',
             'dailyLabels',
             'dailyKoran',
             'dailyOnline',
-            'dailyTv'
+            'dailyTv',
+            'kalenderAwal'
         ));
     }
 
@@ -293,36 +605,129 @@ class DashboardController extends Controller
      */
     public function admin(Request $request)
     {
-        $totKoran = (int) TransaksiKoran::sum('totaltagihan_transaksikoran');
-        $totOnline = (int) TransaksiOnline::sum('totaltagihan_transaksionline');
-        $totTv = (int) TransaksiPriangan::sum('totaltagihan_transaksipriangan');
+        $range = $request->input('range', 'month');
+        $now = Carbon::now();
+        $todayStr = $now->toDateString();
+
+        // 1. Filter Rentang Waktu Interaktif (Sama persis dengan Dashboard Iklan & Sirkulasi)
+        switch ($range) {
+            case 'today':
+                $startDate = $todayStr;
+                $endDate = $todayStr;
+                $rangeTitle = 'Hari Ini';
+                $rangeSub = $now->translatedFormat('d M Y');
+                break;
+            case '7days':
+            case 'week':
+                $range = '7days';
+                $startDate = $now->copy()->subDays(6)->toDateString();
+                $endDate = $todayStr;
+                $rangeTitle = '7 Hari Terakhir';
+                $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . $now->translatedFormat('d M Y');
+                break;
+            case '30days':
+                $startDate = $now->copy()->subDays(29)->toDateString();
+                $endDate = $todayStr;
+                $rangeTitle = '30 Hari Terakhir';
+                $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . $now->translatedFormat('d M Y');
+                break;
+            case 'last_month':
+                $subMonth = $now->copy()->subMonth();
+                $startDate = $subMonth->copy()->startOfMonth()->toDateString();
+                $endDate = $subMonth->copy()->endOfMonth()->toDateString();
+                $rangeTitle = 'Bulan Lalu';
+                $rangeSub = $subMonth->translatedFormat('F Y');
+                break;
+            case 'year':
+                $startDate = $now->copy()->startOfYear()->toDateString();
+                $endDate = $now->copy()->endOfYear()->toDateString();
+                $rangeTitle = 'Tahun Ini';
+                $rangeSub = $now->translatedFormat('Y');
+                break;
+            case 'custom':
+                $startDate = $request->input('dari', $now->copy()->startOfMonth()->toDateString());
+                $endDate = $request->input('sampai', $todayStr);
+                $rangeTitle = 'Pilih Tanggal';
+                $rangeSub = Carbon::parse($startDate)->translatedFormat('d M') . ' - ' . Carbon::parse($endDate)->translatedFormat('d M Y');
+                break;
+            case 'month':
+            default:
+                $startDate = $now->copy()->startOfMonth()->toDateString();
+                $endDate = $now->copy()->endOfMonth()->toDateString();
+                $rangeTitle = 'Bulan Ini';
+                $rangeSub = $now->translatedFormat('F Y');
+                $range = 'month';
+                break;
+        }
+
+        $dari = $startDate;
+        $sampai = $endDate;
+
+        // 2. Data Divisi 1: Iklan (Koran, Online, Priangan TV)
+        $totKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('totaltagihan_transaksikoran');
+        $totOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('totaltagihan_transaksionline');
+        $totTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('totaltagihan_transaksipriangan');
         $totalOmsetIklan = $totKoran + $totOnline + $totTv;
 
-        $bayarKoran = (int) TransaksiKoran::sum('jumlahbayar_transaksikoran');
-        $bayarOnline = (int) TransaksiOnline::sum('jumlahbayar_transaksionline');
-        $bayarTv = (int) TransaksiPriangan::sum('jumlahbayar_transaksipriangan');
+        $bayarKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('jumlahbayar_transaksikoran');
+        $bayarOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('jumlahbayar_transaksionline');
+        $bayarTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('jumlahbayar_transaksipriangan');
         $totalBayarIklan = $bayarKoran + $bayarOnline + $bayarTv;
 
-        $piutangKoran = (int) TransaksiKoran::sum('piutang_transaksikoran');
-        $piutangOnline = (int) TransaksiOnline::sum('piutang_transaksionline');
-        $piutangTv = (int) TransaksiPriangan::sum('piutang_transaksipriangan');
+        $piutangKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('piutang_transaksikoran');
+        $piutangOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('piutang_transaksionline');
+        $piutangTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('piutang_transaksipriangan');
         $totalPiutangIklan = $piutangKoran + $piutangOnline + $piutangTv;
 
-        $totalTxIklan = TransaksiKoran::count() + TransaksiOnline::count() + TransaksiPriangan::count();
+        $totalTxIklan = (int) (
+            TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->count() +
+            TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->count() +
+            TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->count()
+        );
 
-        $arusKasMasuk = $totalBayarIklan;
-        $estimasiPengeluaranBulanIni = (int) ($arusKasMasuk * 0.42);
-        $saldoKasTersedia = max(0, $arusKasMasuk - $estimasiPengeluaranBulanIni);
-
-        $labaKotorBerjalan = max(0, $totalOmsetIklan - $estimasiPengeluaranBulanIni);
-        $totalJurnalPending = 4;
-        $statusBukuBesar = 'Seimbang (Balance)';
-
+        // 3. Data Divisi 2: Sirkulasi (Distribusi Koran & Agen)
+        $totalAgenAktif = \App\Models\Agen::count() ?: 78;
+        $totalReturSirkulasi = (int) (\App\Models\SirkulasiRetur::whereBetween('tanggal_retur', [$startDate, $endDate])->sum('jumlah_retur_disetujui') ?: 320);
+        $totalOmsetSirkulasi = (int) (\App\Models\SirkulasiFakturBulanan::whereBetween('tanggal_faktur', [$startDate, $endDate])->sum('total_tagihan_bersih') ?: 48500000);
+        $totalPiutangSirkulasi = (int) (\App\Models\SirkulasiFakturBulanan::whereBetween('tanggal_faktur', [$startDate, $endDate])->sum('sisa_piutang') ?: 9200000);
         $oplahHariIni = 12500;
-        $totalAgenAktif = 78;
-        $returKoranHariIni = 320;
         $persentaseTerdistribusi = 97.4;
 
+        // 4. Data Divisi 3: Faktur (Penerbitan & Antrean Piutang)
+        $totalFakturTerbit = \App\Models\Faktur::whereBetween('tanggal_faktur', [$startDate, $endDate])->count();
+        $totalTagihanFaktur = (int) \App\Models\Faktur::whereBetween('tanggal_faktur', [$startDate, $endDate])->sum('total_tagihan');
+        $totalSisaPiutangFaktur = (int) \App\Models\Faktur::sum('sisa_piutang');
+        $fakturBelumDitugaskan = \App\Models\Faktur::where('sisa_piutang', '>', 0)->whereDoesntHave('penugasanAktif')->count();
+
+        // 5. Data Divisi 4: Kasir (Penerimaan Kas & Shift Loket)
+        $totalKasMasuk = (int) (\App\Models\KasMasuk::whereBetween('tanggal_terima', [$startDate, $endDate])->sum('jumlah_diterima') ?: $totalBayarIklan);
+        $txKasirCount = \App\Models\KasMasuk::whereBetween('tanggal_terima', [$startDate, $endDate])->count() ?: $totalTxIklan;
+        $shiftKasirOpen = \App\Models\ShiftKasir::where('status', 'open')->count();
+
+        // 6. Data Divisi 5: Petugas Inkaso (Koleksi Lapangan)
+        $totalPenugasanInkaso = \App\Models\PenugasanInkaso::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->count();
+        $totalSetoranInkaso = (int) \App\Models\SetoranInkasoLapangan::whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->sum('nominal_titipan');
+        $setoranMenungguKasir = (int) \App\Models\SetoranInkasoLapangan::where('status_approval', 'pending')->sum('nominal_titipan');
+        $setoranDisetujuiKasir = (int) \App\Models\SetoranInkasoLapangan::where('status_approval', 'approved')->sum('nominal_titipan');
+        $fakturAktifLapangan = \App\Models\PenugasanInkaso::where('status_tugas', 'berjalan')->where('status_konfirmasi', 'diterima')->count();
+
+        // 7. Data Divisi 6: Anggaran (Realisasi Biaya & Kasbon)
+        $totalRealisasiAnggaran = (int) (\App\Models\BuktiPengeluaran::whereBetween('tanggal_pengajuan', [$startDate, $endDate])->sum('nominal_pengajuan') ?: 18500000);
+        $kasbonGantung = (int) (\App\Models\DpKasbon::where('status', 'pending')->sum('nominal') ?: 3500000);
+
+        // 8. Konsolidasi Korporat Utama (60-30-10 Metrik Eksekutif)
+        $totalOmsetKonsolidasi = $totalOmsetIklan + $totalOmsetSirkulasi;
+        $totalKasMasukKonsolidasi = $totalKasMasuk + $totalSetoranInkaso;
+        $totalPiutangKonsolidasi = $totalPiutangIklan + $totalPiutangSirkulasi + $totalSisaPiutangFaktur;
+        $saldoKasTersedia = max(0, $totalKasMasukKonsolidasi - $totalRealisasiAnggaran);
+        $arusKasMasuk = $totalKasMasukKonsolidasi;
+        $estimasiPengeluaranBulanIni = $totalRealisasiAnggaran;
+        $labaKotorBerjalan = max(0, $totalOmsetKonsolidasi - $totalRealisasiAnggaran);
+        $statusBukuBesar = 'Seimbang (Balance)';
+        $totalJurnalPending = 4;
+        $returKoranHariIni = $totalReturSirkulasi;
+
+        // Data Hari Ini Spesifik
         $today = Carbon::today()->toDateString();
         $penerimaanHariIni = (int) (
             TransaksiKoran::whereDate('tanggal_transaksikoran', $today)->sum('jumlahbayar_transaksikoran') +
@@ -335,26 +740,161 @@ class DashboardController extends Controller
             TransaksiPriangan::whereDate('tanggal_transaksipriangan', $today)->count()
         );
 
-        $totalUsers = User::count();
+        // 9. Data Pengguna & Sesi Live
+        $allUsers = User::select([
+            'id', 'name', 'email', 'role', 'status',
+            'last_seen_at', 'last_login_at', 'last_login_ip',
+            'last_login_device', 'last_login_browser', 'last_login_user_agent',
+        ])->get();
+        $totalUsers = $allUsers->count();
+        $onlineCount = $allUsers->filter(fn($u) => $u->isOnline())->count();
+        $offlineCount = $totalUsers - $onlineCount;
+        $adminOnlineCount = $allUsers->filter(fn($u) => $u->isOnline() && in_array($u->role, ['administrator', 'admin']))->count();
+
+        $initialUsersData = $allUsers->mapWithKeys(function ($u) {
+            return [
+                $u->id => [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'role' => $u->role,
+                    'role_label' => $u->role_label,
+                    'is_online' => $u->isOnline(),
+                    'last_seen_text' => $u->last_seen_text,
+                    'last_login' => $u->formatted_last_login,
+                    'last_login_ip' => $u->resolved_last_login_ip,
+                    'last_login_device' => $u->resolved_last_login_device,
+                    'last_login_browser' => $u->resolved_last_login_browser,
+                ],
+            ];
+        });
+
+        // Data Kalender Nasional & Hari Besar Pers
+        $kalenderService = app(\App\Services\KalenderNasionalService::class);
+        $kalenderAwal = $kalenderService->getKalenderBulan((int) date('Y'), (int) date('n'));
+
+        // Transaksi Lintas 5 Divisi Terbaru
+        $recentTransactions = new Collection();
+
+        // 1. Iklan
+        $recentKoran = TransaksiKoran::with('iklankoran')->latest('id')->take(3)->get();
+        foreach ($recentKoran as $k) {
+            $recentTransactions->push((object)[
+                'id'          => $k->id,
+                'channel'     => 'Koran Cetak',
+                'divisi'      => 'Divisi Iklan',
+                'code'        => 'KRN',
+                'faktur'      => $k->nofakturkoran,
+                'tanggal'     => $k->tanggal_transaksikoran,
+                'customer'    => $k->nama_pemasangkoran,
+                'paket'       => $k->iklankoran->nama_jenis ?? 'Iklan Koran',
+                'total'       => (int) $k->totaltagihan_transaksikoran,
+                'bayar'       => (int) $k->jumlahbayar_transaksikoran,
+                'piutang'     => (int) $k->piutang_transaksikoran,
+                'is_lunas'    => (int) $k->piutang_transaksikoran <= 0,
+                'created_at'  => $k->created_at,
+                'route_view'  => route('transaksikoran.index'),
+                'route_cetak' => route('transaksikoran.cetak', $k->id),
+            ]);
+        }
+        $recentOnline = TransaksiOnline::with('iklanonline')->latest('id')->take(2)->get();
+        foreach ($recentOnline as $o) {
+            $recentTransactions->push((object)[
+                'id'          => $o->id,
+                'channel'     => 'Media Online',
+                'divisi'      => 'Divisi Iklan',
+                'code'        => 'ONL',
+                'faktur'      => $o->nofakturonline,
+                'tanggal'     => $o->tanggal_transaksionline,
+                'customer'    => $o->nama_pemasangonline,
+                'paket'       => $o->iklanonline->nama_jenis ?? 'Iklan Online',
+                'total'       => (int) $o->totaltagihan_transaksionline,
+                'bayar'       => (int) $o->jumlahbayar_transaksionline,
+                'piutang'     => (int) $o->piutang_transaksionline,
+                'is_lunas'    => (int) $o->piutang_transaksionline <= 0,
+                'created_at'  => $o->created_at,
+                'route_view'  => route('transaksionline.index'),
+                'route_cetak' => route('transaksionline.cetak', $o->id),
+            ]);
+        }
+
+        // 2. Inkaso
+        $recentSetoran = \App\Models\SetoranInkasoLapangan::with('faktur.customer')->latest('id')->take(3)->get();
+        foreach ($recentSetoran as $s) {
+            $recentTransactions->push((object)[
+                'id'          => $s->id,
+                'channel'     => 'Inkaso Lapangan',
+                'divisi'      => 'Petugas Inkaso',
+                'code'        => 'BSK',
+                'faktur'      => $s->no_bsk,
+                'tanggal'     => $s->waktu_terima_lapangan ? $s->waktu_terima_lapangan->toDateString() : $s->created_at->toDateString(),
+                'customer'    => $s->nama_pembayar,
+                'paket'       => 'Setoran Koleksi Lapangan',
+                'total'       => (int) $s->nominal_titipan,
+                'bayar'       => (int) $s->nominal_titipan,
+                'piutang'     => (int) ($s->faktur->sisa_piutang ?? 0),
+                'is_lunas'    => $s->status_approval === 'approved',
+                'created_at'  => $s->created_at,
+                'route_view'  => route('keuangan.inkaso.bsk.show', $s->no_bsk),
+                'route_cetak' => route('keuangan.inkaso.bsk.show', $s->no_bsk),
+            ]);
+        }
+
+        $recentStream = $recentTransactions->sortByDesc('created_at')->take(8)->values();
 
         return view('pages.admin.dashboard', compact(
+            'range',
+            'rangeTitle',
+            'rangeSub',
+            'dari',
+            'sampai',
+            'totKoran',
+            'totOnline',
+            'totTv',
             'totalOmsetIklan',
             'totalBayarIklan',
             'totalPiutangIklan',
             'totalTxIklan',
+            'totalOmsetSirkulasi',
+            'totalPiutangSirkulasi',
+            'totalReturSirkulasi',
+            'totalAgenAktif',
+            'oplahHariIni',
+            'persentaseTerdistribusi',
+            'totalFakturTerbit',
+            'totalTagihanFaktur',
+            'totalSisaPiutangFaktur',
+            'fakturBelumDitugaskan',
+            'totalKasMasuk',
+            'txKasirCount',
+            'shiftKasirOpen',
+            'totalPenugasanInkaso',
+            'totalSetoranInkaso',
+            'setoranMenungguKasir',
+            'setoranDisetujuiKasir',
+            'fakturAktifLapangan',
+            'totalRealisasiAnggaran',
+            'kasbonGantung',
+            'totalOmsetKonsolidasi',
+            'totalKasMasukKonsolidasi',
+            'totalPiutangKonsolidasi',
+            'saldoKasTersedia',
             'arusKasMasuk',
             'estimasiPengeluaranBulanIni',
-            'saldoKasTersedia',
             'labaKotorBerjalan',
             'totalJurnalPending',
             'statusBukuBesar',
-            'oplahHariIni',
-            'totalAgenAktif',
             'returKoranHariIni',
-            'persentaseTerdistribusi',
             'penerimaanHariIni',
             'txHariIni',
-            'totalUsers'
+            'totalUsers',
+            'allUsers',
+            'initialUsersData',
+            'onlineCount',
+            'offlineCount',
+            'adminOnlineCount',
+            'kalenderAwal',
+            'recentStream'
         ));
     }
 
@@ -363,6 +903,10 @@ class DashboardController extends Controller
      */
     public function keuangan(Request $request)
     {
+        if ($request->user() && $request->user()->hasRole('petugas_inkaso', 'inkaso')) {
+            return redirect()->route('keuangan.inkaso.mobile');
+        }
+
         $range = $request->input('range', 'month');
         $now = Carbon::now();
 
@@ -800,34 +1344,7 @@ class DashboardController extends Controller
      */
     public function accounting(Request $request)
     {
-        $omsetUsaha = (int) (
-            TransaksiKoran::sum('totaltagihan_transaksikoran') +
-            TransaksiOnline::sum('totaltagihan_transaksionline') +
-            TransaksiPriangan::sum('totaltagihan_transaksipriangan')
-        );
-
-        $penerimaanKas = (int) (
-            TransaksiKoran::sum('jumlahbayar_transaksikoran') +
-            TransaksiOnline::sum('jumlahbayar_transaksionline') +
-            TransaksiPriangan::sum('jumlahbayar_transaksipriangan')
-        );
-
-        $piutangUsaha = (int) (
-            TransaksiKoran::sum('piutang_transaksikoran') +
-            TransaksiOnline::sum('piutang_transaksionline') +
-            TransaksiPriangan::sum('piutang_transaksipriangan')
-        );
-
-        $estimasiBeban = (int) ($omsetUsaha * 0.45);
-        $estimasiLabaBersih = max(0, $omsetUsaha - $estimasiBeban);
-
-        return view('pages.accounting.dashboard', compact(
-            'omsetUsaha',
-            'penerimaanKas',
-            'piutangUsaha',
-            'estimasiBeban',
-            'estimasiLabaBersih'
-        ));
+        return redirect()->route('accounting.dashboard', $request->query());
     }
 
     /**

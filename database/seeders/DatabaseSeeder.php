@@ -35,19 +35,21 @@ class DatabaseSeeder extends Seeder
                 'email'    => 'keuangan@kabarpriangan.co.id',
                 'name'     => 'Manajer Keuangan',
                 'password' => $defaultPassword,
-                'role'     => 'keuangan',
+                'role'     => 'keuangan', 
             ],
             [
                 'email'    => 'faktur@kabarpriangan.co.id',
                 'name'     => 'Staf Faktur & Piutang',
                 'password' => $defaultPassword,
                 'role'     => 'faktur',
+                'status'   => 'active',
             ],
             [
                 'email'    => 'anggaran@kabarpriangan.co.id',
                 'name'     => 'Staf Pengeluaran & Anggaran',
                 'password' => $defaultPassword,
                 'role'     => 'anggaran',
+                'status'   => 'active',
             ],
             [
                 'email'    => 'accounting@kabarpriangan.co.id',
@@ -66,6 +68,21 @@ class DatabaseSeeder extends Seeder
                 'name'     => 'Staf Divisi Kasir',
                 'password' => $defaultPassword,
                 'role'     => 'kasir',
+                'status'   => 'active',
+            ],
+            [
+                'email'    => 'billing@kabarpriangan.co.id',
+                'name'     => 'Staf Divisi Billing',
+                'password' => $defaultPassword,
+                'role'     => 'billing',
+                'status'   => 'active',
+            ],
+            [
+                'email'    => 'inkaso@kabarpriangan.co.id',
+                'name'     => 'Petugas Inkaso Lapangan',
+                'password' => $defaultPassword,
+                'role'     => 'petugas_inkaso',
+                'status'   => 'active',
             ],
             // User pengujian lama diperbarui menjadi role iklan agar sinkron dengan modul iklan yang sudah dikerjakan
             [
@@ -83,6 +100,7 @@ class DatabaseSeeder extends Seeder
                     'name'     => $data['name'],
                     'password' => $data['password'],
                     'role'     => $data['role'],
+                    'status'   => $data['status'] ?? 'active',
                 ]
             );
         }
@@ -90,7 +108,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             MasterPerkiraanSeeder::class,
             KategoriDanJenisIklanSeeder::class,
+            DivisiIklanMasterSeeder::class,
             SampleTransaksiSeeder::class,
+            KeuanganModuleSeeder::class,
             KasirIntegrasiSeeder::class,
         ]);
     }

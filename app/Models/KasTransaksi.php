@@ -91,14 +91,8 @@ class KasTransaksi extends Model
 
         $prefix = $jenis === 'masuk' ? 'KM-' : 'KK-';
         $dateCode = date('Ymd');
-        $prefixTrans = $prefix . $dateCode . '-';
         $lastId = static::max('id') ?? 0;
-        $nextSeq = $lastId + 1;
-
-        do {
-            $noTransaksi = $prefixTrans . str_pad($nextSeq, 4, '0', STR_PAD_LEFT);
-            $nextSeq++;
-        } while (static::where('no_transaksi', $noTransaksi)->exists());
+        $noTransaksi = $prefix . $dateCode . '-' . str_pad($lastId + 1, 4, '0', STR_PAD_LEFT);
 
         return static::create([
             'no_transaksi'   => $noTransaksi,

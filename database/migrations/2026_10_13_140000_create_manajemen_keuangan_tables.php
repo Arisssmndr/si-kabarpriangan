@@ -34,11 +34,13 @@ return new class extends Migration
                 $table->enum('kategori', ['iklan', 'sirkulasi']);
                 $table->date('tanggal_faktur');
                 $table->date('jatuh_tempo');
+                $table->json('rincian_biaya')->nullable();
                 $table->decimal('total_tagihan', 15, 2);
                 $table->decimal('total_terbayar', 15, 2)->default(0);
                 $table->decimal('sisa_piutang', 15, 2)->default(0);
                 $table->enum('status', ['belum_bayar', 'cicilan', 'lunas'])->default('belum_bayar');
                 $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
+                $table->text('catatan')->nullable();
                 $table->timestamps();
 
                 $table->index(['kategori', 'status', 'tanggal_faktur']);
@@ -74,6 +76,7 @@ return new class extends Migration
                 $table->enum('metode_bayar', ['tunai', 'transfer'])->default('tunai');
                 $table->enum('tipe_bayar', ['lunas_langsung', 'cicilan_inkaso'])->default('lunas_langsung');
                 $table->foreignId('diterima_oleh')->constrained('users')->cascadeOnDelete();
+                $table->text('catatan')->nullable();
                 $table->timestamps();
 
                 $table->index(['faktur_id', 'tanggal_bayar']);
@@ -113,7 +116,8 @@ return new class extends Migration
                 $table->decimal('nominal_disetujui', 15, 2)->nullable();
                 $table->enum('status', ['pending', 'approved', 'rejected', 'cair'])->default('pending');
                 $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
-                $table->foreignId('dicairkan_oleh')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignId('cair_by')->nullable()->constrained('users')->nullOnDelete();
+                $table->date('tanggal_cair')->nullable();
                 $table->text('keterangan')->nullable();
                 $table->foreignId('created_by')->constrained('users')->cascadeOnDelete();
                 $table->timestamps();
