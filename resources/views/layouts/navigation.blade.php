@@ -575,13 +575,6 @@
                         <span class="truncate">Overview Anggaran</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.alur'); @endphp
-                    <a href="{{ route('keuangan.alur') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Panduan Alur &amp; SOP</span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">SOP</span>
-                    </a>
-
                     <!-- PENGELUARAN & ANGGARAN -->
                     <div class="pt-2 pb-0.5 px-2 text-[9px] font-bold tracking-wider text-sky-200/70 uppercase">Master &amp; Anggaran (DOS)</div>
 
@@ -1960,23 +1953,6 @@
                        class="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 text-center text-xs font-bold rounded-xl bg-white/15 hover:bg-white hover:text-[#0E527B] text-white transition-all duration-150 border border-white/20 shadow-xs">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                         <span>Buat Pengajuan Baru</span>
-                    </a>
-                </div>
-
-                <!-- Panduan SOP Anggaran -->
-                @php $isAlur = request()->routeIs('keuangan.alur'); @endphp
-                <div class="pt-0.5">
-                    <a href="{{ route('keuangan.alur') }}" 
-                       :title="sidebarCollapsed ? 'Panduan SOP Anggaran' : ''"
-                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isAlur ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isAlur ? 'text-[#0E527B]' : 'text-sky-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Panduan SOP Anggaran</span>
-                        </div>
-                        <span x-show="!sidebarCollapsed" class="text-[9px] font-bold px-1.5 py-0.2 rounded-full {{ $isAlur ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">SOP</span>
                     </a>
                 </div>
 
