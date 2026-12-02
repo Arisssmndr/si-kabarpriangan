@@ -33,7 +33,7 @@ class DashboardController extends Controller
 
         return match ($role) {
             'iklan', 'admin_iklan'                       => redirect()->route('iklan.dashboard'),
-            'faktur'                                     => redirect()->route('keuangan.faktur.index'),
+            'faktur'                                     => redirect()->route('keuangan.faktur.iklan.index'),
             'anggaran'                                   => redirect()->route('keuangan.anggaran.index'),
             'keuangan', 'admin_keuangan', 'kepala_divisi'=> redirect()->route('keuangan.dashboard'),
             'accounting'                                 => redirect()->route('accounting.dashboard'),

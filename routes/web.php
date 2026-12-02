@@ -176,16 +176,6 @@ Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
 
     // Transaksi Iklan Priangan TV
     Route::resource('transaksipriangan', TransaksiIklanPrianganController::class);
-});
-
-// ==========================================
-// RUTE BERSAMA: DIVISI IKLAN & KEUANGAN
-// Akses: Role Iklan, Keuangan (Manajer Keuangan), Faktur & Administrator
-// ==========================================
-Route::middleware(['auth', 'role:iklan,keuangan,admin_keuangan,faktur'])->group(function () {
-    // Cetak Dokumen Faktur
-    Route::get('/transaksikoran/{id}/cetak', [TransaksiKoranController::class, 'cetak'])->name('transaksikoran.cetak');
-    Route::get('/transaksionline/{id}/cetak', [TransaksiOnlineController::class, 'cetak'])->name('transaksionline.cetak');
     Route::get('/transaksipriangan/{id}/cetak', [TransaksiIklanPrianganController::class, 'cetak'])->name('transaksipriangan.cetak');
     Route::get('/transaksipriangan/{id}/sppi', [SppiController::class, 'cetakPriangan'])->name('transaksipriangan.sppi');
     Route::post('/transaksipriangan/{id}/batalkan', [TransaksiIklanPrianganController::class, 'batalkan'])->name('transaksipriangan.batalkan');

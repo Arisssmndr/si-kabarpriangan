@@ -361,9 +361,7 @@
 
             <!-- 2. Divisi Faktur -->
             @php
-                $isFakturRouteAdmin = request()->routeIs('keuangan.faktur.*');
-                $activeTabAdmin = request('tab', 'keseluruhan');
-                $isFakturOpen = $isFakturRouteAdmin
+                $isFakturOpen = request()->routeIs('keuangan.faktur.*') 
                              || request()->routeIs('keuangan.invoice.*')
                              || request()->routeIs('keuangan.inkaso.*')
                              || request()->routeIs('laporan.aging-piutang*')
@@ -423,55 +421,49 @@
                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Resmi</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.index') || ($isFakturRouteAdmin && !request()->routeIs('keuangan.faktur.sirkulasi.*') && !request()->routeIs('keuangan.faktur.create') && !request()->routeIs('keuangan.faktur.cetak-rekap') && !request()->routeIs('keuangan.faktur.stok-opname*') && !request()->routeIs('keuangan.faktur.stock-opname*') && $activeTabAdmin === 'keseluruhan'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'keseluruhan']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.index') || (request()->routeIs('keuangan.faktur.index') && request('kategori') !== 'sirkulasi'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.index') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
                         <span class="truncate">Faktur Keseluruhan</span>
                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Iklan</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.susulan') || ($isFakturRouteAdmin && $activeTabAdmin === 'susulan'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'susulan']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.rekap*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.rekap') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Faktur Susulan</span>
+                        <span class="truncate">Rekap Tgl / Bulan</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.susulan'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.susulan') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
+                        <span class="truncate">Faktur Iklan Susulan</span>
                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Susulan</span>
                     </a>
 
-                    @php $isSub = $isFakturRouteAdmin && $activeTabAdmin === 'rekap_tanggal'; @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'rekap_tanggal']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.tunai'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.tunai') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Rekap Iklan / Tanggal</span>
+                        <span class="truncate">Rekap Iklan Tunai</span>
                     </a>
 
-                    @php $isSub = $isFakturRouteAdmin && $activeTabAdmin === 'rekap_bulan'; @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'rekap_bulan']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.piutang*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.piutang') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Rekap Iklan / Bulan</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.tunai') || ($isFakturRouteAdmin && $activeTabAdmin === 'tunai'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'tunai']) }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Rekap Tunai / Bln</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.piutang*') || ($isFakturRouteAdmin && $activeTabAdmin === 'piutang'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'piutang']) }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Rekap Faktur Piutang</span>
+                        <span class="truncate">Rekap Iklan Piutang</span>
                         <span class="text-[9px] font-bold px-1.5 py-0.2 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Piutang</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stopper-bonus') || ($isFakturRouteAdmin && $activeTabAdmin === 'stopper_bonus'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'stopper_bonus']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stopper-bonus'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.stopper-bonus') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Stopper &amp; Bonus</span>
+                        <span class="truncate">Rekap Stopper / Bonus</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.stok-opname*') || request()->routeIs('keuangan.faktur.stock-opname*') || request()->routeIs('keuangan.faktur.iklan.stok-opname*'); @endphp
-                    <a href="{{ route('keuangan.faktur.stok-opname') }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stok-opname*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.stok-opname') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-medium' }}">
-                        <span class="truncate">Stock Opname Faktur</span>
+                        <span class="truncate">Stok Opname Faktur</span>
                     </a>
 
                     @php $isSub = request()->routeIs('laporan.aging-piutang*'); @endphp
@@ -1702,11 +1694,6 @@
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
 
-                    @php
-                        $isFakturRoute = request()->routeIs('keuangan.faktur.*');
-                        $activeTab = request('tab', 'keseluruhan');
-                    @endphp
-
                     @php $isSub = request()->routeIs('keuangan.invoice.*'); @endphp
                     <a href="{{ route('keuangan.invoice.index') }}" 
                        :title="sidebarCollapsed ? 'Invoice & Kwitansi Iklan' : ''"
@@ -1721,8 +1708,8 @@
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Resmi</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.index') || ($isFakturRoute && !request()->routeIs('keuangan.faktur.sirkulasi.*') && !request()->routeIs('keuangan.faktur.create') && !request()->routeIs('keuangan.faktur.cetak-rekap') && !request()->routeIs('keuangan.faktur.stok-opname*') && !request()->routeIs('keuangan.faktur.stock-opname*') && $activeTab === 'keseluruhan'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'keseluruhan']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.index') || (request()->routeIs('keuangan.faktur.index') && request('kategori') !== 'sirkulasi'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.index') }}" 
                        :title="sidebarCollapsed ? 'Faktur Keseluruhan' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
@@ -1735,8 +1722,21 @@
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Iklan</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.susulan') || ($isFakturRoute && $activeTab === 'susulan'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'susulan']) }}" 
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.rekap*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.rekap') }}" 
+                       :title="sidebarCollapsed ? 'Rekap Tgl / Bulan' : ''"
+                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Tgl / Bulan</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.susulan'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.susulan') }}" 
                        :title="sidebarCollapsed ? 'Faktur Susulan' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
@@ -1749,82 +1749,56 @@
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Susulan</span>
                     </a>
 
-                    @php $isSub = $isFakturRoute && $activeTab === 'rekap_tanggal'; @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'rekap_tanggal']) }}" 
-                       :title="sidebarCollapsed ? 'Rekap Iklan / Tanggal' : ''"
-                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Iklan / Tanggal</span>
-                        </div>
-                    </a>
-
-                    @php $isSub = $isFakturRoute && $activeTab === 'rekap_bulan'; @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'rekap_bulan']) }}" 
-                       :title="sidebarCollapsed ? 'Rekap Iklan / Bulan' : ''"
-                       class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Iklan / Bulan</span>
-                        </div>
-                    </a>
-
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.tunai') || ($isFakturRoute && $activeTab === 'tunai'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'tunai']) }}" 
-                       :title="sidebarCollapsed ? 'Rekap Tunai / Bln' : ''"
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.tunai'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.tunai') }}" 
+                       :title="sidebarCollapsed ? 'Rekap Iklan Tunai' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6H2.25m0 0v8.25m0 0a60.063 60.063 0 0015.797 2.101c.727.198 1.453-.342 1.453-1.096V14.25m-17.25 0h17.25" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Tunai / Bln</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Iklan Tunai</span>
                         </div>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.piutang*') || ($isFakturRoute && $activeTab === 'piutang'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'piutang']) }}" 
-                       :title="sidebarCollapsed ? 'Rekap Faktur Piutang' : ''"
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.piutang*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.piutang') }}" 
+                       :title="sidebarCollapsed ? 'Rekap Iklan Piutang' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Faktur Piutang</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Iklan Piutang</span>
                         </div>
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Piutang</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stopper-bonus') || ($isFakturRoute && $activeTab === 'stopper_bonus'); @endphp
-                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'stopper_bonus']) }}" 
-                       :title="sidebarCollapsed ? 'Stopper & Bonus' : ''"
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stopper-bonus'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.stopper-bonus') }}" 
+                       :title="sidebarCollapsed ? 'Rekap Stopper & Bonus' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H4.5a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Stopper &amp; Bonus</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Rekap Stopper / Bonus</span>
                         </div>
                     </a>
 
-                    @php $isSub = request()->routeIs('keuangan.faktur.stok-opname*') || request()->routeIs('keuangan.faktur.stock-opname*') || request()->routeIs('keuangan.faktur.iklan.stok-opname*'); @endphp
-                    <a href="{{ route('keuangan.faktur.stok-opname') }}" 
-                       :title="sidebarCollapsed ? 'Stock Opname Faktur' : ''"
+                    @php $isSub = request()->routeIs('keuangan.faktur.iklan.stok-opname*'); @endphp
+                    <a href="{{ route('keuangan.faktur.iklan.stok-opname') }}" 
+                       :title="sidebarCollapsed ? 'Stok Opname Faktur' : ''"
                        class="group flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Stock Opname Faktur</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Stok Opname Faktur</span>
                         </div>
                     </a>
 
