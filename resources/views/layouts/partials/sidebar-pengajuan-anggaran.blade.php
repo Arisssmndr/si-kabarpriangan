@@ -25,7 +25,7 @@
                 </svg>
                 <span x-show="!sidebarCollapsed" class="truncate">Pengajuan Anggaran</span>
             </div>
-            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isPengajuanList ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">RAB</span>
+            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full {{ $isPengajuanList ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">RAB</span>
         </a>
 
         @php $isPengajuanCreate = request()->routeIs('pengajuan-anggaran.create'); @endphp
@@ -34,11 +34,12 @@
            class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isPengajuanCreate ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
            :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
             <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                <svg class="w-4 h-4 shrink-0 transition-colors {{ $isPengajuanCreate ? 'text-[#0E527B]' : 'text-[#FFB900] group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <svg class="w-4 h-4 shrink-0 transition-colors {{ $isPengajuanCreate ? 'text-[#0E527B]' : 'text-amber-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                 </svg>
-                <span x-show="!sidebarCollapsed" class="truncate">+ Ajukan Anggaran</span>
+                <span x-show="!sidebarCollapsed" class="truncate">Ajukan Anggaran</span>
             </div>
+            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full {{ $isPengajuanCreate ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Baru</span>
         </a>
     </div>
 @endif

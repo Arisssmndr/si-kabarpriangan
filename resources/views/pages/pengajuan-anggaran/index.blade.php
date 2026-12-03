@@ -23,7 +23,7 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-start gap-4">
                 <div class="w-12 h-12 rounded-2xl bg-[#0E527B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <svg class="w-6 h-6 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.9">
+                    <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.9">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
                     </svg>
                 </div>
@@ -51,11 +51,11 @@
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 <a href="{{ route('pengajuan-anggaran.create') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFB900] hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500 shadow-xs transition">
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500/40 shadow-xs transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
-                    <span>+ Ajukan Anggaran Baru</span>
+                    <span>Ajukan Anggaran Baru</span>
                 </a>
             </div>
         </div>
@@ -116,7 +116,7 @@
         @endif
 
         <!-- 3. Filter Status & Pencarian -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
             <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
                 @php
                     $tabs = [
@@ -131,7 +131,7 @@
                     <a href="{{ route('pengajuan-anggaran.index', array_merge(request()->except('page'), ['tab' => $key])) }}"
                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition {{ $tab === $key ? 'bg-[#0E527B] text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
                         <span>{{ $meta['label'] }}</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono {{ $tab === $key ? 'bg-white/20 text-white' : 'bg-white text-slate-600' }}">{{ $meta['count'] }}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono {{ $tab === $key ? 'bg-white/20 text-white' : 'bg-white text-slate-600' }}">{{ $meta['count'] }}</span>
                     </a>
                 @endforeach
             </div>
@@ -139,15 +139,15 @@
             <form method="GET" action="{{ route('pengajuan-anggaran.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <input type="hidden" name="tab" value="{{ $tab }}">
 
-                <div class="{{ count($allowedBidangs) > 1 ? 'sm:col-span-4' : 'sm:col-span-5' }}">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Cari No. Pengajuan / BP / Keperluan / COA</label>
+                <div class="{{ count($allowedBidangs) > 1 ? 'sm:col-span-3' : 'sm:col-span-6' }}">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Cari No. Pengajuan / BP / Keperluan / COA</label>
                     <input type="text" name="search" value="{{ $search }}" placeholder="Contoh: ANG-202612, kertas, dinas..."
                            class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 </div>
 
                 @if(count($allowedBidangs) > 1)
                     <div class="sm:col-span-3">
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Filter Bidang</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Filter Bidang</label>
                         <select name="kode_bagian" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                             <option value="">-- Semua Bidang Saya --</option>
                             @foreach($allowedBidangs as $kode => $info)
@@ -158,7 +158,7 @@
                 @endif
 
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Bulan</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Bulan</label>
                     <select name="bulan" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                         <option value="">Semua Bulan</option>
                         @for($m = 1; $m <= 12; $m++)
@@ -170,7 +170,7 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Tahun</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tahun</label>
                     <select name="tahun" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800">
                         @for($y = date('Y') + 1; $y >= date('Y') - 2; $y--)
                             <option value="{{ $y }}" {{ (string) $tahun === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
@@ -191,17 +191,25 @@
 
         <!-- 4. Tabel Daftar Pengajuan Anggaran Divisi -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
+                    Daftar Usulan Anggaran Unit
+                </span>
+                <span class="text-xs text-slate-500 font-medium">
+                    Total: <strong class="text-slate-900">{{ $pengajuanList->total() }}</strong> pengajuan
+                </span>
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                            <th class="py-3.5 px-4">Tanggal &amp; No. Usulan</th>
-                            <th class="py-3.5 px-4">Dokumen BP / Register</th>
-                            <th class="py-3.5 px-4">Bidang &amp; Perkiraan COA</th>
-                            <th class="py-3.5 px-4">Keperluan &amp; Pemohon</th>
-                            <th class="py-3.5 px-4 text-right">Nominal Usulan</th>
-                            <th class="py-3.5 px-4 text-center">Status Verifikasi</th>
-                            <th class="py-3.5 px-4 text-center">Dokumen</th>
+                        <tr>
+                            <th class="py-3 px-4">Tanggal &amp; No. Usulan</th>
+                            <th class="py-3 px-4">Dokumen BP / Register</th>
+                            <th class="py-3 px-4">Bidang &amp; Perkiraan COA</th>
+                            <th class="py-3 px-4">Keperluan &amp; Pemohon</th>
+                            <th class="py-3 px-4 text-right">Nominal Usulan</th>
+                            <th class="py-3 px-4 text-center">Status Verifikasi</th>
+                            <th class="py-3 px-4 text-center">Dokumen</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs">
@@ -217,27 +225,29 @@
                                 };
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3.5 px-4 align-top">
+                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
                                     <div class="font-mono font-bold text-slate-900">{{ $item->no_pengajuan }}</div>
                                     <div class="text-[11px] text-slate-500 mt-0.5">
                                         {{ $item->tanggal_pengajuan ? $item->tanggal_pengajuan->translatedFormat('d M Y') : '-' }}
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4 align-top">
+                                <td class="py-3.5 px-4 align-top whitespace-nowrap">
                                     <div class="font-mono font-semibold text-slate-800">{{ $bp?->no_bp ?? '-' }}</div>
-                                    @if($bp?->no_register_anggaran)
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
-                                            {{ $bp->no_register_anggaran }}
-                                        </span>
-                                    @endif
-                                    @if($kk?->no_bkk)
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded bg-sky-50 text-[#0E527B] border border-sky-200 font-mono text-[10px] font-bold">
-                                            {{ $kk->no_bkk }}
-                                        </span>
-                                    @endif
+                                    <div class="flex flex-wrap gap-1 mt-1">
+                                        @if($bp?->no_register_anggaran)
+                                            <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono text-[10px] font-bold">
+                                                {{ $bp->no_register_anggaran }}
+                                            </span>
+                                        @endif
+                                        @if($kk?->no_bkk)
+                                            <span class="inline-block px-2 py-0.5 rounded bg-sky-50 text-[#0E527B] border border-sky-200 font-mono text-[10px] font-bold">
+                                                {{ $kk->no_bkk }}
+                                            </span>
+                                        @endif
+                                    </div>
                                 </td>
                                 <td class="py-3.5 px-4 align-top">
-                                    <div class="font-bold text-slate-800">
+                                    <div class="font-bold text-slate-800 whitespace-nowrap">
                                         {{ $bp?->kode_bagian ? ($bp->kode_bagian . ' - ' . $bp->divisi) : $item->nama_divisi }}
                                     </div>
                                     @if($bp?->kode_perkiraan)
@@ -247,13 +257,13 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 align-top max-w-xs">
+                                <td class="py-3.5 px-4 align-top min-w-[200px] max-w-xs">
                                     <div class="text-slate-800 leading-relaxed">{{ $item->keterangan }}</div>
                                     <div class="text-[11px] text-slate-500 mt-1">
                                         Pemohon: <span class="font-semibold text-slate-700">{{ $bp?->pemohon ?? $item->creator?->name ?? '-' }}</span>
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4 align-top text-right font-mono">
+                                <td class="py-3.5 px-4 align-top text-right font-mono whitespace-nowrap">
                                     <div class="font-black text-slate-900">
                                         Rp {{ number_format((float) $item->nominal_diajukan, 0, ',', '.') }}
                                     </div>
@@ -263,7 +273,7 @@
                                         </div>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 align-top text-center">
+                                <td class="py-3.5 px-4 align-top text-center whitespace-nowrap">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold {{ $statusMeta['class'] }}">
                                         {{ $statusMeta['label'] }}
                                     </span>
@@ -271,7 +281,7 @@
                                         <div class="text-[10px] text-slate-500 mt-1">Oleh: {{ $item->approver->name }}</div>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 align-top text-center">
+                                <td class="py-3.5 px-4 align-top text-center whitespace-nowrap">
                                     <a href="{{ route('pengajuan-anggaran.voucher', $item->id) }}"
                                        target="_blank"
                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-[11px] transition">

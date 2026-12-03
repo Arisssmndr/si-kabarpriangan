@@ -217,7 +217,7 @@ class PengajuanAnggaranDivisiTest extends TestCase
         $kasirDash = $this->actingAs($kasir)->get(route('kasir.dashboard'));
         $kasirDash->assertStatus(200);
         $kasirDash->assertDontSee(route('pengajuan-anggaran.index'));
-        $kasirDash->assertDontSee('+ Ajukan Anggaran');
+        $kasirDash->assertDontSee('Ajukan Anggaran');
 
         // Petugas Inkaso is redirected to mobile inkaso and cannot submit
         $this->actingAs($inkaso)->get(route('pengajuan-anggaran.index'))
