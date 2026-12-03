@@ -4,7 +4,7 @@
         <!-- 1. Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -25,17 +25,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pagu Anggaran Disetujui</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($totalPagu, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPagu, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Alokasi bulan {{ $bulanPilihan }}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Realisasi Beban Kas Keluar</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($totalRealisasi, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalRealisasi, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Pengeluaran terverifikasi kasir</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Pagu Tersedia</span>
-                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($sisaAnggaran, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($sisaAnggaran, 0, ',', '.') }}</div>
                 <p class="text-xs text-slate-400 mt-0.5">Sisa saldo pagu operasional</p>
             </div>
         </div>
@@ -70,7 +70,7 @@
                     <input type="month" 
                            name="bulan" 
                            value="{{ $bulanPilihan }}" 
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -89,7 +89,7 @@
         <!-- 4. Pure Tabel Daftar Pengajuan Anggaran -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -105,12 +105,12 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
                         @forelse($daftarAnggaran as $key => $ang)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $ang->nomor_pengajuan ?: ('PA-' . $ang->id) }}</td>
+                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono tabular-nums">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $ang->nomor_pengajuan ?: ('PA-' . $ang->id) }}</td>
                                 <td class="py-3 px-3.5 font-medium text-slate-800">{{ ucfirst($ang->divisi) }}</td>
                                 <td class="py-3 px-3.5">{{ $ang->pemohon }}</td>
                                 <td class="py-3 px-3.5 max-w-xs truncate text-slate-600">{{ $ang->keperluan }}</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono">
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($ang->nominal ?? $ang->nominal_diajukan ?? 0, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">

@@ -104,200 +104,200 @@
         <!-- 4. Tabel Data Murni (Tanpa Header / Info yang Menyatu di Atas Tabel) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         @if($tab === 'penjualan')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tanggal</th>
-                                <th class="py-3 px-3 text-left">No. Perki</th>
-                                <th class="py-3 px-3 text-left">Pemasang / Klien</th>
-                                <th class="py-3 px-3 text-center">Akun</th>
-                                <th class="py-3 px-3 text-right">Tagihan Bruto</th>
-                                <th class="py-3 px-3 text-right">PPN</th>
-                                <th class="py-3 px-3 text-right">Total Netto</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tanggal</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Perki</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Pemasang / Klien</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">Akun</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Tagihan Bruto</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">PPN</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total Netto</th>
                             </tr>
                         @elseif($tab === 'pembayaran')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Kwitansi</th>
-                                <th class="py-3 px-3 text-left">Tgl Bayar</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tgl Faktur</th>
-                                <th class="py-3 px-3 text-left">Pemasang</th>
-                                <th class="py-3 px-3 text-left">Metode</th>
-                                <th class="py-3 px-3 text-right">PPh 23</th>
-                                <th class="py-3 px-3 text-right">Jumlah Bayar</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Kwitansi</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tgl Bayar</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tgl Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Pemasang</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Metode</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">PPh 23</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Jumlah Bayar</th>
                             </tr>
                         @elseif($tab === 'piutang')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tgl Muat</th>
-                                <th class="py-3 px-3 text-left">No. Perki</th>
-                                <th class="py-3 px-3 text-left">Nama Pemasang</th>
-                                <th class="py-3 px-3 text-center">Akun</th>
-                                <th class="py-3 px-3 text-right">Total Faktur</th>
-                                <th class="py-3 px-3 text-right">Sisa Piutang</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tgl Muat</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Perki</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Nama Pemasang</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">Akun</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total Faktur</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Sisa Piutang</th>
                             </tr>
                         @elseif($tab === 'saldo_piutang')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tgl Muat</th>
-                                <th class="py-3 px-3 text-left">No. Perki</th>
-                                <th class="py-3 px-3 text-left">Pemasang</th>
-                                <th class="py-3 px-3 text-right">Tagihan</th>
-                                <th class="py-3 px-3 text-right">Pembayaran</th>
-                                <th class="py-3 px-3 text-right">Saldo Akhir</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tgl Muat</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Perki</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Pemasang</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Tagihan</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Pembayaran</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Saldo Akhir</th>
                             </tr>
                         @elseif($tab === 'piutang_ae')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">Nama Account Executive</th>
-                                <th class="py-3 px-3 text-center">Jml Faktur</th>
-                                <th class="py-3 px-3 text-right">Total Tagihan</th>
-                                <th class="py-3 px-3 text-right">Total Bayar</th>
-                                <th class="py-3 px-3 text-right">Sisa Piutang</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Nama Account Executive</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">Jml Faktur</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total Tagihan</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total Bayar</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Sisa Piutang</th>
                             </tr>
                         @elseif($tab === 'insentif_ae')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tanggal</th>
-                                <th class="py-3 px-3 text-left">Nama AE</th>
-                                <th class="py-3 px-3 text-left">Pemasang</th>
-                                <th class="py-3 px-3 text-right">Nilai Iklan</th>
-                                <th class="py-3 px-3 text-right">Insentif AE</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tanggal</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Nama AE</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Pemasang</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Nilai Iklan</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Insentif AE</th>
                             </tr>
                         @elseif($tab === 'space_iklan')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Tanggal</th>
-                                <th class="py-3 px-3 text-left">Halaman</th>
-                                <th class="py-3 px-3 text-center">Kolom x MM</th>
-                                <th class="py-3 px-3 text-right">Total MMK</th>
-                                <th class="py-3 px-3 text-right">Total Nilai</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tanggal</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Halaman</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">Kolom x MM</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total MMK</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Total Nilai</th>
                             </tr>
                         @elseif($tab === 'stock_opname')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">Tanggal Opname</th>
-                                <th class="py-3 px-3 text-left">Jenis Dokumen</th>
-                                <th class="py-3 px-3 text-center">No Seri Awal</th>
-                                <th class="py-3 px-3 text-center">No Seri Akhir</th>
-                                <th class="py-3 px-3 text-right">Terpakai</th>
-                                <th class="py-3 px-3 text-right">Sisa Stok</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tanggal Opname</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Jenis Dokumen</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">No Seri Awal</th>
+                                <th class="py-3 px-3.5 text-center whitespace-nowrap">No Seri Akhir</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Terpakai</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Sisa Stok</th>
                             </tr>
                         @elseif($tab === 'koreksi')
                             <tr>
-                                <th class="py-3 px-3 text-center w-10">No</th>
-                                <th class="py-3 px-3 text-left">No. Bukti CN</th>
-                                <th class="py-3 px-3 text-left">Tanggal</th>
-                                <th class="py-3 px-3 text-left">No. Faktur</th>
-                                <th class="py-3 px-3 text-left">Alasan</th>
-                                <th class="py-3 px-3 text-right">Nilai Koreksi</th>
+                                <th class="py-3 px-3.5 text-center w-12 whitespace-nowrap">No</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Bukti CN</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Tanggal</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">No. Faktur</th>
+                                <th class="py-3 px-3.5 text-left whitespace-nowrap">Alasan</th>
+                                <th class="py-3 px-3.5 text-right whitespace-nowrap">Nilai Koreksi</th>
                             </tr>
                         @endif
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
                         @forelse($data as $key => $row)
                             <tr class="hover:bg-slate-50/50">
-                                <td class="py-3 px-3 text-center text-slate-400">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums whitespace-nowrap">{{ $key + 1 }}</td>
                                 @if($tab === 'penjualan')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_faktur }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-mono text-slate-600">{{ $row->kode_perkiraan_display ?? '-' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-900">{{ $row->pelanggan?->nama_pelanggan ?? $row->nama_pemohon }}</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md {{ ($row->tipe_akun_display ?? '') === 'Uang Muka' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md whitespace-nowrap {{ ($row->tipe_akun_display ?? '') === 'Uang Muka' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
                                             {{ $row->tipe_akun_display ?? 'Piutang' }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->nilai_transaksikoran ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->ppn_transaksikoran ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->harga_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->ppn_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'pembayaran')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_kwitansi ?? ('BKM-' . $row->id) }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_bayar)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-mono">{{ $row->transaksiKoran?->no_faktur ?? '-' }}</td>
-                                    <td class="py-3 px-3 text-slate-500">{{ $row->transaksiKoran ? \Carbon\Carbon::parse($row->transaksiKoran->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-900">{{ $row->transaksiKoran?->nama_pemohon ?? '-' }}</td>
-                                    <td class="py-3 px-3 uppercase text-slate-600">{{ $row->metode_pembayaran ?: 'Tunai' }}</td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->pph23 ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nokwitansi ?? ('BKM-' . $row->id) }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_bayar)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums whitespace-nowrap">{{ $row->transaksiKoran?->nofakturkoran ?? $row->nofaktur ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 text-slate-500 whitespace-nowrap font-mono tabular-nums">{{ $row->transaksiKoran ? \Carbon\Carbon::parse($row->transaksiKoran->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
+                                    <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_penyetor ?: ($row->transaksiKoran?->nama_pemasangkoran ?? '-') }}</td>
+                                    <td class="py-3 px-3.5 uppercase text-slate-600 whitespace-nowrap">{{ $row->metode_bayar ?: 'Tunai' }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->potongan_pph23 ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->nominal_bayar ?? 0, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'piutang')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_faktur }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-mono text-slate-600">{{ $row->kode_perkiraan_display ?? '-' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-900">{{ $row->pelanggan?->nama_pelanggan ?? $row->nama_pemohon }}</td>
-                                    <td class="py-3 px-3 text-center">
-                                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md {{ ($row->tipe_akun_display ?? '') === 'Uang Muka' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 text-center whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-md whitespace-nowrap {{ ($row->tipe_akun_display ?? '') === 'Uang Muka' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
                                             {{ $row->tipe_akun_display ?? 'Piutang' }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->piutang_transaksikoran ?? 0, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'saldo_piutang')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_faktur }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-mono text-slate-600">{{ $row->kode_perkiraan_display ?? '-' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-900">{{ $row->pelanggan?->nama_pelanggan ?? $row->nama_pemohon }}</td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-mono text-slate-900">Rp {{ number_format($row->jumlahbayar_transaksikoran ?? 0, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">Rp {{ number_format($row->jumlahbayar_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->piutang_transaksikoran ?? 0, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'piutang_ae')
-                                    <td class="py-3 px-3 font-bold text-slate-900">{{ $row->nama_ae }}</td>
-                                    <td class="py-3 px-3 text-center">{{ number_format($row->jumlah_faktur) }}</td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-mono text-slate-900">Rp {{ number_format($row->total_bayar, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 whitespace-nowrap">{{ $row->nama_ae }}</td>
+                                    <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ number_format($row->jumlah_faktur) }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">Rp {{ number_format($row->total_bayar, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->sisa_piutang, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'insentif_ae')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_faktur }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-semibold text-[#0A72AC]">{{ $row->sales_iklankoran ?: 'Kantor Pusat' }}</td>
-                                    <td class="py-3 px-3 font-medium text-slate-900">{{ $row->nama_pemohon }}</td>
-                                    <td class="py-3 px-3 text-right font-mono">Rp {{ number_format($row->totaltagihan_transaksikoran, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-semibold text-kp-blue-700 whitespace-nowrap">{{ $row->sales_iklankoran ?: 'Kantor Pusat' }}</td>
+                                    <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? '-' }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->totaltagihan_transaksikoran, 0, ',', '.') }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->insentif_transaksikoran, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'space_iklan')
                                     @php
                                         $mmk = ($row->lebar_kolom ?? 1) * ($row->tinggi_mm ?? 1) * ($row->total_muatkoran ?? 1);
                                     @endphp
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->no_faktur }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3">{{ $row->halaman_iklan ?: 'Hal. Dalam' }}</td>
-                                    <td class="py-3 px-3 text-center font-mono">{{ $row->lebar_kolom ?? 1 }} Kol x {{ $row->tinggi_mm ?? 1 }} mm</td>
-                                    <td class="py-3 px-3 text-right font-bold font-mono">{{ number_format($mmk) }} mmk</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap">{{ $row->halaman_iklan ?: 'Hal. Dalam' }}</td>
+                                    <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->lebar_kolom ?? 1 }} Kol x {{ $row->tinggi_mm ?? 1 }} mm</td>
+                                    <td class="py-3 px-3.5 text-right font-bold font-mono tabular-nums whitespace-nowrap">{{ number_format($mmk) }} mmk</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->totaltagihan_transaksikoran, 0, ',', '.') }}
                                     </td>
                                 @elseif($tab === 'stock_opname')
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_opname)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-semibold text-slate-900">{{ $row->jenis_dokumen }}</td>
-                                    <td class="py-3 px-3 text-center font-mono">{{ $row->nomor_seri_awal }}</td>
-                                    <td class="py-3 px-3 text-center font-mono">{{ $row->nomor_seri_akhir }}</td>
-                                    <td class="py-3 px-3 text-right font-mono text-slate-900">{{ number_format($row->jumlah_terpakai) }}</td>
-                                    <td class="py-3 px-3 text-right font-bold font-mono text-slate-900">{{ number_format($row->jumlah_sisa) }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_opname)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-semibold text-slate-900 whitespace-nowrap">{{ $row->jenis_dokumen }}</td>
+                                    <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->nomor_seri_awal }}</td>
+                                    <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->nomor_seri_akhir }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->jumlah_terpakai) }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->jumlah_sisa) }}</td>
                                 @elseif($tab === 'koreksi')
-                                    <td class="py-3 px-3 font-bold text-slate-900 font-mono">{{ $row->nomor_bukti }}</td>
-                                    <td class="py-3 px-3">{{ \Carbon\Carbon::parse($row->tanggal_koreksi)->format('d/m/Y') }}</td>
-                                    <td class="py-3 px-3 font-mono">{{ $row->nomor_faktur }}</td>
-                                    <td class="py-3 px-3">{{ $row->alasan }}</td>
-                                    <td class="py-3 px-3 text-right font-bold text-slate-900 font-mono">
+                                    <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->no_bukti }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_koreksi)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 font-mono tabular-nums whitespace-nowrap">{{ $row->no_faktur }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap">{{ $row->keterangan ?? $row->alasan }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
                                         Rp {{ number_format($row->jumlah_koreksi, 0, ',', '.') }}
                                     </td>
                                 @endif
@@ -310,12 +310,12 @@
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot>
+                    <tfoot class="whitespace-nowrap">
                         <tr class="bg-kp-blue-50/70 border-t-2 border-slate-300 font-bold">
-                            <td colspan="{{ $tab === 'penjualan' ? '8' : ($tab === 'pembayaran' ? '8' : ($tab === 'piutang' ? '7' : ($tab === 'saldo_piutang' ? '7' : ($tab === 'piutang_ae' ? '5' : ($tab === 'insentif_ae' ? '6' : ($tab === 'space_iklan' ? '6' : ($tab === 'stock_opname' ? '6' : '5'))))))) }}" class="py-2.5 px-3 text-right uppercase">
+                            <td colspan="{{ $tab === 'penjualan' ? '8' : ($tab === 'pembayaran' ? '8' : ($tab === 'piutang' ? '7' : ($tab === 'saldo_piutang' ? '7' : ($tab === 'piutang_ae' ? '5' : ($tab === 'insentif_ae' ? '6' : ($tab === 'space_iklan' ? '6' : ($tab === 'stock_opname' ? '6' : '5'))))))) }}" class="py-3 px-3.5 text-right uppercase text-xs">
                                 TOTAL AKUMULASI
                             </td>
-                            <td class="py-2.5 px-3 text-right font-mono text-slate-900 text-xs font-bold">
+                            <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 text-sm font-bold whitespace-nowrap">
                                 Rp {{ number_format($totalNominal, 0, ',', '.') }}
                             </td>
                         </tr>
@@ -331,7 +331,7 @@
                     </h4>
                     <p class="text-xs text-slate-500 mb-3">Distribusi setoran kasir bulan berjalan untuk melunasi faktur iklan berjalan dan piutang bulan-bulan sebelumnya.</p>
                     <div class="max-w-md border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
-                        <table class="w-full text-xs">
+                        <table class="w-full text-xs whitespace-nowrap">
                             <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                                 <tr>
                                     <th class="py-3 px-3 text-left">Asal Bulan Faktur</th>

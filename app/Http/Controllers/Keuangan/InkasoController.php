@@ -225,7 +225,8 @@ class InkasoController extends Controller
             ->max()) + 1;
         $nextSuratNomor = $prefixSuratNow . str_pad($nextSuratSeqNow, 3, '0', STR_PAD_LEFT);
 
-        return view('pages.keuangan.inkaso.index', compact(
+        $viewName = view()->exists('pages.inkaso.index') ? 'pages.inkaso.index' : 'pages.keuangan.inkaso.index';
+        return view($viewName, compact(
             'antreanPiutang',
             'penugasanBerjalan',
             'laporanHasil',
@@ -649,7 +650,8 @@ class InkasoController extends Controller
         $laporanList = $query->latest('tanggal_lapor')->get();
         $petugasNama = $petugasId ? (User::find($petugasId)->name ?? 'Semua Petugas') : 'Semua Petugas Inkaso';
 
-        return view('pages.keuangan.inkaso.cetak-rekap-hasil', compact('laporanList', 'dari', 'sampai', 'petugasNama'));
+        $viewName = view()->exists('pages.inkaso.cetak-rekap-hasil') ? 'pages.inkaso.cetak-rekap-hasil' : 'pages.keuangan.inkaso.cetak-rekap-hasil';
+        return view($viewName, compact('laporanList', 'dari', 'sampai', 'petugasNama'));
     }
 
     /**
@@ -698,7 +700,8 @@ class InkasoController extends Controller
             ->take(50)
             ->get();
 
-        return view('pages.keuangan.inkaso.cetak-surat-tugas', compact('penugasan', 'faktur', 'fakturs', 'selectedIds', 'namaPetugas', 'daftarFakturPiutang'));
+        $viewName = view()->exists('pages.inkaso.cetak-surat-tugas') ? 'pages.inkaso.cetak-surat-tugas' : 'pages.keuangan.inkaso.cetak-surat-tugas';
+        return view($viewName, compact('penugasan', 'faktur', 'fakturs', 'selectedIds', 'namaPetugas', 'daftarFakturPiutang'));
     }
 
     /**
@@ -707,7 +710,8 @@ class InkasoController extends Controller
     public function kwitansi($id)
     {
         $pembayaran = PembayaranFaktur::with(['faktur.customer', 'penugasanInkaso.petugas', 'penerima'])->findOrFail($id);
-        return view('pages.keuangan.inkaso.kwitansi', compact('pembayaran'));
+        $viewName = view()->exists('pages.inkaso.kwitansi') ? 'pages.inkaso.kwitansi' : 'pages.keuangan.inkaso.kwitansi';
+        return view($viewName, compact('pembayaran'));
     }
 
     /**
@@ -883,7 +887,8 @@ class InkasoController extends Controller
             return $t->no_surat_grup ?: ('IND-' . $t->no_tugas);
         })->count();
 
-        return view('pages.keuangan.inkaso.mobile', compact(
+        $viewName = view()->exists('pages.inkaso.mobile') ? 'pages.inkaso.mobile' : 'pages.keuangan.inkaso.mobile';
+        return view($viewName, compact(
             'user',
             'suratTugasMenunggu',
             'tagihanAktif',
@@ -1170,20 +1175,21 @@ class InkasoController extends Controller
 
         if ($from === 'faktur') {
             $backUrl = route('keuangan.inkaso.index', ['tab' => 'surat_resmi']);
-            $backLabel = 'Kembali ke Penugasan Inkaso';
+            $backLabel = 'Kembali';
         } elseif ($from === 'riwayat') {
             $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'riwayat']);
-            $backLabel = 'Kembali ke Riwayat';
+            $backLabel = 'Kembali';
         } else {
             $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'penagihan', 'sub' => 'surat_penugasan']);
-            $backLabel = 'Kembali ke Surat Penugasan';
+            $backLabel = 'Kembali';
         }
 
         $noSuratLabel = $tasks->first()->no_surat_grup ?: $noSuratGrup;
         $isGrupSurat = !empty($tasks->first()->no_surat_grup);
         $namaPetugas = $tasks->first()->petugas->name ?? ($tasks->first()->nama_petugas ?? '-');
 
-        return view('pages.keuangan.inkaso.surat-penugasan-show', compact(
+        $viewName = view()->exists('pages.inkaso.surat-penugasan-show') ? 'pages.inkaso.surat-penugasan-show' : 'pages.keuangan.inkaso.surat-penugasan-show';
+        return view($viewName, compact(
             'noSuratLabel',
             'isGrupSurat',
             'namaPetugas',
@@ -1307,7 +1313,17 @@ class InkasoController extends Controller
             abort(403, 'Akses ditolak: Bukti Setoran Koleksi ini bukan milik Anda.');
         }
 
-        return view('pages.keuangan.inkaso.bsk-show', compact('setoran'));
+        $from = request('from', 'riwayat');
+        if ($from === 'penagihan') {
+            $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'penagihan', 'sub' => 'setor_kasir']);
+        } elseif ($from === 'surat_resmi' && $setoran->penugasan && $setoran->penugasan->no_surat_grup) {
+            $backUrl = route('keuangan.inkaso.surat-penugasan.show', $setoran->penugasan->no_surat_grup);
+        } else {
+            $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'riwayat']);
+        }
+
+        $viewName = view()->exists('pages.inkaso.bsk-show') ? 'pages.inkaso.bsk-show' : 'pages.keuangan.inkaso.bsk-show';
+        return view($viewName, compact('setoran', 'backUrl'));
     }
 
     /**
@@ -1365,5 +1381,92 @@ class InkasoController extends Controller
 
         return redirect()->route('keuangan.inkaso.mobile', ['tab' => 'profil'])
             ->with('success', 'Profil dan foto petugas berhasil diperbarui!');
+    }
+
+    /**
+     * Silent real-time sync status for Inkaso (Mobile & Desktop).
+     * Returns fingerprint of current task & payment states without requiring page reloads.
+     */
+    public function liveSync(Request $request)
+    {
+        $user = Auth::user();
+        $scope = $request->query('scope', 'mobile');
+        $suratGrup = $request->query('surat_grup');
+
+        if ($scope === 'desktop') {
+            // Desktop admin monitors all active and completed tasks
+            $penugasan = PenugasanInkaso::selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id')->first();
+            $setoran = SetoranInkasoLapangan::selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id')->first();
+            $faktur = Faktur::selectRaw('COUNT(*) as total, MAX(updated_at) as max_up')->first();
+
+            $fingerprint = md5(
+                ($penugasan->total ?? 0) . '|' . ($penugasan->max_up ?? '') . '|' . ($penugasan->max_id ?? 0) . '|' .
+                ($setoran->total ?? 0) . '|' . ($setoran->max_up ?? '') . '|' . ($setoran->max_id ?? 0) . '|' .
+                ($faktur->total ?? 0) . '|' . ($faktur->max_up ?? '')
+            );
+
+            return response()->json([
+                'status'      => 'ok',
+                'fingerprint' => $fingerprint,
+                'timestamp'   => now()->timestamp,
+            ]);
+        }
+
+        if ($scope === 'surat' && !empty($suratGrup)) {
+            // Specific Surat Penugasan or BSK view
+            $tasks = PenugasanInkaso::where('no_surat_grup', $suratGrup)
+                ->orWhere('no_tugas', $suratGrup)
+                ->orWhere('no_tugas', str_replace('IND-', '', $suratGrup))
+                ->selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id, SUM(nominal_diterima) as total_bayar')
+                ->first();
+
+            $setoran = SetoranInkasoLapangan::where(function ($q) use ($suratGrup) {
+                    $q->where('no_bsk', $suratGrup)
+                      ->orWhereHas('penugasan', function ($p) use ($suratGrup) {
+                            $p->where('no_surat_grup', $suratGrup)
+                              ->orWhere('no_tugas', $suratGrup)
+                              ->orWhere('no_tugas', str_replace('IND-', '', $suratGrup));
+                      });
+                })
+                ->selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id, SUM(nominal_titipan) as total_titipan, MAX(status_approval) as max_status')
+                ->first();
+
+            $fingerprint = md5(
+                ($tasks->total ?? 0) . '|' . ($tasks->max_up ?? '') . '|' . ($tasks->max_id ?? 0) . '|' . ($tasks->total_bayar ?? 0) . '|' .
+                ($setoran->total ?? 0) . '|' . ($setoran->max_up ?? '') . '|' . ($setoran->max_id ?? 0) . '|' . ($setoran->total_titipan ?? 0) . '|' . ($setoran->max_status ?? '')
+            );
+
+            return response()->json([
+                'status'      => 'ok',
+                'fingerprint' => $fingerprint,
+                'timestamp'   => now()->timestamp,
+            ]);
+        }
+
+        // Default: Mobile collector portal
+        $petugasId = $user ? $user->id : 0;
+        $namaPetugas = $user ? $user->name : '';
+
+        $penugasan = PenugasanInkaso::where(function ($sub) use ($petugasId, $namaPetugas) {
+                $sub->where('petugas_id', $petugasId)
+                    ->orWhere('nama_petugas', $namaPetugas);
+            })
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id, SUM(nominal_diterima) as total_bayar')
+            ->first();
+
+        $setoran = SetoranInkasoLapangan::where('petugas_id', $petugasId)
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as max_up, MAX(id) as max_id, SUM(nominal_titipan) as total_titipan')
+            ->first();
+
+        $fingerprint = md5(
+            ($penugasan->total ?? 0) . '|' . ($penugasan->max_up ?? '') . '|' . ($penugasan->max_id ?? 0) . '|' . ($penugasan->total_bayar ?? 0) . '|' .
+            ($setoran->total ?? 0) . '|' . ($setoran->max_up ?? '') . '|' . ($setoran->max_id ?? 0) . '|' . ($setoran->total_titipan ?? 0)
+        );
+
+        return response()->json([
+            'status'      => 'ok',
+            'fingerprint' => $fingerprint,
+            'timestamp'   => now()->timestamp,
+        ]);
     }
 }

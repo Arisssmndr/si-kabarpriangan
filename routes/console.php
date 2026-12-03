@@ -37,3 +37,12 @@ Schedule::command('sirkulasi:auto-tutup-harian')
     ->everyFiveMinutes()
     ->name('sikapri_sirkulasi_auto_tutup_harian')
     ->withoutOverlapping();
+
+// ========================================================
+// AKUNTANSI: AUTO-TARIK PENJUALAN IKLAN KE GL (HYBRID ENTERPRISE)
+// ========================================================
+// Auto-tarik berjalan berkala mengecek jam cutoff dinamis yang diatur Admin Iklan
+Schedule::command('accounting:auto-tarik-penjualan-iklan')
+    ->everyFiveMinutes()
+    ->name('sikapri_accounting_auto_tarik_penjualan_iklan')
+    ->withoutOverlapping();

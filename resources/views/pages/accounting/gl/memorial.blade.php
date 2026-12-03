@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -21,7 +21,7 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('accounting.gl.jurnal') }}" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center">
+                <a href="{{ route('accounting.gl.jurnal') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center">
                     &larr; Kembali ke Jurnal
                 </a>
             </div>
@@ -65,7 +65,7 @@
                                name="tanggal" 
                                value="{{ date('Y-m-d') }}" 
                                required
-                               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
 
                     <div>
@@ -73,7 +73,7 @@
                         <input type="text" 
                                name="referensi" 
                                placeholder="Contoh: MEMO-202611-01" 
-                               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
                 </div>
 
@@ -91,7 +91,7 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Akun Debet</label>
-                        <select name="akun_debet" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                        <select name="akun_debet" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Debet --</option>
                             @foreach($daftarAkun as $akun)
                                 <option value="{{ $akun->kode_perkiraan }}">
@@ -103,7 +103,7 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Akun Kredit</label>
-                        <select name="akun_kredit" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                        <select name="akun_kredit" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Kredit --</option>
                             @foreach($daftarAkun as $akun)
                                 <option value="{{ $akun->kode_perkiraan }}">
@@ -120,14 +120,18 @@
                                placeholder="0" 
                                min="1" 
                                required
-                               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                     </div>
                 </div>
 
-                <div class="pt-2">
-                    <button type="submit" 
-                            class="w-full h-11 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
-                        Simpan &amp; Posting Jurnal Memorial
+                <div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="submit" name="action_mode" value="draft"
+                            class="h-11 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs sm:text-sm rounded-xl shadow-2xs transition flex items-center justify-center cursor-pointer">
+                        Simpan sebagai Draft
+                    </button>
+                    <button type="submit" name="action_mode" value="posted"
+                            class="h-11 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
+                        Simpan &amp; Posting ke GL
                     </button>
                 </div>
             </form>
@@ -148,7 +152,7 @@
                                name="tanggal" 
                                value="{{ date('Y-m-d') }}" 
                                required
-                               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
 
                     <div>
@@ -157,7 +161,7 @@
                                name="no_faktur" 
                                required
                                placeholder="Contoh: FI-202611-0001" 
-                               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
                 </div>
 
@@ -168,7 +172,7 @@
                            placeholder="0" 
                            min="1" 
                            required
-                           class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                 </div>
 
                 <div class="pt-2">

@@ -4,7 +4,7 @@
         <!-- Header Halaman (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -44,16 +44,16 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Total Harga Perolehan</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($totalHargaBeli, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalHargaBeli, 0, ',', '.') }}</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Penyusutan Bulanan</span>
-                <div class="text-xl font-bold text-slate-900 mt-1 font-mono">Rp {{ number_format($totalSusutBulanan, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalSusutBulanan, 0, ',', '.') }}</div>
                 <span class="text-xs text-slate-500 mt-0.5 block">Akumulasi s.d. {{ $bulanPilihan }}: Rp {{ number_format($akumulasiSusut, 0, ',', '.') }}</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500">Nilai Buku Aktiva</span>
-                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono">Rp {{ number_format($totalNilaiBuku, 0, ',', '.') }}</div>
+                <div class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNilaiBuku, 0, ',', '.') }}</div>
             </div>
         </div>
 
@@ -84,7 +84,7 @@
                     <input type="month" 
                            name="bulan" 
                            value="{{ $bulanPilihan }}" 
-                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-2 flex gap-2">
@@ -103,7 +103,7 @@
         <!-- Tombol Aksi Posting Penyusutan GL (Terpisah Mandiri) -->
         <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
             <div class="text-xs text-slate-500">
-                Penyusutan bulanan metode garis lurus periode <span class="font-mono font-bold text-slate-800">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y') }}</span>
+                Penyusutan bulanan metode garis lurus periode <span class="font-mono tabular-nums font-bold text-slate-800">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y') }}</span>
             </div>
             <div>
                 @if($sudahSusutBulanIni)
@@ -135,7 +135,7 @@
         <div x-data="{ open: false }" @open-modal-aset.window="open = true" x-show="open" x-cloak class="fixed inset-0 z-50 overflow-y-auto">
             <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" @click="open = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
-                <div class="relative w-full max-w-lg bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
+                <div class="relative w-full max-w-lg bg-white rounded-xl shadow-xl p-6 border border-slate-200">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <h3 class="text-sm font-bold text-slate-900">Registrasi Aset Tetap Baru</h3>
                         <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-600 text-lg leading-none cursor-pointer">&times;</button>
@@ -145,12 +145,12 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Aktiva Tetap</label>
-                            <input type="text" name="nama" required placeholder="Contoh: Printer CTP Pelat Cetak" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                            <input type="text" name="nama" required placeholder="Contoh: Printer CTP Pelat Cetak" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
-                                <select name="kategori" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                                <select name="kategori" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                     <option value="Bangunan Permanen">Bangunan Permanen</option>
                                     <option value="Mesin Produksi">Mesin Produksi</option>
                                     <option value="Kendaraan">Kendaraan</option>
@@ -159,24 +159,39 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Perolehan</label>
-                                <input type="date" name="tgl_perolehan" value="{{ date('Y-m-d') }}" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                                <input type="date" name="tgl_perolehan" value="{{ date('Y-m-d') }}" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Perolehan (Rp)</label>
-                                <input type="number" name="harga_beli" min="1000" required placeholder="15000000" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                                <input type="number" name="harga_beli" min="1000" required placeholder="15000000" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif Penyusutan (% / Tahun)</label>
-                                <input type="number" step="0.5" name="tarif_susut" min="1" max="100" value="12.5" required class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                                <input type="number" step="0.5" name="tarif_susut" min="1" max="100" value="12.5" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 transition" />
+                            </div>
+                        </div>
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="posting_perolehan" value="1" class="rounded border-slate-300 text-kp-blue-600">
+                                <span>Catat jurnal perolehan aktiva tetap ke GL sekaligus</span>
+                            </label>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Pembayaran / Kredit</label>
+                                <select name="sumber_pembayaran" class="w-full h-9 px-3 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                    <option value="bank_bca">Bank BCA Giro</option>
+                                    <option value="bank_bjb">Bank BJB Giro</option>
+                                    <option value="kas_operasional">Kas Operasional</option>
+                                    <option value="utang_usaha_ap">Utang Usaha / Vendor (Kredit)</option>
+                                </select>
                             </div>
                         </div>
                         <div class="pt-3 flex gap-2">
-                            <button type="submit" class="flex-1 h-10 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer">
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer">
                                 Simpan Aset
                             </button>
-                            <button type="button" @click="open = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
+                            <button type="button" @click="open = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>
@@ -188,7 +203,7 @@
         <!-- Pure Tabel Register Aset Tetap -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[260px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
@@ -205,14 +220,14 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarAset as $key => $aset)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono">{{ $aset['kode'] }}</td>
+                                <td class="py-3 px-3.5 text-center text-xs text-slate-400 font-mono tabular-nums">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $aset['kode'] }}</td>
                                 <td class="py-3 px-3.5 font-medium text-slate-900">{{ $aset['nama'] }}</td>
                                 <td class="py-3 px-3.5">{{ $aset['kategori'] }}</td>
                                 <td class="py-3 px-3.5 text-slate-600">{{ \Carbon\Carbon::parse($aset['tgl_perolehan'])->format('d/m/Y') }}</td>
-                                <td class="py-3 px-3.5 text-right font-mono">Rp {{ number_format($aset['harga_beli'], 0, ',', '.') }}</td>
-                                <td class="py-3 px-3.5 text-center font-mono">{{ $aset['tarif_susut'] }}%</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums">Rp {{ number_format($aset['harga_beli'], 0, ',', '.') }}</td>
+                                <td class="py-3 px-3.5 text-center font-mono tabular-nums">{{ $aset['tarif_susut'] }}%</td>
+                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($aset['susut_bulanan'], 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-3.5 text-center">
@@ -247,11 +262,11 @@
                     <tfoot>
                         <tr class="bg-slate-50 border-t border-slate-200 font-bold">
                             <td colspan="5" class="py-3 px-3.5 text-right uppercase text-xs text-slate-700">Total Aktiva</td>
-                            <td class="py-3 px-3.5 text-right font-mono font-bold text-slate-900">
+                            <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
                                 Rp {{ number_format($totalHargaBeli, 0, ',', '.') }}
                             </td>
                             <td></td>
-                            <td class="py-3 px-3.5 text-right font-mono font-bold text-slate-900">
+                            <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
                                 Rp {{ number_format($totalSusutBulanan, 0, ',', '.') }}
                             </td>
                             <td></td>

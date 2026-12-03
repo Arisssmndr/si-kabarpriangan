@@ -123,21 +123,21 @@
             height: 0 !important;
         }
 
-        /* Global Table Header Styling untuk Seluruh Halaman di Layar (Biru Corporate #0A72AC + Garis Emas #FFB900 + Teks Putih) */
+        /* Global Table Header Styling untuk Seluruh Halaman di Layar (Biru Corporate #0A72AC + Garis Emas #FFB900 + Teks Putih, Kecuali Dokumen Cetak & Sub-tabel) */
         @media screen {
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead {
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead {
                 background-color: #0A72AC !important;
                 border-bottom: 3.5px solid #FFB900 !important;
             }
 
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead tr,
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead th,
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead td {
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead tr,
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td {
                 background-color: transparent !important;
             }
 
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead th,
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead td {
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td {
                 color: #FFFFFF !important;
                 font-weight: 700 !important;
                 text-transform: uppercase !important;
@@ -148,12 +148,50 @@
                 white-space: nowrap !important;
             }
 
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead th *:not(input):not(select):not(button),
-            table:not(.no-brand-table):not(.print-document-sheet table) > thead td *:not(input):not(select):not(button) {
+            /* Pengecualian: Sub-tabel / Nested Table di dalam baris data tidak menggunakan header biru korporat */
+            table table > thead,
+            table.no-brand-table > thead,
+            .sub-table > thead {
+                background-color: #f1f5f9 !important;
+                border-bottom: 1.5px solid #cbd5e1 !important;
+            }
+
+            table table > thead th,
+            table table > thead td,
+            table.no-brand-table > thead th,
+            table.no-brand-table > thead td,
+            .sub-table > thead th,
+            .sub-table > thead td {
+                background-color: transparent !important;
+                color: #334155 !important;
+                font-size: 11px !important;
+                font-weight: 600 !important;
+                text-transform: uppercase !important;
+                letter-spacing: 0.03em !important;
+                padding-top: 0.375rem !important;
+                padding-bottom: 0.375rem !important;
+            }
+
+            /* Pastikan judul kolom tabel di semua halaman Divisi Iklan, Sirkulasi, Accounting & Kasir selalu berwarna putih */
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-sirkulasi-view main.is-sirkulasi-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *,
+            html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *:not(input):not(select):not(button),
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *:not(input):not(select):not(button) {
                 color: #FFFFFF !important;
             }
         }
-
         /* Standar Cetak Dokumen & Kuitansi Resmi (Anti Tampilan Screenshot & Bebas Elemen Web) */
         @media print {
             @page {
@@ -175,7 +213,7 @@
                 print-color-adjust: exact !important;
             }
 
-            table {
+            body.is-kasir-view table {
                 width: 100% !important;
                 max-width: 100% !important;
                 font-size: 8.5pt !important;
@@ -183,7 +221,8 @@
                 border-collapse: collapse !important;
             }
 
-            th, td {
+            body.is-kasir-view th,
+            body.is-kasir-view td {
                 padding: 4px 6px !important;
                 font-size: 8.5pt !important;
             }
@@ -369,7 +408,31 @@
     </style>
 </head>
 
-<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900">
+@php
+    $isIklanView = request()->routeIs(
+        'iklan.*',
+        'iklankoran.*',
+        'iklanonline.*',
+        'iklanpriangan.*',
+        'transaksikoran.*',
+        'transaksionline.*',
+        'transaksipriangan.*',
+        'transaksipaket.*',
+        'pembayaran-iklan.*',
+        'laporan.*',
+        'pelanggan.*',
+        'sales-ae.*',
+        'jenis-iklan.*',
+        'kategori-media.*',
+        'kop-kota.*',
+        'kop-iklan.*'
+    );
+    $isSirkulasiView = request()->routeIs('sirkulasi.*');
+    $isAccountingView = request()->routeIs('accounting.*');
+    $isKasirView = request()->routeIs('kasir.*');
+@endphp
+
+<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
     <div x-data="{ 
             mobileMenuOpen: false, 
             sidebarCollapsed: localStorage.getItem('kp_sidebar_collapsed') === 'true',
@@ -523,7 +586,7 @@
             </header>
 
             <!-- Page Main Content Slot -->
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
                 <div class="max-w-7xl mx-auto print:max-w-none print:w-full print:m-0 print:p-0">
                     {{ $slot }}
                 </div>

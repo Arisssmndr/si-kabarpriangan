@@ -6,7 +6,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
@@ -26,7 +26,7 @@
             <div class="flex items-center gap-3 shrink-0 flex-wrap">
                 <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
                     <span class="text-slate-400">Bukti Berikutnya:</span>
-                    <span class="text-slate-900 font-mono font-bold">{{ $nextNoBukti }}</span>
+                    <span class="text-slate-900 font-mono tabular-nums font-bold">{{ $nextNoBukti }}</span>
                 </div>
 
                 <!-- Tombol Utama: Terbitkan Retur (Buka Modal Mengambang) -->
@@ -71,7 +71,7 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Retur</span>
-                    <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</span>
+                    <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono tabular-nums">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -83,7 +83,7 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Agen Disesuaikan</span>
-                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono">{{ number_format($stats['total_agen'] ?? 0, 0, ',', '.') }} Agen</span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">{{ number_format($stats['total_agen'] ?? 0, 0, ',', '.') }} Agen</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -147,7 +147,7 @@
         <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[360px]">
-                <table class="w-full text-left text-sm border-collapse">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 text-center w-12">No</th>
@@ -165,7 +165,7 @@
                                 <td class="py-3.5 px-3.5 text-center text-slate-400 font-normal">
                                     {{ $daftarCn->firstItem() + $key }}
                                 </td>
-                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
                                     {{ $cn->nomor_bukti }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-bold text-slate-900">
@@ -174,7 +174,7 @@
                                 <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                     {{ \Carbon\Carbon::parse($cn->tanggal)->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
                                     Rp {{ number_format($cn->nominal_koreksi, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-3.5 max-w-sm truncate text-slate-600 font-normal" title="{{ $cn->keterangan }}">
@@ -270,7 +270,7 @@
                 }
              }"
              class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] overflow-hidden">
+            <div class="bg-white rounded-xl max-w-lg w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] overflow-hidden">
                 
                 <!-- Modal Header -->
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
@@ -299,7 +299,7 @@
                                        name="nomor_bukti" 
                                        value="{{ $nextNoBukti }}" 
                                        readonly
-                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-600 cursor-not-allowed select-none" />
+                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
                             </div>
 
                             <div>
@@ -334,7 +334,7 @@
                         <!-- Info Saldo Piutang Berjalan Agen -->
                         <div x-show="agenId" x-cloak class="px-3.5 py-2.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 flex items-center justify-between text-xs">
                             <span class="text-slate-600">Saldo Piutang Berjalan:</span>
-                            <span class="font-mono font-bold text-kp-blue-700 text-sm" x-text="formatRp(saldoPiutang)">Rp 0</span>
+                            <span class="font-mono tabular-nums font-bold text-kp-blue-700 text-sm" x-text="formatRp(saldoPiutang)">Rp 0</span>
                         </div>
 
                         <!-- Baris 3: Jumlah Eksemplar & Harga -->
@@ -349,7 +349,7 @@
                                        min="1" 
                                        placeholder="0"
                                        required
-                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
 
                             <div>
@@ -361,14 +361,14 @@
                                        x-model.number="harga"
                                        min="1" 
                                        required
-                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
                         </div>
 
                         <!-- Kotak Total Retur (Kalkulator Otomatis) -->
                         <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-600">Total Potongan Retur:</span>
-                            <span class="text-base font-bold font-mono text-kp-blue-700" x-text="formatRp(totalRetur)">Rp 0</span>
+                            <span class="text-base font-bold font-mono tabular-nums text-kp-blue-700" x-text="formatRp(totalRetur)">Rp 0</span>
                         </div>
 
                         <!-- Baris 4: Keterangan / No. BAPR -->
