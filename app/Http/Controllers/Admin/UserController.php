@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online';
     /**
      * Tampilkan daftar seluruh pengguna & divisi internal dengan filter role & status.
      */
@@ -67,6 +68,11 @@ class UserController extends Controller
             'petugas_inkaso' => User::whereIn('role', ['petugas_inkaso', 'inkaso'])->count(),
             'billing'        => User::where('role', 'billing')->count(),
             'accounting'     => User::where('role', 'accounting')->count(),
+            'sekum'          => User::where('role', 'sekum')->count(),
+            'redaksi'        => User::where('role', 'redaksi')->count(),
+            'pimpinan'       => User::where('role', 'pimpinan')->count(),
+            'teknik_redaksi' => User::whereIn('role', ['teknik_redaksi', 'tehnik_redaksi'])->count(),
+            'divisi_online'  => User::where('role', 'online')->count(),
 
             // Status Stats
             'active'         => User::where('status', 'active')->count(),
@@ -85,6 +91,11 @@ class UserController extends Controller
             'petugas_inkaso' => 'Petugas Inkaso (Kolektor Lapangan)',
             'accounting'     => 'Divisi Accounting',
             'billing'        => 'Divisi Billing (Penagihan/Faktur)',
+            'sekum'          => 'Sekretariat, Umum & SDM (Sekum & SDM)',
+            'redaksi'        => 'Divisi Redaksi',
+            'pimpinan'       => 'Pimpinan',
+            'teknik_redaksi' => 'Divisi Teknik Redaksi',
+            'online'         => 'Divisi Online',
         ];
 
         return view('pages.admin.users.index', compact('users', 'stats', 'search', 'roleFilter', 'statusFilter', 'presenceFilter', 'rolesList'));
@@ -98,7 +109,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'string', 'in:administrator,admin,iklan,sirkulasi,faktur,anggaran,keuangan,admin_keuangan,kasir,petugas_inkaso,inkaso,accounting,billing,kepala_divisi'],
+            'role' => ['required', 'string', 'in:' . self::ALLOWED_ROLES],
             'status' => ['required', 'string', 'in:active,review,disable'],
             'password' => [
                 'required',
@@ -143,7 +154,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'role' => ['required', 'string', 'in:administrator,admin,iklan,sirkulasi,faktur,anggaran,keuangan,admin_keuangan,kasir,petugas_inkaso,inkaso,accounting,billing,kepala_divisi'],
+            'role' => ['required', 'string', 'in:' . self::ALLOWED_ROLES],
             'status' => ['required', 'string', 'in:active,review,disable'],
             'password' => [
                 'nullable',

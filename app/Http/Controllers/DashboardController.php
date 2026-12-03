@@ -38,6 +38,7 @@ class DashboardController extends Controller
             'keuangan', 'admin_keuangan', 'kepala_divisi'=> redirect()->route('keuangan.dashboard'),
             'accounting'                                 => redirect()->route('accounting.dashboard'),
             'sirkulasi', 'admin_sirkulasi', 'billing'    => redirect()->route('sirkulasi.dashboard'),
+            'sekum', 'redaksi', 'pimpinan', 'teknik_redaksi', 'tehnik_redaksi', 'online' => redirect()->route('pengajuan-anggaran.index'),
             'kasir'                                      => redirect()->route('kasir.dashboard'),
             'petugas_inkaso', 'inkaso'                   => redirect()->route('keuangan.inkaso.mobile'),
             default                                      => redirect()->route('login'),

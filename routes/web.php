@@ -16,6 +16,7 @@ use App\Http\Controllers\KategoriMediaController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PembayaranIklanController;
+use App\Http\Controllers\PengajuanAnggaranDivisiController;
 use App\Http\Controllers\Keuangan\AnggaranController;
 use App\Http\Controllers\Keuangan\FakturController;
 use App\Http\Controllers\Keuangan\InkasoController;
@@ -715,6 +716,17 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,admin_keuang
     // 7. Riwayat Memo Buka Kas & Cetak Memo Berkop
     Route::get('/kasir/memo/history', [KasirController::class, 'memoHistory'])->name('kasir.memo.history');
     Route::get('/kasir/memo/{id}/cetak', [KasirController::class, 'cetakMemo'])->name('kasir.memo.cetak');
+});
+
+// Portal Pengajuan Anggaran Mandiri Per Divisi (Non-Kasir & Non-Inkaso)
+Route::middleware([
+    'auth',
+    'role:iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,accounting,keuangan,admin_keuangan,kepala_divisi,faktur,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online,anggaran,administrator',
+])->prefix('pengajuan-anggaran')->name('pengajuan-anggaran.')->group(function () {
+    Route::get('/', [PengajuanAnggaranDivisiController::class, 'index'])->name('index');
+    Route::get('/create', [PengajuanAnggaranDivisiController::class, 'create'])->name('create');
+    Route::post('/', [PengajuanAnggaranDivisiController::class, 'store'])->name('store');
+    Route::get('/{id}/voucher', [PengajuanAnggaranDivisiController::class, 'voucher'])->name('voucher');
 });
 
 // Profil Pengguna (Semua Role)

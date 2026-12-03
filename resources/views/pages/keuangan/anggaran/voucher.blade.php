@@ -18,8 +18,8 @@
 
     <!-- Tombol Navigasi & Cetak (Non-Printable) -->
     <div class="max-w-4xl mx-auto mb-6 flex items-center justify-between no-print">
-        <a href="{{ route('keuangan.anggaran.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs">
-            ← Kembali ke Modul Anggaran
+        <a href="{{ $backRoute ?? route('keuangan.anggaran.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs">
+            {{ $backLabel ?? '← Kembali ke Modul Anggaran' }}
         </a>
         <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

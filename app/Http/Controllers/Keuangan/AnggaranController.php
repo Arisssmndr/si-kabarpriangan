@@ -11,6 +11,7 @@ use App\Models\AnggaranRab;
 use App\Models\TutupAnggaran;
 use App\Models\DpKasbon;
 use App\Models\MasterPerkiraan;
+use App\Services\AnggaranPengajuanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 class AnggaranController extends Controller
 {
+    public function __construct(private readonly AnggaranPengajuanService $anggaranService)
+    {
+    }
+
     /**
      * Dashboard & Pemantauan Anggaran Multi-Divisi (Sesuai Sistem DOS ANGGARAN.EXE)
      * Terintegrasi langsung dengan BP Priangan, Register PR, dan Pencairan Kasir BKK.
@@ -103,91 +108,10 @@ class AnggaranController extends Controller
      */
     public function create()
     {
-        $daftarDivisi = BuktiPengeluaran::getDaftarBidang();
-        $master21 = BuktiPengeluaran::getMaster21Bidang();
-
-        $periodeIni = date('Y-m');
-        $allCoaByBidang = [];
-        $plafonByBidang = [];
-
-        foreach ($master21 as $kode => $info) {
-            $coaRaw = BuktiPengeluaran::getCoaPerBidang($kode);
-            $customRabs = AnggaranRab::where('periode', $periodeIni)->where('kode_bagian', $kode)->get()->keyBy('kode_perkiraan');
-
-            $coaListParsed = [];
-            $sumPlafonBidang = 0;
-            $sumRealisasiBidang = 0;
-
-            foreach ($coaRaw as $c) {
-                $realisasiCoa = (float) BuktiPengeluaran::where('kode_bagian', $kode)
-                    ->where('kode_perkiraan', $c['kode'])
-                    ->where('tanggal_pengajuan', 'like', "{$periodeIni}%")
-                    ->whereIn('status', ['approved', 'dicairkan_kasir'])
-                    ->sum('nominal_acc');
-
-                $alokasiCoa = isset($customRabs[$c['kode']])
-                    ? (float) $customRabs[$c['kode']]->plafon_anggaran
-                    : (float) ($c['alokasi'] ?? 0);
-
-                $sisaCoa = $alokasiCoa - $realisasiCoa;
-
-                $coaListParsed[] = [
-                    'kode'      => $c['kode'],
-                    'nama'      => $c['nama'],
-                    'alokasi'   => $alokasiCoa,
-                    'realisasi' => $realisasiCoa,
-                    'sisa'      => $sisaCoa,
-                ];
-
-                $sumPlafonBidang += $alokasiCoa;
-                $sumRealisasiBidang += $realisasiCoa;
-            }
-
-            $sisaVal = $sumPlafonBidang - $sumRealisasiBidang;
-
-            $plafonByBidang[$kode] = [
-                'plafon'    => $sumPlafonBidang,
-                'realisasi' => $sumRealisasiBidang,
-                'sisa'      => $sisaVal,
-            ];
-            $plafonByBidang[$info['slug']] = $plafonByBidang[$kode];
-
-            $allCoaByBidang[$kode] = $coaListParsed;
-            $allCoaByBidang[$info['slug']] = $coaListParsed;
-        }
-
-        $bankList = BuktiPengeluaran::getDaftarRekeningBank();
-
-        $period = date('Ym');
-        $prefixAng = "ANG-{$period}-";
-        $latestAng = PengajuanAnggaran::where('no_pengajuan', 'like', "{$prefixAng}%")
-            ->orderByRaw('CAST(SUBSTRING(no_pengajuan, -3) AS UNSIGNED) DESC')
-            ->first();
-
-        $nextSeq = 1;
-        if ($latestAng) {
-            $parts = explode('-', $latestAng->no_pengajuan);
-            $nextSeq = ((int) end($parts)) + 1;
-        }
-
-        do {
-            $noPengajuanSuggested = $prefixAng . str_pad($nextSeq, 3, '0', STR_PAD_LEFT);
-            $nextSeq++;
-        } while (PengajuanAnggaran::where('no_pengajuan', $noPengajuanSuggested)->exists());
-
-        $noBpSuggested = BuktiPengeluaran::generateNoBp();
+        $formData = $this->anggaranService->buildCreateFormData();
         $selectedDivisi = request('divisi', '');
 
-        return view('pages.keuangan.anggaran.create', compact(
-            'daftarDivisi',
-            'master21',
-            'allCoaByBidang',
-            'plafonByBidang',
-            'bankList',
-            'noPengajuanSuggested',
-            'noBpSuggested',
-            'selectedDivisi'
-        ));
+        return view('pages.keuangan.anggaran.create', array_merge($formData, compact('selectedDivisi')));
     }
 
     /**
@@ -206,240 +130,24 @@ class AnggaranController extends Controller
             }
         }
 
-        $request->validate([
-            'no_pengajuan'      => 'required|string|unique:pengajuan_anggaran,no_pengajuan',
-            'no_bp'             => 'nullable|string|unique:bukti_pengeluarans,no_bp',
-            'divisi'            => 'required|string',
-            'kode_perkiraan'    => 'nullable|string',
-            'nama_perkiraan'    => 'nullable|string',
-            'tanggal_pengajuan' => 'required|date',
-            'nominal_diajukan'  => 'required|numeric|min:1000',
-            'keterangan'        => 'required|string|max:1000',
-            'pemohon'           => 'nullable|string|max:255',
-            'metode_pencairan'  => 'nullable|string',
-            'bank_penerima'     => 'nullable|string',
-            'no_rekening'       => 'nullable|string',
-        ]);
+        $result = $this->anggaranService->storePengajuan($request, null, true);
 
-        return DB::transaction(function () use ($request) {
-            $userId = Auth::id() ?? 1;
-            $userName = Auth::user()->name ?? 'Staf Anggaran';
+        if ($result['multi']) {
+            $statusMsg = $result['is_approved']
+                ? 'langsung disetujui (terbit Register PR) dan siap dicairkan ke Kas'
+                : 'berhasil didaftarkan';
 
-            // Pemetaan Kode Bagian Sesuai Standar DOS ANGGARAN.EXE (01 s/d 21)
-            $master21 = BuktiPengeluaran::getMaster21Bidang();
-            $kodeBagian = '01';
-            $namaDivisi = 'Iklan';
-            $divisiSlug = 'iklan';
-
-            if (isset($master21[$request->divisi])) {
-                $kodeBagian = $request->divisi;
-                $namaDivisi = $master21[$kodeBagian]['nama'];
-                $divisiSlug = $master21[$kodeBagian]['slug'];
-            } else {
-                foreach ($master21 as $k => $info) {
-                    if ($info['slug'] === $request->divisi) {
-                        $kodeBagian = $k;
-                        $namaDivisi = $info['nama'];
-                        $divisiSlug = $info['slug'];
-                        break;
-                    }
-                }
-            }
-
-            // Validasi Ketersediaan Sisa Plafon RAB Bidang (Tidak boleh melebihi sisa plafon)
-            $periodeIni = date('Y-m');
-            $rabBidang = AnggaranRab::where('periode', $periodeIni)->where('kode_bagian', $kodeBagian)->first();
-            $plafonVal = $rabBidang ? (float) $rabBidang->plafon_anggaran : (float) ($master21[$kodeBagian]['default_plafon'] ?? 0);
-            $realisasiVal = (float) BuktiPengeluaran::where('kode_bagian', $kodeBagian)
-                ->where('tanggal_pengajuan', 'like', "{$periodeIni}%")
-                ->whereIn('status', ['approved', 'dicairkan_kasir'])
-                ->sum('nominal_acc');
-            $sisaPlafon = $plafonVal - $realisasiVal;
-
-            $coaItemsInput = collect($request->input('coa_items', []))->filter(fn ($item) => !empty($item['kode']))->values();
-            if ($coaItemsInput->count() > 1) {
-                $sumCoa = (float) $coaItemsInput->sum('nominal');
-                $totalNominalDiajukan = $sumCoa > 0 ? $sumCoa : (float) $request->nominal_diajukan;
-            } else {
-                $totalNominalDiajukan = (float) $request->nominal_diajukan;
-            }
-
-            if ($sisaPlafon <= 0) {
-                throw ValidationException::withMessages([
-                    'nominal_diajukan' => "Sisa plafon RAB Bidang {$namaDivisi} ({$kodeBagian}) bulan ini telah habis (Sisa Plafon: Rp " . number_format($sisaPlafon, 0, ',', '.') . "). Pengajuan anggaran baru tidak dapat diproses.",
-                ]);
-            }
-
-            if ($totalNominalDiajukan > $sisaPlafon) {
-                throw ValidationException::withMessages([
-                    'nominal_diajukan' => "Nominal pengajuan (Rp " . number_format($totalNominalDiajukan, 0, ',', '.') . ") melebihi sisa plafon RAB Bidang {$namaDivisi} yang tersedia (Sisa Plafon: Rp " . number_format($sisaPlafon, 0, ',', '.') . "). Pengajuan tidak dapat disimpan.",
-                ]);
-            }
-
-            // Tentukan Kode Perkiraan & Nama Perkiraan spesifik
-            $kodePerkiraan = $request->input('kode_perkiraan');
-            $namaPerkiraan = $request->input('nama_perkiraan');
-
-            if (empty($kodePerkiraan)) {
-                $kodePerkiraan = $master21[$kodeBagian]['pos_beban'] ?? '6.00.01.01.01.02';
-                $namaPerkiraan = $master21[$kodeBagian]['nama_pos'] ?? "Beban Operasional {$namaDivisi}";
-            } elseif (empty($namaPerkiraan)) {
-                $coaList = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
-                foreach ($coaList as $c) {
-                    if ($c['kode'] === $kodePerkiraan) {
-                        $namaPerkiraan = $c['nama'];
-                        break;
-                    }
-                }
-                $namaPerkiraan = $namaPerkiraan ?: "Pos Perkiraan {$kodePerkiraan}";
-            }
-
-            // Catatan metode pencairan
-            $catatanPencairan = 'Pendaftaran pengajuan anggaran baru via sistem terpadu';
-            if ($request->input('metode_pencairan') === 'transfer') {
-                $catatanPencairan .= " | Pencairan Transfer Bank {$request->input('bank_penerima')} No. Rek {$request->input('no_rekening')} a/n {$request->input('pemohon')}";
-            } else {
-                $catatanPencairan .= " | Pencairan via Kasir (Tunai)";
-            }
-
-            // Status Persetujuan: Fleksibel (Pilihan Reguler Menunggu ACC Keuangan ATAU Urgen Langsung ACC/Terbit PR)
-            $statusPersetujuan = $request->input('status_persetujuan', 'pending');
-            $isApproved = ($statusPersetujuan === 'approved');
-
-            // Cek apakah ada multi-baris Kode Perkiraan (coa_items)
-            $coaItems = collect($request->input('coa_items', []))
-                ->filter(fn ($item) => !empty($item['kode']))
-                ->values();
-
-            if ($coaItems->count() > 1) {
-                $coaListRef = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
-                $period = date('Ym');
-                $prefixAng = "ANG-{$period}-";
-                $createdNos = [];
-
-                foreach ($coaItems as $idx => $item) {
-                    $itemKode = $item['kode'];
-                    $itemNama = $item['nama'] ?? '';
-                    if (empty($itemNama)) {
-                        foreach ($coaListRef as $c) {
-                            if ($c['kode'] === $itemKode) {
-                                $itemNama = $c['nama'];
-                                break;
-                            }
-                        }
-                        $itemNama = $itemNama ?: "Pos Perkiraan {$itemKode}";
-                    }
-
-                    $itemNominal = !empty($item['nominal']) && (float) $item['nominal'] > 0
-                        ? (float) $item['nominal']
-                        : round(((float) $request->nominal_diajukan) / $coaItems->count());
-
-                    $itemKet = $request->keterangan;
-                    if (!empty($item['rincian'])) {
-                        $itemKet .= ' (' . trim($item['rincian']) . ')';
-                    }
-
-                    // Generate nomor dokumen berurutan untuk baris ke-2 dst.
-                    if ($idx === 0 && !PengajuanAnggaran::where('no_pengajuan', $request->no_pengajuan)->exists()) {
-                        $noAng = $request->no_pengajuan;
-                    } else {
-                        $latestAng = PengajuanAnggaran::where('no_pengajuan', 'like', "{$prefixAng}%")
-                            ->orderByRaw('CAST(SUBSTRING(no_pengajuan, -3) AS UNSIGNED) DESC')
-                            ->first();
-                        $seq = 1;
-                        if ($latestAng) {
-                            $parts = explode('-', $latestAng->no_pengajuan);
-                            $seq = ((int) end($parts)) + 1;
-                        }
-                        do {
-                            $noAng = $prefixAng . str_pad($seq, 3, '0', STR_PAD_LEFT);
-                            $seq++;
-                        } while (PengajuanAnggaran::where('no_pengajuan', $noAng)->exists());
-                    }
-
-                    $noBpRow = ($idx === 0 && $request->filled('no_bp') && !BuktiPengeluaran::where('no_bp', trim($request->no_bp))->exists())
-                        ? trim($request->no_bp)
-                        : BuktiPengeluaran::generateNoBp();
-
-                    $noRegisterRow = $isApproved ? BuktiPengeluaran::generateNoRegister() : null;
-
-                    $pengajuanRow = PengajuanAnggaran::create([
-                        'no_pengajuan'      => $noAng,
-                        'divisi'            => $divisiSlug,
-                        'tanggal_pengajuan' => $request->tanggal_pengajuan,
-                        'nominal_diajukan'  => $itemNominal,
-                        'nominal_disetujui' => $isApproved ? $itemNominal : null,
-                        'status'            => $isApproved ? 'approved' : 'pending',
-                        'keterangan'        => $itemKet,
-                        'created_by'        => $userId,
-                        'approved_by'       => $isApproved ? $userId : null,
-                    ]);
-
-                    BuktiPengeluaran::create([
-                        'no_bp'                 => $noBpRow,
-                        'no_register_anggaran'  => $noRegisterRow,
-                        'pengajuan_anggaran_id' => $pengajuanRow->id,
-                        'divisi'                => $namaDivisi,
-                        'kode_bagian'           => $kodeBagian,
-                        'kode_perkiraan'        => $itemKode,
-                        'nama_perkiraan'        => $itemNama,
-                        'tanggal_pengajuan'     => $pengajuanRow->tanggal_pengajuan,
-                        'pemohon'               => $request->input('pemohon', $userName),
-                        'keperluan'             => $itemKet,
-                        'nominal_pengajuan'     => $itemNominal,
-                        'nominal_acc'           => $itemNominal,
-                        'status'                => $isApproved ? 'approved' : 'pending',
-                        'approved_by'           => $isApproved ? $userId : null,
-                        'catatan'               => $catatanPencairan,
-                    ]);
-
-                    $createdNos[] = "{$noBpRow} ({$itemKode})";
-                }
-
-                $statusMsg = $isApproved ? 'langsung disetujui (terbit Register PR) dan siap dicairkan ke Kas' : 'berhasil didaftarkan';
-                return redirect()->route('keuangan.anggaran.index')
-                    ->with('success', count($createdNos) . ' Rincian Perkiraan BP Priangan [' . implode(', ', $createdNos) . '] ' . $statusMsg . '.');
-            }
-
-            $noRegister = $isApproved ? BuktiPengeluaran::generateNoRegister() : null;
-
-            // Buat record pengajuan anggaran (1 baris standar)
-            $pengajuan = PengajuanAnggaran::create([
-                'no_pengajuan'      => $request->no_pengajuan,
-                'divisi'            => $divisiSlug,
-                'tanggal_pengajuan' => $request->tanggal_pengajuan,
-                'nominal_diajukan'  => $request->nominal_diajukan,
-                'nominal_disetujui' => $isApproved ? $request->nominal_diajukan : null,
-                'status'            => $isApproved ? 'approved' : 'pending',
-                'keterangan'        => $request->keterangan,
-                'created_by'        => $userId,
-                'approved_by'       => $isApproved ? $userId : null,
-            ]);
-
-            // Terbitkan Dokumen BP Priangan Terkoneksi (Bisa nomor otomatis / input manual)
-            $noBp = $request->filled('no_bp') ? trim($request->no_bp) : BuktiPengeluaran::generateNoBp();
-            BuktiPengeluaran::create([
-                'no_bp'                 => $noBp,
-                'no_register_anggaran'  => $noRegister,
-                'pengajuan_anggaran_id' => $pengajuan->id,
-                'divisi'                => $namaDivisi,
-                'kode_bagian'           => $kodeBagian,
-                'kode_perkiraan'        => $kodePerkiraan,
-                'nama_perkiraan'        => $namaPerkiraan,
-                'tanggal_pengajuan'     => $pengajuan->tanggal_pengajuan,
-                'pemohon'               => $request->input('pemohon', $userName),
-                'keperluan'             => $pengajuan->keterangan,
-                'nominal_pengajuan'     => $pengajuan->nominal_diajukan,
-                'nominal_acc'           => $pengajuan->nominal_diajukan,
-                'status'                => $isApproved ? 'approved' : 'pending',
-                'approved_by'           => $isApproved ? $userId : null,
-                'catatan'               => $catatanPencairan,
-            ]);
-
-            $statusMsg = $isApproved ? "langsung disetujui (Register PR: {$noRegister}) dan siap dicairkan ke Kas" : "berhasil didaftarkan";
             return redirect()->route('keuangan.anggaran.index')
-                ->with('success', "Pengajuan Anggaran {$pengajuan->no_pengajuan} & Dokumen BP {$noBp} ({$kodePerkiraan} - {$namaPerkiraan}) {$statusMsg}.");
-        });
+                ->with('success', count($result['created_nos']) . ' Rincian Perkiraan BP Priangan [' . implode(', ', $result['created_nos']) . '] ' . $statusMsg . '.');
+        }
+
+        $pengajuan = $result['pengajuan'];
+        $statusMsg = $result['is_approved']
+            ? "langsung disetujui (Register PR: {$result['no_register']}) dan siap dicairkan ke Kas"
+            : 'berhasil didaftarkan';
+
+        return redirect()->route('keuangan.anggaran.index')
+            ->with('success', "Pengajuan Anggaran {$pengajuan->no_pengajuan} & Dokumen BP {$result['no_bp']} ({$result['kode_perkiraan']} - {$result['nama_perkiraan']}) {$statusMsg}.");
     }
 
     /**
