@@ -106,6 +106,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call([
+            MasterPerkiraanSeeder::class,
             KategoriDanJenisIklanSeeder::class,
             DivisiIklanMasterSeeder::class,
             SampleTransaksiSeeder::class,

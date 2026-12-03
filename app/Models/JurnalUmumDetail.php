@@ -14,6 +14,7 @@ class JurnalUmumDetail extends Model
     protected $fillable = [
         'jurnal_umum_id',
         'akun_perkiraan_id',
+        'kode_bidang',
         'kode_perkiraan',
         'nama_perkiraan',
         'debet',

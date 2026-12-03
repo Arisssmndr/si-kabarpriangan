@@ -30,8 +30,8 @@ SI-KP — 5 Divisi, 6 Role
 │                                                            [🔨 SEDANG DIKERJAKAN]
 ├── [2] DIVISI KEUANGAN       → Role: Staff Keuangan        [❌ Belum diobservasi]
 │                                                            [⏳ Belum dikerjakan]
-├── [3] DIVISI ACCOUNTING     → Role: Staff Accounting      [❌ Belum diobservasi]
-│                                                            [⏳ Belum dikerjakan]
+├── [3] DIVISI ACCOUNTING     → Role: Staff Accounting      [✅ Alur inti diobservasi & dibangun]
+│                                                            [🔨 PENYEMPURNAAN: lihat plan-accounting.md]
 ├── [4] DIVISI SIRKULASI      → Role: Staff Sirkulasi       [✅ Diobservasi garis besar]
 │                                                            [⏳ Belum dikerjakan]
 ├── [5] DIVISI KASIR          → Role: Staff Kasir           [❌ Belum diobservasi]
@@ -347,15 +347,15 @@ Draft
 |---|---|---|
 | 3.x | *(Akan diisi setelah wawancara detail Divisi Sirkulasi)* | 🔍 PERLU OBSERVASI |
 
-### ⏸️ Fase 4 — Divisi Lainnya *(Belum Diobservasi)*
+### 🔨 Fase 4 — Divisi Keuangan, Accounting & Kasir
 
-> Menunggu jadwal wawancara ke Divisi Keuangan, Accounting, dan Kasir.
+> Blueprint teknis dan backlog lengkap untuk **Role Accounting** (termasuk alur Buka Data Kasir $\leftrightarrow$ Penahanan Data Faktur $\leftrightarrow$ Tutup Ulang & Tarik Terbaru, Auto-Tarik Pasca Cut-Off, dan Kepatuhan PSAK 72) terdokumentasi di [`docs/plan-accounting.md`](./plan-accounting.md).
 
 | # | Divisi | Status |
 |---|---|---|
-| 4.x | **Keuangan** | ❌ Belum diobservasi |
-| 4.x | **Accounting** | ❌ Belum diobservasi |
-| 4.x | **Kasir** | ❌ Belum diobservasi |
+| 4.1 | **Keuangan (Faktur & Inkaso)** | 🔨 Integrasi hold faktur saat Buka Data Accounting (lihat `plan-accounting.md` §2 & §4.1) |
+| 4.2 | **Accounting (GL, Kartu Iklan/Sirkulasi, Beban & Laporan)** | 🔨 Core GL selesai; backlog penyempurnaan di `plan-accounting.md` |
+| 4.3 | **Kasir (BKM/BBM, Closing Shift, Re-Open)** | 🔨 Integrasi auto-unpull & auto-close MemoUnlock saat tutup ulang (lihat `plan-accounting.md` §4.1) |
 
 ### ⏸️ Fase 5 — Administrator & Lintas Divisi
 

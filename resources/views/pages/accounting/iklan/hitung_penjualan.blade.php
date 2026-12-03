@@ -82,7 +82,7 @@
                 <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalBruto, 0, ',', '.') }}</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">PPN 11%</span>
+                <span class="text-xs font-semibold text-slate-500">PPN {{ \App\Models\SistemConfig::getPpnPersen() }}%</span>
                 <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPpn, 0, ',', '.') }}</div>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">

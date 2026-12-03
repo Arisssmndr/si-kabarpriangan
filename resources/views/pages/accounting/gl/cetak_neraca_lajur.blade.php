@@ -162,7 +162,7 @@
             <!-- Kop Kabar Priangan -->
             <div class="header-kop">
                 <div class="pt-name">PT. BERKAH PIKIRAN RAKYAT</div>
-                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - NERACA LAJUR 10 KOLOM (ACCOUNTING WORKSHEET)</div>
+                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - NERACA LAJUR 6 KOLOM (ACCOUNTING WORKSHEET)</div>
             </div>
 
             <!-- Judul Laporan -->
@@ -198,7 +198,7 @@
                     @endphp
                     @foreach($neracaLajur as $row)
                         @php
-                            $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.');
+                            $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.') || str_starts_with($row['kode'], '7.') || str_starts_with($row['kode'], '8.') || str_starts_with($row['kode'], '9') || $row['kode'] === '99';
                             $lrD = $isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
                             $lrK = $isLabaRugi && $row['kredit'] > 0 ? $row['kredit'] : 0;
                             $nrD = !$isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;

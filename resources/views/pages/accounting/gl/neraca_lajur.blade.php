@@ -79,7 +79,7 @@
                 <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kelompok Akun</label>
                     <select name="kepala" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        <option value="all" {{ ($kepala ?? 'all') === 'all' ? 'selected' : '' }}>Semua Kelompok (1-8)</option>
+                        <option value="all" {{ ($kepala ?? 'all') === 'all' ? 'selected' : '' }}>Semua Kelompok (1-9)</option>
                         <option value="1" {{ ($kepala ?? '') == '1' ? 'selected' : '' }}>1 - Aktiva / Aset</option>
                         <option value="2" {{ ($kepala ?? '') == '2' ? 'selected' : '' }}>2 - Kewajiban / Hutang</option>
                         <option value="3" {{ ($kepala ?? '') == '3' ? 'selected' : '' }}>3 - Modal / Ekuitas</option>
@@ -88,6 +88,7 @@
                         <option value="6" {{ ($kepala ?? '') == '6' ? 'selected' : '' }}>6 - Beban Operasional</option>
                         <option value="7" {{ ($kepala ?? '') == '7' ? 'selected' : '' }}>7 - Pendapatan Lain-lain</option>
                         <option value="8" {{ ($kepala ?? '') == '8' ? 'selected' : '' }}>8 - Beban Lain-lain</option>
+                        <option value="9" {{ ($kepala ?? '') == '9' ? 'selected' : '' }}>9 - Koreksi / Penyesuaian</option>
                     </select>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
@@ -144,7 +145,7 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
                         @forelse($neracaLajur as $row)
                             @php
-                                $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.') || str_starts_with($row['kode'], '7.') || str_starts_with($row['kode'], '8.');
+                                $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.') || str_starts_with($row['kode'], '7.') || str_starts_with($row['kode'], '8.') || str_starts_with($row['kode'], '9') || $row['kode'] === '99';
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3 px-3.5 text-center font-bold text-slate-900 font-mono tabular-nums border-r border-slate-100 text-xs">{{ $row['kode'] }}</td>

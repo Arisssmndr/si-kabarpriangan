@@ -208,7 +208,7 @@
                                 <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums whitespace-nowrap">{{ $key + 1 }}</td>
                                 @if($tab === 'penjualan')
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                     <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
                                     <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
                                     <td class="py-3 px-3.5 text-center whitespace-nowrap">
@@ -234,7 +234,7 @@
                                     </td>
                                 @elseif($tab === 'piutang')
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                     <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
                                     <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
                                     <td class="py-3 px-3.5 text-center whitespace-nowrap">
@@ -248,7 +248,7 @@
                                     </td>
                                 @elseif($tab === 'saldo_piutang')
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                     <td class="py-3 px-3.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $row->kode_perkiraan_display ?? '-' }}</td>
                                     <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
                                     <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
@@ -266,7 +266,7 @@
                                     </td>
                                 @elseif($tab === 'insentif_ae')
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                     <td class="py-3 px-3.5 font-semibold text-kp-blue-700 whitespace-nowrap">{{ $row->sales_iklankoran ?: 'Kantor Pusat' }}</td>
                                     <td class="py-3 px-3.5 font-medium text-slate-900 whitespace-nowrap">{{ $row->nama_pemasangkoran ?? '-' }}</td>
                                     <td class="py-3 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">Rp {{ number_format($row->totaltagihan_transaksikoran, 0, ',', '.') }}</td>
@@ -278,7 +278,7 @@
                                         $mmk = ($row->lebar_kolom ?? 1) * ($row->tinggi_mm ?? 1) * ($row->total_muatkoran ?? 1);
                                     @endphp
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                    <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                     <td class="py-3 px-3.5 whitespace-nowrap">{{ $row->halaman_iklan ?: 'Hal. Dalam' }}</td>
                                     <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->lebar_kolom ?? 1 }} Kol x {{ $row->tinggi_mm ?? 1 }} mm</td>
                                     <td class="py-3 px-3.5 text-right font-bold font-mono tabular-nums whitespace-nowrap">{{ number_format($mmk) }} mmk</td>
@@ -290,8 +290,8 @@
                                     <td class="py-3 px-3.5 font-semibold text-slate-900 whitespace-nowrap">{{ $row->jenis_dokumen }}</td>
                                     <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->nomor_seri_awal }}</td>
                                     <td class="py-3 px-3.5 text-center font-mono tabular-nums whitespace-nowrap">{{ $row->nomor_seri_akhir }}</td>
-                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->jumlah_terpakai) }}</td>
-                                    <td class="py-3 px-3.5 text-right font-bold font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->jumlah_sisa) }}</td>
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->jumlah_terpakai ?? 0) }}</td>
+                                    <td class="py-3 px-3.5 text-right font-bold font-mono tabular-nums text-slate-900 whitespace-nowrap">{{ number_format($row->sisa_blangko_fisik ?? $row->jumlah_sisa ?? 0) }}</td>
                                 @elseif($tab === 'koreksi')
                                     <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">{{ $row->no_bukti }}</td>
                                     <td class="py-3 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($row->tanggal_koreksi)->format('d/m/Y') }}</td>

@@ -48,7 +48,7 @@
         <!-- 3. Toolbar Pencarian & Filter Mandiri -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
             <form method="GET" action="{{ route('accounting.iklan.belanja') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <div class="sm:col-span-4">
+                <div class="sm:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Data</label>
                     <input type="text" 
                            name="q" 
@@ -78,10 +78,18 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Rentang Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" 
                            name="dari" 
                            value="{{ $dari ?? '' }}" 
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
+                    <input type="date" 
+                           name="sampai" 
+                           value="{{ $sampai ?? '' }}" 
                            class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 

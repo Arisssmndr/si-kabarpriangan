@@ -190,8 +190,13 @@
                                         Rp {{ number_format($j->total_debet, 0, ',', '.') }}
                                     </td>
                                     <td class="py-3 px-3.5 text-center">
-                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                            Posted
+                                        @php
+                                            $stClass = $j->status === 'posted'
+                                                ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200'
+                                                : ($j->status === 'void' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200');
+                                        @endphp
+                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md {{ $stClass }}">
+                                            {{ ucfirst($j->status ?? 'draft') }}
                                         </span>
                                     </td>
                                 </tr>

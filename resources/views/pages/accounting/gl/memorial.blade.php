@@ -94,8 +94,8 @@
                         <select name="akun_debet" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Debet --</option>
                             @foreach($daftarAkun as $akun)
-                                <option value="{{ $akun->kode_perkiraan }}">
-                                    {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
+                                <option value="{{ $akun->kode_bidang }}|{{ $akun->kode_perkiraan }}">
+                                    {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }} ({{ $akun->bidang_singkat }})
                                 </option>
                             @endforeach
                         </select>
@@ -106,8 +106,8 @@
                         <select name="akun_kredit" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Kredit --</option>
                             @foreach($daftarAkun as $akun)
-                                <option value="{{ $akun->kode_perkiraan }}">
-                                    {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
+                                <option value="{{ $akun->kode_bidang }}|{{ $akun->kode_perkiraan }}">
+                                    {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }} ({{ $akun->bidang_singkat }})
                                 </option>
                             @endforeach
                         </select>

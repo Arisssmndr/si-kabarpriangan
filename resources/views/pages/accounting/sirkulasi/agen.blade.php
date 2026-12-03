@@ -274,14 +274,14 @@
                                                         open = false;
                                                         editData = {
                                                             id: {{ $agen->id }},
-                                                            kode_agen: '{{ $agen->kode_agen }}',
-                                                            nama_agen: '{{ addslashes($agen->nama_agen) }}',
-                                                            kategori: '{{ $agen->kategori }}',
-                                                            induk_agen: '{{ addslashes($agen->induk_agen) }}',
-                                                            wilayah_kode: '{{ optional($wilayahList->firstWhere('nama', $agen->wilayah))->kode ?? '01' }}',
-                                                            jurusan_kode: '{{ $agen->rute_kode ?? '01' }}',
-                                                            alamat: '{{ addslashes($agen->alamat ?? '') }}',
-                                                            telepon: '{{ addslashes($agen->telepon ?? '') }}',
+                                                            kode_agen: @js($agen->kode_agen),
+                                                            nama_agen: @js($agen->nama_agen),
+                                                            kategori: @js($agen->kategori),
+                                                            induk_agen: @js($agen->induk_agen),
+                                                            wilayah_kode: @js(optional($wilayahList->firstWhere('nama', $agen->wilayah))->kode ?? '01'),
+                                                            jurusan_kode: @js($agen->rute_kode ?? '01'),
+                                                            alamat: @js($agen->alamat ?? ''),
+                                                            telepon: @js($agen->telepon ?? ''),
                                                             jatah_default: {{ (int) $agen->jatah_default }},
                                                             plafon_piutang: {{ (float) $agen->plafon_piutang }}
                                                         };

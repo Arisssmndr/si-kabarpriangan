@@ -55,6 +55,20 @@
             </div>
         @endif
 
+        @if(!empty($heldOpenDates))
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-3 shadow-2xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1 shrink-0 animate-pulse"></span>
+                <div>
+                    <div class="font-bold">Data Sedang Dibuka oleh Accounting (Ditahan Sementara)</div>
+                    <p class="mt-0.5 text-amber-800">
+                        Transaksi / pembayaran tanggal
+                        <strong class="font-mono">{{ collect($heldOpenDates)->map(fn($d) => \Carbon\Carbon::parse($d)->format('d/m/Y'))->implode(', ') }}</strong>
+                        sedang dibuka oleh Accounting untuk revisi Kasir/Iklan sehingga faktur terkait disembunyikan sementara. Data akan otomatis muncul kembali dengan nominal terbaru setelah ditutup ulang dan ditarik oleh Accounting.
+                    </p>
+                </div>
+            </div>
+        @endif
+
         <!-- Indikator Submenu Aktif dari Sidebar -->
         <div class="bg-white border border-slate-200 rounded-2xl px-5 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div class="flex items-center gap-2.5">

@@ -180,7 +180,7 @@
                         <tr>
                             <td class="py-1.5 px-2 border-r border-slate-300 text-center">{{ $idx + 1 }}</td>
                             <td class="py-1.5 px-2 border-r border-slate-300">{{ \Carbon\Carbon::parse($bp->tanggal_pengajuan)->format('d/m/Y') }}</td>
-                            <td class="py-1.5 px-2 border-r border-slate-300 font-bold text-purple-900">
+                            <td class="py-1.5 px-2 border-r border-slate-300 font-bold text-kp-blue-700">
                                 <div>{{ $bp->no_bp }}</div>
                                 <div class="text-[9px] text-slate-400">PR: {{ $bp->no_register_anggaran ?? '-' }}</div>
                             </td>
@@ -207,7 +207,7 @@
                         <td colspan="4" class="py-2 px-2 border-r border-slate-300 text-center uppercase">
                             TOTAL REALISASI PENGELUARAN BIDANG {{ $kodeBagian }} ({{ strtoupper($namaBidang) }})
                         </td>
-                        <td class="py-2 px-2 border-r border-slate-300 text-right text-purple-900">
+                        <td class="py-2 px-2 border-r border-slate-300 text-right text-kp-blue-700">
                             Rp {{ number_format($totalRealisasi, 0, ',', '.') }}
                         </td>
                         <td class="py-2 px-2 text-center text-[10px] text-slate-500">

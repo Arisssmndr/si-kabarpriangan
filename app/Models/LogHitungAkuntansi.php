@@ -19,6 +19,7 @@ class LogHitungAkuntansi extends Model
         'total_faktur',
         'total_nominal',
         'status',
+        'nomor_jurnal',
         'user_id',
         'catatan',
     ];

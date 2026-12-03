@@ -87,7 +87,7 @@
                                name="periode_key"
                                value="{{ $periodeKey ?? date('Y-m') }}"
                                required
-                               class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                     </div>
 
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">

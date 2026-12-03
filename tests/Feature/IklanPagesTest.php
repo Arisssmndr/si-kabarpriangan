@@ -78,25 +78,38 @@ class IklanPagesTest extends TestCase
 
     public function test_resolve_no_perkiraan_kepala_2_for_tunai_and_kepala_1_for_kredit()
     {
-        // Koran / TV Tunai (Kepala 2)
+        // Koran / Cetak Tunai (Kepala 2 - Mapping COA `uang_muka_iklan`)
         $noPerkiraanTunai = LaporanController::resolveNoPerkiraan('koran', 1000000, 1000000, 15);
-        $this->assertStringStartsWith('2.00.01.01.01.01.', $noPerkiraanTunai);
+        $this->assertSame('2.00.01.01.01.01', $noPerkiraanTunai);
 
-        // Koran / TV Kredit (Kepala 1) - Termasuk bayar DP 50%
+        // Koran / Cetak Kredit (Kepala 1 - Mapping COA `piutang_iklan`) - Termasuk bayar DP 50% & Bayar 0
         $noPerkiraanKredit = LaporanController::resolveNoPerkiraan('koran', 1000000, 500000, 15);
-        $this->assertStringStartsWith('1.00.04.01.01.01.', $noPerkiraanKredit);
+        $this->assertSame('1.00.04.01.01.01', $noPerkiraanKredit);
 
-        // Koran / TV Kredit (Kepala 1) - Bayar 0
         $noPerkiraanKreditNol = LaporanController::resolveNoPerkiraan('koran', 1000000, 0, 15);
-        $this->assertStringStartsWith('1.00.04.01.01.01.', $noPerkiraanKreditNol);
+        $this->assertSame('1.00.04.01.01.01', $noPerkiraanKreditNol);
 
-        // Online Tunai (Kepala 2)
+        // Online Tunai & Kredit (seragam mengikuti Mapping COA Accounting)
         $noPerkiraanOnlineTunai = LaporanController::resolveNoPerkiraan('online', 1500000, 1500000, 20);
-        $this->assertStringStartsWith('2.00.01.01.01.02.', $noPerkiraanOnlineTunai);
+        $this->assertSame('2.00.01.01.01.01', $noPerkiraanOnlineTunai);
 
-        // Online Kredit (Kepala 1)
         $noPerkiraanOnlineKredit = LaporanController::resolveNoPerkiraan('online', 1500000, 0, 20);
-        $this->assertStringStartsWith('1.00.04.01.01.02.', $noPerkiraanOnlineKredit);
+        $this->assertSame('1.00.04.01.01.01', $noPerkiraanOnlineKredit);
+
+        // Priangan TV Tunai & Kredit (seragam mengikuti Mapping COA Accounting)
+        $noPerkiraanTvTunai = LaporanController::resolveNoPerkiraan('tv', 2000000, 2000000, 30);
+        $this->assertSame('2.00.01.01.01.01', $noPerkiraanTvTunai);
+
+        $noPerkiraanTvKredit = LaporanController::resolveNoPerkiraan('tv', 2000000, 0, 30);
+        $this->assertSame('1.00.04.01.01.01', $noPerkiraanTvKredit);
+
+        // Dinamis: apabila Accounting mengubah Mapping COA, seluruh kanal otomatis mengikuti
+        \App\Models\AccountingAccountMapping::where('mapping_key', 'piutang_iklan')
+            ->update(['kode_perkiraan' => '1.00.04.99.99']);
+
+        $this->assertSame('1.00.04.99.99', LaporanController::resolveNoPerkiraan('koran', 1000000, 0, 15));
+        $this->assertSame('1.00.04.99.99', LaporanController::resolveNoPerkiraan('online', 1500000, 0, 20));
+        $this->assertSame('1.00.04.99.99', LaporanController::resolveNoPerkiraan('tv', 2000000, 0, 30));
     }
 
     public function test_qr_faktur_is_generated_for_kredit_and_tunai()

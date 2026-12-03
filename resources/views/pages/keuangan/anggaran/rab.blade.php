@@ -1,248 +1,226 @@
 <x-app-layout>
-    <div x-data="{ 
+    <div x-data="{
         tab: '{{ $activeTab }}',
-        editModal: false, 
-        activeItem: { kode_bagian: '', nama: '', plafon: 0, keterangan: '' },
-        openEdit(item) {
-            this.activeItem = { 
-                kode_bagian: item.kode_bagian, 
-                nama: item.nama, 
-                plafon: item.plafon, 
-                keterangan: item.keterangan || '' 
+        editModal: false,
+        activeItem: { kode_bagian: '{{ $selectedBidang }}', kode_perkiraan: '', nama: '', rab: 0, keterangan: '' },
+        openEditCoa(item) {
+            this.activeItem = {
+                kode_bagian: '{{ $selectedBidang }}',
+                kode_perkiraan: item.kode_perkiraan,
+                nama: item.perkiraan,
+                rab: item.rab,
+                keterangan: item.keterangan || ''
             };
             this.editModal = true;
         }
-    }" class="space-y-6">
+    }" class="space-y-5">
 
-        <!-- Tier 1: Header Halaman Standar Divisi Iklan -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-                <img src="{{ asset('kabarpriangan.png') }}" 
-                     alt="Kabar Priangan" 
+        <!-- 1. Header Halaman -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <img src="{{ asset('kabarpriangan.png') }}"
+                     alt="Kabar Priangan"
                      class="h-9 sm:h-10 w-auto object-contain shrink-0"
                      onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
-                <div>
+                <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             RAB Priangan (Rencana Anggaran Biaya)
                         </h1>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 shrink-0">
                             Menu Entry DOS
                         </span>
                     </div>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                        Penetapan plafon anggaran operasional per bidang (01-21), rincian akun perkiraan (COA), kontrol serapan, dan sisa anggaran berjalan
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
+                        Penetapan plafon anggaran operasional per bidang, rincian akun perkiraan (COA), kontrol serapan, dan sisa anggaran berjalan.
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5 flex-wrap">
-                <a href="{{ route('keuangan.anggaran.cetak.per-bidang', ['kode_bagian' => $selectedBidang, 'periode' => $periode, 'cetak' => 1]) }}"
-                   target="_blank"
-                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Cetak Format Dot-Matrix</span>
-                </a>
-                <a href="{{ route('keuangan.anggaran.create', ['divisi' => $selectedMaster['slug'] ?? 'iklan']) }}" 
-                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold shadow-xs transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    <span>+ Entry BP Bidang Ini</span>
-                </a>
-            </div>
+            <form method="GET" action="{{ route('keuangan.anggaran.entry.rab') }}" class="flex items-center gap-2 shrink-0">
+                <input type="hidden" name="kode_bagian" value="{{ $selectedBidang }}">
+                <input type="hidden" name="tab" value="{{ $activeTab }}">
+                <label class="text-sm font-semibold text-slate-700">Periode:</label>
+                <input type="month" name="periode" value="{{ $periode }}"
+                       class="h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 shadow-2xs">
+                <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-bold rounded-xl transition shadow-xs cursor-pointer">
+                    Pilih
+                </button>
+            </form>
         </div>
 
-        <!-- Tier 2: 4 KPI Summary Cards Standar Divisi Iklan -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Plafon Anggaran</span>
-                <div class="text-xl sm:text-2xl font-bold text-slate-900 font-mono tabular-nums mt-1">
+        <!-- 2. 4 Stat Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Total Plafon Anggaran</span>
+                <div class="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900">
                     Rp {{ number_format($totalPlafon, 0, ',', '.') }}
                 </div>
-                <div class="text-[11px] text-slate-500 mt-1">
-                    Periode {{ \Carbon\Carbon::parse($periode)->translatedFormat('F Y') }}
-                </div>
+                <span class="mt-1 text-xs text-slate-500 block">
+                    Akumulasi Periode {{ \Carbon\Carbon::parse($periode)->translatedFormat('F Y') }}
+                </span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Realisasi BP Terpakai</span>
-                <div class="text-xl sm:text-2xl font-bold text-kp-blue-700 font-mono tabular-nums mt-1">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Realisasi BP Terpakai</span>
+                <div class="mt-1 text-2xl font-bold font-mono tabular-nums text-kp-blue-700">
                     Rp {{ number_format($totalRealisasi, 0, ',', '.') }}
                 </div>
-                <div class="text-[11px] text-slate-500 mt-1">
-                    BP Disetujui &amp; Dicairkan
-                </div>
+                <span class="mt-1 text-xs text-slate-500 block">BP Disetujui &amp; Dicairkan</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Anggaran Tersedia</span>
-                <div class="text-xl sm:text-2xl font-bold text-slate-900 font-mono tabular-nums mt-1">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Sisa Anggaran Tersedia</span>
+                <div class="mt-1 text-2xl font-bold font-mono tabular-nums {{ $totalSisa >= 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
                     Rp {{ number_format($totalSisa, 0, ',', '.') }}
                 </div>
-                <div class="text-[11px] text-slate-500 mt-1">
-                    Saldo Plafon Belum Terpakai
-                </div>
+                <span class="mt-1 text-xs text-slate-500 block">Saldo plafon yang belum terpakai</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Tingkat Serapan Anggaran</span>
-                <div class="text-xl sm:text-2xl font-bold text-kp-blue-700 font-mono tabular-nums mt-1">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Tingkat Serapan Anggaran</span>
+                <div class="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900">
                     {{ $totalPersen }}%
                 </div>
-                <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
-                    <div class="bg-kp-blue-600 h-1.5 rounded-full" style="width: {{ min(100, $totalPersen) }}%"></div>
+                <div class="w-full bg-slate-100 rounded-full h-2 mt-2 overflow-hidden">
+                    <div class="bg-kp-blue-600 h-2 rounded-full" style="width: {{ min(100, $totalPersen) }}%"></div>
                 </div>
             </div>
         </div>
 
-        <!-- Tier 3: Toolbar Filter & Sub-Tabs Standar Divisi Iklan -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-2 overflow-x-auto">
-                    <button type="button" @click="tab = 'perkiraan'"
-                            :class="tab === 'perkiraan' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold'"
-                            class="h-10 px-4 rounded-xl text-xs transition cursor-pointer whitespace-nowrap">
-                        Rincian Per Perkiraan (COA)
-                    </button>
-                    <button type="button" @click="tab = 'rekap'"
-                            :class="tab === 'rekap' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold'"
-                            class="h-10 px-4 rounded-xl text-xs transition cursor-pointer whitespace-nowrap">
-                        Rekap 21 Bidang Priangan
-                    </button>
-                </div>
-
-                <!-- Form Filter Periode Bulan -->
-                <form method="GET" action="{{ route('keuangan.anggaran.entry.rab') }}" class="flex items-center gap-2">
-                    <input type="hidden" name="kode_bagian" value="{{ $selectedBidang }}">
-                    <input type="hidden" name="tab" :value="tab">
-                    <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">Periode:</label>
-                    <input type="month" name="periode" value="{{ $periode }}" 
-                           class="h-10 text-xs font-mono font-semibold rounded-xl border border-slate-300 px-3 bg-white text-slate-800 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
-                    <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer">
-                        Pilih
-                    </button>
-                </form>
+        <!-- 3. Tab Navigasi -->
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto">
+                <button type="button" @click="tab = 'perkiraan'"
+                        :class="tab === 'perkiraan' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold'"
+                        class="h-10 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer whitespace-nowrap">
+                    Rincian Per Perkiraan (COA)
+                </button>
+                <button type="button" @click="tab = 'rekap'"
+                        :class="tab === 'rekap' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold'"
+                        class="h-10 px-4 rounded-xl text-xs sm:text-sm transition cursor-pointer whitespace-nowrap">
+                    Rekap Bidang Priangan
+                </button>
             </div>
 
-            <!-- Selector Bidang jika di tab Perkiraan -->
-            <div x-show="tab === 'perkiraan'" class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <form method="GET" action="{{ route('keuangan.anggaran.entry.rab') }}" class="flex items-center gap-2 flex-wrap">
+            <a href="{{ route('keuangan.anggaran.cetak.per-bidang', ['kode_bagian' => $selectedBidang, 'periode' => $periode, 'cetak' => 1]) }}"
+               target="_blank"
+               class="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold transition whitespace-nowrap shadow-2xs">
+                Cetak Format Dot-Matrix (Bidang {{ $selectedBidang }})
+            </a>
+        </div>
+
+        <!-- TAB CONTENT 1: RINCIAN KODE PERKIRAAN (COA) PER BIDANG -->
+        <div x-show="tab === 'perkiraan'" class="space-y-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <form method="GET" action="{{ route('keuangan.anggaran.entry.rab') }}" class="flex items-center gap-3 flex-wrap">
                     <input type="hidden" name="periode" value="{{ $periode }}">
                     <input type="hidden" name="tab" value="perkiraan">
-                    <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">Pilih Bidang:</label>
-                    <select name="kode_bagian" onchange="this.form.submit()" 
-                            class="h-10 text-xs font-semibold rounded-xl border border-slate-300 px-3 bg-white text-slate-800 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 max-w-xs sm:max-w-md">
+                    <label class="text-sm font-semibold text-slate-700 whitespace-nowrap">Pilih Bidang:</label>
+                    <select name="kode_bagian" onchange="this.form.submit()"
+                            class="h-11 px-3.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 max-w-xs sm:max-w-md shadow-2xs">
                         @foreach($bidangMaster as $kb => $bm)
-                            <option value="{{ $kb }}" {{ $selectedBidang === $kb ? 'selected' : '' }}>
+                            <option value="{{ $bm['kode'] }}" {{ (string)$selectedBidang === (string)$bm['kode'] ? 'selected' : '' }}>
                                 {{ $bm['nama_lengkap'] }}
                             </option>
                         @endforeach
                     </select>
                 </form>
 
-                <div class="text-xs text-slate-600 font-medium">
-                    Bidang Aktif: <strong class="text-slate-900">{{ $selectedMaster['nama_lengkap'] ?? $selectedBidang }}</strong>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-xl bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        Bidang Aktif: <strong>{{ $selectedMaster['nama_lengkap'] ?? $selectedBidang }}</strong>
+                    </span>
+                    <a href="{{ route('keuangan.anggaran.create', ['divisi' => $selectedMaster['slug'] ?? 'iklan']) }}"
+                       class="inline-flex items-center h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm transition shadow-xs whitespace-nowrap">
+                        + Entry BP Bidang Ini
+                    </a>
                 </div>
             </div>
-        </div>
 
-        <!-- Tier 4: Pure Data Table Standar Divisi Iklan -->
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">
+                            Rincian Anggaran: {{ $selectedMaster['nama_lengkap'] }} (Periode {{ $periode }})
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Struktur perkiraan akuntansi DOS ANGGARAN.EXE &amp; formulir continuous cetak Priangan</p>
+                    </div>
+                    <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        {{ count($coaItems) }} Akun Perkiraan
+                    </span>
+                </div>
 
-        <!-- TAB CONTENT 1: RINCIAN PERKIRAAN -->
-        <div x-show="tab === 'perkiraan'" class="space-y-4">
-            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto min-h-[300px]">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                        <thead>
                             <tr>
-                                <th class="py-3.5 px-3.5 text-center w-12">No</th>
-                                <th class="py-3.5 px-3.5 min-w-[150px]">Kode Perkiraan</th>
-                                <th class="py-3.5 px-3.5 min-w-[240px]">Nama Perkiraan (COA)</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Plafon RAB</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Realisasi BP</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Sisa RAB</th>
-                                <th class="py-3.5 px-3.5 text-center w-28">% Serapan</th>
+                                <th class="py-3 px-3.5 w-52">Kode Perkiraan</th>
+                                <th class="py-3 px-3.5 min-w-[240px]">Perkiraan</th>
+                                <th class="py-3 px-3.5 w-36 text-right">RAB</th>
+                                <th class="py-3 px-3.5 w-36 text-right">Realisasi</th>
+                                <th class="py-3 px-3.5 w-36 text-right">Sisa RAB</th>
+                                <th class="py-3 px-3.5 w-28 text-center">% Serapan</th>
+                                <th class="py-3 px-3.5 w-32 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                            @forelse($coaItems as $key => $c)
-                                <tr class="hover:bg-slate-50/80 transition-colors">
-                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $key + 1 }}</td>
-                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
+                            @forelse($coaItems as $c)
+                                <tr class="hover:bg-slate-50/80 transition align-middle">
+                                    <td class="py-3 px-3.5 font-mono font-bold text-kp-blue-700">
                                         {{ $c['kode_perkiraan'] }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 font-bold text-slate-900">
+                                    <td class="py-3 px-3.5 font-semibold text-slate-900">
                                         {{ $c['perkiraan'] }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        @if($c['rab'] > 0)
-                                            <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                                <span class="text-slate-400 font-normal select-none">Rp</span>
-                                                <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($c['rab'], 0, ',', '.') }}</span>
-                                            </div>
-                                        @else
-                                            <span class="text-slate-400 font-mono">-</span>
-                                        @endif
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                        {{ $c['rab'] > 0 ? 'Rp ' . number_format($c['rab'], 0, ',', '.') : '-' }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        @if($c['realisasi'] > 0)
-                                            <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                                <span class="text-slate-400 font-normal select-none">Rp</span>
-                                                <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($c['realisasi'], 0, ',', '.') }}</span>
-                                            </div>
-                                        @else
-                                            <span class="text-slate-400 font-mono">-</span>
-                                        @endif
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">
+                                        {{ $c['realisasi'] > 0 ? 'Rp ' . number_format($c['realisasi'], 0, ',', '.') : '-' }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        @if($c['rab'] > 0)
-                                            <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                                <span class="text-slate-400 font-normal select-none">Rp</span>
-                                                <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($c['sisa_rab'], 0, ',', '.') }}</span>
-                                            </div>
-                                        @else
-                                            <span class="text-slate-400 font-mono">-</span>
-                                        @endif
+                                    <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold {{ $c['sisa_rab'] >= 0 ? 'text-slate-900' : 'text-rose-600' }}">
+                                        {{ $c['rab'] > 0 ? 'Rp ' . number_format($c['sisa_rab'], 0, ',', '.') : '-' }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-center">
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold {{ $c['persen'] > 90 ? 'bg-slate-200 text-slate-900' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
+                                    <td class="py-3 px-3.5 text-center">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-semibold font-mono {{ $c['persen'] > 90 ? 'bg-rose-50 text-rose-700 border border-rose-200' : ($c['persen'] > 75 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200') }}">
                                             {{ $c['persen'] }}%
                                         </span>
+                                    </td>
+                                    <td class="py-3 px-3.5 text-center">
+                                        <button type="button"
+                                                @click="openEditCoa({{ json_encode($c) }})"
+                                                class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition shadow-2xs inline-flex items-center gap-1 cursor-pointer">
+                                            Edit Plafon
+                                        </button>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="py-12 text-center text-slate-400 italic">
+                                    <td colspan="7" class="py-12 text-center text-slate-500">
                                         Tidak ada akun perkiraan untuk bidang ini.
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
-                        <tfoot class="bg-slate-50 border-t border-slate-200 font-semibold text-xs whitespace-nowrap text-slate-900">
+                        <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-mono tabular-nums text-sm font-bold">
                             <tr>
-                                <td colspan="3" class="py-3.5 px-3.5 uppercase font-bold text-slate-900">
-                                    TOTAL BIDANG {{ $selectedBidang }} ({{ $selectedMaster['nama'] }})
+                                <td colspan="2" class="py-3.5 px-3.5 uppercase text-slate-900 font-sans">
+                                    Total Bidang {{ $selectedBidang }} ({{ $selectedMaster['nama'] }})
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right">
-                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                        <span class="text-slate-400 font-normal select-none">Rp</span>
-                                        <span class="font-bold text-slate-900 tabular-nums">{{ number_format($totalRabCoa, 0, ',', '.') }}</span>
-                                    </div>
+                                <td class="py-3.5 px-3.5 text-right text-slate-900">
+                                    Rp {{ number_format($totalRabCoa, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right">
-                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                        <span class="text-slate-400 font-normal select-none">Rp</span>
-                                        <span class="font-bold text-kp-blue-700 tabular-nums">{{ number_format($totalRealisasiCoa, 0, ',', '.') }}</span>
-                                    </div>
+                                <td class="py-3.5 px-3.5 text-right text-kp-blue-700">
+                                    Rp {{ number_format($totalRealisasiCoa, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right">
-                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                        <span class="text-slate-400 font-normal select-none">Rp</span>
-                                        <span class="font-bold text-slate-900 tabular-nums">{{ number_format($totalSisaRabCoa, 0, ',', '.') }}</span>
-                                    </div>
+                                <td class="py-3.5 px-3.5 text-right {{ $totalSisaRabCoa >= 0 ? 'text-slate-900' : 'text-rose-600' }}">
+                                    Rp {{ number_format($totalSisaRabCoa, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-center font-mono font-bold text-kp-blue-700">
+                                <td class="py-3.5 px-3.5 text-center text-kp-blue-700">
                                     {{ $totalPersenCoa }}%
                                 </td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -250,75 +228,73 @@
             </div>
         </div>
 
-        <!-- TAB CONTENT 2: REKAP 21 BIDANG PRIANGAN (Kolom Terpisah) -->
+        <!-- TAB CONTENT 2: REKAP BIDANG PRIANGAN -->
         <div x-show="tab === 'rekap'" class="space-y-4">
-            <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Alokasi Plafon RAB per Bidang</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Pantau dan kelola batas maksimal pengajuan BP masing-masing bidang</p>
+                    </div>
+                    <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        Periode: {{ $periode }}
+                    </span>
+                </div>
+
                 <div class="overflow-x-auto min-h-[300px]">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                        <thead>
                             <tr>
-                                <th class="py-3.5 px-3.5 text-center w-12">No</th>
-                                <th class="py-3.5 px-3.5 text-center w-16">Kode</th>
-                                <th class="py-3.5 px-3.5 min-w-[180px]">Nama Bidang</th>
-                                <th class="py-3.5 px-3.5 min-w-[200px]">Keterangan</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Plafon RAB</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Realisasi BP</th>
-                                <th class="py-3.5 px-3.5 text-right min-w-[140px]">Sisa Plafon</th>
-                                <th class="py-3.5 px-3.5 min-w-[180px]">Serapan Anggaran</th>
-                                <th class="py-3.5 px-3.5 text-center min-w-[180px]">Aksi Kelola</th>
+                                <th class="py-3 px-3.5 w-20 text-center">Kode</th>
+                                <th class="py-3 px-3.5 w-56">Bidang / Unit Kerja</th>
+                                <th class="py-3 px-3.5 w-44 text-right">Plafon RAB</th>
+                                <th class="py-3 px-3.5 w-44 text-right">Realisasi BP</th>
+                                <th class="py-3 px-3.5 w-44 text-right">Sisa Plafon</th>
+                                <th class="py-3 px-3.5 min-w-[200px]">Serapan Anggaran</th>
+                                <th class="py-3 px-3.5 w-48 text-center">Aksi Kelola</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                            @foreach($rabItems as $key => $item)
-                                <tr class="hover:bg-slate-50/80 transition-colors">
-                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $key + 1 }}</td>
-                                    <td class="py-3.5 px-3.5 text-center font-mono font-bold text-kp-blue-700">
-                                        <span class="px-2 py-0.5 rounded bg-kp-blue-50 border border-kp-blue-200">{{ $item['kode_bagian'] }}</span>
+                            @foreach($rabItems as $item)
+                                <tr class="hover:bg-slate-50/80 transition align-middle">
+                                    <td class="py-3.5 px-3.5 text-center">
+                                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-mono text-sm font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            {{ $item['kode_bagian'] }}
+                                        </span>
                                     </td>
-                                    <td class="py-3.5 px-3.5 font-bold text-slate-900">{{ $item['nama'] }}</td>
-                                    <td class="py-3.5 px-3.5 text-xs text-slate-500">{{ $item['keterangan'] }}</td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                            <span class="text-slate-400 font-normal select-none">Rp</span>
-                                            <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item['plafon'], 0, ',', '.') }}</span>
-                                        </div>
+                                    <td class="py-3.5 px-3.5">
+                                        <div class="font-bold text-slate-900 text-sm">{{ $item['nama'] }}</div>
+                                        <div class="text-xs text-slate-500 mt-0.5">{{ $item['keterangan'] }}</div>
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                            <span class="text-slate-400 font-normal select-none">Rp</span>
-                                            <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($item['realisasi'], 0, ',', '.') }}</span>
-                                        </div>
+                                    <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                        Rp {{ number_format($item['plafon'], 0, ',', '.') }}
                                     </td>
-                                    <td class="py-3.5 px-3.5 text-right">
-                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                            <span class="text-slate-400 font-normal select-none">Rp</span>
-                                            <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item['sisa'], 0, ',', '.') }}</span>
-                                        </div>
+                                    <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">
+                                        Rp {{ number_format($item['realisasi'], 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                        Rp {{ number_format($item['sisa'], 0, ',', '.') }}
                                     </td>
                                     <td class="py-3.5 px-3.5">
                                         <div class="flex items-center justify-between text-xs font-semibold mb-1">
-                                            <span class="text-slate-700 font-mono">{{ $item['persen'] }}%</span>
-                                            <span class="text-slate-500 text-[11px] font-normal">
+                                            <span class="font-mono text-slate-700">{{ $item['persen'] }}%</span>
+                                            <span class="{{ $item['persen'] > 90 ? 'text-rose-600' : ($item['persen'] > 75 ? 'text-amber-700' : 'text-kp-blue-700') }}">
                                                 {{ $item['persen'] > 90 ? 'Hampir Habis' : ($item['persen'] > 75 ? 'Peringatan' : 'Aman') }}
                                             </span>
                                         </div>
-                                        <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                                            <div class="h-1.5 rounded-full bg-kp-blue-600" style="width: {{ min(100, $item['persen']) }}%"></div>
+                                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
+                                            <div class="h-2 rounded-full transition-all duration-300 {{ $item['persen'] > 90 ? 'bg-rose-500' : ($item['persen'] > 75 ? 'bg-amber-500' : 'bg-kp-blue-600') }}"
+                                                 style="width: {{ min(100, $item['persen']) }}%"></div>
                                         </div>
                                     </td>
                                     <td class="py-3.5 px-3.5 text-center">
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <a href="{{ route('keuangan.anggaran.entry.rab', ['kode_bagian' => $item['kode_bagian'], 'tab' => 'perkiraan', 'periode' => $periode]) }}" 
-                                               class="px-2.5 py-1 rounded-lg border border-slate-300 hover:border-kp-blue-500 hover:bg-kp-blue-50 text-kp-blue-700 text-xs font-semibold transition shadow-2xs">
-                                                Perkiraan
+                                        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                            <a href="{{ route('keuangan.anggaran.entry.rab', ['kode_bagian' => $item['kode_bagian'], 'tab' => 'perkiraan', 'periode' => $periode]) }}"
+                                               class="px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs transition shadow-2xs">
+                                                Kelola Perkiraan
                                             </a>
-                                            <button type="button" 
-                                                    @click="openEdit({{ json_encode($item) }})" 
-                                                    class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition shadow-2xs">
-                                                Edit Plafon
-                                            </button>
-                                            <a href="{{ route('keuangan.anggaran.create', ['divisi' => $item['divisi']]) }}" 
-                                               class="px-2.5 py-1 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold transition shadow-2xs">
+                                            <a href="{{ route('keuangan.anggaran.create', ['divisi' => $item['divisi']]) }}"
+                                               class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs transition shadow-2xs">
                                                 + BP
                                             </a>
                                         </div>
@@ -328,55 +304,82 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="p-4 bg-slate-50 border-t border-slate-200 text-slate-600 text-xs sm:text-sm">
+                    Plafon RAB masing-masing bidang merupakan akumulasi otomatis dari plafon akun-akun perkiraan di dalamnya. Klik <strong>"Kelola Perkiraan"</strong> untuk mengatur plafon per akun perkiraan.
+                </div>
             </div>
         </div>
 
-        <!-- MODAL EDIT PLAFON ANGGARAN (Alpine.js) -->
-        <div x-cloak x-show="editModal" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-            <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200" @click.outside="editModal = false">
-                <form action="{{ route('keuangan.anggaran.entry.rab.store') }}" method="POST">
-                    @csrf
-                    <input type="hidden" name="periode" value="{{ $periode }}">
-                    <input type="hidden" name="kode_bagian" :value="activeItem.kode_bagian">
+        <!-- MODAL EDIT PLAFON ANGGARAN PER PERKIRAAN -->
+        <div x-cloak x-show="editModal" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <div x-show="editModal"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+                     @click="editModal = false"></div>
 
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-tight">
-                                Set Plafon RAB Priangan
-                            </h3>
-                            <p class="text-xs text-slate-500 mt-0.5" x-text="activeItem.nama + ' (Bagian ' + activeItem.kode_bagian + ')'"></p>
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+                <div x-show="editModal"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     class="inline-block align-bottom bg-white rounded-xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full border border-slate-200">
+
+                    <form action="{{ route('keuangan.anggaran.entry.rab.store') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="periode" value="{{ $periode }}">
+                        <input type="hidden" name="kode_bagian" :value="activeItem.kode_bagian">
+                        <input type="hidden" name="kode_perkiraan" :value="activeItem.kode_perkiraan">
+
+                        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">
+                                    Atur Plafon Anggaran Perkiraan
+                                </h3>
+                                <p class="text-xs text-kp-blue-700 font-mono font-bold mt-0.5" x-text="activeItem.kode_perkiraan + ' • ' + activeItem.nama"></p>
+                            </div>
+                            <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
                         </div>
-                        <button type="button" @click="editModal = false" class="text-slate-400 hover:text-slate-600 font-bold">✕</button>
-                    </div>
 
-                    <div class="mt-4 space-y-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Periode Anggaran</label>
-                            <input type="text" value="{{ $periode }}" readonly class="w-full text-xs font-mono font-semibold rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-100 text-slate-600">
+                        <div class="p-5 space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Periode Anggaran</label>
+                                <input type="text" value="{{ $periode }}" readonly class="w-full h-11 px-3.5 text-sm font-mono font-bold rounded-xl border border-slate-300 bg-slate-100 text-slate-700">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plafon Anggaran Akun (Rp) <span class="text-rose-500">*</span></label>
+                                <input type="number" name="plafon_anggaran" x-model="activeItem.rab" min="0" step="50000" required
+                                       class="w-full h-11 px-3.5 text-base font-mono font-bold rounded-xl border border-slate-300 text-slate-900 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                                <span class="text-xs text-slate-500 mt-1 block">Batas maksimal nominal pengeluaran untuk akun perkiraan ini pada periode berjalan.</span>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan / Keterangan Alokasi</label>
+                                <input type="text" name="keterangan" x-model="activeItem.keterangan" placeholder="Contoh: Alokasi anggaran iklan online edisi khusus..."
+                                       class="w-full h-11 px-3.5 text-sm rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                            </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Plafon Anggaran (Rp) <span class="text-rose-500">*</span></label>
-                            <input type="number" name="plafon_anggaran" x-model="activeItem.plafon" min="0" step="500000" required
-                                   class="w-full text-sm font-mono font-bold rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-900">
+                        <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                            <button type="button" @click="editModal = false" class="h-10 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 transition cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer">
+                                Simpan Plafon Perkiraan
+                            </button>
                         </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Keterangan Alokasi</label>
-                            <input type="text" name="keterangan" x-model="activeItem.keterangan" placeholder="Contoh: Alokasi anggaran operasional bulanan..."
-                                   class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-800">
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-100">
-                        <button type="button" @click="editModal = false" class="h-10 px-4 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
-                            Batal
-                        </button>
-                        <button type="submit" class="h-10 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-                            Simpan Plafon
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
         </div>
 

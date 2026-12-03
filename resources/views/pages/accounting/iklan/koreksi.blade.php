@@ -360,7 +360,7 @@
                                        id="modal_nomor_bukti"
                                        value="{{ $nextNoBukti }}" 
                                        readonly
-                                       class="w-full h-11 px-3.5.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
+                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
                             </div>
 
                             <div>
@@ -372,7 +372,7 @@
                                        id="modal_tanggal"
                                        value="{{ date('Y-m-d') }}" 
                                        required
-                                       class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
                         </div>
 
@@ -400,7 +400,7 @@
                                     id="modal_select_faktur"
                                     onchange="handleFakturSelection(this)"
                                     required 
-                                    class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih dari Faktur Aktif --</option>
                                 @foreach($daftarFaktur as $f)
                                     <option value="{{ $f['no_faktur'] }}" 
@@ -440,7 +440,7 @@
                             <select name="kategori_alasan" 
                                     id="modal_kategori_alasan"
                                     required 
-                                    class="w-full h-11 px-3.5.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="KOMPLAIN_CETAK">1. Komplain Cetak / Salah Naskah / Posisi Halaman</option>
                                 <option value="GAGAL_TAYANG">2. Gagal Tayang / Slot Siaran Batal Sebagian</option>
                                 <option value="DISKON_SUSULAN">3. Diskon Khusus Kebijakan Pimpinan / Direksi</option>
@@ -464,7 +464,7 @@
                                        oninput="handleNominalInput(this)" 
                                        placeholder="0" 
                                        required 
-                                       class="flex-1 h-11 px-3.5.5 bg-transparent text-sm font-mono tabular-nums font-bold text-slate-900 border-none focus:outline-none focus:ring-0" />
+                                       class="flex-1 h-11 px-3.5 bg-transparent text-sm font-mono tabular-nums font-bold text-slate-900 border-none focus:outline-none focus:ring-0" />
                             </div>
 
                             <p id="alertMelebihiPiutang" class="hidden mt-1.5 text-xs text-rose-600 font-medium">

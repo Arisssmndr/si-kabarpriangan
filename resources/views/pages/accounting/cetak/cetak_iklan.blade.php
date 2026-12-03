@@ -213,9 +213,9 @@
                     @else
                         <tr>
                             <th class="text-center" style="width: 4%;">NO</th>
-                            <th style="width: 16%;">NO. BUKTI / FAKTUR</th>
+                            <th style="width: 18%;">NO. BUKTI / FAKTUR</th>
                             <th style="width: 12%;">TANGGAL</th>
-                            <th style="width: 38%;">KETERANGAN / PEMASANG</th>
+                            <th style="width: 36%;">KETERANGAN / PEMASANG</th>
                             <th class="text-right" style="width: 15%;">NILAI TRANSAKSI</th>
                             <th class="text-right" style="width: 15%;">SALDO / SISA</th>
                         </tr>
@@ -226,8 +226,8 @@
                         <tr>
                             <td class="text-center">{{ $key + 1 }}</td>
                             @if($tab === 'penjualan')
-                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                <td>{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur ?? '-' }}</td>
+                                <td>{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                 <td class="font-mono">{{ $row->kode_perkiraan_display ?? '-' }}</td>
                                 <td>{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
                                 <td class="text-center">{{ $row->tipe_akun_display ?? 'Piutang' }}</td>
@@ -236,32 +236,38 @@
                                 <td class="text-right font-mono font-bold">{{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
                             @elseif($tab === 'pembayaran')
                                 <td class="font-mono font-bold">{{ $row->nokwitansi ?? ('BKM-' . $row->id) }}</td>
-                                <td>{{ \Carbon\Carbon::parse($row->tanggal_bayar)->format('d/m/Y') }}</td>
-                                <td class="font-mono">{{ $row->transaksiKoran?->nofakturkoran ?? $row->nofaktur ?? '-' }}</td>
-                                <td>{{ $row->transaksiKoran ? \Carbon\Carbon::parse($row->transaksiKoran->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
-                                <td>{{ $row->nama_penyetor ?: ($row->transaksiKoran?->nama_pemasangkoran ?? '-') }}</td>
+                                <td>{{ $row->tanggal_bayar ? \Carbon\Carbon::parse($row->tanggal_bayar)->format('d/m/Y') : '-' }}</td>
+                                <td class="font-mono">{{ $row->nofaktur ?? '-' }}</td>
+                                <td>{{ $row->tanggal_bayar ? \Carbon\Carbon::parse($row->tanggal_bayar)->format('d/m/Y') : '-' }}</td>
+                                <td>{{ $row->nama_penyetor ?? '-' }}</td>
                                 <td>{{ strtoupper($row->metode_bayar ?: 'Tunai') }}</td>
                                 <td class="text-right font-mono">{{ number_format($row->potongan_pph23 ?? 0, 0, ',', '.') }}</td>
                                 <td class="text-right font-mono font-bold">{{ number_format($row->nominal_bayar ?? 0, 0, ',', '.') }}</td>
                             @elseif($tab === 'piutang')
-                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur }}</td>
-                                <td>{{ \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') }}</td>
+                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur ?? '-' }}</td>
+                                <td>{{ $row->tanggal_transaksikoran ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : '-' }}</td>
                                 <td class="font-mono">{{ $row->kode_perkiraan_display ?? '-' }}</td>
                                 <td>{{ $row->nama_pemasangkoran ?? $row->pelanggan?->nama_customer ?? '-' }}</td>
                                 <td class="text-center">{{ $row->tipe_akun_display ?? 'Piutang' }}</td>
                                 <td class="text-right font-mono">{{ number_format($row->totaltagihan_transaksikoran ?? 0, 0, ',', '.') }}</td>
                                 <td class="text-right font-mono font-bold">{{ number_format($row->piutang_transaksikoran ?? 0, 0, ',', '.') }}</td>
+                            @elseif($tab === 'stock_opname')
+                                <td class="font-mono font-bold">{{ $row->jenis_dokumen ?? '-' }} ({{ $row->nomor_seri_awal ?? '-' }}–{{ $row->nomor_seri_akhir ?? '-' }})</td>
+                                <td>{{ $row->tanggal_opname ? \Carbon\Carbon::parse($row->tanggal_opname)->format('d/m/Y') : '-' }}</td>
+                                <td>Terpakai: {{ number_format($row->jumlah_terpakai ?? 0) }} lembar</td>
+                                <td class="text-right font-mono">{{ number_format($row->jumlah_terpakai ?? 0, 0, ',', '.') }}</td>
+                                <td class="text-right font-mono font-bold">{{ number_format($row->sisa_blangko_fisik ?? 0, 0, ',', '.') }}</td>
                             @else
-                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur ?? ($row->no_bukti ?? '-') }}</td>
+                                <td class="font-mono font-bold">{{ $row->nofakturkoran ?? $row->no_faktur ?? ($row->no_bukti ?? ($row->nama_ae ?? '-')) }}</td>
                                 <td>{{ isset($row->tanggal_transaksikoran) ? \Carbon\Carbon::parse($row->tanggal_transaksikoran)->format('d/m/Y') : (isset($row->tanggal_koreksi) ? \Carbon\Carbon::parse($row->tanggal_koreksi)->format('d/m/Y') : '-') }}</td>
                                 <td>{{ $row->nama_pemasangkoran ?? $row->nama_ae ?? ($row->keterangan ?? '-') }}</td>
                                 <td class="text-right font-mono">{{ number_format($row->totaltagihan_transaksikoran ?? $row->total_tagihan ?? ($row->jumlah_koreksi ?? 0), 0, ',', '.') }}</td>
-                                <td class="text-right font-mono font-bold">{{ number_format($row->piutang_transaksikoran ?? $row->sisa_piutang ?? 0, 0, ',', '.') }}</td>
+                                <td class="text-right font-mono font-bold">{{ number_format($row->piutang_transaksikoran ?? $row->sisa_piutang ?? ($row->insentif_transaksikoran ?? 0), 0, ',', '.') }}</td>
                             @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center" style="padding: 20px;">Tidak ada catatan data pada periode ini.</td>
+                            <td colspan="{{ $tab === 'penjualan' || $tab === 'pembayaran' ? 9 : ($tab === 'piutang' ? 8 : 6) }}" class="text-center" style="padding: 20px;">Tidak ada catatan data pada periode ini.</td>
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">

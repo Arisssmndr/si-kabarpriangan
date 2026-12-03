@@ -259,11 +259,6 @@
                         <td class="text-right font-mono">{{ ($kenaikanBersihKas ?? ($arusKasOperasi + $arusKasInvestasi)) >= 0 ? '+' : '' }}Rp {{ number_format($kenaikanBersihKas ?? ($arusKasOperasi + $arusKasInvestasi), 0, ',', '.') }}</td>
                     </tr>
                     <tr class="grandtotal-row">
-                        <td>SALDO AKHIR KAS &amp; BANK</td>
-                        <td class="text-right font-mono">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
                         <td>SALDO AKHIR KAS &amp; SETARA KAS (KAS FISIK &amp; REKENING BANK)</td>
                         <td class="text-right font-mono">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</td>
                     </tr>

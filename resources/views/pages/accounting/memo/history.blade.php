@@ -22,15 +22,15 @@
 
             <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
                 <a href="{{ route('accounting.sirkulasi.buka-data') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
+                   class="inline-flex items-center gap-1.5 h-11 px-3.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
                     <span>Buka Kunci Sirkulasi</span>
                 </a>
                 <a href="{{ route('accounting.iklan.buka-data') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition">
+                   class="inline-flex items-center gap-1.5 h-11 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition">
                     <span>Buka Kunci Iklan</span>
                 </a>
                 <a href="{{ route('kasir.utilitas.buka-kas') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
+                   class="inline-flex items-center gap-1.5 h-11 px-3.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
                     <span>Kelola Kasir</span>
                 </a>
             </div>

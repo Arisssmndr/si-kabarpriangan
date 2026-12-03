@@ -22,7 +22,13 @@ class LaporanKeuanganController extends Controller
     {
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
 
-        $glMap = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->where('tanggal', 'like', "{$periode}%"))
+        $glMap = JurnalUmumDetail::whereHas('jurnal', function ($q) use ($periode) {
+                $q->where('status', 'posted')
+                    ->where('tanggal', 'like', "{$periode}%")
+                    ->where(function ($r) {
+                        $r->whereNull('referensi')->orWhere('referensi', 'not like', 'CLOSE-%');
+                    });
+            })
             ->selectRaw('kode_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
             ->groupBy('kode_perkiraan')
             ->get();
@@ -62,7 +68,7 @@ class LaporanKeuanganController extends Controller
                 $bebanPenyusutan += $netDebet;
             } elseif (str_starts_with($kode, '6.')) {
                 $bebanKasKeluar += $netDebet;
-            } elseif (str_starts_with($kode, '8.')) {
+            } elseif (str_starts_with($kode, '8.') || str_starts_with($kode, '9') || $kode === '99') {
                 $bebanLain += $netDebet;
             }
         }
@@ -70,7 +76,7 @@ class LaporanKeuanganController extends Controller
         $pendapatanIklan = $pendapatanIklan + $pendapatanLain;
         $totalPendapatanKotor = $pendapatanIklan + $pendapatanSirkulasi;
         $totalRetur = $returIklan + $returSirkulasi;
-        $pendapatanBersih = max(0, $totalPendapatanKotor - $totalRetur);
+        $pendapatanBersih = $totalPendapatanKotor - $totalRetur;
 
         $labaKotor = $pendapatanBersih - $hppCetak;
         $bebanKasKeluar = $bebanKasKeluar + $bebanLain;
@@ -108,7 +114,17 @@ class LaporanKeuanganController extends Controller
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
         $endDate = Carbon::parse($periode . '-01')->endOfMonth()->toDateString();
 
-        $masterCoa = AkunPerkiraan::aktif()->get()->keyBy('kode_perkiraan');
+        $masterCoa = AkunPerkiraan::aktif()
+            ->get()
+            ->groupBy('kode_perkiraan')
+            ->map(function ($group, $kode) {
+                $first = $group->first();
+                return (object) [
+                    'kode_perkiraan' => $kode,
+                    'saldo_awal'     => (float) $group->sum('saldo_awal'),
+                    'saldo_normal'   => $first->saldo_normal ?? AkunPerkiraan::deriveSaldoNormalFromKode($kode),
+                ];
+            });
         $glCumulative = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->whereDate('tanggal', '<=', $endDate))
             ->selectRaw('kode_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
             ->groupBy('kode_perkiraan')
@@ -136,7 +152,8 @@ class LaporanKeuanganController extends Controller
             $akun = $masterCoa->get($kode);
             $gl = $glCumulative->get($kode);
             $masterAwal = (float) ($akun?->saldo_awal ?? 0);
-            $isKreditNormal = ($akun?->saldo_normal === 'kredit');
+            $saldoNormal = $akun?->saldo_normal ?? AkunPerkiraan::deriveSaldoNormalFromKode((string) $kode);
+            $isKreditNormal = ($saldoNormal === 'kredit');
 
             $d = (float) ($gl->total_debet ?? 0) + (!$isKreditNormal && $masterAwal != 0 ? $masterAwal : 0);
             $k = (float) ($gl->total_kredit ?? 0) + ($isKreditNormal && $masterAwal != 0 ? $masterAwal : 0);
@@ -145,7 +162,7 @@ class LaporanKeuanganController extends Controller
 
             if (str_starts_with($kode, '1.00.00.') || str_starts_with($kode, '1.00.01.') || str_starts_with($kode, '1.02.')) {
                 $kasOperasional += $netDebet;
-            } elseif ($kode === $kodePiutangIklan || str_starts_with($kode, '1.00.04.01.01.01.')) {
+            } elseif ($kode === $kodePiutangIklan || str_starts_with($kode, '1.00.04.01.01.01') || str_starts_with($kode, '1.00.04.01.01.02')) {
                 $piutangIklan += $netDebet;
             } elseif ($kode === $kodePiutangSirk || str_starts_with($kode, '1.00.04.')) {
                 $piutangSirkulasi += $netDebet;
@@ -167,7 +184,7 @@ class LaporanKeuanganController extends Controller
                 $labaDitahanGl += $netKredit;
             } elseif (str_starts_with($kode, '4.') || str_starts_with($kode, '7.')) {
                 $labaRugiAkumulasiGl += $netKredit;
-            } elseif (str_starts_with($kode, '5.') || str_starts_with($kode, '6.') || str_starts_with($kode, '8.')) {
+            } elseif (str_starts_with($kode, '5.') || str_starts_with($kode, '6.') || str_starts_with($kode, '8.') || str_starts_with($kode, '9') || $kode === '99') {
                 $labaRugiAkumulasiGl -= $netDebet;
             }
         }
@@ -258,6 +275,11 @@ class LaporanKeuanganController extends Controller
             ->where('tanggal_keluar', 'like', "{$periode}%")
             ->sum('nominal_keluar');
 
+        $pelunasanApOperasional = class_exists(\App\Models\VendorPembayaran::class)
+            ? (float) \App\Models\VendorPembayaran::where('tanggal_bayar', 'like', "{$periode}%")->sum('nominal_bayar')
+            : 0.0;
+        $pengeluaranOperasionalLain += $pelunasanApOperasional;
+
         $pembayaranOperasional = $pengeluaranKomisi + $pengeluaranOperasionalLain;
         $arusKasOperasi = $penerimaanPelanggan - $pembayaranOperasional;
 
@@ -272,6 +294,13 @@ class LaporanKeuanganController extends Controller
         $arusKasPendanaan = 0.0;
         $kenaikanBersihKas = $arusKasOperasi + $arusKasInvestasi + $arusKasPendanaan;
 
+        $saldoAwalCoaKas = (float) AkunPerkiraan::aktif()
+            ->where(function ($q) {
+                $q->where('kode_perkiraan', 'like', '1.00.00%')
+                  ->orWhere('kode_perkiraan', 'like', '1.00.01%');
+            })
+            ->sum('saldo_awal');
+
         $saldoAwalKasMasuk = (float) $kmScope()
             ->where(function ($q) use ($periode) {
                 $q->where('tgl_transaksi', '<', "{$periode}-01")
@@ -281,8 +310,11 @@ class LaporanKeuanganController extends Controller
         $saldoAwalKasKeluar = (float) $kkScope()
             ->where('tanggal_keluar', '<', "{$periode}-01")
             ->sum('nominal_keluar');
+        $saldoAwalAp = class_exists(\App\Models\VendorPembayaran::class)
+            ? (float) \App\Models\VendorPembayaran::where('tanggal_bayar', '<', "{$periode}-01")->sum('nominal_bayar')
+            : 0.0;
 
-        $saldoAwalKas = max(0, $saldoAwalKasMasuk - $saldoAwalKasKeluar);
+        $saldoAwalKas = $saldoAwalCoaKas + ($saldoAwalKasMasuk - $saldoAwalKasKeluar - $saldoAwalAp);
         $saldoAkhirKas = $saldoAwalKas + $kenaikanBersihKas;
 
         $prevPenerimaanIklan = (float) $kmScope()
@@ -409,25 +441,30 @@ class LaporanKeuanganController extends Controller
     public function ekuitas(Request $request)
     {
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
-        $endDate = Carbon::parse($periode . '-01')->endOfMonth()->toDateString();
+        $startDate = Carbon::parse($periode . '-01')->startOfMonth()->toDateString();
         $lrData = $this->labaRugi($request)->getData();
+        $neracaData = $this->neraca($request)->getData();
 
         $kodeModal = $this->accountingService->getMappedAccount('modal_disetor')['kode'];
         $akunModal = AkunPerkiraan::where('kode_perkiraan', $kodeModal)->first();
 
-        $glModal = (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->whereDate('tanggal', '<=', $endDate))
+        $glModal = (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->whereDate('tanggal', '<', $startDate))
             ->where('kode_perkiraan', 'like', '3.00.01%')
             ->selectRaw('COALESCE(SUM(kredit) - SUM(debet), 0) as net')
             ->value('net');
 
-        $modalAwal = (float) ($akunModal?->saldo_awal ?? 0) + $glModal;
         $labaBersih = (float) ($lrData['labaOperasional'] ?? 0);
+        $totalEkuitasNeraca = (float) ($neracaData['totalEkuitas'] ?? 0);
+        $modalAwal = (float) ($akunModal?->saldo_awal ?? 0) + $glModal;
         $priveDividen = 0.0;
-        $modalAkhir = $modalAwal + $labaBersih - $priveDividen;
+        // Selaraskan saldo akhir ekuitas dengan Neraca GL (termasuk akumulasi laba ditahan periode sebelumnya)
+        $modalAkhir = $totalEkuitasNeraca;
+        $labaDitahanAwal = $totalEkuitasNeraca - $modalAwal - $labaBersih;
 
         return view('pages.accounting.laporan.ekuitas', compact(
             'periode',
             'modalAwal',
+            'labaDitahanAwal',
             'labaBersih',
             'priveDividen',
             'modalAkhir'

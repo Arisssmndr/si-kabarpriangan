@@ -175,7 +175,7 @@
 
             <table class="dami-table">
                 <thead>
-                    @if($tab === 'penjualan')
+                    @if($tab === 'penjualan' || $tab === 'peredaran')
                         <tr>
                             <th class="text-center" style="width: 4%;">NO</th>
                             <th style="width: 12%;">KODE AGEN</th>

@@ -8,11 +8,14 @@ use App\Models\Customer;
 use App\Models\Faktur;
 use App\Models\KasMasuk;
 use App\Models\KasTransaksi;
+use App\Models\LogHitungAkuntansi;
 use App\Models\PembayaranFaktur;
+use App\Models\ShiftKasir;
 use App\Models\TransaksiKoran;
 use App\Models\TransaksiOnline;
 use App\Models\TransaksiPriangan;
 use App\Models\User;
+use App\Services\AccountingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -185,11 +188,124 @@ class FakturController extends Controller
      * Dashboard & Pemantauan Faktur Iklan (Sesuai Struktur Menu DOS faktur1.exe).
      * Modul ini murni untuk pemantauan data transaksi iklan dan penugasan piutang ke Inkaso.
      */
+    /**
+     * Dapatkan konteks tanggal dan nomor faktur yang sedang ditahan karena dibuka oleh Accounting / Kasir Re-Open.
+     */
+    protected function getAccountingHoldContext(): array
+    {
+        $openDates = app(AccountingService::class)->getOpenBukaDataDates();
+
+        $batalDibukaDates = LogHitungAkuntansi::whereIn('jenis', ['penjualan_iklan', 'pembayaran_iklan', 'pembayaran_sirkulasi'])
+            ->where('status', 'batal_dibuka')
+            ->whereNotNull('tanggal_transaksi')
+            ->get(['jenis', 'tanggal_transaksi'])
+            ->filter(fn ($row) => !LogHitungAkuntansi::sudahDihitung($row->jenis, Carbon::parse($row->tanggal_transaksi)->toDateString()))
+            ->map(fn ($row) => Carbon::parse($row->tanggal_transaksi)->toDateString())
+            ->unique()
+            ->values()
+            ->all();
+
+        $heldDates = array_values(array_unique(array_merge($openDates, $batalDibukaDates)));
+
+        $reopenedShiftIds = ShiftKasir::whereIn('status', ['open', 'aktif'])
+            ->where('reopen_status', 'approved')
+            ->pluck('id')
+            ->all();
+
+        $activeOpenFakturNos = [];
+        $heldFakturNos = [];
+        if (!empty($heldDates) || !empty($reopenedShiftIds)) {
+            $kasQuery = KasMasuk::where(function ($q) {
+                $q->where('status_void', false)->orWhereNull('status_void');
+            })->whereNotNull('no_faktur_ref')->where('no_faktur_ref', '!=', '');
+
+            $kasQuery->where(function ($sub) use ($heldDates, $reopenedShiftIds) {
+                if (!empty($reopenedShiftIds)) {
+                    $sub->whereIn('shift_id', $reopenedShiftIds);
+                }
+                foreach ($heldDates as $tgl) {
+                    $sub->orWhereDate('tgl_transaksi', $tgl)
+                        ->orWhereDate('tanggal_terima', $tgl);
+                }
+            });
+
+            $heldFakturNos = $kasQuery->pluck('no_faktur_ref')->unique()->values()->all();
+
+            if (!empty($openDates) || !empty($reopenedShiftIds)) {
+                $openKasQuery = KasMasuk::where(function ($q) {
+                    $q->where('status_void', false)->orWhereNull('status_void');
+                })->whereNotNull('no_faktur_ref')->where('no_faktur_ref', '!=', '');
+
+                $openKasQuery->where(function ($sub) use ($openDates, $reopenedShiftIds) {
+                    if (!empty($reopenedShiftIds)) {
+                        $sub->whereIn('shift_id', $reopenedShiftIds);
+                    }
+                    foreach ($openDates as $tgl) {
+                        $sub->orWhereDate('tgl_transaksi', $tgl)
+                            ->orWhereDate('tanggal_terima', $tgl);
+                    }
+                });
+
+                $activeOpenFakturNos = $openKasQuery->pluck('no_faktur_ref')->unique()->values()->all();
+            }
+        }
+
+        return [
+            'open_dates'             => $openDates,
+            'batal_dibuka_dates'     => $batalDibukaDates,
+            'held_dates'             => $heldDates,
+            'held_faktur_nos'        => $heldFakturNos,
+            'active_open_faktur_nos' => $activeOpenFakturNos,
+        ];
+    }
+
+    /**
+     * Terapkan guard pada query Faktur:
+     * Saat data di Kasir / Iklan sedang dibuka oleh Accounting (atau di-unpull untuk revisi dan belum ditarik ulang),
+     * faktur terkait disembunyikan sementara dari modul Faktur hingga ditutup ulang & ditarik kembali.
+     */
+    protected function applyAccountingHoldGuard($query, ?array $hold = null)
+    {
+        $hold = $hold ?? $this->getAccountingHoldContext();
+
+        if (!empty($hold['open_dates'])) {
+            foreach ($hold['open_dates'] as $tglOpen) {
+                $query->whereDate('tanggal_faktur', '!=', $tglOpen);
+            }
+        }
+
+        if (!empty($hold['active_open_faktur_nos'])) {
+            $query->whereNotIn('no_faktur', $hold['active_open_faktur_nos']);
+        }
+
+        if (!empty($hold['batal_dibuka_dates'])) {
+            $query->where(function ($sub) use ($hold) {
+                $sub->where('is_pulled_akuntansi', true);
+                $sub->orWhere(function ($nested) use ($hold) {
+                    foreach ($hold['batal_dibuka_dates'] as $tglBatal) {
+                        $nested->whereDate('tanggal_faktur', '!=', $tglBatal);
+                    }
+                });
+            });
+        }
+
+        if (!empty($hold['held_faktur_nos'])) {
+            $query->where(function ($sub) use ($hold) {
+                $sub->whereNotIn('no_faktur', $hold['held_faktur_nos'])
+                    ->orWhere('is_pulled_akuntansi', true);
+            });
+        }
+
+        return $query;
+    }
+
     public function index(Request $request)
     {
         // Auto-sync real-time dinonaktifkan: Data penjualan iklan harus melalui
         // proses Cut-Off di Divisi Iklan dan ditarik/diverifikasi oleh Accounting terlebih dahulu.
         // $this->autoSyncFromIklan();
+
+        $holdContext = $this->getAccountingHoldContext();
 
         $allowedTabs = [
             'keseluruhan',
@@ -221,9 +337,11 @@ class FakturController extends Controller
         $dariTanggal = $request->get('dari_tanggal', $now->copy()->startOfMonth()->toDateString());
         $sampaiTanggal = $request->get('sampai_tanggal', $now->copy()->endOfMonth()->toDateString());
 
-        // Base Query Khusus Divisi Iklan
-        $query = Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
-            ->where('kategori', 'iklan');
+        // Base Query Khusus Divisi Iklan (dengan Guard Penahanan Data saat Dibuka Accounting)
+        $query = $this->applyAccountingHoldGuard(
+            Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])->where('kategori', 'iklan'),
+            $holdContext
+        );
 
         // Pencarian teks global
         if ($request->filled('q')) {
@@ -338,7 +456,7 @@ class FakturController extends Controller
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(15)->withQueryString();
 
         // Metrik Ringkas KPI Iklan
-        $baseIklan = Faktur::where('kategori', 'iklan');
+        $baseIklan = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'iklan'), $holdContext);
         $totalFakturCount   = (clone $baseIklan)->count();
         $totalTagihanSum    = (float) (clone $baseIklan)->sum('total_tagihan');
         $totalTerbayarSum   = (float) (clone $baseIklan)->sum('total_terbayar');
@@ -354,6 +472,8 @@ class FakturController extends Controller
             ->pluck('sales_nama')
             ->toArray();
 
+        $heldOpenDates = $holdContext['held_dates'];
+
         return view('pages.keuangan.faktur.index', compact(
             'tab',
             'fakturs',
@@ -368,7 +488,8 @@ class FakturController extends Controller
             'bulan',
             'statusSubmenu',
             'dariTanggal',
-            'sampaiTanggal'
+            'sampaiTanggal',
+            'heldOpenDates'
         ));
     }
 
@@ -575,9 +696,11 @@ class FakturController extends Controller
                     'sisa_piutang'   => $sisaPiutang,
                     'langganan_eks'  => $totalLangganan > 0 ? $totalLangganan : null,
                     'eceran_eks'     => $totalEceran > 0 ? $totalEceran : null,
-                    'status'         => $status,
-                    'created_by'     => $userId,
-                    'catatan'        => $request->catatan,
+                    'status'              => $status,
+                    'is_pulled_akuntansi' => true,
+                    'pulled_at'           => Carbon::now(),
+                    'created_by'          => $userId,
+                    'catatan'             => $request->catatan,
                 ]);
 
                 // Catat Kwitansi Pelunasan
@@ -630,9 +753,11 @@ class FakturController extends Controller
                     'sisa_piutang'   => $sisaPiutang,
                     'langganan_eks'  => $totalLangganan > 0 ? $totalLangganan : null,
                     'eceran_eks'     => $totalEceran > 0 ? $totalEceran : null,
-                    'status'         => $status,
-                    'created_by'     => $userId,
-                    'catatan'        => $request->catatan,
+                    'status'              => $status,
+                    'is_pulled_akuntansi' => true,
+                    'pulled_at'           => Carbon::now(),
+                    'created_by'          => $userId,
+                    'catatan'             => $request->catatan,
                 ]);
 
                 // Jika ada DP, catat kwitansi & kas masuk
@@ -994,11 +1119,11 @@ class FakturController extends Controller
     public function cariFakturIklan(Request $request)
     {
         $noFaktur = trim($request->get('no_faktur', ''));
-        $faktur = Faktur::with('customer')->where('no_faktur', $noFaktur)->first();
+        $faktur = $this->applyAccountingHoldGuard(Faktur::with('customer')->where('no_faktur', $noFaktur))->first();
         if ($faktur) {
             return response()->json(['success' => true, 'data' => $faktur]);
         }
-        return response()->json(['success' => false, 'message' => 'Faktur tidak ditemukan.'], 404);
+        return response()->json(['success' => false, 'message' => 'Faktur tidak ditemukan atau sedang dibuka oleh Accounting.'], 404);
     }
 
     // =========================================================================
@@ -1014,8 +1139,11 @@ class FakturController extends Controller
      */
     public function sirkulasiIndex(Request $request)
     {
-        $query = Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
-            ->where('kategori', 'sirkulasi');
+        $holdContext = $this->getAccountingHoldContext();
+        $query = $this->applyAccountingHoldGuard(
+            Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])->where('kategori', 'sirkulasi'),
+            $holdContext
+        );
 
         // Filter Status Pembayaran
         if ($request->filled('status') && in_array($request->status, ['belum_bayar', 'cicilan', 'lunas'])) {
@@ -1048,7 +1176,7 @@ class FakturController extends Controller
 
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(12)->withQueryString();
 
-        $baseSirkulasi = Faktur::where('kategori', 'sirkulasi');
+        $baseSirkulasi = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'sirkulasi'), $holdContext);
         $totalSirkulasiCount    = (clone $baseSirkulasi)->count();
         $totalSirkulasiTagihan  = (float) (clone $baseSirkulasi)->sum('total_tagihan');
         $totalSirkulasiTerbayar = (float) (clone $baseSirkulasi)->sum('total_terbayar');
@@ -1076,9 +1204,13 @@ class FakturController extends Controller
      */
     public function sirkulasiSusulan(Request $request)
     {
-        $query = Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
-            ->where('kategori', 'sirkulasi')
-            ->where('tipe_faktur', 'susulan');
+        $holdContext = $this->getAccountingHoldContext();
+        $query = $this->applyAccountingHoldGuard(
+            Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
+                ->where('kategori', 'sirkulasi')
+                ->where('tipe_faktur', 'susulan'),
+            $holdContext
+        );
 
         if ($request->filled('status') && in_array($request->status, ['belum_bayar', 'cicilan', 'lunas'])) {
             $query->where('status', $request->status);

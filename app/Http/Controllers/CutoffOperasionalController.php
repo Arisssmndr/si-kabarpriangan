@@ -77,13 +77,19 @@ class CutoffOperasionalController extends Controller
             'spesifikasi_iklan'   => $spesifikasiFinal,
             'estimasi_nominal'    => $estimasiClean,
             'alasan'              => $request->alasan,
-            'tujuan_divisi'       => $pengajuStr,
-            'status_akuntansi'    => 'TERKIRIM',
+            'tujuan_divisi'       => 'iklan',
+            'status_akuntansi'    => 'PENDING',
             'diketahui_oleh'      => $request->input('diketahui_oleh', 'Shinta Dewi, SH., M.H.'),
             'dibuka_oleh_user_id' => Auth::id(),
             'status'              => 'OPEN',
             'dibuka_pada'         => now(),
         ]);
+
+        // Jika tanggal sudah terlanjur ditarik Accounting, batalkan penarikan tanggal tersebut agar data susulan masuk hitungan ulang
+        app(\App\Services\AccountingService::class)->unpullPenjualanIklanByDate(
+            $request->tanggal_target,
+            "Otorisasi Memo Buka Data #{$memo->nomor_memo}: {$request->alasan}"
+        );
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

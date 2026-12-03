@@ -10,6 +10,7 @@ use App\Models\MemoUnlock;
 use App\Models\PeriodeAkuntansi;
 use App\Models\Rute;
 use App\Models\SirkulasiFakturBulanan;
+use App\Models\SirkulasiJatahHarian;
 use App\Models\SistemConfig;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -118,8 +119,8 @@ class SirkulasiDataService
             return "Periode akuntansi {$periode} sudah ditutup permanen.";
         }
 
-        if (Schema::hasTable('log_hitung_akuntansis')
-            && LogHitungAkuntansi::where('jenis', 'penjualan_sirkulasi')->where('periode', $periode)->exists()) {
+        if (Schema::hasTable('log_hitung_akuntansi')
+            && LogHitungAkuntansi::sudahDihitung('penjualan_sirkulasi', null, (int) substr($periode, 5, 2), (int) substr($periode, 0, 4))) {
             return "Data penjualan periode {$periode} sudah ditarik oleh Divisi Akuntansi.";
         }
 
@@ -505,5 +506,66 @@ class SirkulasiDataService
         }
 
         return null;
+    }
+
+    /**
+     * Ambil map jatah harian per agen dari database permanen `sirkulasi_jatah_harians`
+     * (dengan fallback otomatis ke Cache agar kompatibel dengan data sementara).
+     */
+    public static function getJatahHarianMap(string $tanggal): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $map = Cache::get('jatah_harian_' . $cleanDate, []);
+        if (!is_array($map)) {
+            $map = [];
+        }
+
+        if (Schema::hasTable('sirkulasi_jatah_harians')) {
+            $rows = SirkulasiJatahHarian::whereDate('tanggal', $cleanDate)->get();
+            foreach ($rows as $row) {
+                $map[$row->agen_id] = [
+                    'langganan'  => (int) $row->langganan,
+                    'konsinyasi' => (int) $row->konsinyasi,
+                    'gratis'     => (int) $row->gratis,
+                    'pengenalan' => (int) $row->pengenalan,
+                    'insidentil' => (int) $row->insidentil,
+                ];
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Simpan map jatah harian ke database permanen `sirkulasi_jatah_harians` sekaligus sinkron ke Cache.
+     */
+    public static function saveJatahHarianMap(string $tanggal, array $map, ?int $userId = null): void
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $uid = $userId ?? (auth()->id() ?? null);
+
+        if (Schema::hasTable('sirkulasi_jatah_harians')) {
+            foreach ($map as $agenId => $row) {
+                if (!is_numeric($agenId) || !is_array($row)) {
+                    continue;
+                }
+                SirkulasiJatahHarian::updateOrCreate(
+                    [
+                        'tanggal' => $cleanDate,
+                        'agen_id' => (int) $agenId,
+                    ],
+                    [
+                        'langganan'  => max(0, (int) ($row['langganan'] ?? 0)),
+                        'konsinyasi' => max(0, (int) ($row['konsinyasi'] ?? 0)),
+                        'gratis'     => max(0, (int) ($row['gratis'] ?? 0)),
+                        'pengenalan' => max(0, (int) ($row['pengenalan'] ?? 0)),
+                        'insidentil' => max(0, (int) ($row['insidentil'] ?? 0)),
+                        'updated_by' => $uid,
+                    ]
+                );
+            }
+        }
+
+        Cache::put('jatah_harian_' . $cleanDate, $map, now()->addDays(30));
     }
 }

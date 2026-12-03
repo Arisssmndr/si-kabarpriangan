@@ -187,7 +187,11 @@
             html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
             html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
             html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *:not(input):not(select):not(button),
-            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *:not(input):not(select):not(button) {
+            html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *:not(input):not(select):not(button),
+            html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th,
+            html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td,
+            html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead th *:not(input):not(select):not(button),
+            html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table) > thead td *:not(input):not(select):not(button) {
                 color: #FFFFFF !important;
             }
         }
@@ -430,9 +434,10 @@
     $isSirkulasiView = request()->routeIs('sirkulasi.*');
     $isAccountingView = request()->routeIs('accounting.*');
     $isKasirView = request()->routeIs('kasir.*');
+    $isAnggaranView = request()->routeIs('keuangan.anggaran.*');
 @endphp
 
-<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
+<body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }} {{ $isAnggaranView ? 'is-anggaran-view' : '' }}">
     <div x-data="{ 
             mobileMenuOpen: false, 
             sidebarCollapsed: localStorage.getItem('kp_sidebar_collapsed') === 'true',
@@ -586,7 +591,7 @@
             </header>
 
             <!-- Page Main Content Slot -->
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }}">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0 print:m-0 print:max-w-none {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }} {{ $isAnggaranView ? 'is-anggaran-view' : '' }}">
                 <div class="max-w-7xl mx-auto print:max-w-none print:w-full print:m-0 print:p-0">
                     {{ $slot }}
                 </div>

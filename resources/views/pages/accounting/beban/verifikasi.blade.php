@@ -126,9 +126,9 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarBeban as $key => $b)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $daftarBeban->firstItem() + $key }}</td>
                                 <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $b->no_bkk ?: ('BKK-' . $b->id) }}</td>
-                                <td class="py-3 px-3.5">{{ \Carbon\Carbon::parse($b->tanggal_keluar)->format('d/m/Y') }}</td>
+                                <td class="py-3 px-3.5">{{ $b->tanggal_keluar ? \Carbon\Carbon::parse($b->tanggal_keluar)->format('d/m/Y') : '-' }}</td>
                                 <td class="py-3 px-3.5">{{ $b->diberikan_kepada ?: ($b->nama_penerima ?: '-') }}</td>
                                 <td class="py-3 px-3.5 max-w-xs truncate">{{ $b->keterangan }}</td>
                                 <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">

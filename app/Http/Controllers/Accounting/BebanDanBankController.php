@@ -228,11 +228,17 @@ class BebanDanBankController extends Controller
             });
         } elseif ($rekening === 'bca') {
             $queryKeluar->where(function ($sub) {
+                $sub->where('metode_bayar', 'transfer')
+                    ->orWhere('kategori_beban', 'setor_bank');
+            })->where(function ($sub) {
                 $sub->where('keterangan', 'like', '%BCA%')
                     ->orWhere('nama_perkiraan', 'like', '%BCA%');
             });
         } elseif ($rekening === 'bjb') {
             $queryKeluar->where(function ($sub) {
+                $sub->where('metode_bayar', 'transfer')
+                    ->orWhere('kategori_beban', 'setor_bank');
+            })->where(function ($sub) {
                 $sub->where('keterangan', 'like', '%BJB%')
                     ->orWhere('nama_perkiraan', 'like', '%BJB%');
             });
@@ -278,10 +284,12 @@ class BebanDanBankController extends Controller
 
         $kodeBca = $this->accountingService->getMappedAccount('bank_bca')['kode'];
         $kodeBjb = $this->accountingService->getMappedAccount('bank_bjb')['kode'];
-        $saldoBukuBca = (float) JurnalUmumDetail::whereHas('jurnal', fn ($qr) => $qr->where('status', 'posted'))
+        $awalBca = (float) AkunPerkiraan::where('kode_perkiraan', $kodeBca)->sum('saldo_awal');
+        $awalBjb = (float) AkunPerkiraan::where('kode_perkiraan', $kodeBjb)->sum('saldo_awal');
+        $saldoBukuBca = $awalBca + (float) JurnalUmumDetail::whereHas('jurnal', fn ($qr) => $qr->where('status', 'posted'))
             ->where('kode_perkiraan', $kodeBca)
             ->selectRaw('COALESCE(SUM(debet - kredit), 0) as net')->value('net');
-        $saldoBukuBjb = (float) JurnalUmumDetail::whereHas('jurnal', fn ($qr) => $qr->where('status', 'posted'))
+        $saldoBukuBjb = $awalBjb + (float) JurnalUmumDetail::whereHas('jurnal', fn ($qr) => $qr->where('status', 'posted'))
             ->where('kode_perkiraan', $kodeBjb)
             ->selectRaw('COALESCE(SUM(debet - kredit), 0) as net')->value('net');
 
@@ -344,6 +352,9 @@ class BebanDanBankController extends Controller
             ->get();
 
         $matchedCount = 0;
+        $alreadyMatchedKm = RekonsiliasiBank::where('matched_model', 'KasMasuk')->whereNotNull('matched_id')->pluck('matched_id')->all();
+        $alreadyMatchedKk = RekonsiliasiBank::where('matched_model', 'KasKeluar')->whereNotNull('matched_id')->pluck('matched_id')->all();
+        $alreadyMatchedVp = RekonsiliasiBank::where('matched_model', 'VendorPembayaran')->whereNotNull('matched_id')->pluck('matched_id')->all();
 
         foreach ($unmatched as $rek) {
             $start = Carbon::parse($rek->tanggal_transaksi)->subDays(3)->toDateString();
@@ -352,6 +363,7 @@ class BebanDanBankController extends Controller
 
             if ($rek->tipe_mutasi === 'kredit_masuk') {
                 $km = $this->accountingService->kasMasukAktif()
+                    ->when(!empty($alreadyMatchedKm), fn ($q) => $q->whereNotIn('id', $alreadyMatchedKm))
                     ->where('bank_tujuan', 'like', '%' . $rek->rekening_bank . '%')
                     ->where(function ($q) use ($start, $end) {
                         $q->whereBetween('tgl_transaksi', [$start, $end])
@@ -368,10 +380,15 @@ class BebanDanBankController extends Controller
                         'matched_model' => 'KasMasuk',
                         'matched_id'    => $km->id,
                     ]);
+                    $alreadyMatchedKm[] = $km->id;
                     $matchedCount++;
                 }
             } else {
+                $bankKeyword = $rek->rekening_bank;
                 $kk = KasKeluar::where(fn ($q) => $q->where('status_void', false)->orWhereNull('status_void'))
+                    ->when(!empty($alreadyMatchedKk), fn ($q) => $q->whereNotIn('id', $alreadyMatchedKk))
+                    ->where(fn ($q) => $q->where('metode_bayar', 'transfer')->orWhere('kategori_beban', 'setor_bank'))
+                    ->where(fn ($q) => $q->where('keterangan', 'like', "%{$bankKeyword}%")->orWhere('nama_perkiraan', 'like', "%{$bankKeyword}%"))
                     ->whereBetween('tanggal_keluar', [$start, $end])
                     ->where(function ($q) use ($nominal) {
                         $q->where('nominal_keluar', $nominal)->orWhere('jumlah_keluar', $nominal);
@@ -384,7 +401,23 @@ class BebanDanBankController extends Controller
                         'matched_model' => 'KasKeluar',
                         'matched_id'    => $kk->id,
                     ]);
+                    $alreadyMatchedKk[] = $kk->id;
                     $matchedCount++;
+                } elseif (class_exists(\App\Models\VendorPembayaran::class)) {
+                    $vp = \App\Models\VendorPembayaran::query()
+                        ->when(!empty($alreadyMatchedVp), fn ($q) => $q->whereNotIn('id', $alreadyMatchedVp))
+                        ->whereBetween('tanggal_bayar', [$start, $end])
+                        ->where('nominal_bayar', $nominal)
+                        ->first();
+                    if ($vp) {
+                        $rek->update([
+                            'status_match'  => 'matched',
+                            'matched_model' => 'VendorPembayaran',
+                            'matched_id'    => $vp->id,
+                        ]);
+                        $alreadyMatchedVp[] = $vp->id;
+                        $matchedCount++;
+                    }
                 }
             }
         }
@@ -705,10 +738,27 @@ class BebanDanBankController extends Controller
             return redirect()->back()->with('error', "Penyusutan periode {$bulan} sudah diposting sebelumnya.");
         }
 
+        $endOfMonth = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
+        $prevMonthEnd = Carbon::parse($bulan . '-01')->subMonth()->endOfMonth()->toDateString();
         $assets = $this->accountingService->getDaftarAsetTetap();
-        $nominal = (float) array_sum(array_column($assets, 'susut_bulanan'));
+        $nominal = 0.0;
+        foreach ($assets as $asset) {
+            if (($asset['status'] ?? 'aktif') !== 'aktif') {
+                continue;
+            }
+            $tglPerolehan = $asset['tgl_perolehan'] ?? null;
+            if ($tglPerolehan && Carbon::parse($tglPerolehan)->toDateString() > $endOfMonth) {
+                continue;
+            }
+            $hargaBeli = (float) ($asset['harga_beli'] ?? 0);
+            $susutBulanan = (float) ($asset['susut_bulanan'] ?? 0);
+            $akumPrev = $this->accountingService->hitungAkumulasiSusutHingga($asset, $prevMonthEnd);
+            $sisaSusut = max(0.0, $hargaBeli - $akumPrev);
+            $nominal += min($susutBulanan, $sisaSusut);
+        }
+        $nominal = round($nominal, 2);
         if ($nominal <= 0) {
-            return redirect()->back()->with('error', 'Nominal penyusutan bernilai Rp 0.');
+            return redirect()->back()->with('error', 'Nominal penyusutan bernilai Rp 0 (seluruh aset telah habis disusutkan atau belum diperoleh pada periode ini).');
         }
 
         $tglPosting = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();

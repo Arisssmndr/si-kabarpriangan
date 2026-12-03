@@ -65,7 +65,7 @@ class AccountingDashboardAndFeaturesTest extends TestCase
 
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
-            'kode_perkiraan' => '1.00.04.01.01.00.00002',
+            'kode_perkiraan' => '1.00.04.01.01.00',
         ]);
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
@@ -144,6 +144,52 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $resFilter = $this->actingAs($this->user)->get(route('accounting.pengaturan.coa', ['q' => 'Listrik', 'kepala' => '6']));
         $resFilter->assertStatus(200);
         $resFilter->assertSee('Beban Listrik Redaksi');
+    }
+
+    public function test_official_17_bidang_coa_seeded_and_rendered_without_kepala(): void
+    {
+        // Re-run official seeder (purges old dummy COA and inserts 17 Bidang)
+        $this->seed(\Database\Seeders\AkunPerkiraanSeeder::class);
+
+        $this->assertEquals(348, AkunPerkiraan::count());
+        $this->assertEquals(17, AkunPerkiraan::whereNotNull('kode_bidang')->distinct('kode_bidang')->count('kode_bidang'));
+
+        // Old dummy code must not exist
+        $this->assertDatabaseMissing('akun_perkiraan', ['kode_perkiraan' => '1.00.00.01.01.00.00001']);
+
+        // Shared code between Bidang 01 Iklan & Bidang 21 On Line coexists
+        $this->assertDatabaseHas('akun_perkiraan', [
+            'kode_bidang'    => '01',
+            'nama_bidang'    => 'BIDANG 01 IKLAN',
+            'kode_perkiraan' => '6.00.01.00.01.02.00.00',
+            'nama_perkiraan' => 'Gaji / Honor tetap',
+        ]);
+        $this->assertDatabaseHas('akun_perkiraan', [
+            'kode_bidang'    => '21',
+            'nama_bidang'    => 'BIDANG 21 ON LINE',
+            'kode_perkiraan' => '6.00.01.00.01.02.00.00',
+            'nama_perkiraan' => 'Gaji/Honor Struktural',
+        ]);
+
+        // Bidang 16 Koreksi Kwitansi
+        $this->assertDatabaseHas('akun_perkiraan', [
+            'kode_bidang'    => '16',
+            'kode_perkiraan' => '99',
+            'nama_perkiraan' => 'KOREKSI KWITANSI',
+        ]);
+
+        // Page displays clean Bidang name ("IKLAN", no repeated "BIDANG"), standard Accounting columns, and Iklan-style table without group row, RAB, or Kepala
+        $res = $this->actingAs($this->user)->get(route('accounting.pengaturan.coa', ['bidang' => '01']));
+        $res->assertStatus(200);
+        $res->assertSee('01 - IKLAN');
+        $res->assertSee('IKLAN SK.PRI');
+        $res->assertSee('Saldo Normal');
+        $res->assertSee('Saldo Awal (Rp)');
+        $res->assertDontSee('BIDANG 01 IKLAN');
+        $res->assertDontSee('Total RAB');
+        $res->assertDontSee('Sisa RAB');
+        $res->assertDontSee('Kepala Akun (Klasifikasi)');
+        $res->assertDontSee('>Kepala<', false);
     }
 
     public function test_tutup_buku_lock_and_controlled_unlock(): void

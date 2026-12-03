@@ -72,6 +72,27 @@ class KeuanganFakturAnggaranRoutesTest extends TestCase
             $response = $this->actingAs($userAnggaran)->get($url);
             $response->assertStatus(200);
         }
+
+        // Uji filter bidang & 17 bidang resmi pada Tabel Master Perkiraan
+        $resPerkiraanFiltered = $this->actingAs($userAnggaran)->get(route('keuangan.anggaran.tabel.perkiraan', ['bidang' => '21']));
+        $resPerkiraanFiltered->assertStatus(200);
+        $resPerkiraanFiltered->assertSee('21 - On Line');
+
+        // Uji simpan plafon RAB per kode perkiraan (fitur dev-riki)
+        $periode = date('Y-m');
+        $resStoreRab = $this->actingAs($userAnggaran)->post(route('keuangan.anggaran.entry.rab.store'), [
+            'periode'         => $periode,
+            'kode_bagian'     => '01',
+            'kode_perkiraan'  => '6.00.01.00.01.02.00.00',
+            'plafon_anggaran' => 7500000,
+            'keterangan'      => 'Penyesuaian RAB Gaji Iklan',
+        ]);
+        $resStoreRab->assertRedirect();
+        $this->assertDatabaseHas('anggaran_rabs', [
+            'periode'        => $periode,
+            'kode_bagian'    => '01',
+            'kode_perkiraan' => '6.00.01.00.01.02.00.00',
+        ]);
     }
 
     public function test_keuangan_dashboard_accessible_by_admin_keuangan(): void

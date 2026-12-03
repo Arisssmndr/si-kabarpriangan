@@ -128,7 +128,7 @@
                                     </span>
                                 </td>
                                 <td class="py-3 px-3.5 font-semibold text-xs text-slate-700">{{ $log->modul ?: 'AKUNTANSI' }}</td>
-                                <td class="py-3 px-3.5 max-w-md truncate text-xs">{{ $log->keterangan }}</td>
+                                <td class="py-3 px-3.5 max-w-md truncate text-xs" title="{{ $log->deskripsi }}">{{ $log->deskripsi }}</td>
                                 <td class="py-3 px-3.5 text-right font-mono tabular-nums text-xs text-slate-400">{{ $log->ip_address ?: '127.0.0.1' }}</td>
                             </tr>
                         @empty

@@ -209,15 +209,22 @@
                             <td colspan="6" class="text-center" style="padding: 20px;">Belum ada mutasi transaksi untuk akun buku besar ini.</td>
                         </tr>
                     @endforelse
+                    <tr style="font-weight: bold; font-size: 10pt;">
+                        <td colspan="4" class="text-right">SALDO AWAL PERIODE</td>
+                        <td colspan="2" class="text-right font-mono">
+                            Rp {{ number_format($saldoAwal ?? 0, 0, ',', '.') }}
+                        </td>
+                    </tr>
                     <tr class="grandtotal-row">
                         <td colspan="4" class="text-right">TOTAL MUTASI PERIODE</td>
                         <td class="text-right font-mono">Rp {{ number_format($totalDebet, 0, ',', '.') }}</td>
                         <td class="text-right font-mono">Rp {{ number_format($totalKredit, 0, ',', '.') }}</td>
                     </tr>
                     <tr style="font-weight: bold; font-size: 10pt;">
-                        <td colspan="4" class="text-right">SALDO AKHIR BUKU BESAR ({{ $totalDebet >= $totalKredit ? 'DEBET' : 'KREDIT' }})</td>
+                        @php $saldoAkhirTampil = $saldoAkhir ?? ($totalDebet - $totalKredit); @endphp
+                        <td colspan="4" class="text-right">SALDO AKHIR BUKU BESAR ({{ $saldoAkhirTampil >= 0 ? (($akun?->saldo_normal === 'kredit') ? 'KREDIT' : 'DEBET') : (($akun?->saldo_normal === 'kredit') ? 'DEBET' : 'KREDIT') }})</td>
                         <td colspan="2" class="text-right font-mono">
-                            Rp {{ number_format(abs($totalDebet - $totalKredit), 0, ',', '.') }}
+                            Rp {{ number_format(abs($saldoAkhirTampil), 0, ',', '.') }}
                         </td>
                     </tr>
                 </tbody>

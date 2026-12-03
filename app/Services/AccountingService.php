@@ -8,10 +8,13 @@ use App\Models\AkunPerkiraan;
 use App\Models\AsetTetap;
 use App\Models\AuditLogAkuntansi;
 use App\Models\DailyCutoff;
+use App\Models\Faktur;
 use App\Models\LogHitungAkuntansi;
 use App\Models\MemoUnlock;
 use App\Models\PaketIklan;
 use App\Models\PeriodeAkuntansi;
+use App\Models\ShiftKasir;
+use App\Models\SirkulasiFakturBulanan;
 use App\Services\FakturSyncService;
 use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
@@ -38,36 +41,36 @@ class AccountingService
             'kas_operasional' => [
                 'label'          => 'Kas Tunai Operasional / Kasir',
                 'kategori_modul' => 'Kas & Bank',
-                'kode_perkiraan' => '1.00.00.01.01.00.00001',
-                'nama_perkiraan' => 'Kas Operasional / Kasir',
+                'kode_perkiraan' => '1.00.00.01.01',
+                'nama_perkiraan' => 'KAS SK PRI',
                 'keterangan'     => 'Penampung setoran tunai fisik kasir harian.',
             ],
             'bank_bca' => [
                 'label'          => 'Bank BCA Giro Tasikmalaya',
                 'kategori_modul' => 'Kas & Bank',
-                'kode_perkiraan' => '1.00.01.01.01.00.00001',
-                'nama_perkiraan' => 'Bank BCA Giro Tasikmalaya',
+                'kode_perkiraan' => '1.00.01.01.01.05',
+                'nama_perkiraan' => 'BANK BCA Cab Tasikmalaya',
                 'keterangan'     => 'Rekening penerimaan transfer & giro BCA serta QRIS utama.',
             ],
             'bank_bjb' => [
                 'label'          => 'Bank BJB Giro Tasik',
                 'kategori_modul' => 'Kas & Bank',
-                'kode_perkiraan' => '1.00.01.01.01.00.06270',
-                'nama_perkiraan' => 'Bank BJB Giro Tasik (Rek: 6270)',
+                'kode_perkiraan' => '1.00.01.01.01.00',
+                'nama_perkiraan' => 'BANK JABAR TSM A/C 6270-SETOR',
                 'keterangan'     => 'Rekening penerimaan transfer Bank BJB.',
             ],
             'piutang_iklan' => [
                 'label'          => 'Piutang Usaha Iklan Umum',
                 'kategori_modul' => 'Piutang (AR)',
-                'kode_perkiraan' => '1.00.04.01.01.01.00001',
-                'nama_perkiraan' => 'Piutang Usaha Iklan Umum',
+                'kode_perkiraan' => '1.00.04.01.01.01',
+                'nama_perkiraan' => 'IKLAN SK.PRI',
                 'keterangan'     => 'Sub-ledger piutang iklan Koran, Online, TV & Paket.',
             ],
             'piutang_sirkulasi' => [
                 'label'          => 'Piutang Usaha Koran Sirkulasi',
                 'kategori_modul' => 'Piutang (AR)',
-                'kode_perkiraan' => '1.00.04.01.01.00.00002',
-                'nama_perkiraan' => 'Piutang Usaha Koran Sirkulasi',
+                'kode_perkiraan' => '1.00.04.01.01.00',
+                'nama_perkiraan' => 'SIRKULASI SK.PRI',
                 'keterangan'     => 'Sub-ledger piutang agen & distribusi koran.',
             ],
             'piutang_pph23' => [
@@ -80,29 +83,29 @@ class AccountingService
             'uang_muka_iklan' => [
                 'label'          => 'Uang Muka / Pendapatan Diterima Di Muka',
                 'kategori_modul' => 'Kewajiban & Pajak',
-                'kode_perkiraan' => '2.00.01.01.01.01.00001',
-                'nama_perkiraan' => 'Pendapatan Diterima Di Muka / Uang Muka Iklan',
+                'kode_perkiraan' => '2.00.01.01.01.01',
+                'nama_perkiraan' => 'HUTANG IKLAN',
                 'keterangan'     => 'DP atau bayar di muka iklan sebelum tanggal terbit (PSAK 72).',
             ],
             'ppn_keluaran' => [
                 'label'          => 'Utang Pajak PPN Keluaran',
                 'kategori_modul' => 'Kewajiban & Pajak',
-                'kode_perkiraan' => '2.00.03.01.01.00.00001',
-                'nama_perkiraan' => 'Utang Pajak PPN Keluaran 11%',
+                'kode_perkiraan' => '2.00.03.01.01.00.01',
+                'nama_perkiraan' => 'Hutang PPn Iklan SK PRI',
                 'keterangan'     => 'PPN yang dipungut atas faktur penjualan iklan.',
             ],
             'utang_pph23' => [
                 'label'          => 'Utang Pajak PPh Pasal 23',
                 'kategori_modul' => 'Kewajiban & Pajak',
-                'kode_perkiraan' => '2.00.03.01.03.00.00001',
-                'nama_perkiraan' => 'Utang Pajak PPh Pasal 23',
+                'kode_perkiraan' => '2.00.03.01.01.01',
+                'nama_perkiraan' => 'Hutang PPh',
                 'keterangan'     => 'Potongan PPh 23 atas tagihan jasa vendor/percetakan.',
             ],
             'utang_usaha_ap' => [
                 'label'          => 'Utang Usaha Vendor / Supplier (AP)',
                 'kategori_modul' => 'Utang Usaha (AP)',
-                'kode_perkiraan' => '2.00.05.01.01.00.00001',
-                'nama_perkiraan' => 'Beban Akrual / Utang Usaha Vendor',
+                'kode_perkiraan' => '2.00.00.01.01',
+                'nama_perkiraan' => 'HUTANG USAHA SK PRI',
                 'keterangan'     => 'Utang usaha tagihan supplier kertas, tinta, percetakan & jasa.',
             ],
             'modal_disetor' => [
@@ -192,15 +195,15 @@ class AccountingService
             'beban_admin_bank' => [
                 'label'          => 'Beban Administrasi & Biaya Bank',
                 'kategori_modul' => 'Rekonsiliasi Bank',
-                'kode_perkiraan' => '6.00.01.01.01.00.00001',
-                'nama_perkiraan' => 'Beban Operasional & Administrasi Bank',
+                'kode_perkiraan' => '6.00.01.01.01.02.02.05',
+                'nama_perkiraan' => 'BY.ADM.BANK',
                 'keterangan'     => 'Penyesuaian biaya admin rekening koran bank.',
             ],
             'pendapatan_bunga_bank' => [
                 'label'          => 'Pendapatan Jasa Giro / Bunga Bank',
                 'kategori_modul' => 'Rekonsiliasi Bank',
-                'kode_perkiraan' => '7.00.01.01.01.00.00001',
-                'nama_perkiraan' => 'Pendapatan Jasa Giro & Bunga Bank',
+                'kode_perkiraan' => '7.00.01.01.01',
+                'nama_perkiraan' => 'JASA GIRO / TABUNGAN',
                 'keterangan'     => 'Penyesuaian jasa giro / bunga rekening koran bank.',
             ],
         ];
@@ -265,6 +268,92 @@ class AccountingService
             'kode' => $row->kode_perkiraan,
             'nama' => $row->nama_perkiraan,
         ];
+    }
+
+    /**
+     * Gateway terpusat pembuatan Jurnal Umum dengan Imbalance Guard & Period Lock Check.
+     *
+     * @param  array<string, mixed>  $header
+     * @param  array<int, array<string, mixed>>  $lines
+     */
+    public function postJurnalUmum(array $header, array $lines, bool $skipPeriodCheck = false): JurnalUmum
+    {
+        $tanggal = $header['tanggal'] ?? Carbon::today()->toDateString();
+        $periodeKey = Carbon::parse($tanggal)->format('Y-m');
+
+        if (!$skipPeriodCheck && PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            throw new \RuntimeException("Periode {$periodeKey} sudah terkunci. Posting jurnal ditolak.");
+        }
+
+        if (empty($lines)) {
+            throw new \RuntimeException('Jurnal harus memiliki minimal 1 baris detail.');
+        }
+
+        $totalDebet = 0.0;
+        $totalKredit = 0.0;
+        foreach ($lines as $line) {
+            $totalDebet += (float) ($line['debet'] ?? 0);
+            $totalKredit += (float) ($line['kredit'] ?? 0);
+        }
+
+        if ($totalDebet <= 0 || abs($totalDebet - $totalKredit) >= 0.01) {
+            throw new \RuntimeException(
+                'Jurnal tidak seimbang (Debet: ' . number_format($totalDebet, 2, '.', '') . ', Kredit: ' . number_format($totalKredit, 2, '.', '') . ').'
+            );
+        }
+
+        return DB::transaction(function () use ($header, $lines, $tanggal, $totalDebet, $totalKredit) {
+            $noJurnal = $header['no_jurnal'] ?? JurnalUmum::generateNomorJurnal($tanggal);
+            $status = $header['status'] ?? 'posted';
+            $isPosted = $status === 'posted';
+
+            $jurnal = JurnalUmum::create([
+                'no_jurnal'    => $noJurnal,
+                'tanggal'      => $tanggal,
+                'tipe'         => $header['tipe'] ?? 'auto',
+                'sumber'       => $header['sumber'] ?? 'manual',
+                'referensi'    => $header['referensi'] ?? null,
+                'keterangan'   => $header['keterangan'] ?? '-',
+                'total_debet'  => $totalDebet,
+                'total_kredit' => $totalKredit,
+                'is_balanced'  => true,
+                'status'       => $status,
+                'user_id'      => $header['user_id'] ?? (auth()->id() ?? 1),
+                'approved_by'  => $header['approved_by'] ?? ($isPosted ? (auth()->id() ?? 1) : null),
+                'approved_at'  => $header['approved_at'] ?? ($isPosted ? now() : null),
+            ]);
+
+            $urutan = 1;
+            foreach ($lines as $line) {
+                $kode = (string) $line['kode_perkiraan'];
+                $akunId = $line['akun_perkiraan_id'] ?? null;
+                $kodeBidang = $line['kode_bidang'] ?? null;
+
+                if (!$akunId || !$kodeBidang) {
+                    $akunQuery = AkunPerkiraan::where('kode_perkiraan', $kode);
+                    if ($kodeBidang) {
+                        $akunQuery->where('kode_bidang', $kodeBidang);
+                    }
+                    $akunModel = $akunQuery->first();
+                    $akunId = $akunId ?? $akunModel?->id;
+                    $kodeBidang = $kodeBidang ?? $akunModel?->kode_bidang;
+                }
+
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunId,
+                    'kode_bidang'       => $kodeBidang,
+                    'kode_perkiraan'    => $kode,
+                    'nama_perkiraan'    => $line['nama_perkiraan'] ?? 'Akun Perkiraan',
+                    'debet'             => (float) ($line['debet'] ?? 0),
+                    'kredit'            => (float) ($line['kredit'] ?? 0),
+                    'keterangan_baris'  => $line['keterangan_baris'] ?? null,
+                    'urutan'            => $line['urutan'] ?? $urutan++,
+                ]);
+            }
+
+            return $jurnal;
+        });
     }
 
     /**
@@ -413,7 +502,7 @@ class AccountingService
 
         while ($cursor->lte($end)) {
             $tglStr = $cursor->toDateString();
-            $savedMap = Cache::get('jatah_harian_' . $tglStr, []);
+            $savedMap = SirkulasiDataService::getJatahHarianMap($tglStr);
             foreach ($daftarAgen as $agen) {
                 $calc = $this->hitungNilaiJatahAgenHarian($agen, $savedMap[$agen->id] ?? null, $pricing);
                 $perAgen[$agen->id]['eks_total'] += $calc['eks_total'];
@@ -610,7 +699,8 @@ class AccountingService
     }
 
     /**
-     * Scope KasKeluar aktif (tidak void) dan mengecualikan mutasi internal Setor Kas ke Bank (KO-09).
+     * Scope KasKeluar aktif (tidak void) dan mengecualikan mutasi internal Setor Kas ke Bank (KO-09)
+     * serta offset pajak instansi WAPU (is_tax_offset = true) agar tidak dihitung ganda sebagai beban operasional.
      */
     public function kasKeluarBebanAktif(): Builder
     {
@@ -622,6 +712,9 @@ class AccountingService
         })->where(function ($q) {
             $q->whereNull('kode_perkiraan')
               ->orWhere('kode_perkiraan', '!=', '1.02.01.01.01');
+        })->where(function ($q) {
+            $q->where('is_tax_offset', false)
+              ->orWhereNull('is_tax_offset');
         });
     }
 
@@ -725,7 +818,15 @@ class AccountingService
         if (Schema::hasTable('memo_unlocks')) {
             $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $tanggal)
                 ->where('status', 'OPEN')
-                ->where('tujuan_divisi', 'iklan')
+                ->where(function ($q) {
+                    $q->where('tujuan_divisi', 'iklan')
+                      ->orWhere('tujuan_divisi', 'Divisi Akuntansi')
+                      ->orWhere(function ($sub) {
+                          $sub->where('nomor_memo', 'like', 'MEMO/%')
+                              ->where('nomor_memo', 'not like', 'MEMO/SRK/%')
+                              ->where('nomor_memo', 'not like', 'MEMO/KSR/%');
+                      });
+                })
                 ->exists();
 
             if ($hasOpenMemo) {
@@ -753,14 +854,20 @@ class AccountingService
 
         $daftarOnline = TransaksiOnline::where(function ($q) use ($tanggal) {
                 $q->whereDate('tanggal_muatiklanonline', $tanggal)
-                  ->orWhereDate('tanggal_transaksionline', $tanggal);
+                  ->orWhere(function ($sub) use ($tanggal) {
+                      $sub->whereNull('tanggal_muatiklanonline')
+                          ->whereDate('tanggal_transaksionline', $tanggal);
+                  });
             })
             ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
             ->get();
 
         $daftarTv = TransaksiPriangan::where(function ($q) use ($tanggal) {
                 $q->whereDate('tanggal_muatiklanpriangan', $tanggal)
-                  ->orWhereDate('tanggal_transaksipriangan', $tanggal);
+                  ->orWhere(function ($sub) use ($tanggal) {
+                      $sub->whereNull('tanggal_muatiklanpriangan')
+                          ->whereDate('tanggal_transaksipriangan', $tanggal);
+                  });
             })
             ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
             ->get();
@@ -792,22 +899,42 @@ class AccountingService
         $operatorId = $userId ?? (auth()->id() ?? 1);
         $operatorName = $isAuto ? "Sistem Otomatis (Cut-Off {$jamCutoff} WIB)" : "Staf Akuntansi";
 
+        $akunUangMukaIklan = $this->getMappedAccount('uang_muka_iklan');
+        $allFakturNos = array_values(array_filter(array_unique(array_merge(
+            $daftarKoran->pluck('nofakturkoran')->all(),
+            $daftarOnline->pluck('nofakturonline')->all(),
+            $daftarTv->pluck('nofakturpriangan')->all()
+        ))));
+
+        $nominalUangMuka = 0.0;
+        if (!empty($allFakturNos)) {
+            $nominalUangMuka = (float) $this->kasMasukAktif()
+                ->whereIn('no_faktur_ref', $allFakturNos)
+                ->where('is_pulled_accounting', true)
+                ->where('kode_perkiraan', $akunUangMukaIklan['kode'])
+                ->sum('jumlah_dibayar');
+            $nominalUangMuka = min($totalNominal, max(0.0, $nominalUangMuka));
+        }
+        $nominalPiutang = max(0.0, $totalNominal - $nominalUangMuka);
+
         $jurnalResult = DB::transaction(function () use (
             $tanggal, $totalFaktur, $totalNominal, $totalPpn, $dppKoran, $dppOnline, $dppTv,
             $tagihanKoran, $tagihanOnline, $tagihanTv, $daftarKoran, $daftarOnline, $daftarTv,
-            $operatorId, $operatorName
+            $operatorId, $operatorName, $nominalUangMuka, $nominalPiutang, $akunUangMukaIklan
         ) {
+            $noJurnal = JurnalUmum::generateNomorJurnal($tanggal);
+
             LogHitungAkuntansi::create([
                 'jenis'             => 'penjualan_iklan',
                 'tanggal_transaksi' => $tanggal,
                 'total_faktur'      => $totalFaktur,
                 'total_nominal'     => $totalNominal,
                 'status'            => 'sukses',
+                'nomor_jurnal'      => $noJurnal,
                 'user_id'           => $operatorId,
                 'catatan'           => "Penarikan penjualan iklan harian {$totalFaktur} order oleh {$operatorName} (Koran: Rp " . number_format($tagihanKoran, 0, ',', '.') . ", Online: Rp " . number_format($tagihanOnline, 0, ',', '.') . ", TV: Rp " . number_format($tagihanTv, 0, ',', '.') . ").",
             ]);
 
-            $noJurnal = JurnalUmum::generateNomorJurnal($tanggal);
             $jurnal = JurnalUmum::create([
                 'no_jurnal'    => $noJurnal,
                 'tanggal'      => $tanggal,
@@ -829,14 +956,27 @@ class AccountingService
             $akunPendapatanOnline = $this->getMappedAccount('pendapatan_online');
             $akunPendapatanTv = $this->getMappedAccount('pendapatan_tv');
 
-            JurnalUmumDetail::create([
-                'jurnal_umum_id' => $jurnal->id,
-                'kode_perkiraan' => $akunPiutangIklan['kode'],
-                'nama_perkiraan' => $akunPiutangIklan['nama'],
-                'debet'          => $totalNominal,
-                'kredit'         => 0,
-                'urutan'         => $urutan++,
-            ]);
+            if ($nominalPiutang > 0) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunPiutangIklan['kode'],
+                    'nama_perkiraan' => $akunPiutangIklan['nama'],
+                    'debet'          => $nominalPiutang,
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            if ($nominalUangMuka > 0) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunUangMukaIklan['kode'],
+                    'nama_perkiraan' => $akunUangMukaIklan['nama'],
+                    'debet'          => $nominalUangMuka,
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
 
             if ($totalPpn > 0) {
                 JurnalUmumDetail::create([
@@ -887,25 +1027,52 @@ class AccountingService
                 ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
 
             foreach ($daftarKoran as $tk) {
-                FakturSyncService::syncFromTransaksi($tk, 'koran');
+                if (empty($tk->paket_id)) {
+                    FakturSyncService::syncFromTransaksi($tk, 'koran', true);
+                }
             }
             foreach ($daftarOnline as $to) {
-                FakturSyncService::syncFromTransaksi($to, 'online');
+                if (empty($to->paket_id)) {
+                    FakturSyncService::syncFromTransaksi($to, 'online', true);
+                }
             }
             foreach ($daftarTv as $tt) {
-                FakturSyncService::syncFromTransaksi($tt, 'tv');
+                if (empty($tt->paket_id)) {
+                    FakturSyncService::syncFromTransaksi($tt, 'tv', true);
+                }
+            }
+
+            // Sinkronkan induk PaketIklan (hindari double-sync faktur anak + induk)
+            $paketIds = collect()
+                ->merge($daftarKoran->pluck('paket_id'))
+                ->merge($daftarOnline->pluck('paket_id'))
+                ->merge($daftarTv->pluck('paket_id'))
+                ->filter()
+                ->unique()
+                ->values();
+            if ($paketIds->isNotEmpty()) {
+                $pakets = PaketIklan::whereIn('id', $paketIds)->get();
+                foreach ($pakets as $paket) {
+                    FakturSyncService::syncFromPaketIklan($paket, true);
+                }
             }
 
             TransaksiOnline::where(function ($q) use ($tanggal) {
                     $q->whereDate('tanggal_muatiklanonline', $tanggal)
-                      ->orWhereDate('tanggal_transaksionline', $tanggal);
+                      ->orWhere(function ($sub) use ($tanggal) {
+                          $sub->whereNull('tanggal_muatiklanonline')
+                              ->whereDate('tanggal_transaksionline', $tanggal);
+                      });
                 })
                 ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
                 ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
 
             TransaksiPriangan::where(function ($q) use ($tanggal) {
                     $q->whereDate('tanggal_muatiklanpriangan', $tanggal)
-                      ->orWhereDate('tanggal_transaksipriangan', $tanggal);
+                      ->orWhere(function ($sub) use ($tanggal) {
+                          $sub->whereNull('tanggal_muatiklanpriangan')
+                              ->whereDate('tanggal_transaksipriangan', $tanggal);
+                      });
                 })
                 ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
                 ->update(['is_pulled_akuntansi' => true, 'pulled_at' => Carbon::now()]);
@@ -925,6 +1092,720 @@ class AccountingService
         return [
             'success' => true,
             'message' => "Hitung penjualan iklan tanggal {$tanggal} berhasil dibukukan ke General Ledger (No Jurnal: {$jurnalResult->no_jurnal}).",
+            'jurnal'  => $jurnalResult,
+        ];
+    }
+
+    /**
+     * Dapatkan daftar tanggal target (YYYY-MM-DD) yang sedang dalam status Buka Data Accounting
+     * (MemoUnlock OPEN yang disetujui, atau ShiftKasir yang sedang dibuka kembali).
+     */
+    public function getOpenBukaDataDates(): array
+    {
+        $dates = [];
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $memoDates = MemoUnlock::where('status', 'OPEN')
+                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->whereNotNull('tanggal_target')
+                ->pluck('tanggal_target')
+                ->map(fn ($d) => Carbon::parse($d)->toDateString())
+                ->all();
+            $dates = array_merge($dates, $memoDates);
+        }
+
+        if (Schema::hasTable('shift_kasirs')) {
+            $reopenShifts = ShiftKasir::whereIn('status', ['open', 'aktif'])
+                ->where('reopen_status', 'approved')
+                ->get(['tanggal_shift', 'tgl_shift']);
+            foreach ($reopenShifts as $sh) {
+                $raw = $sh->tanggal_shift ?: $sh->tgl_shift;
+                if ($raw) {
+                    $dates[] = Carbon::parse($raw)->toDateString();
+                }
+            }
+        }
+
+        return array_values(array_unique($dates));
+    }
+
+    /**
+     * Sinkronisasi ulang status & nominal Faktur berdasarkan data terbaru sumber transaksi atau KasMasuk.
+     */
+    public function syncFakturFromLatestSource(string $noFaktur, bool $markPulled = true): void
+    {
+        if (empty($noFaktur)) {
+            return;
+        }
+
+        $koran = TransaksiKoran::where('nofakturkoran', $noFaktur)->first();
+        if ($koran) {
+            FakturSyncService::syncFromTransaksi($koran, 'koran', $markPulled);
+            return;
+        }
+
+        $online = TransaksiOnline::where('nofakturonline', $noFaktur)->first();
+        if ($online) {
+            FakturSyncService::syncFromTransaksi($online, 'online', $markPulled);
+            return;
+        }
+
+        $tv = TransaksiPriangan::where('nofakturpriangan', $noFaktur)->first();
+        if ($tv) {
+            FakturSyncService::syncFromTransaksi($tv, 'tv', $markPulled);
+            return;
+        }
+
+        $faktur = Faktur::where('no_faktur', $noFaktur)->first();
+        if ($faktur) {
+            $fBulanan = SirkulasiFakturBulanan::where('no_faktur', $noFaktur)->first();
+            if ($fBulanan) {
+                $faktur->update([
+                    'total_tagihan'       => (float) $fBulanan->total_tagihan_bersih,
+                    'total_terbayar'      => (float) $fBulanan->total_terbayar,
+                    'sisa_piutang'        => (float) $fBulanan->sisa_piutang,
+                    'status'              => (float) $fBulanan->sisa_piutang <= 0 ? 'lunas' : ((float) $fBulanan->total_terbayar > 0 ? 'cicilan' : 'belum_bayar'),
+                    'status_bayar'        => (float) $fBulanan->sisa_piutang <= 0 ? 'lunas' : 'sebagian',
+                    'is_pulled_akuntansi' => $markPulled,
+                    'pulled_at'           => $markPulled ? Carbon::now() : null,
+                ]);
+            } else {
+                $faktur->update([
+                    'is_pulled_akuntansi' => $markPulled,
+                    'pulled_at'           => $markPulled ? Carbon::now() : null,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Buka kunci & reverse jurnal penjualan iklan yang sebelumnya sudah ditarik pada tanggal tertentu.
+     */
+    public function unpullPenjualanIklanByDate(string $tanggal, string $reason = ''): void
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $ket = $reason !== '' ? $reason : "Buka data penjualan iklan tanggal {$cleanDate}";
+
+        DB::transaction(function () use ($cleanDate, $ket) {
+            $jurnals = JurnalUmum::where('sumber', 'iklan')
+                ->where('referensi', "MUAT/{$cleanDate}")
+                ->whereNull('reversed_by_jurnal_id')
+                ->get();
+
+            foreach ($jurnals as $j) {
+                $this->reverseJurnal($j, $ket, $cleanDate);
+            }
+
+            $fakturNos = [];
+            $korans = TransaksiKoran::whereDate('tanggal_muatkoran', $cleanDate)->get();
+            foreach ($korans as $k) {
+                if (!empty($k->nofakturkoran)) {
+                    $fakturNos[] = $k->nofakturkoran;
+                }
+            }
+            TransaksiKoran::whereDate('tanggal_muatkoran', $cleanDate)
+                ->update(['is_pulled_akuntansi' => false, 'pulled_at' => null]);
+
+            $onlines = TransaksiOnline::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_muatiklanonline', $cleanDate)
+                  ->orWhere(fn ($sub) => $sub->whereNull('tanggal_muatiklanonline')->whereDate('tanggal_transaksionline', $cleanDate));
+            })->get();
+            foreach ($onlines as $o) {
+                if (!empty($o->nofakturonline)) {
+                    $fakturNos[] = $o->nofakturonline;
+                }
+            }
+            TransaksiOnline::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_muatiklanonline', $cleanDate)
+                  ->orWhere(fn ($sub) => $sub->whereNull('tanggal_muatiklanonline')->whereDate('tanggal_transaksionline', $cleanDate));
+            })->update(['is_pulled_akuntansi' => false, 'pulled_at' => null]);
+
+            $tvs = TransaksiPriangan::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_muatiklanpriangan', $cleanDate)
+                  ->orWhere(fn ($sub) => $sub->whereNull('tanggal_muatiklanpriangan')->whereDate('tanggal_transaksipriangan', $cleanDate));
+            })->get();
+            foreach ($tvs as $t) {
+                if (!empty($t->nofakturpriangan)) {
+                    $fakturNos[] = $t->nofakturpriangan;
+                }
+            }
+            TransaksiPriangan::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_muatiklanpriangan', $cleanDate)
+                  ->orWhere(fn ($sub) => $sub->whereNull('tanggal_muatiklanpriangan')->whereDate('tanggal_transaksipriangan', $cleanDate));
+            })->update(['is_pulled_akuntansi' => false, 'pulled_at' => null]);
+
+            PaketIklan::whereDate('tanggal_transaksi', $cleanDate)
+                ->update(['is_pulled_akuntansi' => false, 'pulled_at' => null]);
+
+            if (!empty($fakturNos)) {
+                Faktur::whereIn('no_faktur', array_values(array_unique($fakturNos)))->update([
+                    'is_pulled_akuntansi' => false,
+                    'pulled_at'           => null,
+                ]);
+            }
+
+            LogHitungAkuntansi::where('jenis', 'penjualan_iklan')
+                ->whereDate('tanggal_transaksi', $cleanDate)
+                ->where('status', 'sukses')
+                ->update(['status' => 'batal_dibuka']);
+        });
+    }
+
+    /**
+     * Unpull & reverse jurnal pembayaran kasir pada tanggal tertentu (iklan, sirkulasi, atau keduanya)
+     * agar data kasir dapat direvisi, disembunyikan sementara dari modul Faktur, lalu ditarik ulang pasca Tutup Kas.
+     */
+    public function unpullPembayaranByDate(string $tanggal, ?string $jenis = null, string $reason = ''): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $ket = $reason !== '' ? $reason : "Buka kunci pembayaran kasir tanggal {$cleanDate}";
+        $reversedCount = 0;
+
+        DB::transaction(function () use ($cleanDate, $jenis, $ket, &$reversedCount) {
+            if ($jenis === null || $jenis === 'iklan') {
+                $jurnalsIklan = JurnalUmum::where('sumber', 'kasir')
+                    ->where('referensi', "KAS-IKL/{$cleanDate}")
+                    ->whereNull('reversed_by_jurnal_id')
+                    ->get();
+
+                foreach ($jurnalsIklan as $j) {
+                    $this->reverseJurnal($j, $ket, $cleanDate);
+                    $reversedCount++;
+                }
+
+                $kasIklan = $this->kasMasukAktif()
+                    ->with('transaksiKoran')
+                    ->where(function ($q) {
+                        $q->where('kode_bagian', '01')
+                          ->orWhere('tipe_transaksi', 'iklan');
+                    })
+                    ->where(function ($q) use ($cleanDate) {
+                        $q->whereDate('tgl_transaksi', $cleanDate)
+                          ->orWhereDate('tanggal_terima', $cleanDate);
+                    })
+                    ->get();
+
+                $fakturNos = [];
+                foreach ($kasIklan as $km) {
+                    $km->update([
+                        'is_pulled_accounting'  => false,
+                        'status_tarik_akunting' => false,
+                    ]);
+                    $ref = $km->no_faktur_ref ?: $km->transaksiKoran?->nofakturkoran;
+                    if (!empty($ref)) {
+                        $fakturNos[] = $ref;
+                    }
+                }
+
+                if (!empty($fakturNos)) {
+                    Faktur::whereIn('no_faktur', array_values(array_unique($fakturNos)))->update([
+                        'is_pulled_akuntansi' => false,
+                        'pulled_at'           => null,
+                    ]);
+                }
+
+                LogHitungAkuntansi::where('jenis', 'pembayaran_iklan')
+                    ->whereDate('tanggal_transaksi', $cleanDate)
+                    ->where('status', 'sukses')
+                    ->update(['status' => 'batal_dibuka']);
+            }
+
+            if ($jenis === null || $jenis === 'sirkulasi') {
+                $jurnalsSirk = JurnalUmum::where('sumber', 'sirkulasi')
+                    ->where('referensi', "SETOR-SIRK-{$cleanDate}")
+                    ->whereNull('reversed_by_jurnal_id')
+                    ->get();
+
+                foreach ($jurnalsSirk as $j) {
+                    $this->reverseJurnal($j, $ket, $cleanDate);
+                    $reversedCount++;
+                }
+
+                $kasSirk = $this->kasMasukAktif()
+                    ->where(function ($q) {
+                        $q->where('kode_bagian', '02')
+                          ->orWhere('tipe_transaksi', 'sirkulasi');
+                    })
+                    ->where(function ($q) use ($cleanDate) {
+                        $q->whereDate('tgl_transaksi', $cleanDate)
+                          ->orWhereDate('tanggal_terima', $cleanDate);
+                    })
+                    ->get();
+
+                $fakturNosSirk = [];
+                foreach ($kasSirk as $km) {
+                    $km->update([
+                        'is_pulled_accounting'  => false,
+                        'status_tarik_akunting' => false,
+                    ]);
+                    if (!empty($km->no_faktur_ref)) {
+                        $fakturNosSirk[] = $km->no_faktur_ref;
+                    }
+                }
+
+                if (!empty($fakturNosSirk)) {
+                    Faktur::whereIn('no_faktur', array_values(array_unique($fakturNosSirk)))->update([
+                        'is_pulled_akuntansi' => false,
+                        'pulled_at'           => null,
+                    ]);
+                }
+
+                LogHitungAkuntansi::where('jenis', 'pembayaran_sirkulasi')
+                    ->whereDate('tanggal_transaksi', $cleanDate)
+                    ->where('status', 'sukses')
+                    ->update(['status' => 'batal_dibuka']);
+            }
+        });
+
+        return [
+            'tanggal'        => $cleanDate,
+            'reversed_count' => $reversedCount,
+        ];
+    }
+
+    /**
+     * Cek apakah suatu pembayaran iklan pada KasMasuk merupakan Uang Muka sebelum penjualan ditarik ke GL (PSAK 72).
+     */
+    protected function isPrepaidIklanBeforeRevenueRecognized(KasMasuk $km): bool
+    {
+        $noFaktur = $km->no_faktur_ref ?: $km->transaksiKoran?->nofakturkoran;
+        if (empty($noFaktur)) {
+            return false;
+        }
+
+        $koran = TransaksiKoran::where('nofakturkoran', $noFaktur)->first();
+        if ($koran) {
+            return !((bool) $koran->is_pulled_akuntansi);
+        }
+
+        $online = TransaksiOnline::where('nofakturonline', $noFaktur)->first();
+        if ($online) {
+            return !((bool) $online->is_pulled_akuntansi);
+        }
+
+        $tv = TransaksiPriangan::where('nofakturpriangan', $noFaktur)->first();
+        if ($tv) {
+            return !((bool) $tv->is_pulled_akuntansi);
+        }
+
+        return false;
+    }
+
+    /**
+     * Penarikan & Pembentukan Jurnal Penerimaan Pembayaran Iklan dari Kasir (Hybrid Enterprise).
+     */
+    public function prosesHitungPembayaranIklan(string $tanggal, ?int $userId = null, bool $isAuto = false): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $periodeKey = Carbon::parse($cleanDate)->format('Y-m');
+
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return [
+                'success' => false,
+                'message' => "Periode {$periodeKey} sudah ditutup (terkunci). Penarikan pelunasan ditolak.",
+                'jurnal'  => null,
+            ];
+        }
+
+        if (LogHitungAkuntansi::sudahDihitung('pembayaran_iklan', $cleanDate)) {
+            return [
+                'success' => false,
+                'message' => "Pembayaran tanggal {$cleanDate} sudah pernah dihitung.",
+                'jurnal'  => null,
+            ];
+        }
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
+                ->where('status', 'OPEN')
+                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->whereIn('tujuan_divisi', ['kasir', 'iklan'])
+                ->exists();
+            if ($hasOpenMemo) {
+                return [
+                    'success' => false,
+                    'message' => "Transaksi kasir/iklan tanggal {$cleanDate} sedang dalam status Buka Data (OPEN). Selesaikan koreksi & Tutup Kas ulang terlebih dahulu.",
+                    'jurnal'  => null,
+                ];
+            }
+        }
+
+        $hasOpenShift = ShiftKasir::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_shift', $cleanDate)
+                  ->orWhereDate('tgl_shift', $cleanDate);
+            })
+            ->whereIn('status', ['open', 'aktif'])
+            ->exists();
+
+        if ($hasOpenShift) {
+            return [
+                'success' => false,
+                'message' => "Shift Kasir untuk tanggal {$cleanDate} masih AKTIF (belum ditutup). Sesuai standar operasional, penarikan pembayaran kas HANYA dapat dilakukan setelah kasir melakukan Tutup Kasir (Closing Shift).",
+                'jurnal'  => null,
+            ];
+        }
+
+        $daftarBayar = $this->kasMasukAktif()
+            ->with('transaksiKoran')
+            ->where(function ($q) {
+                $q->where('kode_bagian', '01')
+                  ->orWhere('tipe_transaksi', 'iklan');
+            })
+            ->where(function ($q) use ($cleanDate) {
+                $q->whereDate('tgl_transaksi', $cleanDate)
+                  ->orWhereDate('tanggal_terima', $cleanDate);
+            })
+            ->get();
+
+        $totalBayar = (float) $daftarBayar->sum('jumlah_dibayar');
+        $totalKwitansi = $daftarBayar->count();
+
+        if ($totalBayar <= 0) {
+            return [
+                'success' => false,
+                'message' => "Tidak ada penerimaan kas pelunasan iklan pada tanggal {$cleanDate} untuk diproses.",
+                'jurnal'  => null,
+            ];
+        }
+
+        $operatorId = $userId ?? (auth()->id() ?? 1);
+        $operatorLabel = $isAuto ? 'Sistem Otomatis (Pasca Tutup Kas)' : 'Staf Akuntansi';
+
+        $jurnalResult = DB::transaction(function () use ($cleanDate, $totalKwitansi, $totalBayar, $daftarBayar, $operatorId, $operatorLabel) {
+            $noJurnal = JurnalUmum::generateNomorJurnal($cleanDate);
+            $jurnal = JurnalUmum::create([
+                'no_jurnal'    => $noJurnal,
+                'tanggal'      => $cleanDate,
+                'tipe'         => 'auto',
+                'sumber'       => 'kasir',
+                'referensi'    => "KAS-IKL/{$cleanDate}",
+                'keterangan'   => "Penerimaan Kasir Pelunasan Iklan {$cleanDate} ({$operatorLabel})",
+                'total_debet'  => $totalBayar,
+                'total_kredit' => $totalBayar,
+                'is_balanced'  => true,
+                'status'       => 'posted',
+                'user_id'      => $operatorId,
+            ]);
+
+            $urutan = 1;
+            $debitByAccount = [];
+            $totalPpnWapu = 0.0;
+            $totalPph23 = 0.0;
+            $creditUangMuka = 0.0;
+            $creditPiutang = 0.0;
+
+            $akunUangMuka = $this->getMappedAccount('uang_muka_iklan');
+            $akunPiutang = $this->getMappedAccount('piutang_iklan');
+
+            foreach ($daftarBayar as $km) {
+                $gross = (float) ($km->jumlah_dibayar ?? 0);
+                if ($gross <= 0) {
+                    continue;
+                }
+
+                $ppnRow = (float) ($km->potongan_ppn ?? 0);
+                $pphRow = (float) ($km->potongan_pph23 ?? 0);
+                $pajakTotalRow = (float) ($km->potongan_pajak ?? 0);
+
+                if (($ppnRow + $pphRow) > 0) {
+                    $taxRow = min($gross, $ppnRow + $pphRow);
+                    $totalPpnWapu += min($taxRow, $ppnRow);
+                    $totalPph23 += max(0.0, $taxRow - min($taxRow, $ppnRow));
+                } else {
+                    $taxRow = min($gross, $pajakTotalRow);
+                    $totalPph23 += $taxRow;
+                }
+
+                $netRow = max(0.0, $gross - $taxRow);
+                if ($netRow > 0) {
+                    $acc = $this->resolveCashOrBankAccount($km);
+                    if (!isset($debitByAccount[$acc['kode']])) {
+                        $debitByAccount[$acc['kode']] = ['nama' => $acc['nama'], 'nominal' => 0.0];
+                    }
+                    $debitByAccount[$acc['kode']]['nominal'] += $netRow;
+                }
+
+                if ($this->isPrepaidIklanBeforeRevenueRecognized($km)) {
+                    $creditUangMuka += $gross;
+                    $km->kode_perkiraan = $akunUangMuka['kode'];
+                } else {
+                    $creditPiutang += $gross;
+                }
+            }
+
+            $totalTaxAll = $totalPpnWapu + $totalPph23;
+            $totalNettoKas = max(0.0, $totalBayar - $totalTaxAll);
+            if (empty($debitByAccount) && $totalNettoKas > 0) {
+                $accKas = $this->getMappedAccount('kas_operasional');
+                $debitByAccount[$accKas['kode']] = ['nama' => $accKas['nama'], 'nominal' => $totalNettoKas];
+            }
+
+            foreach ($debitByAccount as $kodeDebet => $rowDebet) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $kodeDebet,
+                    'nama_perkiraan' => $rowDebet['nama'],
+                    'debet'          => $rowDebet['nominal'],
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            if ($totalPpnWapu > 0) {
+                $akunPpnKeluaran = $this->getMappedAccount('ppn_keluaran');
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunPpnKeluaran['kode'],
+                    'nama_perkiraan' => $akunPpnKeluaran['nama'] . ' (Dipungut WAPU)',
+                    'debet'          => $totalPpnWapu,
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            if ($totalPph23 > 0) {
+                $akunPph23 = $this->getMappedAccount('piutang_pph23');
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunPph23['kode'],
+                    'nama_perkiraan' => $akunPph23['nama'],
+                    'debet'          => $totalPph23,
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            if ($creditPiutang > 0) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunPiutang['kode'],
+                    'nama_perkiraan' => $akunPiutang['nama'],
+                    'debet'          => 0,
+                    'kredit'         => $creditPiutang,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            if ($creditUangMuka > 0) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $akunUangMuka['kode'],
+                    'nama_perkiraan' => $akunUangMuka['nama'],
+                    'debet'          => 0,
+                    'kredit'         => $creditUangMuka,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            // Flagging KasMasuk & sinkronisasi Faktur terbaru tanpa double-decrement sisa_piutang
+            foreach ($daftarBayar as $km) {
+                $km->update([
+                    'kode_perkiraan'        => $km->kode_perkiraan,
+                    'is_pulled_accounting'  => true,
+                    'status_tarik_akunting' => true,
+                ]);
+
+                $noFakturRef = $km->no_faktur_ref ?: $km->transaksiKoran?->nofakturkoran;
+                if (!empty($noFakturRef)) {
+                    $this->syncFakturFromLatestSource($noFakturRef, true);
+                }
+            }
+
+            LogHitungAkuntansi::create([
+                'jenis'             => 'pembayaran_iklan',
+                'tanggal_transaksi' => $cleanDate,
+                'total_faktur'      => $totalKwitansi,
+                'total_nominal'     => $totalBayar,
+                'status'            => 'sukses',
+                'nomor_jurnal'      => $noJurnal,
+                'user_id'           => $operatorId,
+                'catatan'           => "Penarikan kwitansi pelunasan kasir {$totalKwitansi} transaksi ({$operatorLabel}). No Jurnal: {$noJurnal}",
+            ]);
+
+            AuditLogAkuntansi::catat(
+                'HITUNG_PEMBAYARAN',
+                'IKLAN',
+                "Hitung pembayaran iklan tanggal {$cleanDate} sebesar Rp " . number_format($totalBayar, 0, ',', '.') . " (Jurnal: {$noJurnal}) oleh {$operatorLabel}"
+            );
+
+            return $jurnal;
+        });
+
+        return [
+            'success' => true,
+            'message' => "Pembayaran tanggal {$cleanDate} berhasil dihitung dan diposting ke GL.",
+            'jurnal'  => $jurnalResult,
+        ];
+    }
+
+    /**
+     * Penarikan & Pembentukan Jurnal Penerimaan Setoran Sirkulasi dari Kasir (Hybrid Enterprise).
+     */
+    public function prosesHitungPembayaranSirkulasi(string $tanggal, ?int $userId = null, bool $isAuto = false): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $periodeKey = Carbon::parse($cleanDate)->format('Y-m');
+
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return [
+                'success' => false,
+                'message' => "Periode {$periodeKey} sudah ditutup (terkunci). Penarikan setoran sirkulasi ditolak.",
+                'jurnal'  => null,
+            ];
+        }
+
+        if (LogHitungAkuntansi::sudahDihitung('pembayaran_sirkulasi', $cleanDate)) {
+            return [
+                'success' => false,
+                'message' => "Pembayaran sirkulasi tanggal {$cleanDate} sudah pernah dihitung.",
+                'jurnal'  => null,
+            ];
+        }
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
+                ->where('status', 'OPEN')
+                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->whereIn('tujuan_divisi', ['kasir', 'sirkulasi'])
+                ->exists();
+            if ($hasOpenMemo) {
+                return [
+                    'success' => false,
+                    'message' => "Transaksi kasir/sirkulasi tanggal {$cleanDate} sedang dalam status Buka Data (OPEN). Selesaikan koreksi & Tutup Kas ulang terlebih dahulu.",
+                    'jurnal'  => null,
+                ];
+            }
+        }
+
+        $hasOpenShift = ShiftKasir::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_shift', $cleanDate)
+                  ->orWhereDate('tgl_shift', $cleanDate);
+            })
+            ->whereIn('status', ['open', 'aktif'])
+            ->exists();
+
+        if ($hasOpenShift) {
+            return [
+                'success' => false,
+                'message' => "Shift Kasir untuk tanggal {$cleanDate} masih AKTIF (belum ditutup). Sesuai standar operasional, penarikan setoran sirkulasi HANYA dapat dilakukan setelah kasir melakukan Tutup Kasir (Closing Shift).",
+                'jurnal'  => null,
+            ];
+        }
+
+        $daftarSetoran = $this->kasMasukAktif()
+            ->where(function ($q) {
+                $q->where('kode_bagian', '02')
+                  ->orWhere('tipe_transaksi', 'sirkulasi');
+            })
+            ->where(function ($q) use ($cleanDate) {
+                $q->whereDate('tgl_transaksi', $cleanDate)
+                  ->orWhereDate('tanggal_terima', $cleanDate);
+            })
+            ->get();
+
+        $totalSetoran = (float) $daftarSetoran->sum(fn ($km) => (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0));
+        if ($totalSetoran <= 0) {
+            return [
+                'success' => false,
+                'message' => "Tidak ada setoran sirkulasi pada tanggal {$cleanDate} untuk diproses.",
+                'jurnal'  => null,
+            ];
+        }
+
+        $operatorId = $userId ?? (auth()->id() ?? 1);
+        $operatorLabel = $isAuto ? 'Sistem Otomatis (Pasca Tutup Kas)' : 'Staf Akuntansi';
+
+        $jurnalResult = DB::transaction(function () use ($cleanDate, $totalSetoran, $daftarSetoran, $operatorId, $operatorLabel) {
+            $noJurnal = JurnalUmum::generateNomorJurnal($cleanDate);
+
+            $jurnal = JurnalUmum::create([
+                'no_jurnal'    => $noJurnal,
+                'tanggal'      => $cleanDate,
+                'tipe'         => 'auto',
+                'sumber'       => 'sirkulasi',
+                'referensi'    => "SETOR-SIRK-{$cleanDate}",
+                'keterangan'   => "Penerimaan Kas Setoran Agen Sirkulasi {$cleanDate} ({$operatorLabel})",
+                'total_debet'  => $totalSetoran,
+                'total_kredit' => $totalSetoran,
+                'is_balanced'  => true,
+                'status'       => 'posted',
+                'user_id'      => $operatorId,
+            ]);
+
+            $urutan = 1;
+            $debitByAccount = [];
+            foreach ($daftarSetoran as $km) {
+                $nominalRow = (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0);
+                if ($nominalRow <= 0) {
+                    continue;
+                }
+                $acc = $this->resolveCashOrBankAccount($km);
+                if (!isset($debitByAccount[$acc['kode']])) {
+                    $debitByAccount[$acc['kode']] = ['nama' => $acc['nama'], 'nominal' => 0.0];
+                }
+                $debitByAccount[$acc['kode']]['nominal'] += $nominalRow;
+            }
+
+            if (empty($debitByAccount)) {
+                $accBca = $this->getMappedAccount('bank_bca');
+                $debitByAccount[$accBca['kode']] = ['nama' => $accBca['nama'], 'nominal' => $totalSetoran];
+            }
+
+            foreach ($debitByAccount as $kodeDebet => $rowDebet) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id' => $jurnal->id,
+                    'kode_perkiraan' => $kodeDebet,
+                    'nama_perkiraan' => $rowDebet['nama'],
+                    'debet'          => $rowDebet['nominal'],
+                    'kredit'         => 0,
+                    'urutan'         => $urutan++,
+                ]);
+            }
+
+            $akunPiutangSirk = $this->getMappedAccount('piutang_sirkulasi');
+            JurnalUmumDetail::create([
+                'jurnal_umum_id' => $jurnal->id,
+                'kode_perkiraan' => $akunPiutangSirk['kode'],
+                'nama_perkiraan' => $akunPiutangSirk['nama'],
+                'debet'          => 0,
+                'kredit'         => $totalSetoran,
+                'urutan'         => $urutan++,
+            ]);
+
+            foreach ($daftarSetoran as $km) {
+                $km->update([
+                    'is_pulled_accounting'  => true,
+                    'status_tarik_akunting' => true,
+                ]);
+
+                if (!empty($km->no_faktur_ref)) {
+                    $this->syncFakturFromLatestSource($km->no_faktur_ref, true);
+                }
+            }
+
+            LogHitungAkuntansi::create([
+                'jenis'             => 'pembayaran_sirkulasi',
+                'tanggal_transaksi' => $cleanDate,
+                'total_faktur'      => $daftarSetoran->count(),
+                'total_nominal'     => $totalSetoran,
+                'status'            => 'sukses',
+                'nomor_jurnal'      => $noJurnal,
+                'user_id'           => $operatorId,
+                'catatan'           => "Penarikan setoran sirkulasi {$daftarSetoran->count()} transaksi ({$operatorLabel}). No Jurnal: {$noJurnal}",
+            ]);
+
+            AuditLogAkuntansi::catat(
+                'HITUNG_PEMBAYARAN',
+                'SIRKULASI',
+                "Hitung pembayaran sirkulasi tanggal {$cleanDate} sebesar Rp " . number_format($totalSetoran, 0, ',', '.') . " (Jurnal: {$noJurnal}) oleh {$operatorLabel}"
+            );
+
+            return $jurnal;
+        });
+
+        return [
+            'success' => true,
+            'message' => "Pembayaran sirkulasi tanggal {$cleanDate} berhasil dihitung dan diposting ke GL.",
             'jurnal'  => $jurnalResult,
         ];
     }

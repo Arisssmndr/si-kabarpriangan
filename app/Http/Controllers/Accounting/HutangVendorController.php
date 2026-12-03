@@ -108,7 +108,11 @@ class HutangVendorController extends Controller
         $dpp = (float) $request->dpp;
         $ppn = (float) $request->input('ppn', 0);
         $pph23 = (float) $request->input('pph23', 0);
-        $totalTagihan = max(0, $dpp + $ppn - $pph23);
+        $brutoTagihan = $dpp + $ppn;
+        if ($pph23 > $brutoTagihan) {
+            return redirect()->back()->withInput()->with('error', 'Potongan PPh 23 tidak boleh melebihi total tagihan bruto (DPP + PPN).');
+        }
+        $totalTagihan = max(0, $brutoTagihan - $pph23);
 
         $akunUtang = $this->accountingService->getMappedAccount('utang_usaha_ap');
         $akunBeban = AkunPerkiraan::where('kode_perkiraan', $request->kode_perkiraan_beban)->first();
@@ -202,6 +206,9 @@ class HutangVendorController extends Controller
     public function bayar(Request $request, int $id)
     {
         $tagihan = VendorTagihan::findOrFail($id);
+        if (in_array($tagihan->status, ['draft', 'batal'], true)) {
+            return redirect()->back()->with('error', "Tagihan vendor berstatus '{$tagihan->status}' tidak dapat dibayar sebelum disetujui/tercatat.");
+        }
         if ($tagihan->status === 'lunas' || (float) $tagihan->sisa_utang <= 0) {
             return redirect()->back()->with('error', 'Tagihan vendor ini sudah berstatus LUNAS.');
         }
@@ -209,7 +216,7 @@ class HutangVendorController extends Controller
         $request->validate([
             'tanggal_bayar'           => 'required|date',
             'nominal_bayar'           => 'required|numeric|min:1',
-            'kode_perkiraan_kas_bank' => 'required|string|max:30',
+            'kode_perkiraan_kas_bank' => 'required|string|max:60',
             'metode_bayar'            => 'required|string|max:30',
             'keterangan'              => 'nullable|string|max:255',
         ]);

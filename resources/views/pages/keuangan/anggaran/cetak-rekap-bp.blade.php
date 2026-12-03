@@ -166,7 +166,7 @@
                                         CAIR KAS
                                     </span>
                                 @elseif($bp->status === 'approved')
-                                    <span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                                    <span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded-full bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         SIAP CAIR
                                     </span>
                                 @elseif($bp->status === 'rejected')
@@ -206,10 +206,10 @@
                         <td class="py-2.5 px-2 text-right font-mono-report font-black text-blue-950">
                             {{ number_format($totalAcc, 2, ',', '.') }}
                         </td>
-                        <td class="py-2.5 px-2 text-center font-mono-report font-black text-emerald-800">
+                        <td class="py-2.5 px-2 text-center font-mono-report font-black text-kp-blue-700">
                             Cair: {{ number_format($totalCair, 0, ',', '.') }}
                         </td>
-                        <td class="py-2.5 px-2 text-center font-mono-report font-black text-amber-800">
+                        <td class="py-2.5 px-2 text-center font-mono-report font-black text-slate-700">
                             Pending: {{ number_format($totalPending, 0, ',', '.') }}
                         </td>
                     </tr>

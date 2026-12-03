@@ -101,6 +101,7 @@
                         <option value="tunai" {{ request('metode', $metode ?? '') === 'tunai' ? 'selected' : '' }}>Kasir Tunai</option>
                         <option value="bca" {{ request('metode', $metode ?? '') === 'bca' ? 'selected' : '' }}>Transfer BCA</option>
                         <option value="bjb" {{ request('metode', $metode ?? '') === 'bjb' ? 'selected' : '' }}>Transfer BJB</option>
+                        <option value="qris" {{ request('metode', $metode ?? '') === 'qris' ? 'selected' : '' }}>QRIS</option>
                     </select>
                 </div>
 

@@ -15,7 +15,7 @@ class FakturSyncService
      * Sinkronisasi Transaksi Iklan (Koran / Online / TV) ke Buku Faktur Keuangan
      * Menjamin 1 Transaksi = 1 Nomor Faktur Resmi di seluruh sistem.
      */
-    public static function syncFromTransaksi(object $transaksi, string $mediaType): ?Faktur
+    public static function syncFromTransaksi(object $transaksi, string $mediaType, ?bool $markPulled = null): ?Faktur
     {
         $userId = Auth::id() ?? 1;
 
@@ -122,6 +122,10 @@ class FakturSyncService
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('faktur', 'status_bayar')) {
             $fakturPayload['status_bayar'] = ($status === 'lunas') ? 'lunas' : 'belum';
+        }
+        if ($markPulled !== null && \Illuminate\Support\Facades\Schema::hasColumn('faktur', 'is_pulled_akuntansi')) {
+            $fakturPayload['is_pulled_akuntansi'] = $markPulled;
+            $fakturPayload['pulled_at'] = $markPulled ? Carbon::now() : null;
         }
 
         $faktur = Faktur::updateOrCreate(

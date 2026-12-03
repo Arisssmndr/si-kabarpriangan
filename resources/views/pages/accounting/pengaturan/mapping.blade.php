@@ -65,9 +65,14 @@
                                 <div class="lg:w-1/2">
                                     <select name="mappings[{{ $map->id }}]"
                                             class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 font-mono tabular-nums focus:outline-none focus:border-kp-blue-600 transition">
+                                        @if(!in_array($map->kode_perkiraan, $coaCodes ?? [], true))
+                                            <option value="{{ $map->kode_perkiraan }}" selected>
+                                                {{ $map->kode_perkiraan }} — {{ $map->nama_perkiraan }} (Default Sistem)
+                                            </option>
+                                        @endif
                                         @foreach($daftarAkun as $akun)
                                             <option value="{{ $akun->kode_perkiraan }}" {{ $map->kode_perkiraan === $akun->kode_perkiraan ? 'selected' : '' }}>
-                                                {{ $akun->kode_perkiraan }} — {{ $akun->nama_perkiraan }}
+                                                {{ $akun->kode_perkiraan }} — {{ $akun->nama_perkiraan }} ({{ $akun->bidang_singkat }})
                                             </option>
                                         @endforeach
                                     </select>

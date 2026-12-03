@@ -46,3 +46,12 @@ Schedule::command('accounting:auto-tarik-penjualan-iklan')
     ->everyFiveMinutes()
     ->name('sikapri_accounting_auto_tarik_penjualan_iklan')
     ->withoutOverlapping();
+
+// ========================================================
+// AKUNTANSI: AUTO-TARIK PEMBAYARAN KASIR KE GL (HYBRID ENTERPRISE)
+// ========================================================
+// Berjalan berkala untuk shift kasir yang sudah Tutup Kas (Closing) & tidak sedang Buka Data
+Schedule::command('accounting:auto-tarik-pembayaran-kasir')
+    ->everyFiveMinutes()
+    ->name('sikapri_accounting_auto_tarik_pembayaran_kasir')
+    ->withoutOverlapping();

@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="space-y-6" x-data="{
+    <div class="space-y-5" x-data="{
         divisi: '{{ old('divisi', $selectedDivisi ?? '') }}',
         allCoa: {{ json_encode($allCoaByBidang) }},
         plafonByBidang: {{ json_encode($plafonByBidang) }},
@@ -16,10 +16,44 @@
             return this.allCoa[this.divisi];
         },
         get currentPlafon() {
-            if (!this.divisi || !this.plafonByBidang[this.divisi]) {
-                return { plafon: 0, realisasi: 0, sisa: 0 };
+            if (this.selectedCoaDetail) {
+                return {
+                    plafon: Number(this.selectedCoaDetail.alokasi || 0),
+                    realisasi: Number(this.selectedCoaDetail.realisasi || 0),
+                    sisa: Number(this.selectedCoaDetail.sisa || 0),
+                    label: this.selectedCoaDetail.nama + ' (' + this.selectedCoaDetail.kode + ')',
+                    isCoa: true
+                };
             }
-            return this.plafonByBidang[this.divisi];
+            if (!this.divisi || !this.plafonByBidang[this.divisi]) {
+                return { plafon: 0, realisasi: 0, sisa: 0, label: '', isCoa: false };
+            }
+            return {
+                ...this.plafonByBidang[this.divisi],
+                label: 'Akumulasi Bidang',
+                isCoa: false
+            };
+        },
+        get isExceedPlafon() {
+            if (!this.divisi) return false;
+            const sisa = Number(this.currentPlafon?.sisa || 0);
+            const nom = Number(this.nominal || 0);
+            if (sisa <= 0) return true;
+            return nom > sisa;
+        },
+        get exceedWarningMessage() {
+            if (!this.divisi) return '';
+            const sisa = Number(this.currentPlafon?.sisa || 0);
+            const nom = Number(this.nominal || 0);
+            const targetName = this.currentPlafon.isCoa ? 'perkiraan ' + this.currentPlafon.label : 'bidang ini';
+            if (sisa <= 0) {
+                return 'Sisa plafon RAB ' + targetName + ' telah habis (' + this.formatRupiah(sisa) + '). Pengajuan baru tidak dapat diproses!';
+            }
+            if (nom > sisa) {
+                const selisih = nom - sisa;
+                return 'Nominal pengajuan (' + this.formatRupiah(nom) + ') melebihi sisa plafon ' + targetName + ' (' + this.formatRupiah(sisa) + '). Kelebihan: ' + this.formatRupiah(selisih) + '. Pengajuan tidak dapat disimpan!';
+            }
+            return '';
         },
         get selectedCoaDetail() {
             const firstKode = this.coaRows[0]?.kode || this.selectedKode;
@@ -68,39 +102,37 @@
         }
     }">
 
-        <!-- Tier 1: Header Halaman Standar Divisi Iklan -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-                <img src="{{ asset('kabarpriangan.png') }}" 
-                     alt="Kabar Priangan" 
-                     class="h-9 sm:h-10 w-auto object-contain shrink-0"
+        <!-- 1. Header Halaman (Standar Style Guide 60-30-10) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <a href="{{ route('keuangan.anggaran.index') }}"
+                   class="w-10 h-10 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-700 transition font-bold text-sm shrink-0">
+                    ←
+                </a>
+                <img src="{{ asset('kabarpriangan.png') }}"
+                     alt="Kabar Priangan"
+                     class="h-9 sm:h-10 w-auto object-contain shrink-0 hidden sm:block"
                      onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
-                <div>
+                <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Entry BP Priangan (Bukti Pengeluaran Anggaran)
                         </h1>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 shrink-0">
                             Standar DOS ANGGARAN.EXE
                         </span>
                     </div>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                        Pendaftaran dokumen BP operasional unit bidang &amp; pembebanan kode perkiraan (COA) terintegrasi ke buku kas
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
+                        Pendaftaran dokumen BP operasional unit bidang &amp; pembebanan kode perkiraan (COA) terintegrasi ke buku kas.
                     </p>
                 </div>
-            </div>
-            <div class="flex items-center gap-2.5">
-                <a href="{{ route('keuangan.anggaran.index') }}" 
-                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition">
-                    &larr; Kembali ke Daftar BP
-                </a>
             </div>
         </div>
 
         @if(isset($errors) && $errors->any())
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-800">
-                <div class="font-bold mb-1 text-slate-900">Terdapat kesalahan pengisian formulir:</div>
-                <ul class="list-disc list-inside space-y-0.5 text-slate-700">
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700 shadow-2xs">
+                <div class="font-bold mb-1">Terdapat kesalahan pengisian formulir:</div>
+                <ul class="list-disc list-inside space-y-0.5 text-xs sm:text-sm">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -109,115 +141,119 @@
         @endif
 
         <div class="max-w-4xl mx-auto">
-            <form action="{{ route('keuangan.anggaran.store') }}" method="POST" class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-xs space-y-6">
+            <form action="{{ route('keuangan.anggaran.store') }}" method="POST"
+                  @submit="if (isExceedPlafon) { $event.preventDefault(); alert(exceedWarningMessage); return false; }"
+                  class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-6">
                 @csrf
 
                 <!-- BAGIAN 1: IDENTITAS DOKUMEN & BIDANG -->
                 <div>
-                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider pb-2 border-b border-slate-200 flex items-center justify-between">
-                        <span>1. Identitas Dokumen &amp; Unit Bidang</span>
-                        <span class="text-xs text-slate-400 font-normal normal-case">Nomor register otomatis diterbitkan saat disetujui</span>
-                    </h2>
+                    <div class="pb-2.5 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold text-slate-900">1. Identitas Dokumen &amp; Unit Bidang</h2>
+                        <span class="text-xs text-slate-500">Nomor register otomatis diterbitkan saat disetujui</span>
+                    </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                        <!-- Nomor Pengajuan Dokumen -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Pengajuan Dokumen <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Pengajuan Dokumen <span class="text-rose-500">*</span></label>
                             <input type="text" name="no_pengajuan" value="{{ old('no_pengajuan', $noPengajuanSuggested) }}" required readonly
-                                   class="w-full h-11 text-xs font-mono font-bold rounded-xl border border-slate-300 px-3.5 bg-slate-50 text-slate-700 cursor-not-allowed">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Format: ANG-YYYYMM-XXX (Nomor antrean resmi pengajuan)</span>
+                                   class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-slate-100 text-sm font-mono font-bold text-slate-700 cursor-not-allowed">
+                            <span class="text-xs text-slate-500 mt-1 block">Format: ANG-YYYYMM-XXX (Nomor antrean resmi pengajuan)</span>
                         </div>
 
-                        <!-- Nomor BP Priangan (Sistem DOS) -->
                         <div>
-                            <div class="flex items-center justify-between mb-1">
+                            <div class="flex items-center justify-between mb-1.5">
                                 <label class="block text-xs font-semibold text-slate-700">Nomor BP Priangan (Sistem DOS) <span class="text-rose-500">*</span></label>
-                                <span class="text-[10px] font-semibold text-kp-blue-700 bg-kp-blue-50 px-2 py-0.5 rounded border border-kp-blue-200">Auto / Bisa Diedit</span>
+                                <span class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-2 py-0.5 rounded-md border border-kp-blue-200">Auto / Bisa Diedit</span>
                             </div>
                             <input type="text" name="no_bp" value="{{ old('no_bp', $noBpSuggested ?? 'BP-' . date('Ym') . '-0001') }}" required
-                                   class="w-full h-11 text-xs font-mono font-bold rounded-xl border border-slate-300 px-3.5 bg-white text-slate-900 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Format resmi DOS BP: BP-YYYYMM-XXXX (Dicetak pada continuous form)</span>
+                                   class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <span class="text-xs text-slate-500 mt-1 block">Format resmi DOS BP: BP-YYYYMM-XXXX (Dicetak pada continuous form)</span>
                         </div>
 
-                        <!-- Bidang Priangan (Kode Bagian 01 s/d 21) -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bidang Priangan (Kode Bagian) <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bidang Priangan (Kode Bagian) <span class="text-rose-500">*</span></label>
                             <select name="divisi" x-model="divisi" @change="onBidangChange()" required
-                                    class="w-full h-11 text-xs rounded-xl border border-slate-300 px-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 font-semibold text-slate-800">
-                                <option value="">-- Pilih Bidang Priangan (01 s/d 21) --</option>
+                                    class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                <option value="">-- Pilih Bidang Priangan --</option>
                                 @foreach($daftarDivisi as $key => $label)
                                     <option value="{{ $key }}" {{ old('divisi', $selectedDivisi ?? '') === $key ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
                             </select>
-                            <span class="text-[10px] text-slate-400 mt-1 block">Pilih unit kerja penanggung jawab anggaran operasional</span>
+                            <span class="text-xs text-slate-500 mt-1 block">Pilih unit kerja penanggung jawab anggaran operasional</span>
                         </div>
 
-                        <!-- Tanggal Pengajuan -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pengajuan <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Pengajuan <span class="text-rose-500">*</span></label>
                             <input type="date" name="tanggal_pengajuan" value="{{ old('tanggal_pengajuan', date('Y-m-d')) }}" required
-                                   class="w-full h-11 text-xs rounded-xl border border-slate-300 px-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-800 font-semibold">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Tanggal buku pengajuan bukti pengeluaran</span>
+                                   class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <span class="text-xs text-slate-500 mt-1 block">Tanggal buku pengajuan bukti pengeluaran</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- BAGIAN 2: PEMBEBANAN KODE PERKIRAAN (COA) & SISA RAB -->
                 <div class="pt-2">
-                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider pb-2 border-b border-slate-200 flex items-center justify-between">
-                        <span>2. Pembebanan Akun Perkiraan (COA Sesuai Printout Cetak)</span>
-                        <span class="text-xs text-kp-blue-700 font-semibold bg-kp-blue-50 px-2 py-0.5 rounded border border-kp-blue-200">Klasifikasi Biaya Otomatis</span>
-                    </h2>
+                    <div class="pb-2.5 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold text-slate-900">2. Pembebanan Akun Perkiraan (COA)</h2>
+                        <span class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2.5 py-0.5 rounded-lg">Klasifikasi Biaya Otomatis</span>
+                    </div>
 
-                    <!-- Panel Info Plafon Bidang Aktif -->
-                    <div x-show="divisi" class="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <!-- Panel Info Plafon Akun / Bidang Aktif -->
+                    <div x-show="divisi" class="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <span class="text-xs font-semibold text-slate-500 block uppercase">Plafon RAB Bulan Ini</span>
-                            <span class="font-mono font-bold text-slate-800 text-sm" x-text="formatRupiah(currentPlafon.plafon)"></span>
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block" x-text="currentPlafon.isCoa ? 'Plafon RAB Akun' : 'Plafon Akumulasi Bidang'"></span>
+                            <span class="font-mono tabular-nums font-bold text-slate-900 text-base mt-1 block" x-text="formatRupiah(currentPlafon.plafon)"></span>
+                            <span class="text-xs text-kp-blue-700 block truncate font-medium mt-0.5" x-text="currentPlafon.label"></span>
                         </div>
                         <div>
-                            <span class="text-xs font-semibold text-slate-500 block uppercase">Total Realisasi Terpakai</span>
-                            <span class="font-mono font-bold text-kp-blue-700 text-sm" x-text="formatRupiah(currentPlafon.realisasi)"></span>
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block" x-text="currentPlafon.isCoa ? 'Realisasi Akun' : 'Realisasi Bidang'"></span>
+                            <span class="font-mono tabular-nums font-bold text-kp-blue-700 text-base mt-1 block" x-text="formatRupiah(currentPlafon.realisasi)"></span>
                         </div>
                         <div>
-                            <span class="text-xs font-semibold text-slate-500 block uppercase">Sisa Plafon Bidang</span>
-                            <span class="font-mono font-bold text-sm text-slate-900" x-text="formatRupiah(currentPlafon.sisa)"></span>
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block" x-text="currentPlafon.isCoa ? 'Sisa Plafon Akun' : 'Sisa Plafon Bidang'"></span>
+                            <span class="font-mono tabular-nums font-bold text-base mt-1 block"
+                                  :class="currentPlafon.sisa > 0 ? 'text-kp-blue-700' : 'text-rose-600'"
+                                  x-text="formatRupiah(currentPlafon.sisa)"></span>
                         </div>
                     </div>
 
+                    <div x-show="divisi && currentPlafon.sisa <= 0" class="mt-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm shadow-2xs">
+                        <strong class="block font-bold" x-text="currentPlafon.isCoa ? 'Plafon Akun Perkiraan Telah Habis' : 'Plafon RAB Bidang Telah Habis'"></strong>
+                        <span class="leading-relaxed block mt-0.5">Sisa plafon saat ini adalah <strong class="font-mono text-rose-700" x-text="formatRupiah(currentPlafon.sisa)"></strong>. Pengajuan baru untuk <span x-text="currentPlafon.label"></span> tidak dapat diproses sebelum plafon disesuaikan pada menu RAB Priangan.</span>
+                    </div>
+
                     <div class="mt-4 space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
                             <label class="block text-xs font-semibold text-slate-700">
                                 Daftar Kode Perkiraan &amp; Nama Akun (COA) <span class="text-rose-500">*</span>
                             </label>
                             <button type="button" @click="addCoaRow()"
-                                    class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold transition shadow-2xs cursor-pointer">
+                                    class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-xs cursor-pointer">
                                 <span>+ Tambah Kode Perkiraan (COA)</span>
                             </button>
                         </div>
 
-                        <!-- Hidden utama untuk kompatibilitas 1 baris -->
                         <input type="hidden" name="kode_perkiraan" :value="coaRows[0]?.kode || ''">
                         <input type="hidden" name="nama_perkiraan" :value="coaRows[0]?.nama || ''">
 
-                        <!-- Loop Baris Kode Perkiraan -->
                         <template x-for="(row, idx) in coaRows" :key="idx">
-                            <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2.5">
+                            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-slate-900 uppercase tracking-wider" x-text="'Rincian Perkiraan #' + (idx + 1)"></span>
+                                    <span class="text-xs font-bold text-slate-800 uppercase tracking-wider" x-text="'Rincian Perkiraan #' + (idx + 1)"></span>
                                     <button type="button" x-show="coaRows.length > 1" @click="removeCoaRow(idx)"
-                                            class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                                            class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
                                         Hapus Baris
                                     </button>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div class="sm:col-span-2">
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Akun Perkiraan (COA)</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Akun Perkiraan (COA)</label>
                                         <select :name="'coa_items[' + idx + '][kode]'" x-model="row.kode" @change="onRowCoaChange(idx, $event)" required
-                                                class="w-full h-11 text-xs font-mono font-semibold rounded-xl border border-slate-300 px-3.5 bg-white text-slate-800 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
+                                                class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                             <option value="">-- Pilih Kode Perkiraan (COA) Sesuai Rincian Biaya --</option>
                                             <template x-for="item in currentCoaList" :key="item.kode">
                                                 <option :value="item.kode" x-text="item.kode + ' - ' + item.nama"></option>
@@ -227,33 +263,33 @@
                                     </div>
 
                                     <div x-show="coaRows.length > 1">
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Pos Ini (Rp) *</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal Pos Ini (Rp) <span class="text-rose-500">*</span></label>
                                         <input type="number" :name="'coa_items[' + idx + '][nominal]'" x-model="row.nominal" @input="recalcTotal()" min="0" step="1000" placeholder="Contoh: 500000"
-                                               class="w-full h-11 text-xs font-mono font-bold rounded-xl border border-slate-300 px-3.5 bg-white text-slate-900 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
+                                               class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
                                     </div>
 
                                     <div x-show="coaRows.length > 1">
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Pos (Opsional)</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Pos (Opsional)</label>
                                         <input type="text" :name="'coa_items[' + idx + '][rincian]'" x-model="row.rincian" placeholder="Rincian penggunaan pos ini..."
-                                               class="w-full h-11 text-xs rounded-xl border border-slate-300 px-3.5 bg-white text-slate-800 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
+                                               class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
                                     </div>
                                 </div>
 
                                 <template x-if="getCoaDetailByKode(row.kode)">
-                                    <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-700">
+                                    <div class="pt-2.5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-700">
                                         <div>
-                                            <span class="font-bold text-kp-blue-700">Akun:</span>
-                                            <span class="font-mono font-bold" x-text="row.kode"></span> &mdash; <span class="font-semibold" x-text="row.nama"></span>
+                                            <span class="font-semibold text-kp-blue-700">Akun:</span>
+                                            <span class="font-mono font-bold text-slate-900" x-text="row.kode"></span> &mdash; <span class="font-semibold" x-text="row.nama"></span>
                                         </div>
                                         <div class="flex items-center gap-3">
                                             <template x-if="getCoaDetailByKode(row.kode).alokasi > 0">
                                                 <div class="flex items-center gap-3">
                                                     <span>Plafon Pos: <strong class="font-mono text-slate-900" x-text="formatRupiah(getCoaDetailByKode(row.kode).alokasi)"></strong></span>
-                                                    <span>Sisa Pos: <strong class="font-mono font-bold text-kp-blue-700" x-text="formatRupiah(getCoaDetailByKode(row.kode).sisa)"></strong></span>
+                                                    <span :class="getCoaDetailByKode(row.kode).sisa > 0 ? 'text-kp-blue-700' : 'text-rose-600'">Sisa Pos: <strong class="font-mono font-bold" x-text="formatRupiah(getCoaDetailByKode(row.kode).sisa)"></strong></span>
                                                 </div>
                                             </template>
                                             <template x-if="getCoaDetailByKode(row.kode).alokasi <= 0">
-                                                <span class="text-slate-400 italic">Mengikuti plafon umum bidang</span>
+                                                <span class="text-slate-500">Mengikuti plafon umum bidang</span>
                                             </template>
                                         </div>
                                     </div>
@@ -261,7 +297,7 @@
                             </div>
                         </template>
 
-                        <span class="text-[10px] text-slate-500 block">
+                        <span class="text-xs text-slate-500 block">
                             Anda dapat memilih 1 Kode Perkiraan saja, atau klik <strong>"+ Tambah Kode Perkiraan (COA)"</strong> jika dalam 1 pengajuan bidang terdapat beberapa pos biaya sekaligus.
                         </span>
                     </div>
@@ -269,43 +305,49 @@
 
                 <!-- BAGIAN 3: NOMINAL PENGAJUAN & PENERIMA DANA -->
                 <div class="pt-2">
-                    <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider pb-2 border-b border-slate-200 flex items-center justify-between">
-                        <span>3. Nominal Usulan &amp; Jalur Pencairan Dana</span>
-                        <span class="text-xs text-slate-400 font-normal normal-case">Diverifikasi &amp; di-ACC Manajer Keuangan</span>
-                    </h2>
+                    <div class="pb-2.5 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold text-slate-900">3. Nominal Usulan &amp; Jalur Pencairan Dana</h2>
+                        <span class="text-xs text-slate-500">Diverifikasi &amp; di-ACC Manajer Keuangan</span>
+                    </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Usulan BP (Rp) <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal Usulan BP (Rp) <span class="text-rose-500">*</span></label>
                             <input type="number" name="nominal_diajukan" x-model="nominal" min="1000" step="1000" required placeholder="Contoh: 1500000"
-                                   class="w-full h-11 text-base font-mono font-bold rounded-xl border border-slate-300 px-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-900 bg-white">
-                            <div class="flex items-center justify-between mt-1 text-xs">
-                                <span class="text-slate-400">Terbaca:</span>
-                                <span class="font-mono font-bold text-kp-blue-700" x-text="formatRupiah(nominal)"></span>
+                                   :class="isExceedPlafon ? 'border-rose-500 text-rose-900 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-500' : 'border-slate-300 text-slate-900 bg-white focus:border-kp-blue-600 focus:ring-kp-blue-600'"
+                                   class="w-full h-11 px-3.5 text-base font-mono font-bold rounded-xl border focus:outline-none focus:ring-1 transition shadow-2xs">
+                            <div class="flex items-center justify-between mt-1.5 text-xs">
+                                <span class="text-slate-500">Terbaca:</span>
+                                <span class="font-mono font-bold" :class="isExceedPlafon ? 'text-rose-600' : 'text-kp-blue-700'" x-text="formatRupiah(nominal)"></span>
+                            </div>
+
+                            <div x-show="isExceedPlafon" class="mt-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs leading-relaxed shadow-2xs">
+                                <strong class="block font-bold text-rose-900">Pengajuan Melebihi Sisa Plafon:</strong>
+                                <span x-text="exceedWarningMessage"></span>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pemohon / Penerima Dana <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pemohon / Penerima Dana <span class="text-rose-500">*</span></label>
                             <input type="text" name="pemohon" value="{{ old('pemohon', Auth::user()->name ?? '') }}" required placeholder="Nama staf / penanggungjawab teknis..."
-                                   class="w-full h-11 text-xs font-semibold rounded-xl border border-slate-300 px-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-900">
-                            <span class="text-[10px] text-slate-400 mt-1 block">Nama orang yang menerima pencairan dana</span>
+                                   class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <span class="text-xs text-slate-500 mt-1 block">Nama orang yang menerima pencairan dana</span>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Pencairan Kas <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Metode Pencairan Kas <span class="text-rose-500">*</span></label>
                             <select name="metode_pencairan" x-model="metodePencairan" required
-                                    class="w-full h-11 text-xs font-semibold rounded-xl border border-slate-300 px-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 text-slate-800">
+                                    class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 <option value="tunai">Kasir (Kas Tunai Priangan)</option>
                                 <option value="transfer">Transfer Rekening Bank Priangan</option>
                             </select>
-                            <span class="text-[10px] text-slate-400 mt-1 block">Kasir akan mencairkan sesuai metode yang dipilih</span>
+                            <span class="text-xs text-slate-500 mt-1 block">Kasir akan mencairkan sesuai metode yang dipilih</span>
                         </div>
 
-                        <div x-show="metodePencairan === 'transfer'" class="grid grid-cols-2 gap-2">
+                        <div x-show="metodePencairan === 'transfer'" class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Priangan</label>
-                                <select name="bank_penerima" class="w-full h-11 text-xs font-semibold rounded-xl border border-slate-300 px-3 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bank Priangan</label>
+                                <select name="bank_penerima" class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
                                     <option value="BCA">BCA (Operasional)</option>
                                     <option value="BJB">BJB (Koran)</option>
                                     <option value="Mandiri">Mandiri (Iklan)</option>
@@ -313,9 +355,9 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Rekening Tujuan</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">No. Rekening Tujuan</label>
                                 <input type="text" name="no_rekening" value="{{ old('no_rekening') }}" placeholder="No. rekening..."
-                                       class="w-full h-11 text-xs font-mono font-bold rounded-xl border border-slate-300 px-3 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
+                                       class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
                             </div>
                         </div>
                     </div>
@@ -323,73 +365,31 @@
 
                 <!-- BAGIAN 4: RINCIAN KEPERLUAN -->
                 <div class="pt-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Rincian Keperluan Penggunaan Dana <span class="text-rose-500">*</span></label>
-                    <textarea name="keterangan" rows="3" required placeholder="Jelaskan kebutuhan pengeluaran dana operasional secara spesifik (misal: Biaya peliputan liputan khusus Pilkada, pembelian kertas HVS &amp; tinta mesin cetak web, servis berkala armada distribusi, konsumsi rapat redaksi)..."
-                              class="w-full text-xs rounded-xl border border-slate-300 p-3.5 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 leading-relaxed text-slate-900">{{ old('keterangan') }}</textarea>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Keterangan / Rincian Keperluan Penggunaan Dana <span class="text-rose-500">*</span></label>
+                    <textarea name="keterangan" rows="3" required placeholder="Jelaskan kebutuhan pengeluaran dana operasional secara spesifik (misal: Biaya peliputan khusus, pembelian kertas HVS &amp; tinta cetak web, servis berkala armada distribusi, konsumsi rapat redaksi)..."
+                              class="w-full text-sm rounded-xl border border-slate-300 p-3.5 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 leading-relaxed shadow-2xs">{{ old('keterangan') }}</textarea>
                 </div>
 
-                <!-- Status Pengesahan Dokumen BP / Jalur Otorisasi -->
-                <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div>
-                            <span class="font-bold text-slate-900 block text-sm">Jalur Otorisasi Dokumen BP</span>
-                            <span class="text-slate-500 text-xs">Pilih apakah pengajuan harus melalui review ACC Manajer Keuangan atau langsung diterbitkan Register PR (khusus dana darurat / urgen).</span>
-                        </div>
-                        <select name="status_persetujuan" id="status_persetujuan" onchange="toggleAlurNotice(this.value)"
-                                class="h-11 text-xs font-semibold rounded-xl border border-slate-300 px-3.5 bg-white text-slate-900 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600 cursor-pointer">
-                            <option value="pending" selected>Reguler — Menunggu Persetujuan (ACC) Keuangan</option>
-                            <option value="approved">Urgen / Dadakan — Langsung Disetujui (Terbitkan PR Siap Cair)</option>
-                        </select>
+                <input type="hidden" name="status_persetujuan" value="pending">
+
+                <!-- Tombol Aksi -->
+                <div class="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-3 pt-4 border-t border-slate-200">
+                    <div x-show="isExceedPlafon" class="text-xs sm:text-sm font-semibold text-rose-600">
+                        Pengajuan melebihi sisa plafon, tombol simpan dinonaktifkan.
                     </div>
-
-                    <!-- Keterangan Dinamis Alur -->
-                    <div id="notice-pending" class="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 flex items-start gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-kp-blue-600 shrink-0 mt-1.5"></span>
-                        <div>
-                            <strong>Alur Reguler:</strong> Dokumen berstatus <strong>Pending</strong> dan masuk antrean Manajer Keuangan untuk di-ACC terlebih dahulu. Setelah di-ACC, Register PR terbit dan dapat dicairkan oleh Kasir.
-                        </div>
+                    <div x-show="!isExceedPlafon"></div>
+                    <div class="flex items-center gap-2.5">
+                        <a href="{{ route('keuangan.anggaran.index') }}"
+                           class="inline-flex items-center h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition cursor-pointer">
+                            Batal
+                        </a>
+                        <button type="submit"
+                                :disabled="isExceedPlafon"
+                                :class="isExceedPlafon ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed shadow-none' : 'bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white border-kp-blue-600 cursor-pointer shadow-xs'"
+                                class="inline-flex items-center h-10 px-5 rounded-xl text-sm font-bold transition border">
+                            Simpan &amp; Terbitkan BP Priangan
+                        </button>
                     </div>
-
-                    <div id="notice-approved" style="display: none;" class="p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 flex items-start gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-kp-blue-600 shrink-0 mt-1.5"></span>
-                        <div>
-                            <strong>Jalur Cepat (Urgen / Dadakan):</strong> Sistem langsung menerbitkan <strong>Nomor Register PR (Siap Cair)</strong> secara otomatis sehingga dana operasional dapat segera dicairkan ke Kasir tanpa menunggu antrean review.
-                        </div>
-                    </div>
-                </div>
-
-                <script>
-                    function toggleAlurNotice(val) {
-                        const np = document.getElementById('notice-pending');
-                        const na = document.getElementById('notice-approved');
-                        if (val === 'approved') {
-                            np.style.display = 'none';
-                            na.style.display = 'flex';
-                        } else {
-                            np.style.display = 'flex';
-                            na.style.display = 'none';
-                        }
-                    }
-                </script>
-
-                <!-- Notice Alur Integrasi Kas Priangan -->
-                <div class="p-4 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-xs text-kp-blue-900 leading-relaxed space-y-1">
-                    <div class="font-bold">Alur Integrasi Pengeluaran Kas (Anggaran &rarr; Keuangan &rarr; Kasir):</div>
-                    <p class="text-slate-600">
-                        1. <strong>Bagian Anggaran</strong> menginput permohonan Bukti Pengeluaran (BP Priangan).<br>
-                        2. <strong>Manajer Keuangan</strong> memverifikasi dan menyetujui (ACC) sehingga terbit <strong>Nomor Register Anggaran (PR-YYYYMMDD-XXXX)</strong>.<br>
-                        3. Setelah di-ACC Keuangan, <strong>Bagian Anggaran</strong> memproses <strong>Cairkan ke Kasir &amp; Terbitkan BKK (KO-YYYYMMXXXX)</strong> untuk pencairan dana.
-                    </p>
-                </div>
-
-                <!-- Tombol Aksi (Standar Divisi Iklan) -->
-                <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-                    <a href="{{ route('keuangan.anggaran.index') }}" class="h-11 px-5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition inline-flex items-center justify-center cursor-pointer">
-                        Batal
-                    </a>
-                    <button type="submit" class="h-11 px-6 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
-                        Simpan &amp; Terbitkan BP Priangan
-                    </button>
                 </div>
             </form>
         </div>

@@ -91,8 +91,8 @@
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="py-3 px-3.5 font-semibold text-slate-900">Saldo Awal Periode</td>
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
-                            <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-500">Rp 0</td>
-                            <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
+                            <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-700">Rp {{ number_format($labaDitahanAwal ?? 0, 0, ',', '.') }}</td>
+                            <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($modalAwal + ($labaDitahanAwal ?? 0), 0, ',', '.') }}</td>
                         </tr>
                         <tr class="hover:bg-slate-50/80 transition">
                             <td class="py-3 px-3.5 text-slate-700">Laba Bersih Berjalan</td>
@@ -111,7 +111,7 @@
                         <tr class="bg-kp-blue-50/70 border-t-2 border-slate-300 font-bold text-sm">
                             <td class="py-3.5 px-3.5 uppercase text-xs text-kp-blue-900">Saldo Akhir Ekuitas</td>
                             <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
-                            <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($labaBersih - $priveDividen, 0, ',', '.') }}</td>
+                            <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format(($labaDitahanAwal ?? 0) + $labaBersih - $priveDividen, 0, ',', '.') }}</td>
                             <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">Rp {{ number_format($modalAkhir, 0, ',', '.') }}</td>
                         </tr>
                     </tfoot>

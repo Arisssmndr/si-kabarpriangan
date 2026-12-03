@@ -124,13 +124,22 @@ Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
     Route::resource('pelanggan', PelangganController::class);
     Route::get('/api/pelanggan/search', [PelangganController::class, 'search'])->name('pelanggan.search');
 
-    // Transaksi Iklan Koran
-    Route::resource('transaksikoran', TransaksiKoranController::class);
+    // Transaksi Iklan Koran (lihat faktur dibuka juga untuk Accounting via route di bawah)
+    Route::resource('transaksikoran', TransaksiKoranController::class)->except(['show']);
     Route::get('/transaksikoran/{id}/cetak', [TransaksiKoranController::class, 'cetak'])->name('transaksikoran.cetak');
     Route::get('/transaksikoran/{id}/lembar-kerja', [TransaksiKoranController::class, 'lembarKerjaPracetak'])->name('transaksikoran.lembar-kerja');
     Route::post('/transaksikoran/{id}/batalkan', [TransaksiKoranController::class, 'batalkan'])->name('transaksikoran.batalkan');
     Route::get('/transaksikoran/{id}/sppi', [SppiController::class, 'cetak'])->name('transaksikoran.sppi');
     Route::post('/sppi/{id}/konfirmasi-ttd', [SppiController::class, 'konfirmasiTtd'])->name('sppi.konfirmasi-ttd');
+});
+
+// Detail Faktur Koran (Read-Only) dapat diakses oleh Role Iklan, Kasir, dan Accounting
+Route::middleware(['auth', 'role:iklan,kasir,accounting'])
+    ->get('/transaksikoran/{transaksikoran}', [TransaksiKoranController::class, 'show'])
+    ->whereNumber('transaksikoran')
+    ->name('transaksikoran.show');
+
+Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
 
     // Modul Rekap Pracetak (Dummy Layout Sheet Harian per Tanggal Terbit)
     Route::get('/iklan/rekap-pracetak', [RekapPracetakController::class, 'index'])->name('iklan.rekap-pracetak.index');

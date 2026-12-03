@@ -186,7 +186,10 @@
                                     {{ $daftarMemo->firstItem() + $key }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
-                                    {{ $memo->nomor_memo ?? '-' }}
+                                    <span>{{ $memo->nomor_memo ?? '-' }}</span>
+                                    @if(($memo->tujuan_divisi ?? '') === 'kasir')
+                                        <span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-amber-50 text-amber-800 border border-amber-200">Kasir</span>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                     {{ $memo->tanggal_target ? \Carbon\Carbon::parse($memo->tanggal_target)->format('d/m/Y') : '-' }}

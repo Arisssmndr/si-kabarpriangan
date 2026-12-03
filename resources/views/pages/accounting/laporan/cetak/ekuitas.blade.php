@@ -189,8 +189,8 @@
                     <tr>
                         <td>Saldo Awal Periode</td>
                         <td class="text-right font-mono font-bold">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp 0</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($labaDitahanAwal ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($modalAwal + ($labaDitahanAwal ?? 0), 0, ',', '.') }}</td>
                     </tr>
                     <tr>
                         <td>Laba Bersih Tahun Berjalan</td>
@@ -207,7 +207,7 @@
                     <tr class="grandtotal-row">
                         <td>SALDO AKHIR EKUITAS</td>
                         <td class="text-right font-mono">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format($labaBersih - $priveDividen, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format(($labaDitahanAwal ?? 0) + $labaBersih - $priveDividen, 0, ',', '.') }}</td>
                         <td class="text-right font-mono">Rp {{ number_format($modalAkhir, 0, ',', '.') }}</td>
                     </tr>
                 </tbody>

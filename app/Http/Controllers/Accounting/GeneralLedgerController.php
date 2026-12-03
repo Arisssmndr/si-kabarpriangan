@@ -84,7 +84,7 @@ class GeneralLedgerController extends Controller
 
     public function glMemorial(Request $request)
     {
-        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan')->get();
+        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_bidang')->orderBy('kode_perkiraan')->get();
         return view('pages.accounting.gl.memorial', compact('daftarAkun'));
     }
 
@@ -100,7 +100,14 @@ class GeneralLedgerController extends Controller
             'sumber'      => 'nullable|in:manual,akrual',
         ]);
 
-        if ($request->akun_debet === $request->akun_kredit) {
+        [$bidangDebet, $kodeDebet] = str_contains($request->akun_debet, '|')
+            ? explode('|', $request->akun_debet, 2)
+            : [null, trim((string) $request->akun_debet)];
+        [$bidangKredit, $kodeKredit] = str_contains($request->akun_kredit, '|')
+            ? explode('|', $request->akun_kredit, 2)
+            : [null, trim((string) $request->akun_kredit)];
+
+        if ($kodeDebet === $kodeKredit && $bidangDebet === $bidangKredit) {
             return redirect()->back()->withInput()->with('error', 'Akun Debet dan Akun Kredit tidak boleh sama.');
         }
 
@@ -112,10 +119,20 @@ class GeneralLedgerController extends Controller
         $status = $request->input('action_mode', 'posted');
         $sumber = $request->input('sumber', 'manual');
         $nominal = (float) $request->nominal;
-        $akunDebet = AkunPerkiraan::where('kode_perkiraan', $request->akun_debet)->first();
-        $akunKredit = AkunPerkiraan::where('kode_perkiraan', $request->akun_kredit)->first();
 
-        $noJurnal = DB::transaction(function () use ($request, $nominal, $akunDebet, $akunKredit, $status, $sumber) {
+        $akunDebetQuery = AkunPerkiraan::where('kode_perkiraan', $kodeDebet);
+        if ($bidangDebet) {
+            $akunDebetQuery->where('kode_bidang', $bidangDebet);
+        }
+        $akunDebet = $akunDebetQuery->first();
+
+        $akunKreditQuery = AkunPerkiraan::where('kode_perkiraan', $kodeKredit);
+        if ($bidangKredit) {
+            $akunKreditQuery->where('kode_bidang', $bidangKredit);
+        }
+        $akunKredit = $akunKreditQuery->first();
+
+        $noJurnal = DB::transaction(function () use ($request, $nominal, $akunDebet, $akunKredit, $kodeDebet, $kodeKredit, $bidangDebet, $bidangKredit, $status, $sumber) {
             $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal);
             $isPosted = $status === 'posted';
 
@@ -138,7 +155,8 @@ class GeneralLedgerController extends Controller
             JurnalUmumDetail::create([
                 'jurnal_umum_id'    => $jurnal->id,
                 'akun_perkiraan_id' => $akunDebet?->id,
-                'kode_perkiraan'    => $request->akun_debet,
+                'kode_bidang'       => $akunDebet?->kode_bidang ?? $bidangDebet,
+                'kode_perkiraan'    => $kodeDebet,
                 'nama_perkiraan'    => $akunDebet ? $akunDebet->nama_perkiraan : 'Akun Debet',
                 'debet'             => $nominal,
                 'kredit'            => 0,
@@ -148,7 +166,8 @@ class GeneralLedgerController extends Controller
             JurnalUmumDetail::create([
                 'jurnal_umum_id'    => $jurnal->id,
                 'akun_perkiraan_id' => $akunKredit?->id,
-                'kode_perkiraan'    => $request->akun_kredit,
+                'kode_bidang'       => $akunKredit?->kode_bidang ?? $bidangKredit,
+                'kode_perkiraan'    => $kodeKredit,
                 'nama_perkiraan'    => $akunKredit ? $akunKredit->nama_perkiraan : 'Akun Kredit',
                 'debet'             => 0,
                 'kredit'            => $nominal,
@@ -296,15 +315,38 @@ class GeneralLedgerController extends Controller
 
     public function glBukuBesar(Request $request)
     {
-        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan')->get();
+        $masterAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan')->orderBy('kode_bidang')->get();
+        $masterByKode = $masterAkun->unique('kode_perkiraan')->keyBy('kode_perkiraan');
+
+        // Sertakan pula kode akun yang sudah memiliki mutasi posted di GL namun belum ada di master COA
+        $glOnlyAccounts = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
+            ->selectRaw('kode_perkiraan, MAX(nama_perkiraan) as nama_perkiraan')
+            ->groupBy('kode_perkiraan')
+            ->orderBy('kode_perkiraan')
+            ->get()
+            ->filter(fn ($row) => !$masterByKode->has($row->kode_perkiraan))
+            ->map(function ($row) {
+                $obj = new AkunPerkiraan([
+                    'kode_perkiraan' => $row->kode_perkiraan,
+                    'nama_perkiraan' => $row->nama_perkiraan,
+                    'kepala'         => AkunPerkiraan::deriveKepalaFromKode($row->kode_perkiraan),
+                    'saldo_normal'   => AkunPerkiraan::deriveSaldoNormalFromKode($row->kode_perkiraan),
+                    'saldo_awal'     => 0,
+                ]);
+                $obj->nama_bidang = 'GL Transaksi';
+                return $obj;
+            });
+
+        $daftarAkun = $masterByKode->values()->concat($glOnlyAccounts)->sortBy('kode_perkiraan')->values();
         $akunPilihan = $request->input('kode_perkiraan', $daftarAkun->first()?->kode_perkiraan);
         $dari = $request->input('dari');
         $sampai = $request->input('sampai');
 
-        $akun = AkunPerkiraan::where('kode_perkiraan', $akunPilihan)->first();
+        $akun = AkunPerkiraan::where('kode_perkiraan', $akunPilihan)->first()
+            ?? $daftarAkun->firstWhere('kode_perkiraan', $akunPilihan);
 
         // Hitung Saldo Awal Akumulatif (Saldo Awal Master COA + mutasi posted sebelum $dari)
-        $saldoAwalMaster = (float) ($akun?->saldo_awal ?? 0);
+        $saldoAwalMaster = (float) AkunPerkiraan::where('kode_perkiraan', $akunPilihan)->sum('saldo_awal');
         $mutasiSebelumDebet = 0.0;
         $mutasiSebelumKredit = 0.0;
 
@@ -320,24 +362,24 @@ class GeneralLedgerController extends Controller
             $mutasiSebelumKredit = (float) ($aggSebelum->k ?? 0);
         }
 
-        $isKreditNormal = ($akun?->saldo_normal === 'kredit');
+        $isKreditNormal = $akun
+            ? ($akun->saldo_normal === 'kredit')
+            : (AkunPerkiraan::deriveSaldoNormalFromKode((string) $akunPilihan) === 'kredit');
         $saldoAwal = $saldoAwalMaster + ($isKreditNormal
             ? ($mutasiSebelumKredit - $mutasiSebelumDebet)
             : ($mutasiSebelumDebet - $mutasiSebelumKredit));
 
         $query = JurnalUmumDetail::with('jurnal')
-            ->where('kode_perkiraan', $akunPilihan)
-            ->whereHas('jurnal', function ($q) use ($dari, $sampai) {
-                $q->where('status', 'posted');
-                if ($dari) {
-                    $q->whereDate('tanggal', '>=', $dari);
-                }
-                if ($sampai) {
-                    $q->whereDate('tanggal', '<=', $sampai);
-                }
-            });
+            ->join('jurnal_umum', 'jurnal_umum.id', '=', 'jurnal_umum_detail.jurnal_umum_id')
+            ->where('jurnal_umum_detail.kode_perkiraan', $akunPilihan)
+            ->where('jurnal_umum.status', 'posted')
+            ->when($dari, fn ($q) => $q->whereDate('jurnal_umum.tanggal', '>=', $dari))
+            ->when($sampai, fn ($q) => $q->whereDate('jurnal_umum.tanggal', '<=', $sampai))
+            ->orderBy('jurnal_umum.tanggal', 'asc')
+            ->orderBy('jurnal_umum_detail.id', 'asc')
+            ->select('jurnal_umum_detail.*');
 
-        $mutasiBuku = $query->latest('id')->get();
+        $mutasiBuku = $query->get();
 
         $totalDebet = (float) $mutasiBuku->sum('debet');
         $totalKredit = (float) $mutasiBuku->sum('kredit');
@@ -372,24 +414,11 @@ class GeneralLedgerController extends Controller
         $sembunyikanNol = $request->boolean('hide_zero', false);
         $startOfPeriod = Carbon::parse($periode . '-01')->startOfMonth()->toDateString();
 
-        $queryAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan');
-        if ($q !== '') {
-            $queryAkun->where(function ($sub) use ($q) {
-                $sub->where('kode_perkiraan', 'like', "%{$q}%")
-                    ->orWhere('nama_perkiraan', 'like', "%{$q}%");
-            });
-        }
-        if ($kepala !== 'all') {
-            $queryAkun->where('kepala', (int) $kepala);
-        }
-
-        $daftarAkun = $queryAkun->get();
-
-        // 1. Query saldo awal akumulatif sebelum periode berjalan (untuk akun neraca kepala 1-3 + master saldo_awal)
+        // 1. Query saldo awal akumulatif sebelum periode berjalan
         $openingMap = JurnalUmumDetail::whereHas('jurnal', function ($query) use ($startOfPeriod) {
                 $query->where('status', 'posted')->whereDate('tanggal', '<', $startOfPeriod);
             })
-            ->selectRaw('kode_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
+            ->selectRaw('kode_perkiraan, MAX(nama_perkiraan) as nama_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
             ->groupBy('kode_perkiraan')
             ->get()
             ->keyBy('kode_perkiraan');
@@ -398,10 +427,58 @@ class GeneralLedgerController extends Controller
         $mutasiMap = JurnalUmumDetail::whereHas('jurnal', function ($query) use ($periode) {
                 $query->where('status', 'posted')->where('tanggal', 'like', "{$periode}%");
             })
-            ->selectRaw('kode_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
+            ->selectRaw('kode_perkiraan, MAX(nama_perkiraan) as nama_perkiraan, COALESCE(SUM(debet), 0) as total_debet, COALESCE(SUM(kredit), 0) as total_kredit')
             ->groupBy('kode_perkiraan')
             ->get()
             ->keyBy('kode_perkiraan');
+
+        // 3. Deduplikasi master COA per kode_perkiraan (agregasi saldo_awal agar kode kembar antar Bidang tidak double-count)
+        $masterGrouped = AkunPerkiraan::aktif()
+            ->orderBy('kode_perkiraan')
+            ->orderBy('kode_bidang')
+            ->get()
+            ->groupBy('kode_perkiraan')
+            ->map(function ($group, $kode) {
+                $first = $group->first();
+                return [
+                    'kode_perkiraan' => $kode,
+                    'nama_perkiraan' => $first->nama_perkiraan,
+                    'kepala'         => (int) $first->kepala,
+                    'saldo_normal'   => $first->saldo_normal ?? AkunPerkiraan::deriveSaldoNormalFromKode($kode),
+                    'saldo_awal'     => (float) $group->sum('saldo_awal'),
+                ];
+            });
+
+        // Gabungkan kode yang ada di mutasi/opening GL namun belum terdaftar di master COA
+        $allAccounts = collect($masterGrouped->all());
+        $glCodes = $openingMap->keys()->merge($mutasiMap->keys())->unique();
+        foreach ($glCodes as $glKode) {
+            if (!$allAccounts->has($glKode)) {
+                $sample = $mutasiMap->get($glKode) ?? $openingMap->get($glKode);
+                $allAccounts->put($glKode, [
+                    'kode_perkiraan' => $glKode,
+                    'nama_perkiraan' => $sample->nama_perkiraan ?? 'Akun GL',
+                    'kepala'         => AkunPerkiraan::deriveKepalaFromKode($glKode),
+                    'saldo_normal'   => AkunPerkiraan::deriveSaldoNormalFromKode($glKode),
+                    'saldo_awal'     => 0.0,
+                ]);
+            }
+        }
+
+        $daftarAkun = $allAccounts
+            ->filter(function ($item) use ($q, $kepala) {
+                if ($kepala !== 'all' && (int) $item['kepala'] !== (int) $kepala) {
+                    return false;
+                }
+                if ($q !== '') {
+                    $needle = mb_strtolower($q);
+                    return str_contains(mb_strtolower($item['kode_perkiraan']), $needle)
+                        || str_contains(mb_strtolower($item['nama_perkiraan']), $needle);
+                }
+                return true;
+            })
+            ->sortBy('kode_perkiraan')
+            ->values();
 
         $neracaLajur = [];
         $totalMutasiDebet = 0.0;
@@ -410,21 +487,22 @@ class GeneralLedgerController extends Controller
         $totalKredit = 0.0;
 
         foreach ($daftarAkun as $akun) {
-            $isBalanceSheet = in_array((int) $akun->kepala, [1, 2, 3], true);
-            $masterAwal = (float) ($akun->saldo_awal ?? 0);
+            $kode = $akun['kode_perkiraan'];
+            $isBalanceSheet = in_array((int) $akun['kepala'], [1, 2, 3], true);
+            $masterAwal = (float) ($akun['saldo_awal'] ?? 0);
 
-            $openRow = $isBalanceSheet ? $openingMap->get($akun->kode_perkiraan) : null;
-            $openDebet = (float) ($openRow->total_debet ?? 0) + (($akun->saldo_normal !== 'kredit' && $masterAwal > 0) ? $masterAwal : 0);
-            $openKredit = (float) ($openRow->total_kredit ?? 0) + (($akun->saldo_normal === 'kredit' && $masterAwal > 0) ? $masterAwal : 0);
+            $openRow = $isBalanceSheet ? $openingMap->get($kode) : null;
+            $openDebet = (float) ($openRow->total_debet ?? 0) + (($akun['saldo_normal'] !== 'kredit' && $masterAwal > 0) ? $masterAwal : 0);
+            $openKredit = (float) ($openRow->total_kredit ?? 0) + (($akun['saldo_normal'] === 'kredit' && $masterAwal > 0) ? $masterAwal : 0);
 
-            $mutRow = $mutasiMap->get($akun->kode_perkiraan);
+            $mutRow = $mutasiMap->get($kode);
             $mutDebet = (float) ($mutRow->total_debet ?? 0);
             $mutKredit = (float) ($mutRow->total_kredit ?? 0);
 
             $cumDebet = $openDebet + $mutDebet;
             $cumKredit = $openKredit + $mutKredit;
 
-            if ($akun->saldo_normal === 'kredit') {
+            if ($akun['saldo_normal'] === 'kredit') {
                 $saldoKredit = max(0, $cumKredit - $cumDebet);
                 $saldoDebet = max(0, $cumDebet - $cumKredit);
                 $saldoAwalNet = ($openKredit - $openDebet);
@@ -444,9 +522,9 @@ class GeneralLedgerController extends Controller
             $totalKredit += $saldoKredit;
 
             $neracaLajur[] = [
-                'kode'          => $akun->kode_perkiraan,
-                'nama'          => $akun->nama_perkiraan,
-                'posisi_normal' => $akun->saldo_normal ?? 'debet',
+                'kode'          => $kode,
+                'nama'          => $akun['nama_perkiraan'],
+                'posisi_normal' => $akun['saldo_normal'] ?? 'debet',
                 'saldo_awal'    => $saldoAwalNet,
                 'mutasi_debet'  => $mutDebet,
                 'mutasi_kredit' => $mutKredit,

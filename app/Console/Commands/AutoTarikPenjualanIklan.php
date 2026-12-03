@@ -31,21 +31,26 @@ class AutoTarikPenjualanIklan extends Command
      */
     public function handle(AccountingService $accountingService): int
     {
-        $targetDate = $this->option('date') ?: Carbon::today()->toDateString();
+        $explicitDate = $this->option('date');
+        $dates = $explicitDate
+            ? [$explicitDate]
+            : [Carbon::yesterday('Asia/Jakarta')->toDateString(), Carbon::today('Asia/Jakarta')->toDateString()];
         $force = (bool) $this->option('force');
         $jamCutoff = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoff() : '14:00';
         $currentTime = Carbon::now('Asia/Jakarta')->format('H:i');
 
-        $this->info("Menjalankan penarikan omset penjualan iklan harian ke GL Akuntansi untuk tanggal {$targetDate}...");
-        $this->info("Batas jam cut-off iklan: {$jamCutoff} WIB (Waktu server saat ini: {$currentTime} WIB)");
+        foreach ($dates as $targetDate) {
+            $this->info("Menjalankan penarikan omset penjualan iklan harian ke GL Akuntansi untuk tanggal {$targetDate}...");
+            $this->info("Batas jam cut-off iklan: {$jamCutoff} WIB (Waktu server saat ini: {$currentTime} WIB)");
 
-        $result = $accountingService->prosesHitungPenjualanIklan($targetDate, null, isAuto: true, force: $force);
+            $result = $accountingService->prosesHitungPenjualanIklan($targetDate, null, isAuto: true, force: $force);
 
-        if ($result['success']) {
-            $this->info("Berhasil! {$result['message']}");
-            Log::info("Auto-tarik omset penjualan iklan sukses untuk tanggal {$targetDate}: {$result['message']}");
-        } else {
-            $this->warn("Informasi: {$result['message']}");
+            if ($result['success']) {
+                $this->info("Berhasil! {$result['message']}");
+                Log::info("Auto-tarik omset penjualan iklan sukses untuk tanggal {$targetDate}: {$result['message']}");
+            } else {
+                $this->warn("Informasi: {$result['message']}");
+            }
         }
 
         return Command::SUCCESS;

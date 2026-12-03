@@ -67,7 +67,7 @@
                     <select name="kode_perkiraan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         @foreach($daftarAkun as $item)
                             <option value="{{ $item->kode_perkiraan }}" {{ $akunPilihan === $item->kode_perkiraan ? 'selected' : '' }}>
-                                {{ $item->kode_perkiraan }} - {{ $item->nama_perkiraan }}
+                                {{ $item->kode_perkiraan }} - {{ $item->nama_perkiraan }}@if($item->bidang_singkat && $item->bidang_singkat !== '-') ({{ $item->bidang_singkat }})@endif
                             </option>
                         @endforeach
                     </select>

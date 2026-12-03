@@ -1297,19 +1297,18 @@ class LaporanController extends Controller
     }
 
     /**
-     * Resolusi Nomor Perkiraan (COA) Standar Pers:
-     * - Transaksi Tunai (100% bayar lunas di muka) menggunakan kode Kepala 2:
-     *   2.00.01.01.01.01.xxxxx (Koran/TV) atau 2.00.01.01.01.02.xxxxx (Online)
-     * - Transaksi Kredit (tempo, bayar 0, atau belum lunas) menggunakan kode Kepala 1:
-     *   1.00.04.01.01.01.xxxxx (Koran/TV) atau 1.00.04.01.01.02.xxxxx (Online)
+     * Resolusi Nomor Perkiraan (COA) Standar Akuntansi Modern (Single Source of Truth):
+     * Seluruh kanal iklan (Koran/Cetak, Online, dan Priangan TV) mengambil kode akun
+     * secara dinamis dari Mapping COA Divisi Accounting.
+     * - Transaksi Tunai (100% bayar lunas di muka) → Mapping `uang_muka_iklan` (Kepala 2)
+     * - Transaksi Kredit (tempo, bayar 0, atau belum lunas) → Mapping `piutang_iklan` (Kepala 1)
      */
     public static function resolveNoPerkiraan(string $mediaType, float $totalTagihan, float $nominalBayar, int $id, ?string $skemaPembayaran = null): string
     {
         $isTunai = ($skemaPembayaran === 'Tunai' || ($totalTagihan > 0 && $nominalBayar >= $totalTagihan));
-        $subMedia = ($mediaType === 'online') ? '02' : '01';
-        $prefix = $isTunai ? "2.00.01.01.01.{$subMedia}." : "1.00.04.01.01.{$subMedia}.";
+        $mappingKey = $isTunai ? 'uang_muka_iklan' : 'piutang_iklan';
 
-        return $prefix . str_pad((string) $id, 5, '0', STR_PAD_LEFT);
+        return app(\App\Services\AccountingService::class)->getMappedAccount($mappingKey)['kode'];
     }
 
     /**
