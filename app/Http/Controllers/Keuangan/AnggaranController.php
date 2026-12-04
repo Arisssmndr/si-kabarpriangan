@@ -707,10 +707,13 @@ class AnggaranController extends Controller
      */
     public function entryRab(Request $request)
     {
-        $periode = $request->get('periode', date('Y-m'));
+        $periode = (string) $request->get('periode', date('Y-m'));
+        if (!preg_match('/^\d{4}-\d{2}$/', $periode)) {
+            $periode = date('Y-m');
+        }
         $activeTab = $request->get('tab', 'perkiraan');
 
-        // Master 17 Bidang Priangan
+        // Master Bidang Priangan
         $bidangMaster = BuktiPengeluaran::getMaster21Bidang();
 
         $selectedBidang = $request->get('kode_bagian');
@@ -723,45 +726,37 @@ class AnggaranController extends Controller
                 }
             }
         }
-        $selectedBidang = str_pad((string)($selectedBidang ?: '01'), 2, '0', STR_PAD_LEFT);
+        $selectedBidang = str_pad((string) ($selectedBidang ?: '01'), 2, '0', STR_PAD_LEFT);
 
-        $selectedMaster = $bidangMaster[$selectedBidang] ?? ($bidangMaster[(int)$selectedBidang] ?? ($bidangMaster['01'] ?? [
-            'kode' => '01',
-            'nama' => 'Iklan',
-            'nama_lengkap' => '01 - Iklan',
-            'slug' => 'iklan',
+        $selectedMaster = $bidangMaster[$selectedBidang] ?? ($bidangMaster[(int) $selectedBidang] ?? ($bidangMaster['01'] ?? [
+            'kode'           => '01',
+            'nama'           => 'Iklan',
+            'nama_lengkap'   => '01 - Iklan',
+            'slug'           => 'iklan',
             'default_plafon' => 15000000,
         ]));
 
         $rabItems = [];
-        $totalPlafon = 0;
-        $totalRealisasi = 0;
+        $totalPengajuanAwal = 0.0;
+        $totalPlafon = 0.0;
+        $totalRealisasi = 0.0;
+        $summariesByBidang = [];
 
         foreach ($bidangMaster as $kode => $info) {
-            $coaRaw = BuktiPengeluaran::getCoaPerBidang($kode);
-            $customRabs = AnggaranRab::where('periode', $periode)->where('kode_bagian', $kode)->get()->keyBy('kode_perkiraan');
+            $summary = $this->anggaranService->computeBidangBudgetSummary($kode, $periode);
+            $summariesByBidang[$kode] = $summary;
 
-            $sumPlafonBidang = 0;
-            foreach ($coaRaw as $c) {
-                $sumPlafonBidang += isset($customRabs[$c['kode']])
-                    ? (float) $customRabs[$c['kode']]->plafon_anggaran
-                    : (float) ($c['alokasi'] ?? 0);
-            }
-
-            // Hitung realisasi BP pada periode tersebut
-            $realisasi = (float) BuktiPengeluaran::where('kode_bagian', $kode)
-                ->where('tanggal_pengajuan', 'like', "{$periode}%")
-                ->whereIn('status', ['approved', 'dicairkan_kasir'])
-                ->sum('nominal_acc');
-
-            $plafon = $sumPlafonBidang;
-            $sisa = $plafon - $realisasi;
+            $pengajuanAwal = $summary['pengajuan_awal'];
+            $plafon = $summary['plafon'];
+            $realisasi = $summary['realisasi'];
+            $sisa = $summary['sisa'];
             $persenSerapan = $plafon > 0 ? min(100, round(($realisasi / $plafon) * 100, 1)) : 0;
 
             $rabItems[] = [
                 'kode_bagian'    => $kode,
                 'divisi'         => $info['slug'],
                 'nama'           => $info['nama_lengkap'],
+                'pengajuan_awal' => $pengajuanAwal,
                 'plafon'         => $plafon,
                 'realisasi'      => $realisasi,
                 'sisa'           => $sisa,
@@ -770,6 +765,7 @@ class AnggaranController extends Controller
                 'id'             => null,
             ];
 
+            $totalPengajuanAwal += $pengajuanAwal;
             $totalPlafon += $plafon;
             $totalRealisasi += $realisasi;
         }
@@ -777,36 +773,36 @@ class AnggaranController extends Controller
         $totalSisa = $totalPlafon - $totalRealisasi;
         $totalPersen = $totalPlafon > 0 ? min(100, round(($totalRealisasi / $totalPlafon) * 100, 1)) : 0;
 
-        // Rincian Akun Perkiraan (COA) untuk Bidang Terpilih: Kode Perkiraan, Perkiraan, RAB, Realisasi, Sisa Rab
-        $coaListRaw = BuktiPengeluaran::getCoaPerBidang($selectedBidang);
-        $customRabsSelected = AnggaranRab::where('periode', $periode)->where('kode_bagian', $selectedBidang)->get()->keyBy('kode_perkiraan');
-        $bpPerkiraan = BuktiPengeluaran::where('kode_bagian', $selectedBidang)
-            ->where('tanggal_pengajuan', 'like', "{$periode}%")
-            ->whereIn('status', ['approved', 'dicairkan_kasir'])
-            ->get();
+        // Rincian Akun Perkiraan (COA) untuk Bidang Terpilih: Pengajuan Awal -> RAB -> Realisasi -> Sisa Rab
+        $selectedSummary = $summariesByBidang[$selectedBidang]
+            ?? $this->anggaranService->computeBidangBudgetSummary($selectedBidang, $periode);
 
         $coaItems = [];
-        $totalRabCoa = 0;
-        $totalRealisasiCoa = 0;
+        $totalPengajuanAwalCoa = 0.0;
+        $totalRabCoa = 0.0;
+        $totalRealisasiCoa = 0.0;
 
-        foreach ($coaListRaw as $c) {
-            $realisasiCoa = (float) $bpPerkiraan->where('kode_perkiraan', $c['kode'])->sum('nominal_acc');
-            $rabCoa = isset($customRabsSelected[$c['kode']])
-                ? (float) $customRabsSelected[$c['kode']]->plafon_anggaran
-                : (float) ($c['alokasi'] ?? 0);
+        foreach ($selectedSummary['coas'] as $c) {
+            $pengajuanAwalCoa = (float) ($c['pengajuan_awal'] ?? 0);
+            $rabCoa = (float) ($c['alokasi'] ?? 0);
+            $realisasiCoa = (float) ($c['realisasi'] ?? 0);
             $sisaRabCoa = $rabCoa - $realisasiCoa;
             $persenCoa = $rabCoa > 0 ? min(100, round(($realisasiCoa / $rabCoa) * 100, 1)) : 0;
 
             $coaItems[] = [
-                'kode_perkiraan' => $c['kode'],
-                'perkiraan'      => $c['nama'],
-                'rab'            => $rabCoa,
-                'realisasi'      => $realisasiCoa,
-                'sisa_rab'       => $sisaRabCoa,
-                'persen'         => $persenCoa,
-                'keterangan'     => $customRabsSelected[$c['kode']]->keterangan ?? '',
+                'kode_perkiraan'    => $c['kode'],
+                'perkiraan'         => $c['nama'],
+                'pengajuan_awal'    => $pengajuanAwalCoa,
+                'rab'               => $rabCoa,
+                'rab_ditetapkan'    => (bool) ($c['rab_ditetapkan'] ?? false),
+                'realisasi'         => $realisasiCoa,
+                'sisa_rab'          => $sisaRabCoa,
+                'persen'            => $persenCoa,
+                'usulan_keterangan' => (string) ($c['usulan_keterangan'] ?? ''),
+                'keterangan'        => (string) ($c['keterangan'] ?? ''),
             ];
 
+            $totalPengajuanAwalCoa += $pengajuanAwalCoa;
             $totalRabCoa += $rabCoa;
             $totalRealisasiCoa += $realisasiCoa;
         }
@@ -821,11 +817,13 @@ class AnggaranController extends Controller
             'selectedMaster',
             'activeTab',
             'coaItems',
+            'totalPengajuanAwalCoa',
             'totalRabCoa',
             'totalRealisasiCoa',
             'totalSisaRabCoa',
             'totalPersenCoa',
             'periode',
+            'totalPengajuanAwal',
             'totalPlafon',
             'totalRealisasi',
             'totalSisa',
@@ -836,33 +834,29 @@ class AnggaranController extends Controller
     public function storeRab(Request $request)
     {
         $request->validate([
-            'periode'         => 'required|string',
+            'periode'         => 'required|date_format:Y-m',
             'kode_bagian'     => 'required|string',
             'kode_perkiraan'  => 'required|string',
             'plafon_anggaran' => 'required|numeric|min:0',
             'keterangan'      => 'nullable|string|max:255',
         ]);
 
-        $master21 = BuktiPengeluaran::getMaster21Bidang();
-        $divisi = $master21[$request->kode_bagian]['slug'] ?? 'umum';
-
-        AnggaranRab::updateOrCreate(
-            [
-                'periode'        => $request->periode,
-                'kode_bagian'    => $request->kode_bagian,
-                'kode_perkiraan' => $request->kode_perkiraan,
-            ],
-            [
-                'divisi'          => $divisi,
+        $this->anggaranService->saveFinalRabBatch(
+            $request->kode_bagian,
+            $request->periode,
+            [[
+                'kode_perkiraan'  => $request->kode_perkiraan,
                 'plafon_anggaran' => $request->plafon_anggaran,
                 'keterangan'      => $request->keterangan,
-                'created_by'      => Auth::id() ?? 1,
-            ]
+            ]],
+            Auth::id() ?? 1
         );
 
-        // Update juga default_alokasi pada master perkiraan agar tersimpan permanen
-        MasterPerkiraan::where('kode', $request->kode_perkiraan)
-            ->update(['default_alokasi' => $request->plafon_anggaran]);
+        // Sinkronkan default_alokasi hanya jika yang diubah adalah periode berjalan saat ini
+        if ($request->periode === date('Y-m')) {
+            MasterPerkiraan::where('kode', $request->kode_perkiraan)
+                ->update(['default_alokasi' => $request->plafon_anggaran]);
+        }
 
         $namaPerkiraan = MasterPerkiraan::where('kode', $request->kode_perkiraan)->value('nama') ?? $request->kode_perkiraan;
 
@@ -871,6 +865,37 @@ class AnggaranController extends Controller
             'kode_bagian' => $request->kode_bagian,
             'tab'         => 'perkiraan',
         ])->with('success', "Plafon RAB perkiraan {$request->kode_perkiraan} ({$namaPerkiraan}) berhasil disimpan!");
+    }
+
+    /**
+     * Simpan perubahan massal RAB hasil rapat anggaran untuk seluruh perkiraan COA satu bidang.
+     */
+    public function storeRabBatch(Request $request)
+    {
+        $validated = $request->validate([
+            'periode'                  => 'required|date_format:Y-m',
+            'kode_bagian'              => 'required|string',
+            'items'                    => 'required|array|min:1',
+            'items.*.kode_perkiraan'   => 'required|string',
+            'items.*.plafon_anggaran'  => 'required|numeric|min:0',
+            'items.*.keterangan'       => 'nullable|string|max:255',
+        ]);
+
+        $savedCount = $this->anggaranService->saveFinalRabBatch(
+            $validated['kode_bagian'],
+            $validated['periode'],
+            $validated['items'],
+            Auth::id() ?? 1
+        );
+
+        $master21 = BuktiPengeluaran::getMaster21Bidang();
+        $namaBidang = $master21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
+
+        return redirect()->route('keuangan.anggaran.entry.rab', [
+            'periode'     => $validated['periode'],
+            'kode_bagian' => $validated['kode_bagian'],
+            'tab'         => 'perkiraan',
+        ])->with('success', "RAB hasil rapat Bidang {$namaBidang} periode {$validated['periode']} ({$savedCount} perkiraan COA) berhasil ditetapkan!");
     }
 
     /**
@@ -1087,10 +1112,8 @@ class AnggaranController extends Controller
         $totalBpCount = 0;
 
         foreach ($bidangMaster as $kode => $info) {
-            $existingRab = AnggaranRab::where('periode', $periode)
-                ->where('kode_bagian', $kode)
-                ->first();
-            $plafon = $existingRab ? (float) $existingRab->plafon_anggaran : $info['default_plafon'];
+            $summary = $this->anggaranService->computeBidangBudgetSummary($kode, $periode);
+            $plafon = $summary['plafon'];
 
             $bpQuery = BuktiPengeluaran::where('kode_bagian', $kode)
                 ->where('tanggal_pengajuan', 'like', "{$periode}%")
@@ -1152,8 +1175,8 @@ class AnggaranController extends Controller
         $namaBidangLengkap = $masterInfo['nama_lengkap'] ?? "{$kodeBagian} - {$namaBidang}";
         $coaList = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
 
-        $rab = AnggaranRab::where('periode', $periode)->where('kode_bagian', $kodeBagian)->first();
-        $plafon = $rab ? (float) $rab->plafon_anggaran : ($masterInfo['default_plafon'] ?? 15000000);
+        $summary = $this->anggaranService->computeBidangBudgetSummary($kodeBagian, $periode);
+        $plafon = $summary['plafon'];
 
         $bpList = BuktiPengeluaran::with(['pengajuanAnggaran', 'kasKeluar'])
             ->where('kode_bagian', $kodeBagian)

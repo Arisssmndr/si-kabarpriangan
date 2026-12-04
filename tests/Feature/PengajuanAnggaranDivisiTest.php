@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AnggaranRab;
 use App\Models\BuktiPengeluaran;
 use App\Models\PengajuanAnggaran;
 use App\Models\User;
+use App\Services\AnggaranPengajuanService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -49,6 +51,11 @@ class PengajuanAnggaranDivisiTest extends TestCase
             $indexResp->assertStatus(200);
             $indexResp->assertSee($case['bidang']);
             $indexResp->assertSee('Pengajuan Anggaran');
+
+            $rabAwalResp = $this->actingAs($user)->get(route('pengajuan-anggaran.rab-awal'));
+            $rabAwalResp->assertStatus(200);
+            $rabAwalResp->assertSee($case['bidang']);
+            $rabAwalResp->assertSee('Pengajuan Awal RAB');
 
             $createResp = $this->actingAs($user)->get(route('pengajuan-anggaran.create'));
             $createResp->assertStatus(200);
@@ -267,5 +274,166 @@ class PengajuanAnggaranDivisiTest extends TestCase
             $this->assertSame($role, $user->role);
             $this->assertTrue(Hash::check('Kabar@2026!', $user->password));
         }
+    }
+
+    public function test_divisions_can_submit_pengajuan_awal_rab_and_shows_before_rab_without_overwriting_rab(): void
+    {
+        $iklan = User::factory()->create(['role' => 'iklan', 'status' => 'active']);
+        $anggaran = User::factory()->create(['role' => 'anggaran', 'status' => 'active']);
+        $kasir = User::factory()->create(['role' => 'kasir', 'status' => 'active']);
+        $inkaso = User::factory()->create(['role' => 'petugas_inkaso', 'status' => 'active']);
+        $periode = date('Y-m');
+
+        // Baseline summary plafon before initial proposal
+        $baselineSummary = app(AnggaranPengajuanService::class)->computeBidangBudgetSummary('01', $periode);
+        $baselinePlafon = $baselineSummary['plafon'];
+
+        // Iklan submits Pengajuan Awal for COA 1.00.04.01.01.01
+        $this->actingAs($iklan)->post(route('pengajuan-anggaran.rab-awal.store'), [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'items'       => [
+                [
+                    'kode_perkiraan'    => '1.00.04.01.01.01',
+                    'pengajuan_awal'    => 3500000,
+                    'usulan_keterangan' => 'Usulan awal rapat edisi khusus',
+                ],
+            ],
+        ])->assertRedirect(route('pengajuan-anggaran.rab-awal', [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+        ]))->assertSessionHas('success');
+
+        $rabRow = AnggaranRab::where('periode', $periode)
+            ->where('kode_bagian', '01')
+            ->where('kode_perkiraan', '1.00.04.01.01.01')
+            ->firstOrFail();
+
+        $this->assertSame(3500000.0, (float) $rabRow->pengajuan_awal);
+        $this->assertNull($rabRow->plafon_anggaran);
+        $this->assertFalse($rabRow->rab_ditetapkan);
+        $this->assertSame('Usulan awal rapat edisi khusus', $rabRow->usulan_keterangan);
+        $this->assertSame($iklan->id, $rabRow->diusulkan_oleh);
+
+        // Active RAB plafon must NOT drop to zero while waiting for budget meeting
+        $afterProposalSummary = app(AnggaranPengajuanService::class)->computeBidangBudgetSummary('01', $periode);
+        $this->assertSame($baselinePlafon, $afterProposalSummary['plafon']);
+        $this->assertSame(3500000.0, $afterProposalSummary['pengajuan_awal']);
+
+        // Cross-division initial proposal is blocked with 403
+        $this->actingAs($iklan)->post(route('pengajuan-anggaran.rab-awal.store'), [
+            'periode'     => $periode,
+            'kode_bagian' => '06',
+            'items'       => [
+                ['kode_perkiraan' => '5.00.01.01.02.00', 'pengajuan_awal' => 1000000],
+            ],
+        ])->assertStatus(403);
+
+        // Kasir and Inkaso remain excluded from initial proposal endpoint
+        $this->actingAs($kasir)->get(route('pengajuan-anggaran.rab-awal'))->assertStatus(403);
+        $this->actingAs($inkaso)->get(route('pengajuan-anggaran.rab-awal'))
+            ->assertRedirect(route('keuangan.inkaso.mobile'));
+
+        // Divisi Anggaran sees PENGAJUAN AWAL right before RAB on entry/rab
+        $entryRabResp = $this->actingAs($anggaran)->get(route('keuangan.anggaran.entry.rab', [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'tab'         => 'perkiraan',
+        ]));
+        $entryRabResp->assertStatus(200);
+        $entryRabResp->assertSee('PENGAJUAN AWAL');
+        $entryRabResp->assertSee('Rp 3.500.000');
+        $entryRabResp->assertSee('Usulan awal rapat edisi khusus');
+    }
+
+    public function test_anggaran_can_edit_rab_individually_and_batch_after_rapat_and_preserve_pengajuan_awal(): void
+    {
+        $iklan = User::factory()->create(['role' => 'iklan', 'status' => 'active']);
+        $anggaran = User::factory()->create(['role' => 'anggaran', 'status' => 'active']);
+        $periode = date('Y-m');
+
+        // 1. Iklan proposes initial RAB before meeting
+        $this->actingAs($iklan)->post(route('pengajuan-anggaran.rab-awal.store'), [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'items'       => [
+                [
+                    'kode_perkiraan'    => '1.00.04.01.01.01',
+                    'pengajuan_awal'    => 3500000,
+                    'usulan_keterangan' => 'Agenda promosi awal tahun',
+                ],
+                [
+                    'kode_perkiraan'    => '1.00.04.01.01.02',
+                    'pengajuan_awal'    => 2500000,
+                    'usulan_keterangan' => 'Kampanye portal online',
+                ],
+            ],
+        ])->assertRedirect();
+
+        // 2. Divisi Anggaran batch-edits RAB during/after budget meeting
+        $this->actingAs($anggaran)->post(route('keuangan.anggaran.entry.rab.batch'), [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'items'       => [
+                [
+                    'kode_perkiraan'  => '1.00.04.01.01.01',
+                    'plafon_anggaran' => 3000000,
+                    'keterangan'      => 'Disetujui rapat senilai 3 jt',
+                ],
+                [
+                    'kode_perkiraan'  => '1.00.04.01.01.02',
+                    'plafon_anggaran' => 2500000,
+                    'keterangan'      => 'Disetujui penuh sesuai usulan',
+                ],
+            ],
+        ])->assertRedirect(route('keuangan.anggaran.entry.rab', [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'tab'         => 'perkiraan',
+        ]))->assertSessionHas('success');
+
+        $row1 = AnggaranRab::where('periode', $periode)->where('kode_bagian', '01')->where('kode_perkiraan', '1.00.04.01.01.01')->firstOrFail();
+        $this->assertSame(3500000.0, (float) $row1->pengajuan_awal);
+        $this->assertSame(3000000.0, (float) $row1->plafon_anggaran);
+        $this->assertTrue($row1->rab_ditetapkan);
+        $this->assertSame($anggaran->id, $row1->disetujui_rab_oleh);
+
+        // 3. Single-row modal edit works cleanly and also updates RAB
+        $this->actingAs($anggaran)->post(route('keuangan.anggaran.entry.rab.store'), [
+            'periode'         => $periode,
+            'kode_bagian'     => '01',
+            'kode_perkiraan'  => '1.00.04.01.01.02',
+            'plafon_anggaran' => 1750000,
+            'keterangan'      => 'Revisi akhir rapat',
+        ])->assertRedirect();
+
+        $row2 = AnggaranRab::where('periode', $periode)->where('kode_bagian', '01')->where('kode_perkiraan', '1.00.04.01.01.02')->firstOrFail();
+        $this->assertSame(2500000.0, (float) $row2->pengajuan_awal);
+        $this->assertSame(1750000.0, (float) $row2->plafon_anggaran);
+        $this->assertTrue($row2->rab_ditetapkan);
+
+        // 4. Subsequent division update to pengajuan_awal must NEVER overwrite finalized RAB
+        $this->actingAs($iklan)->post(route('pengajuan-anggaran.rab-awal.store'), [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'items'       => [
+                [
+                    'kode_perkiraan'    => '1.00.04.01.01.01',
+                    'pengajuan_awal'    => 4000000,
+                    'usulan_keterangan' => 'Revisi catatan usulan',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $row1->refresh();
+        $this->assertSame(4000000.0, (float) $row1->pengajuan_awal);
+        $this->assertSame(3000000.0, (float) $row1->plafon_anggaran);
+        $this->assertTrue($row1->rab_ditetapkan);
+
+        // 5. Division sees Ditetapkan Rapat & updated RAB on their rab-awal page
+        $divView = $this->actingAs($iklan)->get(route('pengajuan-anggaran.rab-awal', ['periode' => $periode]));
+        $divView->assertStatus(200);
+        $divView->assertSee('Ditetapkan Rapat');
+        $divView->assertSee('Rp 3.000.000');
     }
 }

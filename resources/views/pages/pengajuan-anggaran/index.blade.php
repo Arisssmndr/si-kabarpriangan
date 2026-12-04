@@ -50,6 +50,14 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('pengajuan-anggaran.rab-awal') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-[#0E527B] font-bold text-xs border border-sky-300 shadow-2xs transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                    </svg>
+                    <span>Pengajuan Awal RAB</span>
+                </a>
+
                 <a href="{{ route('pengajuan-anggaran.create') }}"
                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500/40 shadow-xs transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
@@ -68,7 +76,8 @@
                     Rp {{ number_format($totalSisa, 0, ',', '.') }}
                 </span>
                 <span class="text-[11px] text-slate-500 mt-1 block">
-                    Plafon: <strong class="font-mono text-slate-700">Rp {{ number_format($totalPlafon, 0, ',', '.') }}</strong>
+                    Usulan Awal: <strong class="font-mono text-slate-700">Rp {{ number_format($totalPengajuanAwal ?? 0, 0, ',', '.') }}</strong> &bull;
+                    RAB: <strong class="font-mono text-slate-700">Rp {{ number_format($totalPlafon, 0, ',', '.') }}</strong>
                 </span>
             </div>
 

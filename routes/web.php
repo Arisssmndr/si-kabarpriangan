@@ -331,6 +331,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
             // Menu 2: ENTRY DOS ANGGARAN.EXE
             Route::get('/entry/rab', [AnggaranController::class, 'entryRab'])->name('entry.rab');
             Route::post('/entry/rab', [AnggaranController::class, 'storeRab'])->name('entry.rab.store');
+            Route::post('/entry/rab/batch', [AnggaranController::class, 'storeRabBatch'])->name('entry.rab.batch');
             Route::get('/entry/tutup-anggaran', [AnggaranController::class, 'entryTutupAnggaran'])->name('entry.tutup-anggaran');
             Route::post('/entry/tutup-anggaran', [AnggaranController::class, 'prosesTutupAnggaran'])->name('entry.tutup-anggaran.proses');
             Route::get('/entry/dp-kasbon', [AnggaranController::class, 'entryDpKasbon'])->name('entry.dp-kasbon');
@@ -724,6 +725,8 @@ Route::middleware([
     'role:iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,accounting,keuangan,admin_keuangan,kepala_divisi,faktur,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online,anggaran,administrator',
 ])->prefix('pengajuan-anggaran')->name('pengajuan-anggaran.')->group(function () {
     Route::get('/', [PengajuanAnggaranDivisiController::class, 'index'])->name('index');
+    Route::get('/rab-awal', [PengajuanAnggaranDivisiController::class, 'rabAwal'])->name('rab-awal');
+    Route::post('/rab-awal', [PengajuanAnggaranDivisiController::class, 'storeRabAwal'])->name('rab-awal.store');
     Route::get('/create', [PengajuanAnggaranDivisiController::class, 'create'])->name('create');
     Route::post('/', [PengajuanAnggaranDivisiController::class, 'store'])->name('store');
     Route::get('/{id}/voucher', [PengajuanAnggaranDivisiController::class, 'voucher'])->name('voucher');

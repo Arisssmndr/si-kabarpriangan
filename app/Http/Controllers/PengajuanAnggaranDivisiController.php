@@ -65,21 +65,24 @@ class PengajuanAnggaranDivisiController extends Controller
             'nominal_cair'   => (float) $allScoped->where('status', 'cair')->sum(fn ($r) => (float) ($r->nominal_disetujui ?: $r->nominal_diajukan)),
         ];
 
-        // Hitung Plafon, Realisasi, dan Sisa RAB khusus bidang milik divisi user
+        // Hitung Plafon, Realisasi, Pengajuan Awal, dan Sisa RAB khusus bidang milik divisi user
         $bidangCards = [];
+        $totalPengajuanAwal = 0.0;
         $totalPlafon = 0.0;
         $totalRealisasi = 0.0;
         foreach ($allowedBidangs as $kode => $info) {
             $summary = $this->anggaranService->computeBidangBudgetSummary($kode, $periodeIni);
             $bidangCards[$kode] = [
-                'kode'         => $kode,
-                'nama'         => $info['nama'],
-                'nama_lengkap' => $info['nama_lengkap'],
-                'slug'         => $info['slug'],
-                'plafon'       => $summary['plafon'],
-                'realisasi'    => $summary['realisasi'],
-                'sisa'         => $summary['sisa'],
+                'kode'           => $kode,
+                'nama'           => $info['nama'],
+                'nama_lengkap'   => $info['nama_lengkap'],
+                'slug'           => $info['slug'],
+                'pengajuan_awal' => $summary['pengajuan_awal'],
+                'plafon'         => $summary['plafon'],
+                'realisasi'      => $summary['realisasi'],
+                'sisa'           => $summary['sisa'],
             ];
+            $totalPengajuanAwal += $summary['pengajuan_awal'];
             $totalPlafon += $summary['plafon'];
             $totalRealisasi += $summary['realisasi'];
         }
@@ -133,6 +136,7 @@ class PengajuanAnggaranDivisiController extends Controller
             'allowedBidangs',
             'bidangCards',
             'summaryStats',
+            'totalPengajuanAwal',
             'totalPlafon',
             'totalRealisasi',
             'totalSisa',
@@ -144,6 +148,98 @@ class PengajuanAnggaranDivisiController extends Controller
             'tahun',
             'pengajuanList'
         ));
+    }
+
+    /**
+     * Halaman Usulan Pengajuan Awal RAB per Perkiraan COA (Tahap Sebelum Rapat Penetapan RAB).
+     */
+    public function rabAwal(Request $request)
+    {
+        $user = Auth::user();
+        $allowedCodes = $user ? $user->allowedAnggaranBidangCodes() : [];
+        if (empty($allowedCodes)) {
+            abort(403, 'Divisi Anda tidak memiliki akses pengajuan anggaran mandiri.');
+        }
+
+        $master21 = BuktiPengeluaran::getMaster21Bidang();
+        $allowedBidangs = array_intersect_key($master21, array_flip($allowedCodes));
+
+        $periode = (string) $request->get('periode', date('Y-m'));
+        if (!preg_match('/^\d{4}-\d{2}$/', $periode)) {
+            $periode = date('Y-m');
+        }
+
+        $requestedBidang = (string) $request->get('kode_bagian', '');
+        if ($requestedBidang !== '' && in_array($requestedBidang, $allowedCodes, true)) {
+            $selectedBidang = $requestedBidang;
+        } else {
+            $selectedBidang = $allowedCodes[0];
+        }
+
+        $selectedMaster = $allowedBidangs[$selectedBidang] ?? ($master21[$selectedBidang] ?? []);
+        $isSingleBidang = count($allowedCodes) === 1;
+
+        $summary = $this->anggaranService->computeBidangBudgetSummary($selectedBidang, $periode);
+        $coaItems = $summary['coas'];
+        $totalPengajuanAwal = $summary['pengajuan_awal'];
+        $totalRab = $summary['plafon'];
+        $totalRealisasi = $summary['realisasi'];
+        $totalSisa = $summary['sisa'];
+
+        return view('pages.pengajuan-anggaran.rab-awal', compact(
+            'user',
+            'allowedCodes',
+            'allowedBidangs',
+            'selectedBidang',
+            'selectedMaster',
+            'isSingleBidang',
+            'periode',
+            'coaItems',
+            'totalPengajuanAwal',
+            'totalRab',
+            'totalRealisasi',
+            'totalSisa'
+        ));
+    }
+
+    /**
+     * Simpan Pengajuan Awal RAB langsung oleh bidang terkait untuk dibawa ke rapat anggaran.
+     */
+    public function storeRabAwal(Request $request)
+    {
+        $user = Auth::user();
+        $allowedCodes = $user ? $user->allowedAnggaranBidangCodes() : [];
+        if (empty($allowedCodes)) {
+            abort(403, 'Divisi Anda tidak memiliki akses pengajuan anggaran mandiri.');
+        }
+
+        $validated = $request->validate([
+            'periode'                    => 'required|date_format:Y-m',
+            'kode_bagian'                => 'required|string',
+            'items'                      => 'required|array|min:1',
+            'items.*.kode_perkiraan'     => 'required|string',
+            'items.*.pengajuan_awal'     => 'nullable|numeric|min:0',
+            'items.*.usulan_keterangan'  => 'nullable|string|max:255',
+        ]);
+
+        if (!in_array($validated['kode_bagian'], $allowedCodes, true)) {
+            abort(403, 'Anda tidak berwenang mengusulkan RAB awal untuk bidang lain.');
+        }
+
+        $savedCount = $this->anggaranService->saveDivisionInitialProposal(
+            $validated['kode_bagian'],
+            $validated['periode'],
+            $validated['items'],
+            (int) Auth::id()
+        );
+
+        $master21 = BuktiPengeluaran::getMaster21Bidang();
+        $namaBidang = $master21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
+
+        return redirect()->route('pengajuan-anggaran.rab-awal', [
+            'periode'     => $validated['periode'],
+            'kode_bagian' => $validated['kode_bagian'],
+        ])->with('success', "Pengajuan Awal RAB Bidang {$namaBidang} periode {$validated['periode']} ({$savedCount} akun perkiraan) berhasil disimpan dan siap dibahas pada rapat anggaran.");
     }
 
     /**

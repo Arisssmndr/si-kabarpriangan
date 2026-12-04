@@ -14,6 +14,20 @@
         </div>
         <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
 
+        @php $isRabAwal = request()->routeIs('pengajuan-anggaran.rab-awal*'); @endphp
+        <a href="{{ route('pengajuan-anggaran.rab-awal') }}"
+           :title="sidebarCollapsed ? 'Usulan RAB Awal' : ''"
+           class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isRabAwal ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+           :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+            <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                <svg class="w-4 h-4 shrink-0 transition-colors {{ $isRabAwal ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                </svg>
+                <span x-show="!sidebarCollapsed" class="truncate">Pengajuan Awal RAB</span>
+            </div>
+            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full {{ $isRabAwal ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Awal</span>
+        </a>
+
         @php $isPengajuanList = request()->routeIs('pengajuan-anggaran.index') || request()->routeIs('pengajuan-anggaran.voucher'); @endphp
         <a href="{{ route('pengajuan-anggaran.index') }}"
            :title="sidebarCollapsed ? 'Pengajuan Anggaran' : ''"

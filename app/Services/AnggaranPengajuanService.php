@@ -85,7 +85,20 @@ class AnggaranPengajuanService
     }
 
     /**
-     * Hitung ringkasan COA, plafon RAB, realisasi terpakai, dan sisa plafon satu bidang pada periode YYYY-MM.
+     * Tentukan nilai RAB efektif satu perkiraan: memakai nilai ketetapan rapat (plafon_anggaran) bila sudah ditetapkan,
+     * atau fallback ke alokasi default sebelum rapat anggaran menetapkan plafon resmi periode tersebut.
+     */
+    public function resolveEffectiveRabAmount(?AnggaranRab $customRab, float $defaultAlokasi): float
+    {
+        if ($customRab && ($customRab->rab_ditetapkan || $customRab->plafon_anggaran !== null)) {
+            return (float) $customRab->plafon_anggaran;
+        }
+
+        return $defaultAlokasi;
+    }
+
+    /**
+     * Hitung ringkasan COA, pengajuan awal, plafon RAB, realisasi terpakai, dan sisa plafon satu bidang pada periode YYYY-MM.
      */
     public function computeBidangBudgetSummary(string $kodeBagian, string $periode): array
     {
@@ -98,46 +111,166 @@ class AnggaranPengajuanService
             ->get()
             ->keyBy('kode_perkiraan');
 
+        $bpBidang = BuktiPengeluaran::where('kode_bagian', $kodeBagian)
+            ->where('tanggal_pengajuan', 'like', "{$periode}%")
+            ->whereIn('status', ['approved', 'dicairkan_kasir'])
+            ->get();
+
         $coaListParsed = [];
+        $sumPengajuanAwal = 0.0;
         $sumPlafonCoa = 0.0;
 
         foreach ($coaRaw as $c) {
-            $realisasiCoa = (float) BuktiPengeluaran::where('kode_bagian', $kodeBagian)
-                ->where('kode_perkiraan', $c['kode'])
-                ->where('tanggal_pengajuan', 'like', "{$periode}%")
-                ->whereIn('status', ['approved', 'dicairkan_kasir'])
-                ->sum('nominal_acc');
-
-            $alokasiCoa = isset($customRabs[$c['kode']])
-                ? (float) $customRabs[$c['kode']]->plafon_anggaran
-                : (float) ($c['alokasi'] ?? 0);
+            /** @var AnggaranRab|null $customRab */
+            $customRab = $customRabs[$c['kode']] ?? null;
+            $realisasiCoa = (float) $bpBidang->where('kode_perkiraan', $c['kode'])->sum('nominal_acc');
+            $pengajuanAwalCoa = (float) ($customRab?->pengajuan_awal ?? 0);
+            $alokasiCoa = $this->resolveEffectiveRabAmount($customRab, (float) ($c['alokasi'] ?? 0));
 
             $coaListParsed[] = [
-                'kode'      => $c['kode'],
-                'nama'      => $c['nama'],
-                'alokasi'   => $alokasiCoa,
-                'realisasi' => $realisasiCoa,
-                'sisa'      => $alokasiCoa - $realisasiCoa,
+                'kode'              => $c['kode'],
+                'nama'              => $c['nama'],
+                'pengajuan_awal'    => $pengajuanAwalCoa,
+                'alokasi'           => $alokasiCoa,
+                'rab_ditetapkan'    => (bool) ($customRab?->rab_ditetapkan || ($customRab && $customRab->plafon_anggaran !== null)),
+                'realisasi'         => $realisasiCoa,
+                'sisa'              => $alokasiCoa - $realisasiCoa,
+                'usulan_keterangan' => (string) ($customRab?->usulan_keterangan ?? ''),
+                'keterangan'        => (string) ($customRab?->keterangan ?? ''),
             ];
 
+            $sumPengajuanAwal += $pengajuanAwalCoa;
             $sumPlafonCoa += $alokasiCoa;
         }
 
-        $plafonBidang = $sumPlafonCoa > 0
+        $hasAnyFinalizedRab = $customRabs->contains(
+            fn (AnggaranRab $r) => $r->rab_ditetapkan || $r->plafon_anggaran !== null
+        );
+
+        $plafonBidang = ($sumPlafonCoa > 0 || $hasAnyFinalizedRab)
             ? $sumPlafonCoa
             : (float) ($info['default_plafon'] ?? 0);
 
-        $realisasiBidang = (float) BuktiPengeluaran::where('kode_bagian', $kodeBagian)
-            ->where('tanggal_pengajuan', 'like', "{$periode}%")
-            ->whereIn('status', ['approved', 'dicairkan_kasir'])
-            ->sum('nominal_acc');
+        $realisasiBidang = (float) $bpBidang->sum('nominal_acc');
 
         return [
-            'plafon'    => $plafonBidang,
-            'realisasi' => $realisasiBidang,
-            'sisa'      => $plafonBidang - $realisasiBidang,
-            'coas'      => $coaListParsed,
+            'pengajuan_awal' => $sumPengajuanAwal,
+            'plafon'         => $plafonBidang,
+            'realisasi'      => $realisasiBidang,
+            'sisa'           => $plafonBidang - $realisasiBidang,
+            'coas'           => $coaListParsed,
         ];
+    }
+
+    /**
+     * Simpan pengajuan awal RAB (sebelum rapat anggaran) dari masing-masing bidang per perkiraan COA.
+     * Tidak menimpa nilai RAB resmi (plafon_anggaran / rab_ditetapkan) yang menjadi wewenang rapat Anggaran.
+     *
+     * @param array<int, array{kode_perkiraan?: string, pengajuan_awal?: mixed, usulan_keterangan?: mixed}> $items
+     */
+    public function saveDivisionInitialProposal(string $kodeBagian, string $periode, array $items, int $userId): int
+    {
+        $master21 = BuktiPengeluaran::getMaster21Bidang();
+        $divisi = $master21[$kodeBagian]['slug'] ?? 'umum';
+        $validCodes = array_flip(array_column(BuktiPengeluaran::getCoaPerBidang($kodeBagian), 'kode'));
+
+        return DB::transaction(function () use ($kodeBagian, $periode, $divisi, $items, $validCodes, $userId): int {
+            $savedCount = 0;
+
+            foreach ($items as $item) {
+                $kodePerkiraan = trim((string) ($item['kode_perkiraan'] ?? ''));
+                if ($kodePerkiraan === '' || !isset($validCodes[$kodePerkiraan])) {
+                    continue;
+                }
+
+                $nominal = max(0.0, (float) ($item['pengajuan_awal'] ?? 0));
+                $catatan = trim((string) ($item['usulan_keterangan'] ?? ''));
+
+                $existing = AnggaranRab::where('periode', $periode)
+                    ->where('kode_bagian', $kodeBagian)
+                    ->where('kode_perkiraan', $kodePerkiraan)
+                    ->first();
+
+                if ($existing) {
+                    $existing->update([
+                        'divisi'            => $divisi,
+                        'pengajuan_awal'    => $nominal,
+                        'usulan_keterangan' => $catatan !== '' ? $catatan : null,
+                        'diusulkan_oleh'    => $userId,
+                        'diusulkan_at'      => now(),
+                    ]);
+                    $savedCount++;
+                } elseif ($nominal > 0 || $catatan !== '') {
+                    AnggaranRab::create([
+                        'periode'           => $periode,
+                        'kode_bagian'       => $kodeBagian,
+                        'kode_perkiraan'    => $kodePerkiraan,
+                        'divisi'            => $divisi,
+                        'pengajuan_awal'    => $nominal,
+                        'plafon_anggaran'   => null,
+                        'rab_ditetapkan'    => false,
+                        'usulan_keterangan' => $catatan !== '' ? $catatan : null,
+                        'diusulkan_oleh'    => $userId,
+                        'diusulkan_at'      => now(),
+                        'created_by'        => $userId,
+                    ]);
+                    $savedCount++;
+                }
+            }
+
+            return $savedCount;
+        });
+    }
+
+    /**
+     * Simpan ketetapan/perubahan plafon RAB hasil rapat anggaran per perkiraan COA dalam satu bidang.
+     *
+     * @param array<int, array{kode_perkiraan?: string, plafon_anggaran?: mixed, keterangan?: mixed}> $items
+     */
+    public function saveFinalRabBatch(string $kodeBagian, string $periode, array $items, int $userId): int
+    {
+        $master21 = BuktiPengeluaran::getMaster21Bidang();
+        $divisi = $master21[$kodeBagian]['slug'] ?? 'umum';
+        $validCodes = array_flip(array_column(BuktiPengeluaran::getCoaPerBidang($kodeBagian), 'kode'));
+
+        return DB::transaction(function () use ($kodeBagian, $periode, $divisi, $items, $validCodes, $userId): int {
+            $savedCount = 0;
+
+            foreach ($items as $item) {
+                $kodePerkiraan = trim((string) ($item['kode_perkiraan'] ?? ''));
+                if ($kodePerkiraan === '' || !isset($validCodes[$kodePerkiraan])) {
+                    continue;
+                }
+
+                $plafon = max(0.0, (float) ($item['plafon_anggaran'] ?? 0));
+                $keterangan = isset($item['keterangan']) ? trim((string) $item['keterangan']) : null;
+
+                $rab = AnggaranRab::firstOrNew([
+                    'periode'        => $periode,
+                    'kode_bagian'    => $kodeBagian,
+                    'kode_perkiraan' => $kodePerkiraan,
+                ]);
+
+                if (!$rab->exists) {
+                    $rab->created_by = $userId;
+                    $rab->pengajuan_awal = 0;
+                }
+
+                $rab->divisi = $divisi;
+                $rab->plafon_anggaran = $plafon;
+                $rab->rab_ditetapkan = true;
+                if ($keterangan !== null) {
+                    $rab->keterangan = $keterangan !== '' ? $keterangan : null;
+                }
+                $rab->disetujui_rab_oleh = $userId;
+                $rab->disetujui_rab_at = now();
+                $rab->save();
+
+                $savedCount++;
+            }
+
+            return $savedCount;
+        });
     }
 
     /**
