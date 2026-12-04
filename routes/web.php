@@ -607,6 +607,7 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,admin_keuang
         Route::post('/kasir/penerimaan/iklan', [KasirController::class, 'storePenerimaanIklan'])->name('kasir.penerimaan.iklan.store');
 
         Route::get('/kasir/penerimaan/sirkulasi', [KasirController::class, 'penerimaanSirkulasi'])->name('kasir.penerimaan.sirkulasi');
+        Route::get('/kasir/penerimaan/sirkulasi/agen/{kodeAgen}', [KasirController::class, 'riwayatSirkulasiAgen'])->name('kasir.penerimaan.sirkulasi.riwayat');
         Route::post('/kasir/penerimaan/sirkulasi', [KasirController::class, 'storePenerimaanSirkulasi'])->name('kasir.penerimaan.sirkulasi.store');
 
         // Verifikasi & Otorisasi Setoran Inkaso Lapangan (Scan Barcode BSK)

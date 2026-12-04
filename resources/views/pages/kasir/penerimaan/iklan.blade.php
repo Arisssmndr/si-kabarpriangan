@@ -537,30 +537,35 @@
         <div id="tabel-faktur-iklan" class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3">No. Faktur</th>
-                            <th class="py-3 px-3">Saluran Media</th>
-                            <th class="py-3 px-3">Nama Pemasang / Klien</th>
-                            <th class="py-3 px-3">Sales / AE</th>
-                            <th class="py-3 px-3 text-right">Total Tagihan</th>
-                            <th class="py-3 px-3 text-right">Sudah Dibayar</th>
-                            <th class="py-3 px-3 text-right">Sisa Piutang</th>
-                            <th class="py-3 px-3 text-center">Status Komisi</th>
-                            <th class="py-3 px-3 text-center">Aksi / Bayar</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Tgl Muat</th>
+                            <th class="py-3 px-3.5">Saluran Media</th>
+                            <th class="py-3 px-3.5">Kode Rekening</th>
+                            <th class="py-3 px-3.5">Nama Pemasang</th>
+                            <th class="py-3 px-3.5">Sales / AE</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sudah Dibayar</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sisa Piutang</th>
+                            <th class="py-3 px-3.5 text-center">Status Komisi</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($fakturList as $item)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($fakturList as $idx => $item)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3 align-top">
-                                <div class="font-bold text-kp-blue-700 font-mono">{{ $item->no_faktur }}</div>
-                                <span class="block text-xs text-slate-400 mt-0.5">
-                                    Muat: {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
-                                </span>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ $idx + 1 }}
                             </td>
-
-                            <td class="py-3 px-3 align-top whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                {{ $item->no_faktur }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
+                            </td>
+                            <td class="py-3.5 px-3.5">
                                 @if($item->type === 'koran')
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                         Koran Cetak
@@ -575,40 +580,34 @@
                                     </span>
                                 @endif
                             </td>
-
-                            <td class="py-3 px-3 align-top">
-                                <span class="font-semibold text-slate-900 block">{{ $item->nama_klien }}</span>
-                                <span class="text-xs text-slate-500 font-mono">{{ $item->kode_rekening ?? 'AG-01-xxx' }}</span>
-                                @if(!empty($item->deskripsi_tayang))
-                                    <span class="block text-xs text-slate-400 mt-0.5 max-w-[200px] truncate" title="{{ $item->deskripsi_tayang }}">{{ $item->deskripsi_tayang }}</span>
-                                @endif
+                            <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                {{ $item->kode_rekening ?? 'AG-01-xxx' }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-slate-600 whitespace-nowrap">
-                                <span>{{ $item->sales }}</span>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900" title="{{ $item->deskripsi_tayang ?? '' }}">
+                                {{ $item->nama_klien }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-medium text-slate-700 whitespace-nowrap">
-                                Rp {{ number_format($item->total_tagihan, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                {{ $item->sales }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-semibold text-kp-blue-700 whitespace-nowrap">
-                                Rp {{ number_format($item->sudah_dibayar, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($item->total_tagihan, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right whitespace-nowrap">
-                                @if($item->sisa_piutang > 0)
-                                    <span class="font-mono font-bold text-slate-900">
-                                        Rp {{ number_format($item->sisa_piutang, 0, ',', '.') }}
-                                    </span>
-                                @else
-                                    <span class="font-mono text-slate-400">
-                                        Rp 0
-                                    </span>
-                                @endif
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($item->sudah_dibayar, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $item->sisa_piutang > 0 ? 'text-slate-900' : 'text-slate-400' }} tabular-nums">{{ number_format($item->sisa_piutang, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($item->siap_cair)
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Siap Cair KH
@@ -619,8 +618,7 @@
                                     </span>
                                 @endif
                             </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($item->sisa_piutang > 0)
                                     <button type="button" 
                                             @click="bayarForm = { 
@@ -656,7 +654,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="py-8 text-center text-slate-400 text-xs">
+                            <td colspan="12" class="py-8 text-center text-slate-400 text-xs">
                                 Tidak ada data faktur iklan yang sesuai dengan filter pencarian.
                             </td>
                         </tr>

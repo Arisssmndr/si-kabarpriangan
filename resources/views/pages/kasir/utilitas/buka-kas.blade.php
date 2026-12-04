@@ -228,19 +228,22 @@
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="px-4 py-3">Tanggal Shift</th>
-                            <th class="px-4 py-3">Kasir Pemegang</th>
-                            <th class="px-4 py-3 text-right">Saldo Akhir Fisik (Rp)</th>
-                            <th class="px-4 py-3 text-center">Status Shift</th>
-                            <th class="px-4 py-3 text-center">Izin Buka Kas</th>
-                            <th class="px-4 py-3">Alasan & Catatan Keuangan</th>
-                            <th class="px-4 py-3 text-center">Aksi Otorisasi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">Tanggal Shift</th>
+                            <th class="py-3 px-3.5">Waktu Tutup</th>
+                            <th class="py-3 px-3.5">Kasir Pemegang</th>
+                            <th class="py-3 px-3.5 text-right w-36">Saldo Akhir Fisik</th>
+                            <th class="py-3 px-3.5 text-center">Status Shift</th>
+                            <th class="py-3 px-3.5 text-center">Izin Buka Kas</th>
+                            <th class="py-3 px-3.5">Alasan Buka Kas</th>
+                            <th class="py-3 px-3.5">Catatan Keuangan</th>
+                            <th class="py-3 px-3.5 text-center">Aksi Otorisasi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse($shifts as $s)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($shifts as $idx => $s)
                         @php
                             $tglFmt = $s->tanggal_shift ? \Carbon\Carbon::parse($s->tanggal_shift)->format('d/m/Y') : (\Carbon\Carbon::parse($s->tgl_shift)->format('d/m/Y') ?? '-');
                             $shiftData = [
@@ -253,63 +256,60 @@
                             ];
                         @endphp
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="px-4 py-3 font-mono font-bold text-slate-900">
-                                {{ $tglFmt }}
-                                @if($s->closed_at)
-                                    <div class="text-[11px] text-slate-400 font-normal">Tutup: {{ \Carbon\Carbon::parse($s->closed_at)->format('H:i') }} WIB</div>
-                                @endif
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ method_exists($shifts, 'firstItem') && $shifts->firstItem() ? $shifts->firstItem() + $idx : $idx + 1 }}
                             </td>
-                            <td class="px-4 py-3 font-semibold text-slate-800">
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                {{ $tglFmt }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                {{ $s->closed_at ? \Carbon\Carbon::parse($s->closed_at)->format('H:i') . ' WIB' : '-' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                 {{ $s->kasir->name ?? 'Kasir Priangan' }}
                             </td>
-                            <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">
-                                Rp {{ number_format($s->saldo_akhir_fisik ?? 0, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($s->saldo_akhir_fisik ?? 0, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($s->status === 'open' || $s->status === 'aktif')
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-kp-blue-700 border border-sky-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         SEDANG AKTIF (OPEN)
                                     </span>
                                 @else
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                         DITUTUP (CLOSED)
                                     </span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($s->reopen_status === 'requested')
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-kp-blue-700 border border-sky-200 inline-flex items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 inline-flex items-center gap-1.5">
                                         <span class="w-1.5 h-1.5 rounded-full bg-kp-blue-600 animate-pulse"></span>
                                         <span>Menunggu Izin</span>
                                     </span>
                                 @elseif($s->reopen_status === 'approved')
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-kp-blue-700 border border-sky-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Diizinkan
                                     </span>
                                 @elseif($s->reopen_status === 'rejected')
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
                                         Ditolak
                                     </span>
                                 @else
                                     <span class="text-slate-400 text-xs">-</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-slate-700 max-w-xs text-xs">
-                                @if($s->reopen_reason)
-                                    <div class="font-semibold text-slate-800 truncate" title="{{ $s->reopen_reason }}">
-                                        "{{ $s->reopen_reason }}"
-                                    </div>
-                                    <div class="text-[10px] text-slate-400 mt-0.5">
-                                        Diajukan: {{ $s->reopenRequester->name ?? 'Kasir' }} ({{ $s->reopen_requested_at ? \Carbon\Carbon::parse($s->reopen_requested_at)->format('d/m/Y H:i') : '' }})
-                                    </div>
-                                @endif
-                                @if($s->reopen_notes)
-                                    <div class="text-[10px] text-kp-blue-700 font-semibold mt-0.5">
-                                        ACC: {{ $s->reopenApprover->name ?? 'Manager Keuangan' }} - {{ $s->reopen_notes }}
-                                    </div>
-                                @endif
+                            <td class="py-3.5 px-3.5 text-slate-700 font-normal max-w-[200px] truncate" title="{{ $s->reopen_reason }}">
+                                {{ $s->reopen_reason ?: '-' }}
                             </td>
-                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-kp-blue-700 font-normal max-w-[200px] truncate" title="{{ $s->reopen_notes }}">
+                                {{ $s->reopen_notes ?: '-' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                 @if($s->status === 'closed' || $s->status === 'ditutup')
                                     @if($s->reopen_status === 'requested')
                                         <!-- Tindakan Otorisasi -->
@@ -344,7 +344,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada data shift kasir.</td>
+                            <td colspan="10" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada data shift kasir.</td>
                         </tr>
                         @endforelse
                     </tbody>

@@ -60,52 +60,48 @@
 
         <!-- 3. Pure Data Table: Riwayat Setoran Bank (Tanpa Banner Strip) -->
         <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto min-h-[260px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">No. Referensi / Tanggal</th>
-                            <th class="py-3 px-4">Bank Tujuan & Rekening</th>
-                            <th class="py-3 px-4">Petugas Penyetor</th>
-                            <th class="py-3 px-4">No. Slip Teller</th>
-                            <th class="py-3 px-4 text-right">Nominal Setoran (Rp)</th>
-                            <th class="py-3 px-4 text-center">Status Validasi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Referensi</th>
+                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Waktu</th>
+                            <th class="py-3 px-3.5">Bank Tujuan</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5">Petugas Penyetor</th>
+                            <th class="py-3 px-3.5">No. Slip Teller</th>
+                            <th class="py-3 px-3.5 text-right w-36">Nominal Setoran</th>
+                            <th class="py-3 px-3.5 text-center">Status Validasi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-800">
-                        @forelse($riwayatSetorBank as $item)
-                            <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <div class="font-mono font-bold text-slate-900">{{ $item->no_referensi }}</div>
-                                    <div class="text-xs text-slate-400 font-mono">{{ \Carbon\Carbon::parse($item->tanggal)->translatedFormat('d/m/Y') }} • {{ $item->waktu }} WIB</div>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($riwayatSetorBank as $idx => $item)
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->no_referensi }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ \Carbon\Carbon::parse($item->tanggal)->format('d/m/Y') }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-500 font-mono font-normal">{{ $item->waktu }} WIB</td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $item->bank_tujuan }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $item->keterangan }}">{{ $item->keterangan }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-700 font-normal">{{ $item->penyetor }}</td>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">{{ $item->no_slip }}</td>
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->nominal, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-semibold text-slate-800">{{ $item->bank_tujuan }}</div>
-                                    <div class="text-xs text-slate-500 mt-0.5">{{ $item->keterangan }}</div>
-                                </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700">
-                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7 7z"/></svg>
-                                        {{ $item->penyetor }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="font-mono text-xs font-semibold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                                        {{ $item->no_slip }}
-                                    </span>
-                                </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                                    Rp {{ number_format($item->nominal, 0, ',', '.') }}
-                                </td>
-                                <td class="py-3 px-4 text-center whitespace-nowrap">
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                <td class="py-3.5 px-3.5 text-center">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         {{ $item->status }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                                <td colspan="10" class="px-5 py-8 text-center text-slate-400">
                                     Belum ada catatan setoran bank untuk periode ini.
                                 </td>
                             </tr>

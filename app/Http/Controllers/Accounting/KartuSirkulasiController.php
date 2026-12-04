@@ -311,6 +311,10 @@ class KartuSirkulasiController extends Controller
 
         $totalCount = $daftarSetoran->count();
         $totalSetoran = (float) $daftarSetoran->sum('jumlah_dibayar');
+        $unpulledCount = $daftarSetoran->filter(fn ($km) => !$km->is_pulled_accounting)->count();
+        if ($sudahDihitung && $unpulledCount > 0) {
+            $sudahDihitung = false;
+        }
 
         return view('pages.accounting.sirkulasi.hitung_pembayaran', compact(
             'tanggalPilihan',
@@ -319,6 +323,7 @@ class KartuSirkulasiController extends Controller
             'daftarSetoran',
             'totalCount',
             'totalSetoran',
+            'unpulledCount',
             'q',
             'metode'
         ));
@@ -337,10 +342,6 @@ class KartuSirkulasiController extends Controller
             ->whereDate('tanggal_transaksi', $tanggal)
             ->where('status', 'sukses')
             ->exists();
-
-        if ($sudah) {
-            return redirect()->back()->with('error', "Pembayaran sirkulasi tanggal {$tanggal} sudah pernah dihitung.");
-        }
 
         $hasOpenShift = ShiftKasir::where(function ($q) use ($tanggal) {
                 $q->whereDate('tanggal_shift', $tanggal)
@@ -362,7 +363,19 @@ class KartuSirkulasiController extends Controller
                 $q->whereDate('tgl_transaksi', $tanggal)
                   ->orWhereDate('tanggal_terima', $tanggal);
             })
+            ->where(function ($q) {
+                $q->where('is_pulled_accounting', false)
+                  ->orWhereNull('is_pulled_accounting');
+            })
+            ->orderBy('id', 'asc')
             ->get();
+
+        if ($daftarSetoran->isEmpty()) {
+            if ($sudah) {
+                return redirect()->back()->with('error', "Pembayaran sirkulasi tanggal {$tanggal} sudah pernah dihitung.");
+            }
+            return redirect()->back()->with('error', "Tidak ada setoran sirkulasi pada tanggal {$tanggal} untuk diproses.");
+        }
 
         $totalSetoran = (float) $daftarSetoran->sum('jumlah_dibayar');
         if ($totalSetoran <= 0) {
@@ -371,13 +384,17 @@ class KartuSirkulasiController extends Controller
 
         DB::transaction(function () use ($tanggal, $totalSetoran, $daftarSetoran) {
             $noJurnal = JurnalUmum::generateNomorJurnal($tanggal);
+            $refBase = "SETOR-SIRK-{$tanggal}";
+            $refJurnal = JurnalUmum::where('referensi', $refBase)->exists()
+                ? $refBase . '-B' . (JurnalUmum::where('referensi', 'like', "{$refBase}%")->count() + 1)
+                : $refBase;
 
             $jurnal = JurnalUmum::create([
                 'no_jurnal'    => $noJurnal,
                 'tanggal'      => $tanggal,
                 'tipe'         => 'auto',
                 'sumber'       => 'sirkulasi',
-                'referensi'    => "SETOR-SIRK-{$tanggal}",
+                'referensi'    => $refJurnal,
                 'keterangan'   => "Penerimaan Kas Setoran Agen Sirkulasi {$tanggal}",
                 'total_debet'  => $totalSetoran,
                 'total_kredit' => $totalSetoran,
@@ -426,19 +443,9 @@ class KartuSirkulasiController extends Controller
                 'urutan'         => $urutan++,
             ]);
 
-            // Flagging KasMasuk & Faktur saja — piutang agen & faktur sudah dikurangi kasir saat BKM dibuat / inkaso diapprove
+            // Saldo piutang agen & faktur bulanan baru berkurang resmi saat ditarik oleh Akuntansi
             foreach ($daftarSetoran as $km) {
-                $km->update([
-                    'is_pulled_accounting'  => true,
-                    'status_tarik_akunting' => true,
-                ]);
-
-                if (!empty($km->no_faktur_ref)) {
-                    Faktur::where('no_faktur', $km->no_faktur_ref)->update([
-                        'is_pulled_akuntansi' => true,
-                        'pulled_at'           => Carbon::now(),
-                    ]);
-                }
+                $this->accountingService->applyPulledSirkulasiPayment($km, $tanggal);
             }
 
             LogHitungAkuntansi::create([
@@ -458,7 +465,7 @@ class KartuSirkulasiController extends Controller
             );
         });
 
-        return redirect()->back()->with('success', "Setoran sirkulasi tanggal {$tanggal} berhasil diposting ke GL.");
+        return redirect()->back()->with('success', "Setoran sirkulasi tanggal {$tanggal} berhasil ditarik, saldo piutang agen diperbarui, dan diposting ke GL.");
     }
 
     public function sirkulasiKoreksi(Request $request)

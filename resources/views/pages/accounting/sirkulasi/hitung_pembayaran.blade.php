@@ -150,6 +150,7 @@
                             <th class="py-3 px-3.5">Nama Agen</th>
                             <th class="py-3 px-3.5">Metode Bayar</th>
                             <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5 text-center">Status Tarik</th>
                             <th class="py-3 px-3.5 text-right">Nominal Setoran</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
@@ -172,6 +173,17 @@
                                     </span>
                                 </td>
                                 <td class="py-3 px-3.5 max-w-xs truncate text-slate-600">{{ $s->keterangan ?: 'Setoran koran harian' }}</td>
+                                <td class="py-3 px-3.5 text-center">
+                                    @if($s->is_pulled_accounting)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Sudah Ditarik
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                            Belum Ditarik
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($nominal, 0, ',', '.') }}
                                 </td>
@@ -190,7 +202,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                                <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
                                     Tidak ada data setoran sirkulasi pada filter ini.
                                 </td>
                             </tr>

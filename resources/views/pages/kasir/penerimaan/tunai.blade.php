@@ -117,32 +117,46 @@
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3">No. BKM / Kwitansi</th>
-                            <th class="py-3 px-3">Tanggal</th>
-                            <th class="py-3 px-3">Pembeli / Pembayar</th>
-                            <th class="py-3 px-3">Kategori & Uraian</th>
-                            <th class="py-3 px-3">Metode</th>
-                            <th class="py-3 px-3">Kasir</th>
-                            <th class="py-3 px-3 text-right">Jumlah (Rp)</th>
-                            <th class="py-3 px-3 text-center">Aksi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. BKM / Kwitansi</th>
+                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Pembeli / Pembayar</th>
+                            <th class="py-3 px-3.5 text-center">Kategori</th>
+                            <th class="py-3 px-3.5">Uraian</th>
+                            <th class="py-3 px-3.5 text-center">Metode</th>
+                            <th class="py-3 px-3.5">Kasir</th>
+                            <th class="py-3 px-3.5 text-right w-36">Jumlah</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($recentTunai as $t)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($recentTunai as $idx => $t)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3 font-mono font-bold text-kp-blue-700">{{ $t->no_bkm }}</td>
-                            <td class="py-3 px-3 text-slate-500">{{ $t->tgl_transaksi->translatedFormat('d M Y') }}</td>
-                            <td class="py-3 px-3 font-semibold text-slate-900">{{ $t->nama_pembayar }}</td>
-                            <td class="py-3 px-3 text-slate-700">
-                                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 mr-1">Direct</span>
-                                {{ $t->keterangan }}
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $t->no_bkm }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $t->tgl_transaksi->format('d/m/Y') }}</td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $t->nama_pembayar }}</td>
+                            <td class="py-3.5 px-3.5 text-center">
+                                <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Direct</span>
                             </td>
-                            <td class="py-3 px-3 text-slate-600 uppercase font-mono text-xs">{{ $t->metode_bayar }}</td>
-                            <td class="py-3 px-3 text-slate-500">{{ $t->kasir->name ?? 'Kasir' }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-bold text-slate-900">Rp {{ number_format($t->jumlah_dibayar, 0, ',', '.') }}</td>
-                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[240px] truncate" title="{{ $t->keterangan }}">
+                                {{ $t->keterangan ?: '-' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
+                                <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 uppercase font-mono">
+                                    {{ $t->metode_bayar }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">{{ $t->kasir->name ?? 'Kasir' }}</td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($t->jumlah_dibayar, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                 @if(!$t->is_closed && !$t->status_void)
                                     <button type="button"
                                             @click="openEditDirect({
@@ -157,13 +171,13 @@
                                         <span>Edit</span>
                                     </button>
                                 @else
-                                    <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">Terkunci</span>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">Terkunci</span>
                                 @endif
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-slate-400 text-xs">Belum ada transaksi penjualan langsung hari ini.</td>
+                            <td colspan="10" class="py-8 text-center text-slate-400 text-xs">Belum ada transaksi penjualan langsung hari ini.</td>
                         </tr>
                         @endforelse
                     </tbody>
