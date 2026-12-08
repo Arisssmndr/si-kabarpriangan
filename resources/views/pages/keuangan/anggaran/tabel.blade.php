@@ -245,7 +245,7 @@
                             <h2 class="text-sm font-bold text-slate-900">
                                 Bagan Akun Perkiraan Pengeluaran Beban (Chart of Accounts Priangan)
                             </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Struktur kode rekening akuntansi pengeluaran operasional DOS ANGGARAN.EXE &amp; Kasir</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Terhubung langsung ke Master COA Akuntansi (<a href="{{ route('accounting.pengaturan.coa') }}" class="text-kp-blue-700 underline font-semibold">/accounting/pengaturan/coa</a>)</p>
                         </div>
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <span class="text-xs font-mono font-bold px-2.5 py-1.5 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
@@ -268,7 +268,7 @@
                                     <th class="py-3 px-3.5 w-40">Klasifikasi Beban</th>
                                     <th class="py-3 px-3.5 min-w-[240px]">Keterangan Pos Operasional</th>
                                     <th class="py-3 px-3.5 w-24 text-center">Posisi</th>
-                                    <th class="py-3 px-3.5 w-40 text-right">Realisasi (BP)</th>
+                                    <th class="py-3 px-3.5 w-40 text-right">Realisasi (BP &amp; GL)</th>
                                     <th class="py-3 px-3.5 w-32 text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -310,8 +310,13 @@
                                                 {{ $item['total_bp'] }} Transaksi
                                             </div>
                                             <div class="font-mono tabular-nums text-xs text-kp-blue-700 font-bold mt-0.5">
-                                                Rp {{ number_format($item['total_rupiah'], 0, ',', '.') }}
+                                                BP: Rp {{ number_format($item['total_rupiah'], 0, ',', '.') }}
                                             </div>
+                                            @if(($item['total_gl'] ?? 0) > 0)
+                                                <div class="font-mono tabular-nums text-xs text-slate-600 mt-0.5">
+                                                    GL: Rp {{ number_format($item['total_gl'], 0, ',', '.') }}
+                                                </div>
+                                            @endif
                                         </td>
                                         <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                             <div class="inline-flex items-center gap-1.5">

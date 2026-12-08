@@ -72,31 +72,31 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mitra Agen</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ $stats['total_agen'] }}</p>
-                <span class="text-xs text-slate-400 mt-1 block">Terdaftar di sistem</span>
+                <span class="text-xs text-slate-500 mt-1 block">Terdaftar di sistem</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Agen Besar (11)</span>
                 <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ $stats['agen_besar'] }}</p>
-                <span class="text-xs text-slate-400 mt-1 block">Tarif Rp 2.800</span>
+                <span class="text-xs text-slate-500 mt-1 block">Tarif Rp 2.800</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sub Agen / Kios (99)</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ $stats['sub_agen'] }}</p>
-                <span class="text-xs text-slate-400 mt-1 block">Tarif Konsinyasi Rp 3.000</span>
+                <span class="text-xs text-slate-500 mt-1 block">Tarif Konsinyasi Rp 3.000</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Non-Aktif (00)</span>
                 <p class="text-2xl font-bold text-slate-500 mt-1 font-mono tabular-nums">{{ $stats['nonaktif'] }}</p>
-                <span class="text-xs text-slate-400 mt-1 block">Terkunci jatah</span>
+                <span class="text-xs text-slate-500 mt-1 block">Terkunci jatah</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Piutang</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_piutang'], 0, ',', '.') }}</p>
-                <span class="text-xs text-slate-400 mt-1 block">Piutang berjalan koran</span>
+                <span class="text-xs text-slate-500 mt-1 block">Piutang berjalan koran</span>
             </div>
         </div>
 
@@ -165,7 +165,7 @@
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 text-center w-16">Kode</th>
                             <th class="py-3 px-3.5">Nama Agen &amp; Penanggung Jawab</th>
@@ -186,8 +186,8 @@
                                     {{ $agen->kode_agen }}
                                 </td>
                                 <td class="py-3.5 px-3.5">
-                                    <div class="font-medium text-slate-900">{{ $agen->nama_agen }}</div>
-                                    <div class="text-xs text-slate-400">PJ: {{ $agen->induk_agen ?: '-' }} &bull; Telp: {{ $agen->telepon ?: '-' }}</div>
+                                    <div class="font-semibold text-slate-900">{{ $agen->nama_agen }}</div>
+                                    <div class="text-xs text-slate-500">PJ: {{ $agen->induk_agen ?: '-' }} &bull; Telp: {{ $agen->telepon ?: '-' }}</div>
                                 </td>
                                 <td class="py-3.5 px-3.5">
                                     @if($agen->kategori === '11')

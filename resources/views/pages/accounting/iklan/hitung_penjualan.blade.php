@@ -10,12 +10,10 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Hitung Penjualan Iklan
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Kartu Iklan
-                        </span>
+                        
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5 truncate">
-                        Perhitungan omset harian dan pembentukan jurnal piutang multi-kanal.
+                        <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
+                        Perhitungan omset harian berdasarkan tanggal muat/tayang iklan (PSAK 72) dan pembentukan jurnal GL multi-kanal.
                     </p>
                 </div>
             </div>
@@ -27,15 +25,15 @@
                     <span>Cut-Off Iklan: <strong class="font-mono tabular-nums text-slate-800">{{ $jamCutoff ?? '14:00' }} WIB</strong></span>
                     @if($isToday ?? false)
                         @if(($isPastCutoff ?? false) || ($isLocked ?? false))
-                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500" title="Cut-off telah tercapai / Terkunci"></span>
+                            <span class="inline-block w-2 h-2 rounded-full bg-kp-blue-600" title="Cut-off telah tercapai / Terkunci"></span>
                         @else
-                            <span class="inline-block w-2 h-2 rounded-full bg-amber-400" title="Menunggu batas cut-off operasional"></span>
+                            <span class="inline-block w-2 h-2 rounded-full bg-rose-500" title="Menunggu batas cut-off operasional"></span>
                         @endif
                     @endif
                 </div>
 
                 @if($sudahDihitung)
-                    <div class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                         <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
                     </div>
@@ -51,7 +49,7 @@
                                     icon: 'journal',
                                     confirmText: 'Ya, Hitung &amp; Posting'
                                 })"
-                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
                             <span>Hitung &amp; Posting GL</span>
                         </button>
@@ -61,33 +59,33 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
         <!-- Metric Cards (Report Info di Atas Filter) -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Jumlah Transaksi</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }}</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Jumlah Transaksi</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Omset Bruto</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalBruto, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Omset Bruto</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalBruto, 0, ',', '.') }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">PPN {{ \App\Models\SistemConfig::getPpnPersen() }}%</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPpn, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">PPN {{ \App\Models\SistemConfig::getPpnPersen() }}%</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPpn, 0, ',', '.') }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Total Piutang Netto</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNetto, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Total Piutang Netto</span>
+                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNetto, 0, ',', '.') }}</div>
             </div>
         </div>
 
@@ -129,8 +127,8 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                        Tanggal Transaksi
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5 whitespace-nowrap">
+                        Tanggal Muat
                     </label>
                     <input type="date" 
                            name="tanggal" 
@@ -159,7 +157,8 @@
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Faktur</th>
-                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Tgl Muat</th>
+                            <th class="py-3 px-3.5">Tgl Order</th>
                             <th class="py-3 px-3.5">No. Perkiraan</th>
                             <th class="py-3 px-3.5">Pemasang</th>
                             <th class="py-3 px-3.5">Jenis Iklan</th>
@@ -175,6 +174,7 @@
                             @php
                                 $noFaktur = $f->nofakturkoran ?? $f->no_faktur ?? '-';
                                 $tgl = $f->tanggal_muatkoran ?? $f->tanggal_transaksikoran ?? $f->tanggal;
+                                $tglOrder = $f->tanggal_order ?? $f->tanggal_transaksikoran ?? $tgl;
                                 $pemasang = $f->nama_pemasangkoran ?? $f->nama_pemasang ?? $f->nama_pemohon ?? '-';
                                 $kategori = $f->jenis_iklan ?? ($f->kategori_form ?? 'Koran');
                                 $bruto = (float) ($f->tarif_bruto ?? $f->harga_transaksikoran ?? $f->subtotal ?? 0);
@@ -186,9 +186,10 @@
                                 $kodePerkiraan = $f->kode_perkiraan_display ?? ($isLunas ? '2.00.01.01.01.01.00001' : '1.00.04.01.01.01.00001');
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums text-xs">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noFaktur }}</td>
-                                <td class="py-3 px-3.5 text-slate-600">{{ $tgl ? \Carbon\Carbon::parse($tgl)->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">{{ $noFaktur }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-700 font-medium font-mono tabular-nums">{{ $tgl ? \Carbon\Carbon::parse($tgl)->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-500 font-mono tabular-nums">{{ $tglOrder ? \Carbon\Carbon::parse($tglOrder)->format('d/m/Y') : '-' }}</td>
                                 <td class="py-3 px-3.5 font-mono tabular-nums text-xs">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-semibold" title="Akun {{ $tipeAkun }} Iklan">
                                         {{ $kodePerkiraan }}
@@ -223,8 +224,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="py-8 text-center text-slate-400 text-sm">
-                                    Tidak ada data transaksi iklan pada filter ini.
+                                <td colspan="12" class="py-8 text-center text-slate-400 text-sm">
+                                    Tidak ada data transaksi iklan dengan tanggal muat/tayang pada filter ini.
                                 </td>
                             </tr>
                         @endforelse

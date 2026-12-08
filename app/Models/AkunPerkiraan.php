@@ -47,7 +47,15 @@ class AkunPerkiraan extends Model
 
     public static function deriveSaldoNormalFromKode(string $kode): string
     {
-        $kepala = static::deriveKepalaFromKode($kode);
+        $clean = trim($kode);
+        if (str_starts_with($clean, '1.00.11')) {
+            return 'kredit'; // Kontra-aset (Akumulasi Penyusutan)
+        }
+        if (str_starts_with($clean, '4.00.05')) {
+            return 'debet'; // Kontra-pendapatan (Retur / Diskon Penjualan)
+        }
+
+        $kepala = static::deriveKepalaFromKode($clean);
         return in_array($kepala, [2, 3, 4, 7], true) ? 'kredit' : 'debet';
     }
 
@@ -59,6 +67,20 @@ class AkunPerkiraan extends Model
         }
 
         return trim((string) preg_replace('/^BIDANG\s+\d+\s*[-:]?\s*/i', '', $nama)) ?: $nama;
+    }
+
+    /**
+     * Ambil daftar bidang unik per kode_bidang (1 entri per kode_bidang meski variasi nama_bidang berbeda).
+     */
+    public static function getDistinctBidang()
+    {
+        return static::query()
+            ->whereNotNull('kode_bidang')
+            ->orderBy('kode_bidang')
+            ->orderBy('id')
+            ->get(['kode_bidang', 'nama_bidang'])
+            ->unique('kode_bidang')
+            ->values();
     }
 
     public function getTipeAkunLabelAttribute(): string

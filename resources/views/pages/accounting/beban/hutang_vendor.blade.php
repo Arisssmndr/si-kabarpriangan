@@ -186,19 +186,26 @@
                                     @if($row->status === 'lunas')
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">Lunas</span>
                                     @elseif($row->status === 'dibayar_sebagian')
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Parsial</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">Dibayar Sebagian</span>
                                     @elseif($row->status === 'draft')
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Draft</span>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Draf</span>
                                     @else
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Tercatat</span>
                                     @endif
                                 </td>
                                 <td class="py-3 px-3.5 text-center">
-                                    @if($row->status !== 'lunas' && $row->sisa_utang > 0 && $row->status !== 'draft')
+                                    @if($row->status === 'draft')
+                                        <form method="POST" action="{{ route('accounting.beban.hutang-vendor.post-gl', $row->id) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-3 py-1.5 bg-white hover:bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 rounded-lg text-xs font-bold transition cursor-pointer shadow-2xs">
+                                                Posting GL
+                                            </button>
+                                        </form>
+                                    @elseif($row->status !== 'lunas' && $row->sisa_utang > 0)
                                         <button type="button"
                                                 @click="openBayar({{ $row->id }}, @js($row->no_tagihan), @js($row->nama_vendor), {{ (float) $row->sisa_utang }})"
                                                 class="px-3 py-1.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-lg text-xs font-bold transition cursor-pointer shadow-xs">
-                                            Bayar Utang
+                                            Bayar
                                         </button>
                                     @elseif($row->jurnalAkui)
                                         <span class="font-mono tabular-nums text-xs text-slate-500">{{ $row->jurnalAkui->no_jurnal }}</span>
@@ -210,7 +217,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="py-10 text-center text-sm text-slate-500">
-                                    Belum ada tagihan vendor (Accounts Payable) tercatat. Klik <span class="font-semibold text-kp-blue-700">Catat Tagihan Vendor</span> untuk memulai.
+                                    Belum ada tagihan pemasok tercatat. Klik <span class="font-semibold text-kp-blue-700">Tambah Tagihan</span> untuk memulai.
                                 </td>
                             </tr>
                         @endforelse
@@ -231,7 +238,7 @@
             <div class="flex min-h-full items-center justify-center p-4">
                 <div class="relative w-full max-w-xl bg-white rounded-xl shadow-xl p-6 border border-slate-200">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h3 class="text-sm font-bold text-slate-900">Catat Tagihan Supplier / Vendor (AP)</h3>
+                        <h3 class="text-base font-bold text-slate-900">Tambah Tagihan Pemasok (Utang Usaha)</h3>
                         <button type="button" @click="modalCatat = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
                     </div>
 
@@ -268,13 +275,24 @@
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pos Akun Beban / Persediaan (Debet GL)</label>
-                            <select name="kode_perkiraan_beban" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
-                                @foreach($daftarAkunBeban as $akun)
-                                    <option value="{{ $akun->kode_perkiraan }}">{{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}</option>
-                                @endforeach
-                            </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bidang / Cost Center Anggaran</label>
+                                <select name="kode_bidang" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                    <option value="">-- Otomatis dari Bidang COA --</option>
+                                    @foreach($daftarBidang ?? [] as $kBid => $bInfo)
+                                        <option value="{{ $kBid }}">{{ $bInfo['nama_lengkap'] ?? $kBid }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pos Akun Beban / Persediaan (Debet GL)</label>
+                                <select name="kode_perkiraan_beban" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                    @foreach($daftarAkunBeban as $akun)
+                                        <option value="{{ $akun->kode_perkiraan }}">{{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -306,16 +324,26 @@
                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600" />
                         </div>
 
-                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                            <input type="checkbox" name="post_gl_now" value="1" checked class="rounded border-slate-300 text-kp-blue-600">
-                            <span>Otomatis bentuk &amp; posting jurnal pengakuan hutang ke General Ledger</span>
-                        </label>
+                        <div class="space-y-2">
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="kreditkan_ppn" value="1" checked class="rounded border-slate-300 text-kp-blue-600">
+                                <span>Kreditkan PPN ke <strong>PPN Masukan</strong> (PKP); hapus centang jika masuk biaya</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="enforce_rab" value="1" class="rounded border-slate-300 text-kp-blue-600">
+                                <span>Validasi ketat terhadap sisa pagu <strong>RAB Bidang</strong> periode tagihan</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                <input type="checkbox" name="post_gl_now" value="1" checked class="rounded border-slate-300 text-kp-blue-600">
+                                <span>Otomatis bentuk &amp; posting jurnal pengakuan hutang ke General Ledger</span>
+                            </label>
+                        </div>
 
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
-                                Simpan Tagihan Vendor
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition cursor-pointer">
+                                Simpan Tagihan
                             </button>
-                            <button type="button" @click="modalCatat = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalCatat = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>
@@ -331,7 +359,7 @@
                 <div class="relative w-full max-w-md bg-white rounded-xl shadow-xl p-6 border border-slate-200">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Pelunasan Tagihan Vendor</h3>
+                            <h3 class="text-base font-bold text-slate-900">Pelunasan Tagihan Pemasok</h3>
                             <p class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums" x-text="bayarNoTagihan + ' - ' + bayarVendor"></p>
                         </div>
                         <button type="button" @click="modalBayar = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
@@ -377,10 +405,10 @@
                         </div>
 
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
-                                Posting Pembayaran ke GL
+                            <button type="submit" class="flex-1 h-11 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition cursor-pointer">
+                                Posting Pembayaran
                             </button>
-                            <button type="button" @click="modalBayar = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalBayar = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>

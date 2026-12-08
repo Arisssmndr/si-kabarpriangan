@@ -346,5 +346,56 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $blockStore->assertRedirect(route('sirkulasi.tabel.agen'));
         $blockStore->assertSessionHas('error');
     }
+
+    public function test_tambah_akun_coa_pada_bidang_yang_sama_tidak_menduplikasi_filter_bidang(): void
+    {
+        $this->seed(\Database\Seeders\AkunPerkiraanSeeder::class);
+
+        $bidangAwal = AkunPerkiraan::getDistinctBidang();
+        $jumlahBidangAwal = $bidangAwal->count();
+        $this->assertGreaterThan(0, $jumlahBidangAwal);
+
+        $namaBidangResmi = AkunPerkiraan::where('kode_bidang', '01')
+            ->orderBy('id')
+            ->value('nama_bidang');
+        $this->assertNotEmpty($namaBidangResmi);
+
+        // Simulasikan bila sebelumnya sudah terlanjur ada variasi nama_bidang di bidang 21
+        AkunPerkiraan::create([
+            'kode_bidang'    => '21',
+            'nama_bidang'    => 'ON LINE',
+            'kode_perkiraan' => '6.21.99.99.01',
+            'nama_perkiraan' => 'Beban Variasi Nama Bidang 21',
+            'kepala'         => 6,
+            'saldo_normal'   => 'debet',
+            'saldo_awal'     => 0,
+            'status_aktif'   => true,
+        ]);
+
+        $resStore = $this->actingAs($this->user)->post(route('accounting.pengaturan.coa.store'), [
+            'kode_bidang'    => '01',
+            'nama_bidang'    => 'IKLAN',
+            'kode_perkiraan' => '6.00.01.99.99.01',
+            'nama_perkiraan' => 'Beban Uji Bidang Sama',
+            'saldo_normal'   => 'debet',
+            'saldo_awal'     => 0,
+        ]);
+
+        $resStore->assertRedirect();
+        $resStore->assertSessionHas('success');
+
+        $akunBaru = AkunPerkiraan::where('kode_perkiraan', '6.00.01.99.99.01')->firstOrFail();
+        $this->assertSame('01', $akunBaru->kode_bidang);
+        $this->assertSame($namaBidangResmi, $akunBaru->nama_bidang);
+
+        $bidangSesudah = AkunPerkiraan::getDistinctBidang();
+        $this->assertCount($jumlahBidangAwal, $bidangSesudah);
+        $this->assertCount(1, $bidangSesudah->where('kode_bidang', '01'));
+        $this->assertCount(1, $bidangSesudah->where('kode_bidang', '21'));
+
+        $coaPage = $this->actingAs($this->user)->get(route('accounting.pengaturan.coa'));
+        $coaPage->assertStatus(200);
+        $coaPage->assertSee("Semua Bidang ({$jumlahBidangAwal})");
+    }
 }
 

@@ -22,26 +22,26 @@
         </div>
 
         <!-- 2. KPI / STATISTIK CEPAT AUDIT TRAIL -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Log Tercatat</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_log'] ?? 0) }} Aktivitas</div>
-                <p class="text-xs text-slate-400 mt-0.5">Sejak sistem aktif</p>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_log'] ?? 0) }} Aktivitas</div>
+                <p class="text-xs text-slate-500 mt-1">Sejak sistem aktif</p>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Aktivitas Hari Ini</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($stats['hari_ini'] ?? 0) }} Aksi</div>
-                <p class="text-xs text-slate-400 mt-0.5">{{ date('d M Y') }}</p>
+                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($stats['hari_ini'] ?? 0) }} Aksi</div>
+                <p class="text-xs text-slate-500 mt-1">{{ date('d M Y') }}</p>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Modul Terlindungi</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_modul'] ?? 0) }} Modul</div>
-                <p class="text-xs text-slate-400 mt-0.5">Cakupan audit trail</p>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_modul'] ?? 0) }} Modul</div>
+                <p class="text-xs text-slate-500 mt-1">Cakupan audit trail</p>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Operator Tercatat</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['user_tercatat'] ?? 0) }} User</div>
-                <p class="text-xs text-slate-400 mt-0.5">Otentikasi tercatat</p>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['user_tercatat'] ?? 0) }} User</div>
+                <p class="text-xs text-slate-500 mt-1">Otentikasi tercatat</p>
             </div>
         </div>
 
@@ -111,29 +111,29 @@
                             <th class="py-3 px-3.5">Aksi</th>
                             <th class="py-3 px-3.5">Modul / Target</th>
                             <th class="py-3 px-3.5">Keterangan Aktivitas</th>
-                            <th class="py-3 px-3.5 text-right font-mono tabular-nums text-xs">IP Address</th>
+                            <th class="py-3 px-3.5 text-right">IP Address</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($logs as $key => $log)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $logs->firstItem() + $key }}</td>
-                                <td class="py-3 px-3.5 whitespace-nowrap text-xs text-slate-600 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-center text-sm text-slate-500 font-mono tabular-nums">{{ $logs->firstItem() + $key }}</td>
+                                <td class="py-3.5 px-3.5 whitespace-nowrap text-sm text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($log->created_at)->format('d/m/Y H:i:s') }}
                                 </td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900">{{ $log->user?->name ?? 'Sistem / Otomatis' }}</td>
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $log->user?->name ?? 'Sistem / Otomatis' }}</td>
+                                <td class="py-3.5 px-3.5">
                                     <span class="text-xs font-semibold px-2 py-0.5 rounded-md uppercase {{ str_contains($log->aksi, 'HITUNG') ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-300' }}">
                                         {{ $log->aksi }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 font-semibold text-xs text-slate-700">{{ $log->modul ?: 'AKUNTANSI' }}</td>
-                                <td class="py-3 px-3.5 max-w-md truncate text-xs" title="{{ $log->deskripsi }}">{{ $log->deskripsi }}</td>
-                                <td class="py-3 px-3.5 text-right font-mono tabular-nums text-xs text-slate-400">{{ $log->ip_address ?: '127.0.0.1' }}</td>
+                                <td class="py-3.5 px-3.5 font-semibold text-sm text-slate-700">{{ $log->modul ?: 'AKUNTANSI' }}</td>
+                                <td class="py-3.5 px-3.5 max-w-md truncate text-sm" title="{{ $log->deskripsi }}">{{ $log->deskripsi }}</td>
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-sm text-slate-500">{{ $log->ip_address ?: '127.0.0.1' }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                                <td colspan="7" class="py-8 text-center text-slate-500 text-sm">
                                     Belum ada catatan aktivitas akuntansi.
                                 </td>
                             </tr>

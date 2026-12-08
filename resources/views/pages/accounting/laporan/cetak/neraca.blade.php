@@ -194,6 +194,12 @@
                         <td>Piutang Usaha Koran Sirkulasi</td>
                         <td class="text-right font-mono">Rp {{ number_format($piutangSirkulasi, 0, ',', '.') }}</td>
                     </tr>
+                    @if(($asetLancarLain ?? 0) != 0)
+                    <tr>
+                        <td>Aset Lancar Lain &amp; Piutang Pajak (PPh 23 / Uang Muka)</td>
+                        <td class="text-right font-mono">Rp {{ number_format($asetLancarLain, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     <tr class="subtotal-row">
                         <td>TOTAL ASET LANCAR</td>
                         <td class="text-right font-mono">Rp {{ number_format($totalAsetLancar, 0, ',', '.') }}</td>

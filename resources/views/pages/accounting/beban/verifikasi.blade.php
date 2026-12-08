@@ -28,12 +28,12 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
@@ -42,23 +42,23 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Beban Belum Posting</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">Rp {{ number_format($totalBelumPosting, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Antrean verifikasi kasir</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalBelumPosting, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Antrean verifikasi kasir</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Jumlah Bukti Pending</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">{{ number_format($countBelumPosting ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Voucher BKK menunggu posting</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($countBelumPosting ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Voucher BKK menunggu posting</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Beban Sudah Posting</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">Rp {{ number_format($totalSudahPosting, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Terkonfirmasi & tercatat GL</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalSudahPosting, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Terkonfirmasi &amp; tercatat GL</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Jumlah Bukti Posted</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">{{ number_format($countSudahPosting ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Voucher BKK terverifikasi</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($countSudahPosting ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Voucher BKK terverifikasi</span>
             </div>
         </div>
 
@@ -66,7 +66,7 @@
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
             <form method="GET" action="{{ route('accounting.beban.verifikasi') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
                 <div class="sm:col-span-12 lg:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pencarian Beban (BKK)</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Beban (BKK)</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -76,20 +76,20 @@
                     </div>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Posting GL</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status Posting GL</label>
                     <select name="status" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        <option value="">Semua Status Posting</option>
-                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending (Belum Posting)</option>
-                        <option value="posted" {{ request('status') === 'posted' ? 'selected' : '' }}>Posted (Sudah Posting)</option>
+                        <option value="">Semua Status</option>
+                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Belum Posting</option>
+                        <option value="posted" {{ request('status') === 'posted' ? 'selected' : '' }}>Sudah Posting</option>
                     </select>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" name="dari" value="{{ request('dari') }}" 
                            class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
                     <input type="date" name="sampai" value="{{ request('sampai') }}" 
                            class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
                 </div>
@@ -126,35 +126,35 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarBeban as $key => $b)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $daftarBeban->firstItem() + $key }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $b->no_bkk ?: ('BKK-' . $b->id) }}</td>
-                                <td class="py-3 px-3.5">{{ $b->tanggal_keluar ? \Carbon\Carbon::parse($b->tanggal_keluar)->format('d/m/Y') : '-' }}</td>
-                                <td class="py-3 px-3.5">{{ $b->diberikan_kepada ?: ($b->nama_penerima ?: '-') }}</td>
-                                <td class="py-3 px-3.5 max-w-xs truncate">{{ $b->keterangan }}</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-center text-sm text-slate-500 font-mono tabular-nums">{{ $daftarBeban->firstItem() + $key }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">{{ $b->no_bkk ?: ('BKK-' . $b->id) }}</td>
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums">{{ $b->tanggal_keluar ? \Carbon\Carbon::parse($b->tanggal_keluar)->format('d/m/Y') : '-' }}</td>
+                                <td class="py-3.5 px-3.5">{{ $b->diberikan_kepada ?: ($b->nama_penerima ?: '-') }}</td>
+                                <td class="py-3.5 px-3.5 max-w-xs truncate">{{ $b->keterangan }}</td>
+                                <td class="py-3.5 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($b->nominal_keluar ?: $b->jumlah_keluar ?: 0, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
-                                    <span class="text-xs font-semibold px-2 py-0.5 rounded-md {{ $b->is_pulled_accounting ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-300' }}">
-                                        {{ $b->is_pulled_accounting ? 'Posted' : 'Pending' }}
+                                <td class="py-3.5 px-3.5 text-center">
+                                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md {{ $b->is_pulled_accounting ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                        {{ $b->is_pulled_accounting ? 'Sudah Posting' : 'Belum Posting' }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if(!$b->is_pulled_accounting)
                                         <form method="POST" action="{{ route('accounting.beban.verifikasi.post', $b->id) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <select name="kode_perkiraan" required class="h-8 px-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 transition">
+                                            <select name="kode_perkiraan" required class="h-9 px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 transition">
                                                 <option value="">Pilih Akun...</option>
                                                 @foreach($daftarAkunBeban as $akun)
-                                                    <option value="{{ $akun->kode_perkiraan }}">
+                                                    <option value="{{ $akun->kode_perkiraan }}" {{ (string) $b->kode_perkiraan === (string) $akun->kode_perkiraan ? 'selected' : '' }}>
                                                         {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
                                                     </option>
                                                 @endforeach
                                             </select>
                                             <button type="submit" 
-                                                    title="Post ke Buku Besar"
-                                                    class="h-8 px-2.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-lg shadow-2xs transition cursor-pointer">
-                                                Post
+                                                    title="Posting ke Buku Besar"
+                                                    class="h-9 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap">
+                                                Posting GL
                                             </button>
                                         </form>
                                     @else

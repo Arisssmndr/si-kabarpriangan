@@ -238,13 +238,30 @@
                 </tbody>
             </table>
 
-            <!-- IV. LABA BERSIH USAHA -->
-            <div class="section-title">IV. HASIL USAHA BERSIH</div>
+            <!-- IV. PENDAPATAN & BEBAN LAIN-LAIN -->
+            @if(($pendapatanLain ?? 0) != 0 || ($bebanLain ?? 0) != 0)
+            <div class="section-title">IV. PENDAPATAN &amp; BEBAN LAIN-LAIN (NON-OPERASIONAL)</div>
+            <table class="fin-table">
+                <tbody>
+                    <tr>
+                        <td style="width: 65%;">Pendapatan Lain-lain (Jasa Giro / Non-Operasional)</td>
+                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($pendapatanLain ?? 0, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td>Beban Lain-lain &amp; Penyesuaian Non-Operasional</td>
+                        <td class="text-right font-mono">(Rp {{ number_format($bebanLain ?? 0, 0, ',', '.') }})</td>
+                    </tr>
+                </tbody>
+            </table>
+            @endif
+
+            <!-- HASIL USAHA BERSIH -->
+            <div class="section-title">HASIL USAHA BERSIH</div>
             <table class="fin-table">
                 <tbody>
                     <tr class="grandtotal-row">
-                        <td style="width: 65%;">LABA / (RUGI) OPERASIONAL TAHUN BERJALAN</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($labaOperasional, 0, ',', '.') }}</td>
+                        <td style="width: 65%;">LABA / (RUGI) BERSIH TAHUN BERJALAN</td>
+                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($labaBersih, 0, ',', '.') }}</td>
                     </tr>
                 </tbody>
             </table>

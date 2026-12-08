@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="color-scheme" content="light">
 
     <!-- Proteksi Ketat Anti-Index Mesin Pencari (Internal Enterprise Security) -->
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
@@ -31,6 +32,7 @@
     <script src="{{ asset('js/html5-qrcode.min.js') }}"></script>
 
     <style>
+        :root { color-scheme: light; }
         [x-cloak] { display: none !important; }
         .select2-container .select2-selection--single {
             width: 100% !important;
@@ -434,7 +436,7 @@
     $isSirkulasiView = request()->routeIs('sirkulasi.*');
     $isAccountingView = request()->routeIs('accounting.*');
     $isKasirView = request()->routeIs('kasir.*');
-    $isAnggaranView = request()->routeIs('keuangan.anggaran.*');
+    $isAnggaranView = request()->routeIs('keuangan.anggaran.*') || request()->routeIs('pengajuan-anggaran.*');
 @endphp
 
 <body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }} {{ $isAnggaranView ? 'is-anggaran-view' : '' }}">

@@ -47,23 +47,23 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Jurnal</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">{{ number_format($stats['total_jurnal'] ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Entri transaksi buku</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($stats['total_jurnal'] ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Entri transaksi buku</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Nilai Debit</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Volume perputaran kas/piutang</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Volume transaksi posted aktif</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Status Posted</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">{{ number_format($stats['posted_count'] ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Tervalidasi & terkunci GL</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($stats['posted_count'] ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Tervalidasi &amp; terkunci GL</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Draft / Penyesuaian</span>
-                <span class="text-2xl font-black text-slate-900 tracking-tight">{{ number_format($stats['draft_count'] ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-400 block mt-0.5">Menunggu konfirmasi final</span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Draf / Penyesuaian</span>
+                <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($stats['draft_count'] ?? 0, 0, ',', '.') }}</span>
+                <span class="text-xs text-slate-500 block mt-1">Menunggu konfirmasi final</span>
             </div>
         </div>
 
@@ -71,7 +71,7 @@
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
             <form method="GET" action="{{ route('accounting.gl.jurnal') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
                 <div class="sm:col-span-12 lg:col-span-3">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pencarian Jurnal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Jurnal</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -81,7 +81,7 @@
                     </div>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sumber Jurnal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sumber Jurnal</label>
                     <select name="sumber" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('sumber', 'all') === 'all' ? 'selected' : '' }}>Semua Sumber</option>
                         <option value="iklan" {{ request('sumber') === 'iklan' ? 'selected' : '' }}>Iklan</option>
@@ -93,20 +93,20 @@
                     </select>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-1">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status</label>
                     <select name="status" class="w-full h-11 px-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('status', 'all') === 'all' ? 'selected' : '' }}>Semua</option>
-                        <option value="posted" {{ request('status') === 'posted' ? 'selected' : '' }}>Posted</option>
-                        <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="posted" {{ request('status') === 'posted' ? 'selected' : '' }}>Sudah Posting</option>
+                        <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>Draf</option>
                     </select>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" name="dari" value="{{ request('dari') }}" 
                            class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
                     <input type="date" name="sampai" value="{{ request('sampai') }}" 
                            class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
                 </div>
@@ -125,12 +125,12 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
@@ -155,37 +155,37 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($jurnalList as $key => $jurnal)
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-xs text-slate-400">{{ $jurnalList->firstItem() + $key }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-center text-sm text-slate-500 font-mono tabular-nums">{{ $jurnalList->firstItem() + $key }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">
                                     {{ $jurnal->no_jurnal }}
                                     @if($jurnal->reversalOf)
-                                        <span class="block text-xs font-normal text-amber-700">Pembalik {{ $jurnal->reversalOf->no_jurnal }}</span>
+                                        <span class="block text-xs font-normal text-kp-blue-600">Pembalik {{ $jurnal->reversalOf->no_jurnal }}</span>
                                     @elseif($jurnal->reversedBy)
                                         <span class="block text-xs font-normal text-rose-600">Dibalik: {{ $jurnal->reversedBy->no_jurnal }}</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-3.5 whitespace-nowrap">{{ \Carbon\Carbon::parse($jurnal->tanggal)->format('d/m/Y') }}</td>
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5 whitespace-nowrap font-mono tabular-nums">{{ \Carbon\Carbon::parse($jurnal->tanggal)->format('d/m/Y') }}</td>
+                                <td class="py-3.5 px-3.5">
                                     <span class="text-xs font-semibold px-2 py-0.5 rounded-md uppercase {{ $jurnal->sumber === 'iklan' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700 border border-slate-300' }}">
                                         {{ $jurnal->sumber ?: 'Auto' }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 font-mono tabular-nums text-xs">{{ $jurnal->referensi ?: '-' }}</td>
-                                <td class="py-3 px-3.5 max-w-xs truncate">{{ $jurnal->keterangan }}</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums text-sm text-slate-600">{{ $jurnal->referensi ?: '-' }}</td>
+                                <td class="py-3.5 px-3.5 max-w-xs truncate">{{ $jurnal->keterangan }}</td>
+                                <td class="py-3.5 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($jurnal->total_debet, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($jurnal->status === 'draft')
-                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                                            Draft
+                                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">
+                                            Draf
                                         </span>
                                     @elseif($jurnal->reversed_by_jurnal_id)
-                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
-                                            Reversed
+                                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-300">
+                                            Dibalik
                                         </span>
                                     @else
-                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Posted
                                         </span>
                                         @if($jurnal->approved_by)
@@ -193,18 +193,18 @@
                                         @endif
                                     @endif
                                 </td>
-                                <td class="py-3 px-3.5 text-center whitespace-nowrap">
-                                    @if($jurnal->status === 'draft' || !$jurnal->approved_by)
+                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
+                                    @if($jurnal->status === 'draft')
                                         <form method="POST" action="{{ route('accounting.gl.jurnal.approve', $jurnal->id) }}" class="inline">
                                             @csrf
-                                            <button type="submit" class="px-2.5 py-1 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-lg text-xs font-bold transition cursor-pointer">
-                                                {{ $jurnal->status === 'draft' ? 'Approve & Post' : 'Verifikasi' }}
+                                            <button type="submit" class="px-3 py-1.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-lg text-xs font-bold transition cursor-pointer">
+                                                Setujui &amp; Posting
                                             </button>
                                         </form>
-                                    @elseif($jurnal->status === 'posted' && !$jurnal->reversed_by_jurnal_id && $jurnal->tipe !== 'pembalik')
+                                    @elseif($jurnal->status === 'posted' && !$jurnal->reversed_by_jurnal_id && $jurnal->tipe !== 'pembalik' && !$jurnal->reversal_of_jurnal_id)
                                         <button type="button"
                                                 @click="openReverse({{ $jurnal->id }}, @js($jurnal->no_jurnal))"
-                                                class="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition cursor-pointer">
+                                                class="px-3 py-1.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold transition cursor-pointer">
                                             Jurnal Pembalik
                                         </button>
                                     @else
@@ -261,26 +261,26 @@
                 <div class="relative w-full max-w-md bg-white rounded-xl shadow-xl p-6 border border-slate-200">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Terbitkan Jurnal Pembalik (Reversal)</h3>
+                            <h3 class="text-base font-bold text-slate-900">Buat Jurnal Pembalik (Reversal)</h3>
                             <p class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums" x-text="'Referensi: ' + reverseNoJurnal"></p>
                         </div>
                         <button type="button" @click="modalReverse = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
                     </div>
                     <form method="POST" :action="reverseAction" class="space-y-4 mt-4">
                         @csrf
-                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700">
+                        <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700">
                             Sesuai prinsip <strong>Immutable General Ledger</strong>, jurnal yang sudah diposting tidak dihapus. Sistem akan membuat jurnal lawan (Debet &harr; Kredit) dengan nilai identik.
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alasan Koreksi / Pembalikan</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alasan Koreksi / Pembalikan</label>
                             <textarea name="alasan" rows="3" required minlength="3" placeholder="Contoh: Koreksi nominal atau salah pos akun..."
-                                      class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600"></textarea>
+                                      class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600"></textarea>
                         </div>
                         <div class="pt-2 flex gap-2">
-                            <button type="submit" class="flex-1 h-10 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
-                                Terbitkan Jurnal Pembalik
+                            <button type="submit" class="flex-1 h-11 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm rounded-xl shadow-xs transition cursor-pointer">
+                                Buat Jurnal Pembalik
                             </button>
-                            <button type="button" @click="modalReverse = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
+                            <button type="button" @click="modalReverse = false" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer">
                                 Batal
                             </button>
                         </div>

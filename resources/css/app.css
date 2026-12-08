@@ -67,8 +67,8 @@ body:not(.is-kasir-view) main:not(.is-kasir-view) table:not(.no-brand-table):not
     background-color: transparent;
 }
 
-html:not(.dark) body:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view) main:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view) table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table):not(:has(thead.bg-emerald-700)):not(:has(thead.bg-emerald-600)):not(:has(thead.bg-emerald-800))>thead th,
-html:not(.dark) body:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view) main:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view) table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table):not(:has(thead.bg-emerald-700)):not(:has(thead.bg-emerald-600)):not(:has(thead.bg-emerald-800))>thead td {
+html:not(.dark) body:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view):not(.is-anggaran-view) main:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view):not(.is-anggaran-view) table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table):not(:has(thead.bg-emerald-700)):not(:has(thead.bg-emerald-600)):not(:has(thead.bg-emerald-800))>thead th,
+html:not(.dark) body:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view):not(.is-anggaran-view) main:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-view):not(.is-accounting-view):not(.is-anggaran-view) table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table):not(:has(thead.bg-emerald-700)):not(:has(thead.bg-emerald-600)):not(:has(thead.bg-emerald-800))>thead td {
     color: #1e293b !important;
     font-weight: 700 !important;
     text-transform: uppercase !important;
@@ -79,7 +79,7 @@ html:not(.dark) body:not(.is-kasir-view):not(.is-iklan-view):not(.is-sirkulasi-v
     white-space: nowrap !important;
 }
 
-/* 1b. Judul Tabel Halaman Iklan, Sirkulasi, Accounting & Kasir: Warna Teks Putih (#FFFFFF) tanpa mengubah gaya lain */
+/* 1b. Judul Tabel Halaman Iklan, Sirkulasi, Accounting, Anggaran & Kasir: Warna Teks Putih (#FFFFFF) tanpa mengubah gaya lain */
 html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th,
 html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td,
 html:not(.dark) body.is-iklan-view main.is-iklan-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th *,
@@ -92,6 +92,10 @@ html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-br
 html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td,
 html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th *,
 html:not(.dark) body.is-accounting-view main.is-accounting-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td *,
+html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th,
+html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td,
+html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th *,
+html:not(.dark) body.is-anggaran-view main.is-anggaran-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td *,
 html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th,
 html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead td,
 html:not(.dark) body.is-kasir-view main.is-kasir-view table:not(.no-brand-table):not(.print-document-sheet table):not(.report-print-container table)>thead th *:not(input):not(select):not(button),
@@ -855,6 +859,7 @@ html.dark a.bg-slate-800:hover {
 html.dark input[type="text"],
 html.dark input[type="search"],
 html.dark input[type="date"],
+html.dark input[type="month"],
 html.dark input[type="number"],
 html.dark input[type="email"],
 html.dark input[type="password"],

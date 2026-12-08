@@ -198,7 +198,8 @@
                     @endphp
                     @foreach($neracaLajur as $row)
                         @php
-                            $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.') || str_starts_with($row['kode'], '7.') || str_starts_with($row['kode'], '8.') || str_starts_with($row['kode'], '9') || $row['kode'] === '99';
+                            $kepalaRow = (int) ($row['kepala'] ?? \App\Models\AkunPerkiraan::deriveKepalaFromKode($row['kode']));
+                            $isLabaRugi = $kepalaRow >= 4;
                             $lrD = $isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
                             $lrK = $isLabaRugi && $row['kredit'] > 0 ? $row['kredit'] : 0;
                             $nrD = !$isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
@@ -219,14 +220,33 @@
                             <td class="text-right font-mono">{{ $nrK > 0 ? number_format($nrK, 0, ',', '.') : '-' }}</td>
                         </tr>
                     @endforeach
-                    <tr class="grandtotal-row" style="background: #f8fafc;">
-                        <td colspan="2" class="text-right">TOTAL SALDO</td>
+                    @php
+                        $labaBersihCetak = $lrKreditTotal - $lrDebetTotal;
+                    @endphp
+                    <tr style="background: #f8fafc; font-weight: bold;">
+                        <td colspan="2" class="text-right">SUBTOTAL KOLOM</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($lrDebetTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($lrKreditTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($nrDebetTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($nrKreditTotal, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="4" class="text-right font-bold">{{ $labaBersihCetak >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
+                    </tr>
+                    <tr class="grandtotal-row" style="background: #f1f5f9;">
+                        <td colspan="2" class="text-right">TOTAL AKHIR SEIMBANG</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format(max($lrDebetTotal, $lrKreditTotal), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format(max($lrDebetTotal, $lrKreditTotal), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($nrDebetTotal + ($labaBersihCetak < 0 ? abs($labaBersihCetak) : 0), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($nrKreditTotal + ($labaBersihCetak > 0 ? $labaBersihCetak : 0), 0, ',', '.') }}</td>
                     </tr>
                 </tbody>
             </table>

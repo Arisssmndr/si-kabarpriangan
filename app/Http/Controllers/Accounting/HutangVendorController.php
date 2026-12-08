@@ -5,15 +5,20 @@ namespace App\Http\Controllers\Accounting;
 use App\Http\Controllers\Controller;
 use App\Models\AkunPerkiraan;
 use App\Models\AuditLogAkuntansi;
+use App\Models\BuktiPengeluaran;
 use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
+use App\Models\KasKeluar;
+use App\Models\KasTransaksi;
 use App\Models\PeriodeAkuntansi;
 use App\Models\VendorPembayaran;
 use App\Models\VendorTagihan;
 use App\Services\AccountingService;
+use App\Services\AnggaranPengajuanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class HutangVendorController extends Controller
 {
@@ -44,13 +49,13 @@ class HutangVendorController extends Controller
         $tagihans = $query->latest('tanggal_tagihan')->latest('id')->paginate(15)->withQueryString();
 
         $stats = [
-            'total_utang_aktif' => (float) VendorTagihan::whereNotIn('status', ['lunas', 'batal'])->sum('sisa_utang'),
-            'jatuh_tempo_dekat' => VendorTagihan::whereNotIn('status', ['lunas', 'batal'])
+            'total_utang_aktif' => (float) VendorTagihan::whereNotIn('status', ['lunas', 'batal', 'draft'])->sum('sisa_utang'),
+            'jatuh_tempo_dekat' => VendorTagihan::whereNotIn('status', ['lunas', 'batal', 'draft'])
                 ->whereNotNull('jatuh_tempo')
                 ->whereDate('jatuh_tempo', '<=', Carbon::today()->addDays(7))
                 ->count(),
             'total_terbayar'    => (float) VendorTagihan::where('status', '!=', 'batal')->sum('total_terbayar'),
-            'count_tercatat'    => VendorTagihan::whereNotIn('status', ['lunas', 'batal'])->count(),
+            'count_tercatat'    => VendorTagihan::whereNotIn('status', ['lunas', 'batal', 'draft'])->count(),
         ];
 
         $daftarAkunBeban = AkunPerkiraan::whereIn('kepala', [1, 5, 6])
@@ -72,6 +77,7 @@ class HutangVendorController extends Controller
             $akunBjb['kode'] => $akunBjb['nama'],
             $akunKas['kode'] => $akunKas['nama'],
         ];
+        $daftarBidang = BuktiPengeluaran::getMaster21Bidang();
 
         return view('pages.accounting.beban.hutang_vendor', compact(
             'tagihans',
@@ -79,6 +85,7 @@ class HutangVendorController extends Controller
             'daftarAkunBeban',
             'akunUtangDefault',
             'akunPembayaran',
+            'daftarBidang',
             'q',
             'status'
         ));
@@ -92,7 +99,8 @@ class HutangVendorController extends Controller
             'kategori_beban'       => 'required|string|max:80',
             'tanggal_tagihan'      => 'required|date',
             'jatuh_tempo'          => 'nullable|date',
-            'kode_perkiraan_beban' => 'required|string|max:30',
+            'kode_bidang'          => 'nullable|string|max:10',
+            'kode_perkiraan_beban' => 'required|string|max:60',
             'dpp'                  => 'required|numeric|min:1',
             'ppn'                  => 'nullable|numeric|min:0',
             'pph23'                => 'nullable|numeric|min:0',
@@ -115,17 +123,40 @@ class HutangVendorController extends Controller
         $totalTagihan = max(0, $brutoTagihan - $pph23);
 
         $akunUtang = $this->accountingService->getMappedAccount('utang_usaha_ap');
+        $akunUtangModel = AkunPerkiraan::where('kode_perkiraan', $akunUtang['kode'])->first();
         $akunBeban = AkunPerkiraan::where('kode_perkiraan', $request->kode_perkiraan_beban)->first();
-        $akunPph23 = $this->accountingService->getMappedAccount('utang_pph23');
-        $postNow = $request->boolean('post_gl_now', true);
+        $kodeBidangFinal = trim((string) $request->input('kode_bidang', '')) ?: ($akunBeban?->kode_bidang ?? '05');
 
-        DB::transaction(function () use ($request, $dpp, $ppn, $pph23, $totalTagihan, $akunUtang, $akunBeban, $akunPph23, $postNow) {
+        if ($request->boolean('enforce_rab')) {
+            $budget = app(AnggaranPengajuanService::class)->computeBidangBudgetSummary($kodeBidangFinal, $periodeKey);
+            if ($dpp > (float) $budget['sisa']) {
+                return redirect()->back()->withInput()->with('error', "Nominal tagihan DPP (Rp " . number_format($dpp, 0, ',', '.') . ") melebihi sisa pagu RAB Bidang {$kodeBidangFinal} (Sisa: Rp " . number_format(max(0, (float) $budget['sisa']), 0, ',', '.') . ").");
+            }
+        }
+        $akunPph23 = $this->accountingService->getMappedAccount('utang_pph23');
+        $akunPph23Model = AkunPerkiraan::where('kode_perkiraan', $akunPph23['kode'])->first();
+        $akunPpnMasukan = $this->accountingService->getMappedAccount('ppn_masukan');
+        $akunPpnMasukanModel = AkunPerkiraan::where('kode_perkiraan', $akunPpnMasukan['kode'])->first();
+
+        $postNow = $request->boolean('post_gl_now', true);
+        $kreditkanPpn = $request->boolean('kreditkan_ppn', true);
+        $keteranganFinal = trim((string) $request->input('keterangan', ''));
+        if ($ppn > 0 && !$kreditkanPpn && !str_contains($keteranganFinal, '[PPN Non-Kreditable]')) {
+            $keteranganFinal = trim($keteranganFinal . ' [PPN Non-Kreditable]');
+        }
+
+        DB::transaction(function () use (
+            $request, $dpp, $ppn, $pph23, $totalTagihan, $kodeBidangFinal,
+            $akunUtang, $akunUtangModel, $akunBeban, $akunPph23, $akunPph23Model,
+            $akunPpnMasukan, $akunPpnMasukanModel, $postNow, $kreditkanPpn, $keteranganFinal
+        ) {
             $noTagihan = VendorTagihan::generateNoTagihan($request->tanggal_tagihan);
             $jurnalId = null;
 
             if ($postNow) {
                 $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_tagihan);
                 $bruto = $dpp + $ppn;
+                $debetBeban = ($ppn > 0 && $kreditkanPpn) ? $dpp : $bruto;
 
                 $jurnal = JurnalUmum::create([
                     'no_jurnal'    => $noJurnal,
@@ -145,38 +176,57 @@ class HutangVendorController extends Controller
 
                 $urutan = 1;
                 JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $request->kode_perkiraan_beban,
-                    'nama_perkiraan' => $akunBeban?->nama_perkiraan ?? 'Beban / Persediaan Vendor',
-                    'debet'          => $bruto,
-                    'kredit'         => 0,
-                    'urutan'         => $urutan++,
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunBeban?->id,
+                    'kode_bidang'       => $kodeBidangFinal,
+                    'kode_perkiraan'    => $request->kode_perkiraan_beban,
+                    'nama_perkiraan'    => $akunBeban?->nama_perkiraan ?? 'Beban / Persediaan Vendor',
+                    'debet'             => $debetBeban,
+                    'kredit'            => 0,
+                    'urutan'            => $urutan++,
                 ]);
+
+                if ($ppn > 0 && $kreditkanPpn) {
+                    JurnalUmumDetail::create([
+                        'jurnal_umum_id'    => $jurnal->id,
+                        'akun_perkiraan_id' => $akunPpnMasukanModel?->id,
+                        'kode_bidang'       => $akunPpnMasukanModel?->kode_bidang ?? '05',
+                        'kode_perkiraan'    => $akunPpnMasukan['kode'],
+                        'nama_perkiraan'    => $akunPpnMasukan['nama'],
+                        'debet'             => $ppn,
+                        'kredit'            => 0,
+                        'urutan'            => $urutan++,
+                    ]);
+                }
 
                 if ($pph23 > 0) {
                     JurnalUmumDetail::create([
-                        'jurnal_umum_id' => $jurnal->id,
-                        'kode_perkiraan' => $akunPph23['kode'],
-                        'nama_perkiraan' => $akunPph23['nama'],
-                        'debet'          => 0,
-                        'kredit'         => $pph23,
-                        'urutan'         => $urutan++,
+                        'jurnal_umum_id'    => $jurnal->id,
+                        'akun_perkiraan_id' => $akunPph23Model?->id,
+                        'kode_bidang'       => $akunPph23Model?->kode_bidang ?? '05',
+                        'kode_perkiraan'    => $akunPph23['kode'],
+                        'nama_perkiraan'    => $akunPph23['nama'],
+                        'debet'             => 0,
+                        'kredit'            => $pph23,
+                        'urutan'            => $urutan++,
                     ]);
                 }
 
                 JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunUtang['kode'],
-                    'nama_perkiraan' => $akunUtang['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $totalTagihan,
-                    'urutan'         => $urutan++,
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunUtangModel?->id,
+                    'kode_bidang'       => $akunUtangModel?->kode_bidang ?? '05',
+                    'kode_perkiraan'    => $akunUtang['kode'],
+                    'nama_perkiraan'    => $akunUtang['nama'],
+                    'debet'             => 0,
+                    'kredit'            => $totalTagihan,
+                    'urutan'            => $urutan++,
                 ]);
 
                 $jurnalId = $jurnal->id;
             }
 
-            VendorTagihan::create([
+            $payloadTagihan = [
                 'no_tagihan'           => $noTagihan,
                 'no_invoice_vendor'    => $request->no_invoice_vendor,
                 'nama_vendor'          => trim($request->nama_vendor),
@@ -192,15 +242,129 @@ class HutangVendorController extends Controller
                 'total_terbayar'       => 0,
                 'sisa_utang'           => $totalTagihan,
                 'status'               => $postNow ? 'tercatat' : 'draft',
-                'keterangan'           => $request->keterangan,
+                'keterangan'           => $keteranganFinal ?: null,
                 'jurnal_akui_id'       => $jurnalId,
                 'user_id'              => auth()->id() ?? 1,
-            ]);
+            ];
+            if (Schema::hasColumn('vendor_tagihans', 'kode_bidang')) {
+                $payloadTagihan['kode_bidang'] = $kodeBidangFinal;
+            }
+            VendorTagihan::create($payloadTagihan);
 
             AuditLogAkuntansi::catat('CATAT_AP', 'AP_VENDOR', "Mencatat tagihan vendor {$noTagihan} ({$request->nama_vendor}) senilai Rp " . number_format($totalTagihan, 0, ',', '.'));
         });
 
-        return redirect()->back()->with('success', 'Tagihan vendor (AP) berhasil dicatat dan dijurnal ke GL.');
+        return redirect()->back()->with('success', $postNow ? 'Tagihan vendor (AP) berhasil dicatat dan dijurnal ke GL.' : 'Draft tagihan vendor (AP) berhasil disimpan. Klik "Posting ke GL" saat siap disetujui.');
+    }
+
+    public function postGlDraft(int $id)
+    {
+        $tagihan = VendorTagihan::findOrFail($id);
+        if ($tagihan->status !== 'draft') {
+            return redirect()->back()->with('error', 'Hanya tagihan berstatus Draft yang perlu diposting ke GL.');
+        }
+
+        $periodeKey = Carbon::parse($tagihan->tanggal_tagihan)->format('Y-m');
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return redirect()->back()->with('error', "Periode {$periodeKey} sudah terkunci.");
+        }
+
+        DB::transaction(function () use ($tagihan) {
+            $locked = VendorTagihan::lockForUpdate()->findOrFail($tagihan->id);
+            if ($locked->status !== 'draft') {
+                return;
+            }
+
+            $akunUtang = $this->accountingService->getMappedAccount('utang_usaha_ap');
+            $akunUtangModel = AkunPerkiraan::where('kode_perkiraan', $locked->kode_perkiraan_utang ?: $akunUtang['kode'])->first();
+            $akunBeban = AkunPerkiraan::where('kode_perkiraan', $locked->kode_perkiraan_beban)->first();
+            $akunPph23 = $this->accountingService->getMappedAccount('utang_pph23');
+            $akunPph23Model = AkunPerkiraan::where('kode_perkiraan', $akunPph23['kode'])->first();
+            $akunPpnMasukan = $this->accountingService->getMappedAccount('ppn_masukan');
+            $akunPpnMasukanModel = AkunPerkiraan::where('kode_perkiraan', $akunPpnMasukan['kode'])->first();
+
+            $dppVal = (float) $locked->dpp;
+            $ppnVal = (float) $locked->ppn;
+            $bruto = $dppVal + $ppnVal;
+            $kreditkanPpn = !str_contains((string) ($locked->keterangan ?? ''), '[PPN Non-Kreditable]');
+            $debetBeban = ($ppnVal > 0 && $kreditkanPpn) ? $dppVal : $bruto;
+
+            $noJurnal = JurnalUmum::generateNomorJurnal($locked->tanggal_tagihan);
+
+            $jurnal = JurnalUmum::create([
+                'no_jurnal'    => $noJurnal,
+                'tanggal'      => $locked->tanggal_tagihan,
+                'tipe'         => 'auto',
+                'sumber'       => 'manual',
+                'referensi'    => $locked->no_tagihan,
+                'keterangan'   => "Tagihan Vendor {$locked->nama_vendor} ({$locked->kategori_beban})",
+                'total_debet'  => $bruto,
+                'total_kredit' => $bruto,
+                'is_balanced'  => true,
+                'status'       => 'posted',
+                'user_id'      => auth()->id() ?? 1,
+                'approved_by'  => auth()->id() ?? 1,
+                'approved_at'  => now(),
+            ]);
+
+            $urutan = 1;
+            JurnalUmumDetail::create([
+                'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunBeban?->id,
+                'kode_bidang'       => ($locked->kode_bidang ?: null) ?? ($akunBeban?->kode_bidang ?? '05'),
+                'kode_perkiraan'    => $locked->kode_perkiraan_beban,
+                'nama_perkiraan'    => $akunBeban?->nama_perkiraan ?? 'Beban / Persediaan Vendor',
+                'debet'             => $debetBeban,
+                'kredit'            => 0,
+                'urutan'            => $urutan++,
+            ]);
+
+            if ($ppnVal > 0 && $kreditkanPpn) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunPpnMasukanModel?->id,
+                    'kode_bidang'       => $akunPpnMasukanModel?->kode_bidang ?? '05',
+                    'kode_perkiraan'    => $akunPpnMasukan['kode'],
+                    'nama_perkiraan'    => $akunPpnMasukan['nama'],
+                    'debet'             => $ppnVal,
+                    'kredit'            => 0,
+                    'urutan'            => $urutan++,
+                ]);
+            }
+
+            if ((float) $locked->pph23 > 0) {
+                JurnalUmumDetail::create([
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunPph23Model?->id,
+                    'kode_bidang'       => $akunPph23Model?->kode_bidang ?? '05',
+                    'kode_perkiraan'    => $akunPph23['kode'],
+                    'nama_perkiraan'    => $akunPph23['nama'],
+                    'debet'             => 0,
+                    'kredit'            => (float) $locked->pph23,
+                    'urutan'            => $urutan++,
+                ]);
+            }
+
+            JurnalUmumDetail::create([
+                'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunUtangModel?->id,
+                'kode_bidang'       => $akunUtangModel?->kode_bidang ?? '05',
+                'kode_perkiraan'    => $locked->kode_perkiraan_utang ?: $akunUtang['kode'],
+                'nama_perkiraan'    => $akunUtang['nama'],
+                'debet'             => 0,
+                'kredit'            => (float) $locked->total_tagihan,
+                'urutan'            => $urutan++,
+            ]);
+
+            $locked->update([
+                'status'         => 'tercatat',
+                'jurnal_akui_id' => $jurnal->id,
+            ]);
+
+            AuditLogAkuntansi::catat('POST_AP_DRAFT', 'AP_VENDOR', "Menyetujui & memposting tagihan draft {$locked->no_tagihan} ke GL ({$noJurnal}).");
+        });
+
+        return redirect()->back()->with('success', "Draft tagihan {$tagihan->no_tagihan} resmi diposting ke GL dan siap dibayar.");
     }
 
     public function bayar(Request $request, int $id)
@@ -235,6 +399,11 @@ class HutangVendorController extends Controller
         $akunUtang = AkunPerkiraan::where('kode_perkiraan', $tagihan->kode_perkiraan_utang)->first();
 
         DB::transaction(function () use ($request, $tagihan, $nominal, $akunKasBank, $akunUtang) {
+            $lockedTagihan = VendorTagihan::lockForUpdate()->findOrFail($tagihan->id);
+            if (in_array($lockedTagihan->status, ['draft', 'batal', 'lunas'], true) || $nominal > (float) $lockedTagihan->sisa_utang) {
+                throw new \RuntimeException('Status atau sisa utang vendor telah berubah. Muat ulang halaman dan coba lagi.');
+            }
+
             $noBukti = VendorPembayaran::generateNoBukti($request->tanggal_bayar);
             $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_bayar);
 
@@ -244,7 +413,7 @@ class HutangVendorController extends Controller
                 'tipe'         => 'auto',
                 'sumber'       => 'manual',
                 'referensi'    => $noBukti,
-                'keterangan'   => "Pelunasan AP {$tagihan->no_tagihan} - {$tagihan->nama_vendor}",
+                'keterangan'   => "Pelunasan AP {$lockedTagihan->no_tagihan} - {$lockedTagihan->nama_vendor}",
                 'total_debet'  => $nominal,
                 'total_kredit' => $nominal,
                 'is_balanced'  => true,
@@ -255,25 +424,29 @@ class HutangVendorController extends Controller
             ]);
 
             JurnalUmumDetail::create([
-                'jurnal_umum_id' => $jurnal->id,
-                'kode_perkiraan' => $tagihan->kode_perkiraan_utang,
-                'nama_perkiraan' => $akunUtang?->nama_perkiraan ?? 'Utang Usaha Vendor',
-                'debet'          => $nominal,
-                'kredit'         => 0,
-                'urutan'         => 1,
+                'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunUtang?->id,
+                'kode_bidang'       => $akunUtang?->kode_bidang ?? '05',
+                'kode_perkiraan'    => $lockedTagihan->kode_perkiraan_utang,
+                'nama_perkiraan'    => $akunUtang?->nama_perkiraan ?? 'Utang Usaha Vendor',
+                'debet'             => $nominal,
+                'kredit'            => 0,
+                'urutan'            => 1,
             ]);
 
             JurnalUmumDetail::create([
-                'jurnal_umum_id' => $jurnal->id,
-                'kode_perkiraan' => $request->kode_perkiraan_kas_bank,
-                'nama_perkiraan' => $akunKasBank?->nama_perkiraan ?? 'Kas / Bank Pembayar',
-                'debet'          => 0,
-                'kredit'         => $nominal,
-                'urutan'         => 2,
+                'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunKasBank?->id,
+                'kode_bidang'       => $akunKasBank?->kode_bidang ?? '05',
+                'kode_perkiraan'    => $request->kode_perkiraan_kas_bank,
+                'nama_perkiraan'    => $akunKasBank?->nama_perkiraan ?? 'Kas / Bank Pembayar',
+                'debet'             => 0,
+                'kredit'            => $nominal,
+                'urutan'            => 2,
             ]);
 
-            VendorPembayaran::create([
-                'vendor_tagihan_id'       => $tagihan->id,
+            $vp = VendorPembayaran::create([
+                'vendor_tagihan_id'       => $lockedTagihan->id,
                 'no_bukti_bayar'          => $noBukti,
                 'tanggal_bayar'           => $request->tanggal_bayar,
                 'metode_bayar'            => $request->metode_bayar,
@@ -284,15 +457,54 @@ class HutangVendorController extends Controller
                 'user_id'                 => auth()->id() ?? 1,
             ]);
 
-            $terbayarBaru = (float) $tagihan->total_terbayar + $nominal;
-            $sisaBaru = max(0, (float) $tagihan->total_tagihan - $terbayarBaru);
-            $tagihan->update([
+            // Sinkronkan mutasi kas keluar (sudah berstatus posted GL agar tidak ditarik ulang di verifikasi beban)
+            $kodeKasTunai = $this->accountingService->getMappedAccount('kas_operasional')['kode'];
+            $isTunaiAp = ($request->kode_perkiraan_kas_bank === $kodeKasTunai || strtolower((string) $request->metode_bayar) === 'tunai');
+            $noBkkAp = KasKeluar::generateNoBkk();
+            KasKeluar::create([
+                'no_bkk'                => $noBkkAp,
+                'jenis_dokumen'         => $isTunaiAp ? 'BKK' : 'BBK',
+                'tanggal_keluar'        => $request->tanggal_bayar,
+                'tgl_transaksi'         => $request->tanggal_bayar,
+                'no_bp_ref'             => $lockedTagihan->no_tagihan,
+                'no_register_anggaran'  => $noBukti,
+                'kode_bagian'           => '05',
+                'kode_perkiraan'        => $lockedTagihan->kode_perkiraan_utang,
+                'nama_perkiraan'        => $akunUtang?->nama_perkiraan ?? 'Utang Usaha Vendor',
+                'diberikan_kepada'      => $lockedTagihan->nama_vendor,
+                'nama_penerima'         => $lockedTagihan->nama_vendor,
+                'kategori_beban'        => 'pelunasan_ap',
+                'kategori'              => 'umum',
+                'jumlah_keluar'         => $nominal,
+                'nominal_keluar'        => $nominal,
+                'metode_bayar'          => $isTunaiAp ? 'tunai' : 'transfer',
+                'keterangan'            => "Pelunasan AP {$lockedTagihan->no_tagihan} ({$noBukti}) - {$lockedTagihan->nama_vendor}",
+                'kasir_id'              => auth()->id() ?? 1,
+                'user_id'               => auth()->id() ?? 1,
+                'is_closed'             => true,
+                'is_pulled_accounting'  => true,
+                'status_tarik_akunting' => true,
+            ]);
+
+            KasTransaksi::catatMutasi(
+                'keluar',
+                'Pelunasan Hutang Vendor (AP)',
+                $nominal,
+                "AP {$noBukti} ({$noBkkAp}) - {$lockedTagihan->nama_vendor} [{$lockedTagihan->no_tagihan}]",
+                $vp,
+                auth()->id() ?? 1,
+                Carbon::parse($request->tanggal_bayar)->toDateString()
+            );
+
+            $terbayarBaru = (float) $lockedTagihan->total_terbayar + $nominal;
+            $sisaBaru = max(0, (float) $lockedTagihan->total_tagihan - $terbayarBaru);
+            $lockedTagihan->update([
                 'total_terbayar' => $terbayarBaru,
                 'sisa_utang'     => $sisaBaru,
                 'status'         => $sisaBaru <= 0 ? 'lunas' : 'dibayar_sebagian',
             ]);
 
-            AuditLogAkuntansi::catat('BAYAR_AP', 'AP_VENDOR', "Pelunasan tagihan vendor {$tagihan->no_tagihan} ({$noBukti}) sebesar Rp " . number_format($nominal, 0, ',', '.'));
+            AuditLogAkuntansi::catat('BAYAR_AP', 'AP_VENDOR', "Pelunasan tagihan vendor {$lockedTagihan->no_tagihan} ({$noBukti}) sebesar Rp " . number_format($nominal, 0, ',', '.'));
         });
 
         return redirect()->back()->with('success', "Pembayaran utang vendor {$tagihan->no_tagihan} berhasil diposting ke GL.");

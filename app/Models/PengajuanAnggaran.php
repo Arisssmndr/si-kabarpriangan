@@ -79,16 +79,26 @@ class PengajuanAnggaran extends Model
      */
     public function getNamaDivisiAttribute(): string
     {
+        $master = BuktiPengeluaran::getMaster21Bidang();
+        foreach ($master as $item) {
+            if ($item['slug'] === $this->divisi) {
+                return $item['nama_lengkap'];
+            }
+        }
+
         return match ($this->divisi) {
-            'iklan'          => 'Divisi Iklan',
-            'sirkulasi'      => 'Divisi Sirkulasi',
-            'sekum'          => 'Sekretariat Umum (Sekum)',
-            'redaksi'        => 'Divisi Redaksi',
-            'akuntansi'      => 'Divisi Akuntansi',
-            'keuangan'       => 'Divisi Keuangan',
-            'bank'           => 'Kas & Bank',
-            'management_fee' => 'Management Fee',
-            default          => strtoupper($this->divisi),
+            'iklan'                            => 'Divisi Iklan',
+            'sirkulasi'                        => 'Divisi Sirkulasi',
+            'sekum'                            => 'Sekretariat, Umum & SDM (Sekum)',
+            'redaksi'                          => 'Divisi Redaksi',
+            'akuntansi'                        => 'Divisi Akuntansi',
+            'keuangan'                         => 'Divisi Keuangan',
+            'pimpinan'                         => 'Pimpinan',
+            'teknik_redaksi', 'tehnik_redaksi' => 'Teknik Redaksi',
+            'online', 'on_line'                => 'Divisi Online',
+            'bank'                             => 'Kas & Bank',
+            'management_fee'                   => 'Management Fee',
+            default                            => strtoupper((string) $this->divisi),
         };
     }
 

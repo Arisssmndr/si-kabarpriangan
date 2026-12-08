@@ -22,6 +22,8 @@ class CetakSubledgerController extends Controller
     {
         $tab = $request->input('tab', 'penjualan');
         $periodeType = $request->input('periode_type', 'bulanan');
+        $statusCutoff = $request->input('status_cutoff', 'cutoff');
+        $onlyCutoff = ($statusCutoff !== 'all');
 
         if ($request->has('tgl_mulai') && $request->has('tgl_selesai')) {
             $tglMulai = $request->input('tgl_mulai');
@@ -47,73 +49,47 @@ class CetakSubledgerController extends Controller
         $kodePiutangIklan = $this->accountingService->getMappedAccount('piutang_iklan')['kode'];
 
         if ($tab === 'penjualan') {
-            $koran = TransaksiKoran::with('pelanggan')
-                ->whereBetween('tanggal_transaksikoran', [$tglMulai, $tglSelesai])
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan) {
-                    $isUm = ($item->piutang_transaksikoran == 0 || strtolower((string) $item->jenis_pembayaran) === 'tunai' || str_contains(strtolower((string) $item->jenis_pembayaran), 'muka'));
-                    $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
-                    $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
-                    return $item;
-                });
-
-            $online = \App\Models\TransaksiOnline::whereBetween('tanggal_transaksionline', [$tglMulai, $tglSelesai])
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan) {
-                    $isUm = ((float) ($item->piutang_transaksionline ?? 0) <= 0);
-                    $item->nofakturkoran = $item->nofakturonline;
-                    $item->tanggal_transaksikoran = $item->tanggal_transaksionline;
-                    $item->nama_pemasangkoran = $item->nama_pemasangonline . ' (Online)';
-                    $item->harga_transaksikoran = $item->harga_transaksionline ?? $item->totaltagihan_transaksionline;
-                    $item->ppn_transaksikoran = $item->ppn_transaksionline ?? 0;
-                    $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksionline ?? 0;
-                    $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
-                    $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
-                    return $item;
-                });
-
-            $tv = \App\Models\TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$tglMulai, $tglSelesai])
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan) {
-                    $isUm = ((float) ($item->piutang_transaksipriangan ?? 0) <= 0);
-                    $item->nofakturkoran = $item->nofakturpriangan;
-                    $item->tanggal_transaksikoran = $item->tanggal_transaksipriangan;
-                    $item->nama_pemasangkoran = $item->nama_pemasangpriangan . ' (TV)';
-                    $item->harga_transaksikoran = $item->harga_transaksipriangan ?? $item->totaltagihan_transaksipriangan;
-                    $item->ppn_transaksikoran = $item->ppn_transaksipriangan ?? 0;
-                    $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksipriangan ?? 0;
-                    $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
-                    $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
-                    return $item;
-                });
-
-            $data = $koran->concat($online)->concat($tv)->sortByDesc('tanggal_transaksikoran')->values();
+            $data = $this->fetchNormalizedIklanTransaksi(
+                $onlyCutoff,
+                $kodeUmIklan,
+                $kodePiutangIklan,
+                [$tglMulai, $tglSelesai],
+                false
+            );
             $totalNominal = $data->sum('totaltagihan_transaksikoran');
         } elseif ($tab === 'pembayaran') {
             $data = $this->accountingService->kasMasukAktif()
-                ->where('tipe_transaksi', 'iklan')
-                ->whereBetween(\DB::raw('COALESCE(tgl_transaksi, tanggal_terima)'), [$tglMulai, $tglSelesai])
+                ->with('transaksiKoran')
+                ->when($onlyCutoff, fn ($q) => $q->where('is_pulled_accounting', true))
+                ->where(function ($q) {
+                    $q->where('kode_bagian', '01')
+                      ->orWhere('tipe_transaksi', 'iklan');
+                })
+                ->whereRaw('DATE(COALESCE(tgl_transaksi, tanggal_terima)) BETWEEN ? AND ?', [$tglMulai, $tglSelesai])
                 ->latest('id')
                 ->get()
                 ->map(function ($km) {
                     $nom = (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0);
                     $km->nokwitansi = $km->no_kuitansi ?: $km->no_bkm ?: ('KI-' . $km->id);
                     $km->tanggal_bayar = $km->tgl_transaksi ?? $km->tanggal_terima;
-                    $km->nofaktur = $km->no_faktur_ref ?: '-';
+                    $km->nofaktur = $km->no_faktur_ref ?: ($km->transaksiKoran?->nofakturkoran ?? '-');
                     $km->nama_penyetor = $km->terima_dari ?: $km->nama_pembayar ?: '-';
                     $km->nominal_bayar = $nom;
                     $km->potongan_pph23 = (float) ($km->potongan_pph23 ?? 0);
+                    $km->tanggal_faktur_asal_display = $km->transaksiKoran?->tanggal_muatkoran ?? $km->transaksiKoran?->tanggal_transaksikoran ?? null;
                     return $km;
                 });
             $totalNominal = $data->sum('nominal_bayar');
 
             foreach ($data as $p) {
-                $tglFaktur = $p->tanggal_bayar;
-                $mKey = $tglFaktur ? Carbon::parse($tglFaktur)->format('Y-m') : date('Y-m');
-                $mLabel = $tglFaktur ? Carbon::parse($tglFaktur)->translatedFormat('F Y') : date('F Y');
+                if (!empty($p->bulan_faktur_asal) && !empty($p->tahun_faktur_asal)) {
+                    $mKey = sprintf('%04d-%02d', (int) $p->tahun_faktur_asal, (int) $p->bulan_faktur_asal);
+                    $mLabel = Carbon::parse($mKey . '-01')->translatedFormat('F Y');
+                } else {
+                    $tglFaktur = $p->tanggal_faktur_asal_display ?? $p->tanggal_bayar;
+                    $mKey = $tglFaktur ? Carbon::parse($tglFaktur)->format('Y-m') : date('Y-m');
+                    $mLabel = $tglFaktur ? Carbon::parse($tglFaktur)->translatedFormat('F Y') : date('F Y');
+                }
                 if (!isset($rekapAsalBulan[$mKey])) {
                     $rekapAsalBulan[$mKey] = [
                         'periode_key' => $mKey,
@@ -127,84 +103,93 @@ class CetakSubledgerController extends Controller
             }
             ksort($rekapAsalBulan);
         } elseif ($tab === 'piutang') {
-            $koran = TransaksiKoran::with('pelanggan')
-                ->where('piutang_transaksikoran', '>', 0)
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodePiutangIklan) {
-                    $item->kode_perkiraan_display = $kodePiutangIklan;
-                    $item->tipe_akun_display = 'Piutang';
-                    return $item;
-                });
-            $online = \App\Models\TransaksiOnline::where('piutang_transaksionline', '>', 0)
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodePiutangIklan) {
-                    $item->nofakturkoran = $item->nofakturonline;
-                    $item->tanggal_transaksikoran = $item->tanggal_transaksionline;
-                    $item->nama_pemasangkoran = $item->nama_pemasangonline . ' (Online)';
-                    $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksionline ?? 0;
-                    $item->piutang_transaksikoran = $item->piutang_transaksionline ?? 0;
-                    $item->kode_perkiraan_display = $kodePiutangIklan;
-                    $item->tipe_akun_display = 'Piutang';
-                    return $item;
-                });
-            $tv = \App\Models\TransaksiPriangan::where('piutang_transaksipriangan', '>', 0)
-                ->latest('id')
-                ->get()
-                ->map(function ($item) use ($kodePiutangIklan) {
-                    $item->nofakturkoran = $item->nofakturpriangan;
-                    $item->tanggal_transaksikoran = $item->tanggal_transaksipriangan;
-                    $item->nama_pemasangkoran = $item->nama_pemasangpriangan . ' (TV)';
-                    $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksipriangan ?? 0;
-                    $item->piutang_transaksikoran = $item->piutang_transaksipriangan ?? 0;
-                    $item->kode_perkiraan_display = $kodePiutangIklan;
-                    $item->tipe_akun_display = 'Piutang';
-                    return $item;
-                });
-            $data = $koran->concat($online)->concat($tv)->sortByDesc('tanggal_transaksikoran')->values();
+            $data = $this->fetchNormalizedIklanTransaksi(
+                $onlyCutoff,
+                $kodeUmIklan,
+                $kodePiutangIklan,
+                null,
+                true,
+                null,
+                true
+            );
             $totalNominal = $data->sum('piutang_transaksikoran');
         } elseif ($tab === 'saldo_piutang') {
-            $data = TransaksiKoran::with(['pelanggan', 'pembayaranList'])
-                ->where(function ($q) use ($tglMulai, $tglSelesai) {
-                    $q->whereBetween('tanggal_transaksikoran', [$tglMulai, $tglSelesai])
-                      ->orWhere('piutang_transaksikoran', '>', 0);
-                })
-                ->latest('id')
-                ->get();
-
-            foreach ($data as $item) {
-                $isUm = ($item->piutang_transaksikoran == 0 || strtolower((string) $item->jenis_pembayaran) === 'tunai' || str_contains(strtolower((string) $item->jenis_pembayaran), 'muka'));
-                $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
-                $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
-            }
+            $data = $this->fetchNormalizedIklanTransaksi(
+                $onlyCutoff,
+                $kodeUmIklan,
+                $kodePiutangIklan,
+                null,
+                false,
+                [$tglMulai, $tglSelesai]
+            );
             $totalNominal = $data->sum('piutang_transaksikoran');
         } elseif ($tab === 'piutang_ae') {
-            $transaksiAe = TransaksiKoran::where('piutang_transaksikoran', '>', 0)->get();
-            $grouped = $transaksiAe->groupBy(fn ($item) => $item->sales_iklankoran ?: 'Tanpa AE / Kantor Pusat');
+            $koranAe = TransaksiKoran::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+                ->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'))
+                ->where('piutang_transaksikoran', '>', 0)
+                ->get()
+                ->map(fn ($r) => (object) [
+                    'sales'   => $r->sales_iklankoran ?: 'Tanpa AE / Kantor Pusat',
+                    'tagihan' => (float) $r->totaltagihan_transaksikoran,
+                    'bayar'   => (float) $r->jumlahbayar_transaksikoran,
+                    'piutang' => (float) $r->piutang_transaksikoran,
+                ]);
+            $onlineAe = \App\Models\TransaksiOnline::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+                ->where('piutang_transaksionline', '>', 0)
+                ->get()
+                ->map(fn ($r) => (object) [
+                    'sales'   => $r->sales_iklanonline ?: 'Tanpa AE / Kantor Pusat',
+                    'tagihan' => (float) $r->totaltagihan_transaksionline,
+                    'bayar'   => (float) $r->jumlahbayar_transaksionline,
+                    'piutang' => (float) $r->piutang_transaksionline,
+                ]);
+            $tvAe = \App\Models\TransaksiPriangan::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+                ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+                ->where('piutang_transaksipriangan', '>', 0)
+                ->get()
+                ->map(fn ($r) => (object) [
+                    'sales'   => $r->sales_iklanpriangan ?: 'Tanpa AE / Kantor Pusat',
+                    'tagihan' => (float) $r->totaltagihan_transaksipriangan,
+                    'bayar'   => (float) $r->jumlahbayar_transaksipriangan,
+                    'piutang' => (float) $r->piutang_transaksipriangan,
+                ]);
+            $grouped = $koranAe->concat($onlineAe)->concat($tvAe)->groupBy('sales');
 
             $data = collect();
             foreach ($grouped as $aeNama => $items) {
                 $data->push((object) [
                     'nama_ae'       => $aeNama,
                     'jumlah_faktur' => $items->count(),
-                    'total_tagihan' => $items->sum('totaltagihan_transaksikoran'),
-                    'total_bayar'   => $items->sum('jumlahbayar_transaksikoran'),
-                    'sisa_piutang'  => $items->sum('piutang_transaksikoran'),
+                    'total_tagihan' => $items->sum('tagihan'),
+                    'total_bayar'   => $items->sum('bayar'),
+                    'sisa_piutang'  => $items->sum('piutang'),
                 ]);
             }
             $data = $data->sortByDesc('sisa_piutang')->values();
             $totalNominal = $data->sum('sisa_piutang');
         } elseif ($tab === 'insentif_ae') {
-            $data = TransaksiKoran::where('insentif_transaksikoran', '>', 0)
-                ->whereBetween('tanggal_transaksikoran', [$tglMulai, $tglSelesai])
+            $data = TransaksiKoran::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+                ->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'))
+                ->where('insentif_transaksikoran', '>', 0)
+                ->whereRaw('DATE(COALESCE(tanggal_muatkoran, tanggal_transaksikoran)) BETWEEN ? AND ?', [$tglMulai, $tglSelesai])
                 ->latest('id')
-                ->get();
+                ->get()
+                ->map(function ($item) {
+                    $item->tanggal_transaksikoran = $item->tanggal_muatkoran ?: $item->tanggal_transaksikoran;
+                    return $item;
+                });
             $totalNominal = $data->sum('insentif_transaksikoran');
         } elseif ($tab === 'space_iklan') {
-            $data = TransaksiKoran::whereBetween('tanggal_transaksikoran', [$tglMulai, $tglSelesai])
+            $data = TransaksiKoran::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+                ->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'))
+                ->whereRaw('DATE(COALESCE(tanggal_muatkoran, tanggal_transaksikoran)) BETWEEN ? AND ?', [$tglMulai, $tglSelesai])
                 ->latest('id')
-                ->get();
+                ->get()
+                ->map(function ($item) {
+                    $item->tanggal_transaksikoran = $item->tanggal_muatkoran ?: $item->tanggal_transaksikoran;
+                    return $item;
+                });
 
             $totalNominal = $data->sum('totaltagihan_transaksikoran');
             $totalMmk = $data->sum(fn ($item) => ($item->lebar_kolom ?? 1) * ($item->tinggi_mm ?? 1) * ($item->total_muatkoran ?? 1));
@@ -215,8 +200,9 @@ class CetakSubledgerController extends Controller
                 ->latest('tanggal_opname')
                 ->get();
             if ($data->isEmpty()) {
-                $extraSummary['total_terbit'] = TransaksiKoran::count();
-                $extraSummary['total_lunas'] = TransaksiKoran::where('piutang_transaksikoran', 0)->count();
+                $opnameBase = TransaksiKoran::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true));
+                $extraSummary['total_terbit'] = (clone $opnameBase)->count();
+                $extraSummary['total_lunas'] = (clone $opnameBase)->where('piutang_transaksikoran', 0)->count();
                 $extraSummary['total_batal'] = TransaksiKoran::whereNotNull('alasan_batal')->count();
             }
             $totalNominal = $data->sum('jumlah_terpakai');
@@ -231,6 +217,7 @@ class CetakSubledgerController extends Controller
         return view('pages.accounting.cetak.iklan', compact(
             'tab',
             'periodeType',
+            'statusCutoff',
             'tglMulai',
             'tglSelesai',
             'data',
@@ -238,6 +225,108 @@ class CetakSubledgerController extends Controller
             'rekapAsalBulan',
             'extraSummary'
         ));
+    }
+
+    /**
+     * Ambil dan normalkan daftar transaksi iklan multi-kanal (Koran, Online, TV) berdasarkan tanggal muat & status cut-off.
+     */
+    protected function fetchNormalizedIklanTransaksi(
+        bool $onlyCutoff,
+        string $kodeUmIklan,
+        string $kodePiutangIklan,
+        ?array $muatDateRange = null,
+        bool $onlyPiutangPositif = false,
+        ?array $orPiutangPositifWithMuatRange = null,
+        bool $forcePiutangAccount = false
+    ) {
+        $koranQuery = TransaksiKoran::with($onlyPiutangPositif ? ['pelanggan'] : ['pelanggan', 'pembayaranList'])
+            ->when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+            ->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'));
+
+        if ($muatDateRange !== null) {
+            $koranQuery->whereRaw('DATE(COALESCE(tanggal_muatkoran, tanggal_transaksikoran)) BETWEEN ? AND ?', $muatDateRange);
+        }
+        if ($onlyPiutangPositif) {
+            $koranQuery->where('piutang_transaksikoran', '>', 0);
+        }
+        if ($orPiutangPositifWithMuatRange !== null) {
+            $koranQuery->where(function ($q) use ($orPiutangPositifWithMuatRange) {
+                $q->whereRaw('DATE(COALESCE(tanggal_muatkoran, tanggal_transaksikoran)) BETWEEN ? AND ?', $orPiutangPositifWithMuatRange)
+                  ->orWhere('piutang_transaksikoran', '>', 0);
+            });
+        }
+
+        $koran = $koranQuery->latest('id')->get()->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan, $forcePiutangAccount) {
+            $isUm = !$forcePiutangAccount && ($item->piutang_transaksikoran == 0 || strtolower((string) $item->jenis_pembayaran) === 'tunai' || str_contains(strtolower((string) $item->jenis_pembayaran), 'muka'));
+            $item->tanggal_transaksikoran = $item->tanggal_muatkoran ?: $item->tanggal_transaksikoran;
+            $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
+            $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
+            return $item;
+        });
+
+        $onlineQuery = \App\Models\TransaksiOnline::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+            ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'));
+
+        if ($muatDateRange !== null) {
+            $onlineQuery->whereRaw('DATE(COALESCE(tanggal_muatiklanonline, tanggal_transaksionline)) BETWEEN ? AND ?', $muatDateRange);
+        }
+        if ($onlyPiutangPositif) {
+            $onlineQuery->where('piutang_transaksionline', '>', 0);
+        }
+        if ($orPiutangPositifWithMuatRange !== null) {
+            $onlineQuery->where(function ($q) use ($orPiutangPositifWithMuatRange) {
+                $q->whereRaw('DATE(COALESCE(tanggal_muatiklanonline, tanggal_transaksionline)) BETWEEN ? AND ?', $orPiutangPositifWithMuatRange)
+                  ->orWhere('piutang_transaksionline', '>', 0);
+            });
+        }
+
+        $online = $onlineQuery->latest('id')->get()->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan, $forcePiutangAccount) {
+            $isUm = !$forcePiutangAccount && ((float) ($item->piutang_transaksionline ?? 0) <= 0);
+            $item->nofakturkoran = $item->nofakturonline;
+            $item->tanggal_transaksikoran = $item->tanggal_muatiklanonline ?: $item->tanggal_transaksionline;
+            $item->nama_pemasangkoran = $item->nama_pemasangonline . ' (Online)';
+            $item->harga_transaksikoran = max(0, (float) ($item->totaltagihan_transaksionline ?? 0) - (float) ($item->ppn_transaksionline ?? 0));
+            $item->ppn_transaksikoran = $item->ppn_transaksionline ?? 0;
+            $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksionline ?? 0;
+            $item->jumlahbayar_transaksikoran = $item->jumlahbayar_transaksionline ?? 0;
+            $item->piutang_transaksikoran = $item->piutang_transaksionline ?? 0;
+            $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
+            $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
+            return $item;
+        });
+
+        $tvQuery = \App\Models\TransaksiPriangan::when($onlyCutoff, fn ($q) => $q->where('is_pulled_akuntansi', true))
+            ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'));
+
+        if ($muatDateRange !== null) {
+            $tvQuery->whereRaw('DATE(COALESCE(tanggal_muatiklanpriangan, tanggal_transaksipriangan)) BETWEEN ? AND ?', $muatDateRange);
+        }
+        if ($onlyPiutangPositif) {
+            $tvQuery->where('piutang_transaksipriangan', '>', 0);
+        }
+        if ($orPiutangPositifWithMuatRange !== null) {
+            $tvQuery->where(function ($q) use ($orPiutangPositifWithMuatRange) {
+                $q->whereRaw('DATE(COALESCE(tanggal_muatiklanpriangan, tanggal_transaksipriangan)) BETWEEN ? AND ?', $orPiutangPositifWithMuatRange)
+                  ->orWhere('piutang_transaksipriangan', '>', 0);
+            });
+        }
+
+        $tv = $tvQuery->latest('id')->get()->map(function ($item) use ($kodeUmIklan, $kodePiutangIklan, $forcePiutangAccount) {
+            $isUm = !$forcePiutangAccount && ((float) ($item->piutang_transaksipriangan ?? 0) <= 0);
+            $item->nofakturkoran = $item->nofakturpriangan;
+            $item->tanggal_transaksikoran = $item->tanggal_muatiklanpriangan ?: $item->tanggal_transaksipriangan;
+            $item->nama_pemasangkoran = $item->nama_pemasangpriangan . ' (TV)';
+            $item->harga_transaksikoran = max(0, (float) ($item->totaltagihan_transaksipriangan ?? 0) - (float) ($item->ppn_transaksipriangan ?? 0));
+            $item->ppn_transaksikoran = $item->ppn_transaksipriangan ?? 0;
+            $item->totaltagihan_transaksikoran = $item->totaltagihan_transaksipriangan ?? 0;
+            $item->jumlahbayar_transaksikoran = $item->jumlahbayar_transaksipriangan ?? 0;
+            $item->piutang_transaksikoran = $item->piutang_transaksipriangan ?? 0;
+            $item->kode_perkiraan_display = $isUm ? $kodeUmIklan : $kodePiutangIklan;
+            $item->tipe_akun_display = $isUm ? 'Uang Muka' : 'Piutang';
+            return $item;
+        });
+
+        return $koran->concat($online)->concat($tv)->sortByDesc('tanggal_transaksikoran')->values();
     }
 
     public function cetakSubledgerIklan(Request $request)
@@ -249,6 +338,8 @@ class CetakSubledgerController extends Controller
     public function cetakSirkulasi(Request $request)
     {
         $tab = $request->input('tab', 'penjualan');
+        $statusCutoff = $request->input('status_cutoff', 'cutoff');
+        $onlyCutoff = ($statusCutoff !== 'all');
         $tglMulai = $request->input('tgl_mulai', Carbon::today()->startOfMonth()->toDateString());
         $tglSelesai = $request->input('tgl_selesai', Carbon::today()->toDateString());
 
@@ -271,14 +362,12 @@ class CetakSubledgerController extends Controller
         } elseif ($tab === 'pembayaran') {
             $data = $this->accountingService->kasMasukAktif()
                 ->with('agen')
+                ->when($onlyCutoff, fn ($q) => $q->where('is_pulled_accounting', true))
                 ->where(function ($q) {
                     $q->where('kode_bagian', '02')
                       ->orWhere('tipe_transaksi', 'sirkulasi');
                 })
-                ->where(function ($q) use ($tglMulai, $tglSelesai) {
-                    $q->whereBetween('tgl_transaksi', [$tglMulai, $tglSelesai])
-                      ->orWhereBetween('tanggal_terima', [$tglMulai, $tglSelesai]);
-                })
+                ->whereRaw('DATE(COALESCE(tgl_transaksi, tanggal_terima)) BETWEEN ? AND ?', [$tglMulai, $tglSelesai])
                 ->latest('id')
                 ->get();
             $totalNominal = $data->sum('jumlah_dibayar');
@@ -295,6 +384,7 @@ class CetakSubledgerController extends Controller
 
         return view('pages.accounting.cetak.sirkulasi', compact(
             'tab',
+            'statusCutoff',
             'tglMulai',
             'tglSelesai',
             'data',

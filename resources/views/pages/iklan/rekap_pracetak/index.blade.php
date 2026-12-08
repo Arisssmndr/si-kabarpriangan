@@ -40,8 +40,8 @@
                 @if(!$isDateLocked)
                     <button type="button" 
                             @click="tutupModal = true"
-                            class="inline-flex items-center gap-1.5 h-10 px-3.5 sm:px-4 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap">
-                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="inline-flex items-center gap-1.5 h-10 px-3.5 sm:px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer shrink-0 whitespace-nowrap">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                         </svg>
                         <span>Cut-Off Sekarang</span>
@@ -77,7 +77,7 @@
                     </a>
                     <form method="POST" action="{{ route('iklan.cutoff.memo-unlock.tutup', $activeMemo->id) }}">
                         @csrf
-                        <button type="submit" class="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center transition cursor-pointer">
+                        <button type="submit" class="h-8 px-3 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold inline-flex items-center transition cursor-pointer">
                             Kunci Kembali
                         </button>
                     </form>

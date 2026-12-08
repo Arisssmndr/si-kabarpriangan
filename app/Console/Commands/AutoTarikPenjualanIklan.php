@@ -32,9 +32,21 @@ class AutoTarikPenjualanIklan extends Command
     public function handle(AccountingService $accountingService): int
     {
         $explicitDate = $this->option('date');
-        $dates = $explicitDate
-            ? [$explicitDate]
-            : [Carbon::yesterday('Asia/Jakarta')->toDateString(), Carbon::today('Asia/Jakarta')->toDateString()];
+        if ($explicitDate !== null) {
+            try {
+                $parsed = Carbon::createFromFormat('Y-m-d', (string) $explicitDate);
+                if (!$parsed || $parsed->format('Y-m-d') !== (string) $explicitDate) {
+                    $this->error("Format tanggal --date tidak valid: {$explicitDate}. Gunakan format YYYY-MM-DD.");
+                    return Command::INVALID;
+                }
+                $dates = [$parsed->toDateString()];
+            } catch (\Throwable $e) {
+                $this->error("Format tanggal --date tidak valid: {$explicitDate}. Gunakan format YYYY-MM-DD.");
+                return Command::INVALID;
+            }
+        } else {
+            $dates = [Carbon::yesterday('Asia/Jakarta')->toDateString(), Carbon::today('Asia/Jakarta')->toDateString()];
+        }
         $force = (bool) $this->option('force');
         $jamCutoff = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoff() : '14:00';
         $currentTime = Carbon::now('Asia/Jakarta')->format('H:i');

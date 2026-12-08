@@ -224,6 +224,12 @@
                             @endif
                         </td>
                     </tr>
+                    @if(($pelepasanAsetTetap ?? 0) > 0)
+                    <tr>
+                        <td>Pelepasan / Penjualan Aset Tetap</td>
+                        <td class="text-right font-mono">+ Rp {{ number_format($pelepasanAsetTetap, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     <tr class="subtotal-row">
                         <td>TOTAL KAS BERSIH INVESTASI</td>
                         <td class="text-right font-mono">Rp {{ number_format($arusKasInvestasi ?? 0, 0, ',', '.') }}</td>

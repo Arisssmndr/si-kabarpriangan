@@ -12,9 +12,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Buka Kunci Data Iklan
                         </h1>
-                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Memo Unlock
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Otorisasi dan persetujuan pembukaan kunci data transaksi iklan.
@@ -32,7 +29,7 @@
                 <!-- Tombol Utama: Otorisasi Buka Data (Buka Modal Mengambang) -->
                 <button type="button" 
                         onclick="openModalBukaData()"
-                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
@@ -42,12 +39,12 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
@@ -182,22 +179,22 @@
                                     : 'bg-slate-100 text-slate-700 border-slate-200';
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3.5 px-3.5 text-center text-slate-400 font-normal">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal font-mono tabular-nums">
                                     {{ $daftarMemo->firstItem() + $key }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
                                     <span>{{ $memo->nomor_memo ?? '-' }}</span>
                                     @if(($memo->tujuan_divisi ?? '') === 'kasir')
-                                        <span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-amber-50 text-amber-800 border border-amber-200">Kasir</span>
+                                        <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded text-xs font-sans font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">Kasir</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal font-mono tabular-nums">
                                     {{ $memo->tanggal_target ? \Carbon\Carbon::parse($memo->tanggal_target)->format('d/m/Y') : '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $memo->nama_pemasang ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums text-xs">
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums text-sm">
                                     {{ $memo->spesifikasi_iklan ?: '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5 max-w-xs truncate text-slate-600 font-normal" title="{{ $memo->alasan }}">

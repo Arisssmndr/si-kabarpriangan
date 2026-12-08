@@ -1,17 +1,16 @@
 <x-app-layout>
-    <div class="space-y-6" x-data="{ openModalRetur: false, openModalGenerate: false, agenDipilih: '' }">
-        <!-- Header Halaman (60-30-10) -->
-        <div class="print:hidden bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div class="space-y-5" x-data="{ openModalRetur: false, openModalGenerate: false, agenDipilih: '' }">
+        <!-- ============================================================== -->
+        <!-- 1. HEADER HALAMAN & ACTION TOOLBAR                             -->
+        <!-- ============================================================== -->
+        <div class="print:hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0" onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Faktur Sirkulasi Bulanan
                         </h1>
-                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Konsolidasi Bulanan
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Siklus penagihan terakumulasi per agen (1 Agen = 1 Faktur / Bulan) dengan rekonsiliasi retur fisik.
@@ -19,16 +18,8 @@
                 </div>
             </div>
 
-            <!-- Filter Periode & Aksi Utama -->
+            <!-- Action Toolbar Kanan (Aksi Pembuatan Faktur & Retur) -->
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <form method="GET" action="{{ route('accounting.sirkulasi.faktur-bulanan') }}" class="flex items-center gap-2">
-                    <input type="month" name="bulan" value="{{ $bulanPilihan }}" 
-                           class="h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                    <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
-                        Filter
-                    </button>
-                </form>
-
                 <button type="button" @click="openModalRetur = true"
                         class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10 8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z"/></svg>
@@ -67,42 +58,89 @@
             </div>
         @endif
 
-        <!-- 4 KPI Metrics Konsolidasi Bulanan -->
+        <!-- ============================================================== -->
+        <!-- 2. KPI / STATISTIK RINGKAS (METRICS RIBBON)                    -->
+        <!-- ============================================================== -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Kirim Gross</span>
-                <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
+                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     {{ number_format($totalOplahGross, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-500">eks</span>
                 </p>
-                <span class="text-xs text-slate-400 mt-1 block">Akumulasi seluruh agen sebulan</span>
+                <span class="text-xs text-slate-500 mt-1 block">Akumulasi seluruh agen sebulan</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Retur Fisik Disetujui</span>
-                <p class="text-xl sm:text-2xl font-bold text-rose-600 mt-1 font-mono tabular-nums">
+                <p class="text-2xl font-bold text-rose-700 mt-1 font-mono tabular-nums">
                     {{ number_format($totalReturEks, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-500">eks</span>
                 </p>
-                <span class="text-xs text-rose-500 mt-1 block font-mono tabular-nums">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span>
+                <span class="text-xs text-rose-600 mt-1 block font-mono tabular-nums">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Total Tagihan Bersih</span>
-                <p class="text-xl sm:text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
+                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalTagihanBersih, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">{{ number_format($totalOplahNetto, 0, ',', '.') }} eks terjual bersih</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Piutang Berjalan</span>
-                <p class="text-xl sm:text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
+                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalSisaPiutang, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-kp-blue-700 mt-1 block font-mono tabular-nums">Terbayar: Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</span>
             </div>
         </div>
 
-        <!-- Tabel Faktur Bulanan Terkonsolidasi -->
+        <!-- ============================================================== -->
+        <!-- 3. TOOLBAR PENCARIAN & FILTER MANDIRI                          -->
+        <!-- ============================================================== -->
+        <div class="print:hidden bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <form method="GET" action="{{ route('accounting.sirkulasi.faktur-bulanan') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Data</label>
+                    <input type="text"
+                           name="q"
+                           value="{{ request('q', $search ?? '') }}"
+                           placeholder="Ketik no. faktur, kode agen, atau nama agen..."
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status Pembayaran</label>
+                    <select name="status" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="all" {{ ($statusBayar ?? 'all') === 'all' ? 'selected' : '' }}>Semua Status</option>
+                        <option value="belum_lunas" {{ ($statusBayar ?? '') === 'belum_lunas' ? 'selected' : '' }}>Belum Lunas</option>
+                        <option value="sebagian" {{ ($statusBayar ?? '') === 'sebagian' ? 'selected' : '' }}>Cicilan</option>
+                        <option value="lunas" {{ ($statusBayar ?? '') === 'lunas' ? 'selected' : '' }}>Lunas</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode Bulan</label>
+                    <input type="month"
+                           name="bulan"
+                           value="{{ $bulanPilihan }}"
+                           class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                </div>
+
+                <div class="sm:col-span-3 flex gap-2">
+                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
+                        Cari
+                    </button>
+                    <a href="{{ route('accounting.sirkulasi.faktur-bulanan') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- 4. TABEL FAKTUR BULANAN TERKONSOLIDASI                         -->
+        <!-- ============================================================== -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="p-4 sm:px-5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white">
                 <div>
@@ -118,7 +156,7 @@
 
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5">No. Faktur</th>
                             <th class="py-3 px-3.5">Kode &amp; Nama Agen</th>
@@ -143,19 +181,19 @@
                                     {{ $f->nama_agen }}
                                     <span class="block text-xs font-mono tabular-nums font-normal text-slate-500">{{ $f->kode_agen }} &bull; {{ $f->kategori_agen === '11' ? 'Agen Besar' : 'Sub-Agen' }}</span>
                                 </td>
-                                <td class="py-3.5 px-3.5 text-slate-600 text-xs">
+                                <td class="py-3.5 px-3.5 text-slate-600 text-sm">
                                     {{ $f->wilayah ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900">
                                     {{ number_format($f->total_oplah_kirim, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-rose-600 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-rose-700">
                                     {{ number_format($f->total_retur_eks, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">
                                     {{ number_format($f->oplah_bersih, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-xs tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-sm">
                                     Rp {{ number_format($f->tarif_per_eks, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 tabular-nums">
@@ -221,7 +259,7 @@
 
             <div class="overflow-x-auto min-h-[160px]">
                 <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5">No. BAPR</th>
                             <th class="py-3 px-3.5">Tanggal Verifikasi</th>

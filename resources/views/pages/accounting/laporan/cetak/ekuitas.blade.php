@@ -192,12 +192,28 @@
                         <td class="text-right font-mono">Rp {{ number_format($labaDitahanAwal ?? 0, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">Rp {{ number_format($modalAwal + ($labaDitahanAwal ?? 0), 0, ',', '.') }}</td>
                     </tr>
+                    @if(($penambahanModal ?? 0) != 0)
+                    <tr>
+                        <td>Setoran / Perubahan Modal Saham</td>
+                        <td class="text-right font-mono">+ Rp {{ number_format($penambahanModal, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">-</td>
+                        <td class="text-right font-mono">+ Rp {{ number_format($penambahanModal, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     <tr>
                         <td>Laba Bersih Tahun Berjalan</td>
                         <td class="text-right font-mono">-</td>
                         <td class="text-right font-mono">+ Rp {{ number_format($labaBersih, 0, ',', '.') }}</td>
                         <td class="text-right font-mono">+ Rp {{ number_format($labaBersih, 0, ',', '.') }}</td>
                     </tr>
+                    @if(($koreksiEkuitas ?? 0) != 0)
+                    <tr>
+                        <td>Penyesuaian Langsung Laba Ditahan</td>
+                        <td class="text-right font-mono">-</td>
+                        <td class="text-right font-mono">{{ $koreksiEkuitas >= 0 ? '+ ' : '- ' }}Rp {{ number_format(abs($koreksiEkuitas), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ $koreksiEkuitas >= 0 ? '+ ' : '- ' }}Rp {{ number_format(abs($koreksiEkuitas), 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     <tr>
                         <td>Distribusi Dividen / Penarikan Pemilik (Prive)</td>
                         <td class="text-right font-mono">-</td>
@@ -206,8 +222,8 @@
                     </tr>
                     <tr class="grandtotal-row">
                         <td>SALDO AKHIR EKUITAS</td>
-                        <td class="text-right font-mono">Rp {{ number_format($modalAwal, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format(($labaDitahanAwal ?? 0) + $labaBersih - $priveDividen, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($modalSahamAkhir ?? $modalAwal, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format(($labaDitahanAwal ?? 0) + ($koreksiEkuitas ?? 0) + $labaBersih - $priveDividen, 0, ',', '.') }}</td>
                         <td class="text-right font-mono">Rp {{ number_format($modalAkhir, 0, ',', '.') }}</td>
                     </tr>
                 </tbody>

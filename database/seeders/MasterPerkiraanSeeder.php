@@ -3381,7 +3381,7 @@ class MasterPerkiraanSeeder extends Seeder
 
         foreach ($accounts as $item) {
             MasterPerkiraan::updateOrCreate(
-                ['kode' => $item['kode']],
+                ['kode_bagian' => $item['kode_bagian'], 'kode' => $item['kode']],
                 array_merge($item, ['is_active' => true])
             );
         }

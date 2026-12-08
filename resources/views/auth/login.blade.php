@@ -20,16 +20,28 @@
         </a>
     </div>
 
-    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xl p-7 sm:p-9" 
+    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xl p-7 sm:p-9 relative overflow-hidden" 
          x-data="loginState({{ (int) ($initialLockoutSeconds ?? (session('lockout_seconds') ?? 0)) }})">
         
-        <!-- Logo Perusahaan di Dalam Kartu -->
-        <div class="flex justify-center mb-4">
-            <img src="{{ asset('images/kabarpriangan.png') }}" 
-                 alt="Logo Kabar Priangan" 
-                 class="h-14 w-auto object-contain" 
+        <!-- Watermark Logo Kabar Priangan (Miring Kanan Bawah) -->
+        <div class="absolute -right-8 -bottom-8 sm:-right-10 sm:-bottom-10 w-60 h-60 sm:w-72 sm:h-72 pointer-events-none select-none z-0"
+             style="transform: rotate(-15deg); opacity: 0.075;">
+            <img src="{{ asset('images/kabarpriangan.png') }}"
+                 alt=""
+                 class="w-full h-full object-contain pointer-events-none"
+                 draggable="false"
+                 loading="lazy"
                  onerror="this.src='{{ asset('logo.png') }}'">
         </div>
+
+        <div class="relative z-10">
+            <!-- Logo Perusahaan di Dalam Kartu -->
+            <div class="flex justify-center mb-4">
+                <img src="{{ asset('images/kabarpriangan.png') }}" 
+                     alt="Logo Kabar Priangan" 
+                     class="h-14 w-auto object-contain" 
+                     onerror="this.src='{{ asset('logo.png') }}'">
+            </div>
 
         <!-- =====================================================================
              STATE 1: FORM LOGIN NORMAL (!isLocked)
@@ -210,6 +222,7 @@
                 </svg>
                 <span>Kembali ke Halaman Utama</span>
             </a>
+        </div>
         </div>
     </div>
 

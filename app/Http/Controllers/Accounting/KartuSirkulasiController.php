@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\Agen;
+use App\Models\AkunPerkiraan;
 use App\Models\AuditLogAkuntansi;
+use App\Models\DailyCutoff;
 use App\Models\Faktur;
 use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
@@ -55,13 +57,20 @@ class KartuSirkulasiController extends Controller
         }
 
         $daftarAgen = $query->orderBy('nama_agen')->get();
-        $totalPiutangAwal = Agen::sum('saldo_piutang');
+        $totalPiutangAwal = (float) Agen::sum('saldo_piutang');
         $daftarWilayah = Agen::whereNotNull('wilayah')->where('wilayah', '!=', '')->distinct()->pluck('wilayah');
+
+        $akunPiutangSirk = $this->accountingService->getMappedAccount('piutang_sirkulasi');
+        $saldoGlCoa = (float) AkunPerkiraan::where('kode_perkiraan', $akunPiutangSirk['kode'])->sum('saldo_awal');
+        $selisihGl = $totalPiutangAwal - $saldoGlCoa;
 
         $stats = [
             'total_agen'         => Agen::count(),
             'agen_bersaldo'      => Agen::where('saldo_piutang', '>', 0)->count(),
             'total_piutang_awal' => $totalPiutangAwal,
+            'saldo_gl_coa'       => $saldoGlCoa,
+            'selisih_gl'         => $selisihGl,
+            'kode_coa_sirkulasi' => $akunPiutangSirk['kode'],
             'rata_piutang'       => (float) (Agen::where('saldo_piutang', '>', 0)->avg('saldo_piutang') ?? 0),
         ];
 
@@ -70,6 +79,22 @@ class KartuSirkulasiController extends Controller
 
     public function prosesSirkulasiSaldoAwal(Request $request)
     {
+        if ($request->boolean('sinkron_gl')) {
+            $periodeCurr = Carbon::now()->format('Y-m');
+            if (PeriodeAkuntansi::isPeriodeLocked($periodeCurr)) {
+                return redirect()->back()->with('error', "Periode {$periodeCurr} sudah terkunci. Sinkronisasi saldo awal ke COA GL ditolak.");
+            }
+            $totalPiutang = (float) Agen::sum('saldo_piutang');
+            $kodeCoa = $this->accountingService->getMappedAccount('piutang_sirkulasi')['kode'];
+            $akun = AkunPerkiraan::where('kode_perkiraan', $kodeCoa)->first();
+            if ($akun) {
+                $akun->update(['saldo_awal' => $totalPiutang]);
+                AuditLogAkuntansi::catat('SINKRON_SALDO_AWAL_GL', 'SIRKULASI', "Sinkronkan Saldo Awal COA {$kodeCoa} ke total piutang agen Rp " . number_format($totalPiutang, 0, ',', '.'));
+                return redirect()->back()->with('success', "Saldo Awal COA GL ({$kodeCoa}) berhasil disinkronkan menjadi Rp " . number_format($totalPiutang, 0, ',', '.') . '.');
+            }
+            return redirect()->back()->with('error', "Akun COA {$kodeCoa} tidak ditemukan.");
+        }
+
         $request->validate([
             'agen_id'       => 'required|exists:agens,id',
             'saldo_piutang' => 'required|numeric|min:0',
@@ -590,27 +615,34 @@ class KartuSirkulasiController extends Controller
         $tglFaktur = Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString();
         $jatuhTempo = Carbon::parse($bulanPilihan . '-01')->addMonth()->setDay(10)->toDateString();
 
-        DB::transaction(function () use ($bulanPilihan, $daftarAgen, $daysInMonth, $hargaBesar, $hargaSub, $tglFaktur, $jatuhTempo, $monthlyMaps, $returSums, $existingBulanan) {
-            $index = 1;
+        $paidRatio = $pricing['pct_langganan'] + $pricing['pct_konsinyasi'];
+
+        $perAgenCalc = $calc['per_agen'];
+        DB::transaction(function () use ($bulanPilihan, $daftarAgen, $daysInMonth, $pricing, $hargaBesar, $hargaSub, $paidRatio, $tglFaktur, $jatuhTempo, $monthlyMaps, $returSums, $existingBulanan, $perAgenCalc) {
+            $maxExistingIdx = 0;
+            foreach ($existingBulanan as $ex) {
+                if (preg_match('/-(\d+)$/', (string) $ex->no_faktur, $m)) {
+                    $maxExistingIdx = max($maxExistingIdx, (int) $m[1]);
+                }
+            }
+            $index = max(1, $maxExistingIdx + 1);
+
             foreach ($daftarAgen as $agen) {
-                $totalOplahKirim = 0;
                 $rincianHarian = [];
                 for ($d = 1; $d <= $daysInMonth; $d++) {
                     $dateStr = sprintf('%s-%02d', $bulanPilihan, $d);
                     $custom = $monthlyMaps[$dateStr][$agen->id] ?? null;
-                    if ($custom) {
-                        // Hanya eksemplar berbayar (langganan + konsinyasi + insidentil) agar selaras dengan GL
-                        $dailyEks = (int) ($custom['langganan'] ?? 0) + (int) ($custom['konsinyasi'] ?? 0) + (int) ($custom['insidentil'] ?? 0);
-                    } else {
-                        $dailyEks = (int) $agen->jatah_default;
-                    }
-                    $totalOplahKirim += $dailyEks;
+                    $calcDay = $this->accountingService->hitungNilaiJatahAgenHarian($agen, $custom, $pricing);
                     $rincianHarian[] = [
                         'tanggal' => $dateStr,
                         'hari'    => $d,
-                        'oplah'   => $dailyEks,
+                        'oplah'   => $calcDay['eks_berbayar'],
                     ];
                 }
+
+                $glAgen = $perAgenCalc[$agen->id] ?? ['eks_berbayar' => 0, 'nominal' => 0.0];
+                $totalOplahKirim = (int) ($glAgen['eks_berbayar'] ?? 0);
+                $totalTagihanKotor = (float) ($glAgen['nominal'] ?? 0.0);
 
                 $returInfo = $returSums->get($agen->id);
                 $totalReturApproved = (int) ($returInfo->total_retur ?? 0);
@@ -619,16 +651,27 @@ class KartuSirkulasiController extends Controller
                 $oplahBersih = max(0, $totalOplahKirim - $totalReturApproved);
 
                 $isBesar = in_array((string) $agen->kategori, ['11', 'agen_besar'], true);
-                $tarif = $isBesar ? $hargaBesar : $hargaSub;
+                $tarif = $totalOplahKirim > 0
+                    ? round($totalTagihanKotor / $totalOplahKirim, 2)
+                    : ($isBesar ? $hargaBesar : $hargaSub);
 
-                $totalTagihanKotor = $totalOplahKirim * $tarif;
-                $totalPotonganRetur = $totalReturApproved * $tarif;
-                $totalTagihanBersih = $oplahBersih * $tarif;
+                $totalPotonganRetur = $totalReturApproved * ($isBesar ? $hargaBesar : $hargaSub);
+
+                $cnSirPotongan = (float) KoreksiPiutang::where('jenis', 'sirkulasi')
+                    ->where('faktur_id', $agen->id)
+                    ->whereDate('tanggal_koreksi', '>=', substr($bulanPilihan, 0, 7) . '-01')
+                    ->whereDate('tanggal_koreksi', '<=', Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString())
+                    ->sum('jumlah_koreksi');
+                $totalPotonganGabungan = $totalPotonganRetur + $cnSirPotongan;
+                $totalTagihanBersih = max(0, $totalTagihanKotor - $totalPotonganGabungan);
 
                 $fakturBulanan = $existingBulanan->get($agen->id);
 
                 if (!$fakturBulanan) {
                     $noFaktur = SirkulasiFakturBulanan::generateNoFaktur($bulanPilihan, $index++);
+                    while (SirkulasiFakturBulanan::where('no_faktur', $noFaktur)->exists()) {
+                        $noFaktur = SirkulasiFakturBulanan::generateNoFaktur($bulanPilihan, $index++);
+                    }
                     $fakturBulanan = new SirkulasiFakturBulanan();
                     $fakturBulanan->no_faktur = $noFaktur;
                     $fakturBulanan->periode_bulan = $bulanPilihan;
@@ -648,7 +691,7 @@ class KartuSirkulasiController extends Controller
                 $fakturBulanan->oplah_bersih = $oplahBersih;
                 $fakturBulanan->tarif_per_eks = $tarif;
                 $fakturBulanan->total_tagihan_kotor = $totalTagihanKotor;
-                $fakturBulanan->total_potongan_retur = $totalPotonganRetur;
+                $fakturBulanan->total_potongan_retur = $totalPotonganGabungan;
                 $fakturBulanan->total_tagihan_bersih = $totalTagihanBersih;
                 $fakturBulanan->sisa_piutang = $sisaPiutang;
                 $fakturBulanan->status_pembayaran = $statusBayar;
@@ -660,12 +703,12 @@ class KartuSirkulasiController extends Controller
                 $fakturBulanan->save();
 
                 $customerMatch = \App\Models\Customer::firstOrCreate(
-                    ['nama_customer' => $agen->nama_agen],
+                    ['nama_customer' => $agen->nama_agen, 'tipe' => 'sirkulasi'],
                     [
-                        'kode_customer' => 'AGN-' . $agen->kode_agen,
-                        'alamat'        => $agen->alamat ?? $agen->wilayah ?? '-',
-                        'no_telp'       => $agen->telepon ?? '-',
-                        'status_aktif'  => true,
+                        'identitas'  => 'AGN-' . $agen->kode_agen,
+                        'alamat'     => $agen->alamat ?? $agen->wilayah ?? '-',
+                        'no_telepon' => $agen->telepon ?? '-',
+                        'kota'       => $agen->wilayah ?? '-',
                     ]
                 );
 
@@ -684,7 +727,7 @@ class KartuSirkulasiController extends Controller
                     $fakturMaster->created_by = auth()->id() ?? 1;
                 }
                 $fakturMaster->brutto = $totalTagihanKotor;
-                $fakturMaster->diskon_nominal = $totalPotonganRetur;
+                $fakturMaster->diskon_nominal = $totalPotonganGabungan;
                 $fakturMaster->netto = $totalTagihanBersih;
                 $fakturMaster->total_tagihan = $totalTagihanBersih;
                 $fakturMaster->sisa_piutang = $sisaPiutang;
@@ -767,13 +810,19 @@ class KartuSirkulasiController extends Controller
 
                 $oplahBersih = max(0, $faktur->total_oplah_kirim - $totalRetur);
                 $potonganRetur = $totalRetur * $faktur->tarif_per_eks;
-                $tagihanBersih = $oplahBersih * $faktur->tarif_per_eks;
+                $cnSirPotongan = (float) KoreksiPiutang::where('jenis', 'sirkulasi')
+                    ->where('faktur_id', $agen->id)
+                    ->whereDate('tanggal_koreksi', '>=', $periodeBulan . '-01')
+                    ->whereDate('tanggal_koreksi', '<=', Carbon::parse($periodeBulan . '-01')->endOfMonth()->toDateString())
+                    ->sum('jumlah_koreksi');
+                $totalPotonganGabungan = $potonganRetur + $cnSirPotongan;
+                $tagihanBersih = max(0, (float) $faktur->total_tagihan_kotor - $totalPotonganGabungan);
                 $sisaPiutang = max(0, $tagihanBersih - (float) $faktur->total_terbayar);
 
                 $faktur->update([
                     'total_retur_eks'      => $totalRetur,
                     'oplah_bersih'         => $oplahBersih,
-                    'total_potongan_retur' => $potonganRetur,
+                    'total_potongan_retur' => $totalPotonganGabungan,
                     'total_tagihan_bersih' => $tagihanBersih,
                     'sisa_piutang'         => $sisaPiutang,
                     'status_pembayaran'    => $sisaPiutang <= 0 ? 'lunas' : ((float) $faktur->total_terbayar > 0 ? 'sebagian' : 'belum_lunas'),
@@ -783,12 +832,12 @@ class KartuSirkulasiController extends Controller
                 $fMaster = Faktur::where('no_faktur', $faktur->no_faktur)->first();
                 if ($fMaster) {
                     $fMaster->update([
-                        'diskon_nominal' => $potonganRetur,
+                        'diskon_nominal' => $totalPotonganGabungan,
                         'netto'          => $tagihanBersih,
                         'total_tagihan'  => $tagihanBersih,
                         'sisa_piutang'   => $sisaPiutang,
-                        'status'         => $sisaPiutang <= 0 ? 'lunas' : 'belum_bayar',
-                        'status_bayar'   => $sisaPiutang <= 0 ? 'lunas' : 'belum_bayar',
+                        'status'         => $sisaPiutang <= 0 ? 'lunas' : ((float) $faktur->total_terbayar > 0 ? 'cicilan' : 'belum_bayar'),
+                        'status_bayar'   => $sisaPiutang <= 0 ? 'lunas' : ((float) $faktur->total_terbayar > 0 ? 'sebagian' : 'belum_bayar'),
                     ]);
                 }
             }
@@ -947,6 +996,11 @@ class KartuSirkulasiController extends Controller
                 'catatan_akuntansi'       => $request->alasan ?: 'Disetujui oleh Divisi Akuntansi',
             ]);
 
+            if (!empty($memo->tanggal_target) && Schema::hasTable('daily_cutoffs')) {
+                DailyCutoff::whereDate('tanggal_edisi', Carbon::parse($memo->tanggal_target)->toDateString())
+                    ->update(['is_closed' => false]);
+            }
+
             AuditLogAkuntansi::catat(
                 'BUKA_KUNCI',
                 'SIRKULASI',
@@ -1003,6 +1057,17 @@ class KartuSirkulasiController extends Controller
                 $log->update(['status' => 'batal_dibuka']);
             }
 
+            $noFakturBulananList = SirkulasiFakturBulanan::where('periode_bulan', $request->bulan)
+                ->pluck('no_faktur')
+                ->filter()
+                ->all();
+            if (!empty($noFakturBulananList)) {
+                Faktur::whereIn('no_faktur', $noFakturBulananList)->update([
+                    'is_pulled_akuntansi' => false,
+                    'pulled_at'           => null,
+                ]);
+            }
+
             // Pastikan tercatat di arsip MemoUnlock agar tampil di riwayat buka data
             if (Schema::hasTable('memo_unlocks') && !MemoUnlock::where('nomor_memo', $request->no_memo)->exists()) {
                 MemoUnlock::create([
@@ -1015,11 +1080,11 @@ class KartuSirkulasiController extends Controller
                     'tujuan_divisi'       => 'sirkulasi',
                     'status_akuntansi'    => 'APPROVED',
                     'diketahui_oleh'      => auth()->user()->name ?? 'Divisi Akuntansi',
-                    'dibuka_oleh_user_id' => auth()->id() ?? 1,
-                    'direspon_oleh'       => auth()->id() ?? 1,
-                    'direspon_pada'       => now(),
-                    'status'              => 'OPEN',
-                    'dibuka_pada'         => now(),
+                    'dibuka_oleh_user_id'     => auth()->id() ?? 1,
+                    'direspon_oleh_user_id'   => auth()->id() ?? 1,
+                    'diterima_akuntansi_pada' => now(),
+                    'status'                  => 'OPEN',
+                    'dibuka_pada'             => now(),
                 ]);
             }
 
@@ -1057,15 +1122,18 @@ class KartuSirkulasiController extends Controller
             'iklan'     => MemoUnlock::where(function ($sub) {
                 $sub->where('tujuan_divisi', 'iklan')
                     ->orWhere(function ($nested) {
-                        $nested->whereNotIn('tujuan_divisi', ['sirkulasi', 'kasir'])
-                               ->where('nomor_memo', 'like', '%IKL%')
-                               ->orWhere(function ($raw) {
-                                   $raw->whereNotIn('tujuan_divisi', ['sirkulasi', 'kasir'])
-                                       ->where('nomor_memo', 'not like', '%SRK%')
-                                       ->where('nomor_memo', 'not like', '%SIRK%')
-                                       ->where('nomor_memo', 'not like', 'REQ-ULK-%')
-                                       ->where('nomor_memo', 'not like', '%KAS%');
-                               });
+                        $nested->where(function ($qDiv) {
+                            $qDiv->whereNull('tujuan_divisi')
+                                 ->orWhereNotIn('tujuan_divisi', ['sirkulasi', 'kasir']);
+                        })->where(function ($qNum) {
+                            $qNum->where('nomor_memo', 'like', '%IKL%')
+                                 ->orWhere(function ($raw) {
+                                     $raw->where('nomor_memo', 'not like', '%SRK%')
+                                         ->where('nomor_memo', 'not like', '%SIRK%')
+                                         ->where('nomor_memo', 'not like', 'REQ-ULK-%')
+                                         ->where('nomor_memo', 'not like', '%KAS%');
+                                 });
+                        });
                     });
             })->count(),
             'kasir'     => MemoUnlock::where(function ($sub) {
@@ -1088,15 +1156,18 @@ class KartuSirkulasiController extends Controller
             $query->where(function ($sub) {
                 $sub->where('tujuan_divisi', 'iklan')
                     ->orWhere(function ($nested) {
-                        $nested->whereNotIn('tujuan_divisi', ['sirkulasi', 'kasir'])
-                               ->where('nomor_memo', 'like', '%IKL%')
-                               ->orWhere(function ($raw) {
-                                   $raw->whereNotIn('tujuan_divisi', ['sirkulasi', 'kasir'])
-                                       ->where('nomor_memo', 'not like', '%SRK%')
-                                       ->where('nomor_memo', 'not like', '%SIRK%')
-                                       ->where('nomor_memo', 'not like', 'REQ-ULK-%')
-                                       ->where('nomor_memo', 'not like', '%KAS%');
-                               });
+                        $nested->where(function ($qDiv) {
+                            $qDiv->whereNull('tujuan_divisi')
+                                 ->orWhereNotIn('tujuan_divisi', ['sirkulasi', 'kasir']);
+                        })->where(function ($qNum) {
+                            $qNum->where('nomor_memo', 'like', '%IKL%')
+                                 ->orWhere(function ($raw) {
+                                     $raw->where('nomor_memo', 'not like', '%SRK%')
+                                         ->where('nomor_memo', 'not like', '%SIRK%')
+                                         ->where('nomor_memo', 'not like', 'REQ-ULK-%')
+                                         ->where('nomor_memo', 'not like', '%KAS%');
+                                 });
+                        });
                     });
             });
         } elseif ($divisi === 'kasir') {
@@ -1231,22 +1302,26 @@ class KartuSirkulasiController extends Controller
         $jurusanNama = $jurusanObj->nama_jurusan ?? $jurusanObj->nama_rute ?? 'Tasikmalaya Kota - Singaparna';
         $isNonAktif = $kategori === '00';
 
-        $agen = Agen::updateOrCreate(
-            ['kode_agen' => strtoupper($kodeInput)],
-            [
-                'nama_agen'      => $request->nama_agen,
-                'kategori'       => $kategori,
-                'induk_agen'     => $request->input('induk_agen') ?: '-',
-                'rute_kode'      => $request->jurusan_kode,
-                'wilayah'        => $wilayahNama,
-                'alamat'         => $request->input('alamat') ?: ('Wilayah ' . $wilayahNama),
-                'telepon'        => $request->input('telepon') ?: '-',
-                'jatah_default'  => $isNonAktif ? 0 : (int) $request->jatah_default,
-                'plafon_piutang' => (float) $request->input('plafon_piutang', 5000000),
-                'saldo_piutang'  => 0,
-                'status'         => $isNonAktif ? 'nonaktif' : 'aktif',
-            ]
-        );
+        $upperKode = strtoupper($kodeInput);
+        $existingAgen = Agen::where('kode_agen', $upperKode)->first();
+        $agenData = [
+            'nama_agen'      => $request->nama_agen,
+            'kategori'       => $kategori,
+            'induk_agen'     => $request->input('induk_agen') ?: '-',
+            'rute_kode'      => $request->jurusan_kode,
+            'wilayah'        => $wilayahNama,
+            'alamat'         => $request->input('alamat') ?: ('Wilayah ' . $wilayahNama),
+            'telepon'        => $request->input('telepon') ?: '-',
+            'jatah_default'  => $isNonAktif ? 0 : (int) $request->jatah_default,
+            'plafon_piutang' => (float) $request->input('plafon_piutang', 5000000),
+            'status'         => $isNonAktif ? 'nonaktif' : 'aktif',
+        ];
+        if ($existingAgen) {
+            $existingAgen->update($agenData);
+            $agen = $existingAgen;
+        } else {
+            $agen = Agen::create(array_merge(['kode_agen' => $upperKode, 'saldo_piutang' => 0], $agenData));
+        }
 
         $metaMap = Cache::get('sirkulasi_agen_meta', []);
         $metaMap[$agen->kode_agen] = [

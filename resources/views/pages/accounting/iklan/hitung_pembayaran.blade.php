@@ -10,11 +10,8 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Hitung Pembayaran Iklan
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Kartu Iklan
-                        </span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5 truncate">
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Penarikan kwitansi pelunasan kasir dan pembentukan jurnal kas/bank.
                     </p>
                 </div>
@@ -22,7 +19,7 @@
 
             <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
                 @if($sudahDihitung)
-                    <div class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                         <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
                     </div>
@@ -32,15 +29,15 @@
                         <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
                         <button type="submit" 
                                 onclick="return confirmSubmit(this, event, {
-                                    title: 'Posting Kas/Bank Pelunasan?',
+                                    title: 'Hitung &amp; Posting GL?',
                                     text: 'Proses hitung pelunasan piutang iklan tanggal {{ $tanggalPilihan }}? Data jurnal kas/bank akan dibentuk ke GL.',
                                     theme: 'blue',
                                     icon: 'journal',
                                     confirmText: 'Ya, Hitung &amp; Posting'
                                 })"
-                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                            <span>Hitung &amp; Posting Kas/Bank</span>
+                            <span>Hitung &amp; Posting GL</span>
                         </button>
                     </form>
                 @endif
@@ -48,33 +45,33 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
         <!-- Metric Cards (Report Informasi Pembayaran & Kas Masuk) -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Jumlah Bukti</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }}</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Jumlah Bukti</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Total Pelunasan</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalBayar, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Total Pelunasan</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalBayar, 0, ',', '.') }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">PPh 23 Dipotong</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPPh, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">PPh 23 Dipotong</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPPh, 0, ',', '.') }}</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Kas Masuk Netto</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNettoKas, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Kas Masuk Netto</span>
+                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNettoKas, 0, ',', '.') }}</div>
             </div>
         </div>
 
@@ -155,9 +152,9 @@
                                 $nominal = (float) ($b->jumlah_dibayar ?? $b->jumlah_diterima ?? 0);
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums text-xs">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noKwitansi }}</td>
-                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums">{{ $noFakturRef }}</td>
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">{{ $noKwitansi }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums">{{ $noFakturRef }}</td>
                                 <td class="py-3 px-3.5 max-w-xs truncate text-slate-800">{{ $pembayar }}</td>
                                 <td class="py-3 px-3.5">
                                     <span class="px-2 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">

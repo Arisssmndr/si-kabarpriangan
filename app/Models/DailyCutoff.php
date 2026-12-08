@@ -40,13 +40,25 @@ class DailyCutoff extends Model
      *    karena pemasangan iklan hari ini minimal untuk terbit Besok (H+1).
      * 4. Tanggal Besok (H+1) dan seterusnya -> TERBUKA (false) selama belum ditutup eksplisit.
      */
-    public static function isDateLocked(string $date): bool
+    public static function isDateLocked(string $date, string $divisi = 'iklan'): bool
     {
         $cleanDate = \Carbon\Carbon::parse($date)->toDateString();
 
-        // 1. Cek apakah ada Memo Unlock Digital yang sedang OPEN untuk tanggal ini
+        // 1. Cek apakah ada Memo Unlock Digital yang sedang OPEN untuk divisi terkait tanggal ini
         $hasActiveUnlock = MemoUnlock::whereDate('tanggal_target', $cleanDate)
             ->where('status', 'OPEN')
+            ->where(function ($q) use ($divisi) {
+                $q->where('tujuan_divisi', $divisi);
+                if ($divisi === 'iklan') {
+                    $q->orWhere('tujuan_divisi', 'Divisi Akuntansi')
+                      ->orWhere(function ($sub) {
+                          $sub->whereNull('tujuan_divisi')
+                              ->where('nomor_memo', 'like', 'MEMO/%')
+                              ->where('nomor_memo', 'not like', 'MEMO/SRK/%')
+                              ->where('nomor_memo', 'not like', 'MEMO/KSR/%');
+                      });
+                }
+            })
             ->exists();
 
         if ($hasActiveUnlock) {

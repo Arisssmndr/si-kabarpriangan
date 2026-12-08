@@ -17,9 +17,21 @@ class AutoTarikPembayaranKasir extends Command
     public function handle(AccountingService $accountingService): int
     {
         $explicitDate = $this->option('date');
-        $dates = $explicitDate
-            ? [$explicitDate]
-            : [Carbon::yesterday('Asia/Jakarta')->toDateString(), Carbon::today('Asia/Jakarta')->toDateString()];
+        if ($explicitDate !== null) {
+            try {
+                $parsed = Carbon::createFromFormat('Y-m-d', (string) $explicitDate);
+                if (!$parsed || $parsed->format('Y-m-d') !== (string) $explicitDate) {
+                    $this->error("Format tanggal --date tidak valid: {$explicitDate}. Gunakan format YYYY-MM-DD.");
+                    return Command::INVALID;
+                }
+                $dates = [$parsed->toDateString()];
+            } catch (\Throwable $e) {
+                $this->error("Format tanggal --date tidak valid: {$explicitDate}. Gunakan format YYYY-MM-DD.");
+                return Command::INVALID;
+            }
+        } else {
+            $dates = [Carbon::yesterday('Asia/Jakarta')->toDateString(), Carbon::today('Asia/Jakarta')->toDateString()];
+        }
 
         foreach ($dates as $targetDate) {
             $this->info("Menjalankan auto-tarik pembayaran Kasir ke GL untuk tanggal {$targetDate}...");
@@ -38,6 +50,14 @@ class AutoTarikPembayaranKasir extends Command
                 Log::info("Auto-tarik pembayaran sirkulasi sukses ({$targetDate}): {$resSirkulasi['message']}");
             } else {
                 $this->line("[Sirkulasi] {$resSirkulasi['message']}");
+            }
+
+            $resMutasi = $accountingService->prosesHitungMutasiKasBankLainnya($targetDate, null, true);
+            if ($resMutasi['success']) {
+                $this->info("[Kas/Bank] {$resMutasi['message']}");
+                Log::info("Auto-tarik mutasi kas/bank sukses ({$targetDate}): {$resMutasi['message']}");
+            } else {
+                $this->line("[Kas/Bank] {$resMutasi['message']}");
             }
         }
 

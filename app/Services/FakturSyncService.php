@@ -4,10 +4,16 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\Faktur;
+use App\Models\PaketIklan;
 use App\Models\Pelanggan;
 use App\Models\PembayaranFaktur;
+use App\Models\SirkulasiFakturBulanan;
+use App\Models\TransaksiKoran;
+use App\Models\TransaksiOnline;
+use App\Models\TransaksiPriangan;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class FakturSyncService
 {
@@ -167,6 +173,11 @@ class FakturSyncService
         return $faktur;
     }
 
+    public static function syncFromPaketIklan(object $paket, ?bool $markPulled = null): ?Faktur
+    {
+        return static::syncFromTransaksi($paket, 'paket', $markPulled);
+    }
+
     /**
      * Sinkronisasi pembatalan transaksi ke Buku Faktur Keuangan
      */
@@ -203,5 +214,75 @@ class FakturSyncService
         }
 
         return false;
+    }
+
+    /**
+     * Sinkronisasi balik pelunasan/cicilan dari Faktur (Kasir/Faktur/Inkaso) ke tabel sumber transaksi
+     * agar saat Akuntansi menarik pembayaran (`syncFakturFromLatestSource`), angka Faktur tidak tertimpa nilai lama.
+     */
+    public static function syncPaymentBackToSource(Faktur $faktur): void
+    {
+        $noFaktur = (string) $faktur->no_faktur;
+        if ($noFaktur === '') {
+            return;
+        }
+
+        $terbayar = (float) $faktur->total_terbayar;
+        $sisa     = (float) $faktur->sisa_piutang;
+        $isLunas  = $sisa <= 0 || strtolower((string) $faktur->status) === 'lunas';
+
+        if ($koran = TransaksiKoran::where('nofakturkoran', $noFaktur)->first()) {
+            $tagihanKoran = (float) ($koran->totaltagihan_transaksikoran ?: $faktur->total_tagihan);
+            $koran->jumlahbayar_transaksikoran = $terbayar;
+            $koran->piutang_transaksikoran     = max(0, $tagihanKoran - $terbayar);
+            $koran->status_order               = $koran->piutang_transaksikoran <= 0 ? 'Lunas' : 'Menunggu_Bayar';
+            if (Schema::hasColumn($koran->getTable(), 'siap_cair_kh_insentif')) {
+                $koran->siap_cair_kh_insentif = $koran->piutang_transaksikoran <= 0;
+            }
+            $koran->save();
+            return;
+        }
+
+        if ($online = TransaksiOnline::where('nofakturonline', $noFaktur)->first()) {
+            $tagihanOnl = (float) ($online->totaltagihan_transaksionline ?: $faktur->total_tagihan);
+            $online->jumlahbayar_transaksionline = $terbayar;
+            $online->piutang_transaksionline     = max(0, $tagihanOnl - $terbayar);
+            if (Schema::hasColumn($online->getTable(), 'siap_cair_kh_insentif')) {
+                $online->siap_cair_kh_insentif = $online->piutang_transaksionline <= 0;
+            }
+            $online->save();
+            return;
+        }
+
+        if ($tv = TransaksiPriangan::where('nofakturpriangan', $noFaktur)->first()) {
+            $tagihanTv = (float) ($tv->totaltagihan_transaksipriangan ?: $faktur->total_tagihan);
+            $tv->jumlahbayar_transaksipriangan = $terbayar;
+            $tv->piutang_transaksipriangan     = max(0, $tagihanTv - $terbayar);
+            if (Schema::hasColumn($tv->getTable(), 'siap_cair_kh_insentif')) {
+                $tv->siap_cair_kh_insentif = $tv->piutang_transaksipriangan <= 0;
+            }
+            $tv->save();
+            return;
+        }
+
+        if ($paket = PaketIklan::where('nofaktur_paket', $noFaktur)->first()) {
+            $tagihanPkt = (float) ($paket->total_tagihan ?: $faktur->total_tagihan);
+            $paket->jumlah_bayar = (int) round($terbayar);
+            $paket->piutang      = (int) max(0, round($tagihanPkt - $terbayar));
+            $paket->status_order = $paket->piutang <= 0 ? 'Lunas' : 'Proses';
+            $paket->save();
+            return;
+        }
+
+        if ($fBulanan = SirkulasiFakturBulanan::where('no_faktur', $noFaktur)->first()) {
+            $tagihanSirk = (float) ($fBulanan->total_tagihan_bersih ?: $faktur->total_tagihan);
+            $sisaSirk    = max(0, $tagihanSirk - $terbayar);
+            $fBulanan->update([
+                'total_terbayar'    => $terbayar,
+                'sisa_piutang'      => $sisaSirk,
+                'status_pembayaran' => $isLunas ? 'lunas' : ($terbayar > 0 ? 'sebagian' : 'belum_lunas'),
+                'tanggal_lunas'     => $isLunas ? ($fBulanan->tanggal_lunas ?: Carbon::now()) : null,
+            ]);
+        }
     }
 }

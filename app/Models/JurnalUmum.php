@@ -73,11 +73,12 @@ class JurnalUmum extends Model
 
         $last = self::where('no_jurnal', 'like', $prefix . '%')
             ->lockForUpdate()
+            ->orderByDesc('no_jurnal')
             ->orderByDesc('id')
             ->first();
 
         $seq = 1;
-        if ($last && preg_match('/(\d{4})$/', $last->no_jurnal, $m)) {
+        if ($last && preg_match('/(\d+)$/', $last->no_jurnal, $m)) {
             $seq = ((int) $m[1]) + 1;
         }
 

@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
 use App\Models\Faktur;
+use App\Models\KasMasuk;
 use App\Models\KasTransaksi;
 use App\Models\PembayaranFaktur;
 use App\Models\PenugasanInkaso;
 use App\Models\SetoranInkasoLapangan;
+use App\Models\ShiftKasir;
 use App\Models\User;
+use App\Services\AccountingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -513,6 +516,7 @@ class InkasoController extends Controller
                 $faktur->status = 'belum_bayar';
             }
             $faktur->save();
+            \App\Services\FakturSyncService::syncPaymentBackToSource($faktur);
 
             // 3. Update status penugasan inkaso putaran ini menjadi selesai
             // Jika lunas 100% -> faktur pindah ke Tab 4: Riwayat Selesai Lunas
@@ -559,6 +563,57 @@ class InkasoController extends Controller
                 $userId,
                 $request->tanggal_bayar
             );
+
+            // 4. Sinkronkan ke KasMasuk agar Setoran Inkaso masuk dalam antrean tarik GL Accounting
+            if (!KasMasuk::where('no_kuitansi_sementara', $kwitansiNo)->exists()) {
+                $isSirkulasi = strtolower((string) $faktur->kategori) === 'sirkulasi';
+                $kodeBagian = $isSirkulasi ? '02' : '01';
+                $acctService = app(AccountingService::class);
+                $akun = $acctService->getMappedAccount($isSirkulasi ? 'piutang_sirkulasi' : 'piutang_iklan');
+                $openShift = ShiftKasir::whereDate('tanggal_shift', $request->tanggal_bayar)->whereIn('status', ['open', 'aktif'])->latest('id')->first();
+                $noKuitansiKm = KasMasuk::generateNoKuitansi($kodeBagian);
+                $namaPembayar = $faktur->customer->nama_customer ?? 'Pelanggan Inkaso';
+
+                KasMasuk::create([
+                    'no_kuitansi'           => $noKuitansiKm,
+                    'no_bkm'                => $noKuitansiKm,
+                    'jenis_dokumen'         => $request->metode_bayar === 'transfer' ? 'BBM' : 'BKM',
+                    'shift_id'              => $openShift?->id,
+                    'tanggal_terima'        => $request->tanggal_bayar,
+                    'tgl_transaksi'         => $request->tanggal_bayar,
+                    'kode_bagian'           => $kodeBagian,
+                    'kode_perkiraan'        => $akun['kode'],
+                    'nama_perkiraan'        => $akun['nama'],
+                    'terima_dari'           => $namaPembayar,
+                    'nama_pembayar'         => $namaPembayar,
+                    'penagih_inkaso'        => $tugasToClose?->petugas?->name ?? 'Petugas Inkaso',
+                    'no_faktur_ref'         => $faktur->no_faktur,
+                    'tipe_transaksi'        => $isSirkulasi ? 'sirkulasi' : 'iklan',
+                    'metode_bayar'          => $request->metode_bayar,
+                    'jumlah_tagihan'        => (float) $faktur->total_tagihan,
+                    'total_tagihan'         => (float) $faktur->total_tagihan,
+                    'jumlah_diterima'       => $nominal,
+                    'jumlah_dibayar'        => $nominal,
+                    'sisa_piutang'          => (float) $faktur->sisa_piutang,
+                    'status_bayar'          => (float) $faktur->sisa_piutang <= 0 ? 'lunas' : 'uang_muka',
+                    'status_pembayaran'     => (float) $faktur->sisa_piutang <= 0 ? 'lunas' : 'sebagian',
+                    'is_cicilan'            => (float) $faktur->sisa_piutang > 0,
+                    'no_kuitansi_sementara' => $kwitansiNo,
+                    'keterangan'            => "Setoran Inkaso {$kwitansiNo} Faktur {$faktur->no_faktur}",
+                    'kasir_id'              => $userId,
+                    'user_id'               => $userId,
+                    'is_closed'             => $openShift === null,
+                    'is_pulled_accounting'  => false,
+                    'status_tarik_akunting' => false,
+                ]);
+
+                if ($openShift) {
+                    $openShift->total_ki = (float) $openShift->total_ki + $nominal;
+                    $openShift->total_masuk = (float) $openShift->total_masuk + $nominal;
+                    $openShift->saldo_akhir_teoritis = (float) $openShift->saldo_awal_fisik + (float) $openShift->total_ki - (float) $openShift->total_ko;
+                    $openShift->save();
+                }
+            }
 
             if ($statusSelesai) {
                 $msg = 'Setoran Inkaso Rp ' . number_format($nominal, 0, ',', '.') . ' berhasil diterima. Faktur ' . $faktur->no_faktur . ' kini telah LUNAS 100%!';

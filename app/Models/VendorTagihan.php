@@ -17,6 +17,7 @@ class VendorTagihan extends Model
         'no_invoice_vendor',
         'nama_vendor',
         'kategori_beban',
+        'kode_bidang',
         'tanggal_tagihan',
         'jatuh_tempo',
         'kode_perkiraan_beban',

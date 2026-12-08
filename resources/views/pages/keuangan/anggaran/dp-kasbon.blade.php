@@ -1,5 +1,21 @@
 <x-app-layout>
-    <div x-data="{ createModal: false }" class="space-y-5">
+    <div x-data="{
+        createModal: false,
+        lpjModal: false,
+        lpjAction: '',
+        lpjNo: '',
+        lpjPenerima: '',
+        lpjNominalAwal: 0,
+        lpjNominalReal: 0,
+        openLpj(id, no, penerima, nominal) {
+            this.lpjAction = '{{ url('keuangan/anggaran/entry/dp-kasbon') }}/' + id + '/selesai';
+            this.lpjNo = no;
+            this.lpjPenerima = penerima;
+            this.lpjNominalAwal = Number(nominal || 0);
+            this.lpjNominalReal = Number(nominal || 0);
+            this.lpjModal = true;
+        }
+    }" class="space-y-5">
 
         <!-- 1. Header Halaman -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -138,14 +154,15 @@
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
                                     @if($kb->status === 'aktif')
-                                        <form action="{{ route('keuangan.anggaran.entry.dp-kasbon.selesai', $kb->id) }}" method="POST" onsubmit="return confirm('Tandai kasbon ini telah selesai / di-LPJ-kan?');">
-                                            @csrf
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs shadow-2xs transition cursor-pointer">
-                                                Selesaikan
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                @click="openLpj({{ $kb->id }}, '{{ $kb->no_kasbon }}', {{ json_encode($kb->penerima) }}, {{ (float) $kb->nominal }})"
+                                                class="px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs shadow-2xs transition cursor-pointer">
+                                            Selesaikan / LPJ
+                                        </button>
                                     @else
-                                        <span class="text-kp-blue-700 font-semibold text-xs sm:text-sm">Lunas</span>
+                                        <span class="text-kp-blue-700 font-semibold text-xs sm:text-sm">
+                                            LPJ: Rp {{ number_format((float) ($kb->nominal_lpj ?? $kb->nominal), 0, ',', '.') }}
+                                        </span>
                                     @endif
                                 </td>
                             </tr>
@@ -258,6 +275,59 @@
                             <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-sm font-bold transition shadow-xs cursor-pointer">
                                 Daftarkan Kasbon
                             </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL LPJ PENYELESAIAN KASBON KE BEBAN GL -->
+        <div x-cloak x-show="lpjModal" class="fixed inset-0 z-50 overflow-y-auto" aria-modal="true" role="dialog">
+            <div class="flex items-center justify-center min-h-screen px-4">
+                <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="lpjModal = false"></div>
+                <div class="relative bg-white rounded-xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden">
+                    <form :action="lpjAction" method="POST">
+                        @csrf
+                        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">LPJ Pertanggungjawaban Kasbon</h3>
+                                <p class="text-xs text-slate-500 mt-0.5"><span class="font-mono font-bold" x-text="lpjNo"></span> &bull; <span x-text="lpjPenerima"></span></p>
+                            </div>
+                            <button type="button" @click="lpjModal = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                                <span class="font-semibold text-slate-600">Panjar Diberikan:</span>
+                                <span class="font-mono font-bold text-slate-900" x-text="'Rp ' + lpjNominalAwal.toLocaleString('id-ID')"></span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal LPJ</label>
+                                    <input type="date" name="tanggal_lpj" value="{{ date('Y-m-d') }}" required
+                                           class="w-full h-11 px-3.5 text-sm rounded-xl border border-slate-300 text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Realisasi Beban LPJ (Rp)</label>
+                                    <input type="number" name="nominal_lpj" min="0" step="1" x-model.number="lpjNominalReal" required
+                                           class="w-full h-11 px-3.5 text-sm font-mono font-bold rounded-xl border border-slate-300 text-slate-900">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Akun Beban GL (Reklasifikasi dari Uang Muka)</label>
+                                <select name="kode_perkiraan_beban" class="w-full h-11 px-3.5 text-sm rounded-xl border border-slate-300 text-slate-900">
+                                    <option value="">-- Otomatis Pos Beban Bidang --</option>
+                                    @foreach($daftarAkunBeban ?? [] as $akBeban)
+                                        <option value="{{ $akBeban->kode_perkiraan }}">{{ $akBeban->kode_perkiraan }} - {{ $akBeban->nama_perkiraan }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="p-3 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-xs text-kp-blue-800">
+                                Sistem akan menjurnal beban LPJ ke GL, menutup Uang Muka Kasbon, serta otomatis mencatat pengembalian/reimburse selisih kas.
+                            </div>
+                        </div>
+                        <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2.5">
+                            <button type="button" @click="lpjModal = false" class="h-10 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-700 bg-white cursor-pointer">Batal</button>
+                            <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-sm font-bold shadow-xs cursor-pointer">Posting LPJ &amp; Selesaikan</button>
                         </div>
                     </form>
                 </div>

@@ -248,17 +248,74 @@ class User extends Authenticatable
         $normalized = strtolower(trim((string) $this->role));
         return match ($normalized) {
             'administrator', 'admin' => 'Administrator',
-            'iklan' => 'Divisi Iklan',
+            'iklan', 'admin_iklan' => 'Divisi Iklan',
             'faktur' => 'Divisi Faktur',
             'anggaran' => 'Divisi Anggaran',
             'keuangan', 'admin_keuangan' => 'Divisi Keuangan',
             'accounting' => 'Divisi Accounting',
-            'sirkulasi' => 'Divisi Sirkulasi',
+            'sirkulasi', 'admin_sirkulasi' => 'Divisi Sirkulasi',
+            'billing' => 'Divisi Billing (Sirkulasi)',
+            'sekum' => 'Sekretariat, Umum & SDM',
+            'redaksi' => 'Divisi Redaksi',
+            'pimpinan' => 'Pimpinan',
+            'teknik_redaksi', 'tehnik_redaksi' => 'Divisi Teknik Redaksi',
+            'online' => 'Divisi Online',
             'kasir' => 'Divisi Kasir',
             'petugas_inkaso', 'inkaso' => 'Petugas Inkaso',
             'kepala_divisi' => 'Kepala Divisi',
             default => ucfirst($this->role ?? 'Staf'),
         };
+    }
+
+    /**
+     * Daftar kode bidang RAB (01-21) yang boleh diakses oleh role user saat mengajukan anggaran.
+     * Catatan bisnis Divisi Anggaran: kasir & petugas_inkaso masuk bidang keuangan namun
+     * TIDAK membuat pengajuan anggaran (anggarannya dikelola langsung oleh Divisi Anggaran).
+     *
+     * @return list<string>
+     */
+    public function allowedAnggaranBidangCodes(): array
+    {
+        $normalized = strtolower(trim((string) $this->role));
+
+        return match ($normalized) {
+            'administrator', 'admin', 'anggaran' => array_keys(BuktiPengeluaran::getMaster21Bidang()),
+            'iklan', 'admin_iklan' => ['01'],
+            'sirkulasi', 'admin_sirkulasi', 'billing' => ['02'],
+            'sekum' => ['03', '20'],
+            'accounting' => ['04'],
+            'keuangan', 'admin_keuangan', 'kepala_divisi', 'faktur' => ['05'],
+            'redaksi' => ['06'],
+            'pimpinan' => ['07'],
+            'teknik_redaksi', 'tehnik_redaksi' => ['08'],
+            'online' => ['21'],
+            default => [],
+        };
+    }
+
+    /**
+     * Cek apakah user berhak mengakses modul Pengajuan Anggaran per divisi.
+     */
+    public function canSubmitPengajuanAnggaran(): bool
+    {
+        return count($this->allowedAnggaranBidangCodes()) > 0;
+    }
+
+    /**
+     * Cek apakah user berasal dari unit non-aplikasi (hanya memakai portal Pengajuan Anggaran).
+     */
+    public function isStandalonePengajuanDivisi(): bool
+    {
+        $normalized = strtolower(trim((string) $this->role));
+
+        return in_array($normalized, [
+            'sekum',
+            'redaksi',
+            'pimpinan',
+            'teknik_redaksi',
+            'tehnik_redaksi',
+            'online',
+        ], true);
     }
 
     /**

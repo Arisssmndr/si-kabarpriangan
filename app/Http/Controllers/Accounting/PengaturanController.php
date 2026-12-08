@@ -6,13 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\AccountingAccountMapping;
 use App\Models\AkunPerkiraan;
 use App\Models\AuditLogAkuntansi;
+use App\Models\BuktiPengeluaran;
 use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
+use App\Models\MasterPerkiraan;
 use App\Models\PeriodeAkuntansi;
+use App\Models\TutupAnggaran;
 use App\Services\AccountingService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class PengaturanController extends Controller
 {
@@ -52,19 +56,22 @@ class PengaturanController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        $daftarBidang = AkunPerkiraan::query()
-            ->select('kode_bidang', 'nama_bidang')
-            ->whereNotNull('kode_bidang')
-            ->distinct()
-            ->orderBy('kode_bidang')
-            ->get();
+        $daftarBidang = AkunPerkiraan::getDistinctBidang();
+
+        $totalSaldoAwalDebet = (float) AkunPerkiraan::where('saldo_normal', 'debet')->sum('saldo_awal');
+        $totalSaldoAwalKredit = (float) AkunPerkiraan::where('saldo_normal', 'kredit')->sum('saldo_awal');
+        $selisihSaldoAwal = $totalSaldoAwalDebet - $totalSaldoAwalKredit;
 
         $stats = [
-            'total_akun'      => AkunPerkiraan::count(),
-            'total_bidang'    => $daftarBidang->count(),
-            'total_neraca'    => AkunPerkiraan::whereIn('kepala', [1, 2, 3])->count(),
-            'total_laba_rugi' => AkunPerkiraan::whereNotIn('kepala', [1, 2, 3])->count(),
-            'total_saldo_awal' => (float) AkunPerkiraan::sum('saldo_awal'),
+            'total_akun'            => AkunPerkiraan::count(),
+            'total_bidang'          => $daftarBidang->count(),
+            'total_neraca'          => AkunPerkiraan::whereIn('kepala', [1, 2, 3])->count(),
+            'total_laba_rugi'       => AkunPerkiraan::whereNotIn('kepala', [1, 2, 3])->count(),
+            'total_saldo_awal'      => (float) AkunPerkiraan::sum('saldo_awal'),
+            'saldo_awal_debet'      => $totalSaldoAwalDebet,
+            'saldo_awal_kredit'     => $totalSaldoAwalKredit,
+            'selisih_saldo_awal'    => $selisihSaldoAwal,
+            'is_saldo_awal_balanced'=> abs($selisihSaldoAwal) < 1.0,
         ];
 
         return view('pages.accounting.pengaturan.coa', compact('daftarAkun', 'daftarBidang', 'stats'));
@@ -73,13 +80,16 @@ class PengaturanController extends Controller
     public function storeCoa(Request $request)
     {
         $request->validate([
-            'kode_bidang'    => 'required|string|max:10',
-            'nama_bidang'    => 'nullable|string|max:120',
-            'kode_perkiraan' => 'required|string|max:60',
-            'nama_perkiraan' => 'required|string|max:150',
-            'saldo_normal'   => 'nullable|in:debet,kredit',
-            'saldo_awal'     => 'nullable|numeric|min:0',
-            'deskripsi'      => 'nullable|string|max:255',
+            'kode_bidang'        => 'required|string|max:10',
+            'nama_bidang'        => 'nullable|string|max:120',
+            'kode_perkiraan'     => 'required|string|max:60',
+            'nama_perkiraan'     => 'required|string|max:150',
+            'kepala'             => 'nullable|integer|between:1,9',
+            'kategori'           => 'nullable|string|max:120',
+            'saldo_normal'       => 'nullable|in:debet,kredit',
+            'saldo_awal'         => 'nullable|numeric|min:0',
+            'saldo_awal_tanggal' => 'nullable|date',
+            'deskripsi'          => 'nullable|string|max:255',
         ]);
 
         $kodeBidang = trim((string) $request->kode_bidang);
@@ -92,10 +102,16 @@ class PengaturanController extends Controller
             return redirect()->back()->withInput()->with('error', "Kode Perkiraan {$kodePerkiraan} pada Bidang {$kodeBidang} sudah terdaftar.");
         }
 
-        $namaBidang = trim((string) $request->input('nama_bidang', ''));
-        if ($namaBidang === '') {
-            $namaBidang = AkunPerkiraan::where('kode_bidang', $kodeBidang)->value('nama_bidang')
-                ?: "BIDANG {$kodeBidang}";
+        $existingNamaBidang = AkunPerkiraan::where('kode_bidang', $kodeBidang)
+            ->orderBy('id')
+            ->value('nama_bidang');
+        if (!empty($existingNamaBidang)) {
+            $namaBidang = $existingNamaBidang;
+        } else {
+            $namaBidang = trim((string) $request->input('nama_bidang', ''));
+            if ($namaBidang === '') {
+                $namaBidang = "BIDANG {$kodeBidang}";
+            }
         }
 
         $kepala = $request->filled('kepala')
@@ -104,7 +120,13 @@ class PengaturanController extends Controller
         $saldoNormal = $request->input('saldo_normal')
             ?: AkunPerkiraan::deriveSaldoNormalFromKode($kodePerkiraan);
 
-        AkunPerkiraan::create([
+        $tglSaldoAwal = $request->input('saldo_awal_tanggal') ?: Carbon::today()->startOfYear()->toDateString();
+        $periodeSaldoKey = Carbon::parse($tglSaldoAwal)->format('Y-m');
+        if ((float) $request->input('saldo_awal', 0) != 0 && PeriodeAkuntansi::isPeriodeLocked($periodeSaldoKey)) {
+            return redirect()->back()->withInput()->with('error', "Periode {$periodeSaldoKey} sudah ditutup (terkunci). Tidak dapat menginput saldo awal pada periode terkunci.");
+        }
+
+        $akunCreated = AkunPerkiraan::create([
             'kode_bidang'        => $kodeBidang,
             'nama_bidang'        => $namaBidang,
             'kode_perkiraan'     => $kodePerkiraan,
@@ -113,11 +135,26 @@ class PengaturanController extends Controller
             'kategori'           => $request->input('kategori') ?: $namaBidang,
             'saldo_normal'       => $saldoNormal,
             'saldo_awal'         => (float) $request->input('saldo_awal', 0),
-            'saldo_awal_tanggal' => Carbon::today()->startOfYear()->toDateString(),
+            'saldo_awal_tanggal' => $tglSaldoAwal,
             'entitas'            => 'Kabar Priangan',
             'status_aktif'       => true,
             'deskripsi'          => $request->deskripsi,
         ]);
+
+        if (Schema::hasTable('master_perkiraans')) {
+            MasterPerkiraan::updateOrCreate(
+                ['kode' => $kodePerkiraan],
+                [
+                    'nama'        => $akunCreated->nama_perkiraan,
+                    'kode_bagian' => $kodeBidang,
+                    'bidang'      => $namaBidang,
+                    'kategori'    => $akunCreated->kategori,
+                    'tipe'        => $saldoNormal === 'kredit' ? 'KREDIT' : 'DEBIT',
+                    'keterangan'  => $request->deskripsi,
+                    'is_active'   => true,
+                ]
+            );
+        }
 
         AuditLogAkuntansi::catat('TAMBAH_COA', 'MASTER', "Tambah akun [{$namaBidang}] {$kodePerkiraan} - {$request->nama_perkiraan}");
 
@@ -127,21 +164,27 @@ class PengaturanController extends Controller
     public function updateSaldoAwalCoa(Request $request, int $id)
     {
         $request->validate([
-            'saldo_awal'     => 'required|numeric|min:0',
-            'nama_perkiraan' => 'nullable|string|max:150',
-            'saldo_normal'   => 'nullable|in:debet,kredit',
-            'status_aktif'   => 'nullable|boolean',
+            'saldo_awal'         => 'required|numeric|min:0',
+            'saldo_awal_tanggal' => 'nullable|date',
+            'nama_perkiraan'     => 'nullable|string|max:150',
+            'saldo_normal'       => 'nullable|in:debet,kredit',
+            'status_aktif'       => 'nullable|boolean',
         ]);
 
         $akun = AkunPerkiraan::findOrFail($id);
         $lama = (float) ($akun->saldo_awal ?? 0);
         $baru = (float) $request->saldo_awal;
+        $tglSaldoAwal = $request->input('saldo_awal_tanggal') ?: ($akun->saldo_awal_tanggal?->toDateString() ?: Carbon::today()->startOfYear()->toDateString());
+        $periodeSaldoKey = Carbon::parse($tglSaldoAwal)->format('Y-m');
+        if ($lama != $baru && PeriodeAkuntansi::isPeriodeLocked($periodeSaldoKey)) {
+            return redirect()->back()->with('error', "Periode {$periodeSaldoKey} sudah ditutup (terkunci). Perubahan saldo awal ditolak.");
+        }
 
         $akun->update([
             'nama_perkiraan'     => $request->filled('nama_perkiraan') ? trim((string) $request->nama_perkiraan) : $akun->nama_perkiraan,
             'saldo_normal'       => $request->filled('saldo_normal') ? strtolower((string) $request->saldo_normal) : $akun->saldo_normal,
             'saldo_awal'         => $baru,
-            'saldo_awal_tanggal' => $request->input('saldo_awal_tanggal') ?: Carbon::today()->startOfYear()->toDateString(),
+            'saldo_awal_tanggal' => $tglSaldoAwal,
             'status_aktif'       => $request->has('status_aktif') ? $request->boolean('status_aktif') : $akun->status_aktif,
         ]);
 
@@ -151,7 +194,14 @@ class PengaturanController extends Controller
             "Update COA {$akun->kode_perkiraan} ({$akun->nama_bidang}): Saldo Awal Rp " . number_format($lama, 0, ',', '.') . " -> Rp " . number_format($baru, 0, ',', '.')
         );
 
-        return redirect()->back()->with('success', "Kode Perkiraan {$akun->kode_perkiraan} berhasil diperbarui.");
+        $selisih = (float) AkunPerkiraan::where('saldo_normal', 'debet')->sum('saldo_awal')
+            - (float) AkunPerkiraan::where('saldo_normal', 'kredit')->sum('saldo_awal');
+        $msg = "Kode Perkiraan {$akun->kode_perkiraan} berhasil diperbarui.";
+        if (abs($selisih) >= 1.0) {
+            $msg .= ' (Catatan: Total Saldo Awal Debet vs Kredit saat ini masih berselisih Rp ' . number_format(abs($selisih), 0, ',', '.') . ' — pastikan akun penyeimbang/ekuitas sudah diisi).';
+        }
+
+        return redirect()->back()->with('success', $msg);
     }
 
     public function importCoa(Request $request)
@@ -166,12 +216,16 @@ class PengaturanController extends Controller
             return redirect()->back()->with('error', 'File CSV kosong atau tidak dapat dibaca.');
         }
 
+        $lines[0] = preg_replace('/^\xEF\xBB\xBF/', '', $lines[0]);
         $imported = 0;
         $updated = 0;
         $delimiter = str_contains($lines[0], ';') ? ';' : ',';
         $isBidangFormat = false;
 
         foreach ($lines as $idx => $line) {
+            if ($idx === 0) {
+                $line = preg_replace('/^\xEF\xBB\xBF/', '', $line);
+            }
             $cols = array_map('trim', str_getcsv($line, $delimiter));
             if (count($cols) < 2 || $cols[0] === '') {
                 continue;
@@ -182,11 +236,11 @@ class PengaturanController extends Controller
             }
 
             if ($isBidangFormat || (preg_match('/^\d{2}$/', $cols[0]) && isset($cols[2]))) {
-                // Format standar Accounting per Bidang: kode_bidang, nama_bidang, kode_perkiraan, nama_perkiraan, [saldo_normal]
-                $kodeBidang = $cols[0];
-                $namaBidang = ($cols[1] ?? '') !== '' ? $cols[1] : ("BIDANG {$kodeBidang}");
-                $kode = $cols[2] ?? '';
-                $nama = $cols[3] ?? '';
+                // Format standar Accounting per Bidang: kode_bidang, nama_bidang, kode_perkiraan, nama_perkiraan, [saldo_normal], [saldo_awal]
+                $kodeBidang = mb_substr($cols[0], 0, 10);
+                $namaBidang = mb_substr(($cols[1] ?? '') !== '' ? $cols[1] : ("BIDANG {$kodeBidang}"), 0, 120);
+                $kode = mb_substr($cols[2] ?? '', 0, 60);
+                $nama = mb_substr($cols[3] ?? '', 0, 150);
                 if ($kode === '' || $nama === '') {
                     continue;
                 }
@@ -196,12 +250,16 @@ class PengaturanController extends Controller
                 if (!in_array($saldoNormalRaw, ['debet', 'kredit'], true)) {
                     $saldoNormalRaw = AkunPerkiraan::deriveSaldoNormalFromKode($kode);
                 }
+                $saldoAwalCsv = isset($cols[5]) && is_numeric($cols[5]) ? max(0, (float) $cols[5]) : null;
             } else {
-                // Format kompatibel lama: kode_perkiraan, nama_perkiraan, kepala, kategori, saldo_normal
+                // Format kompatibel lama: kode_perkiraan, nama_perkiraan, kepala, kategori, saldo_normal, [saldo_awal]
                 $kodeBidang = null;
-                $namaBidang = ($cols[3] ?? '') !== '' ? $cols[3] : 'Umum';
-                $kode = $cols[0];
-                $nama = $cols[1];
+                $namaBidang = mb_substr(($cols[3] ?? '') !== '' ? $cols[3] : 'Umum', 0, 120);
+                $kode = mb_substr($cols[0], 0, 60);
+                $nama = mb_substr($cols[1], 0, 150);
+                if ($kode === '' || $nama === '') {
+                    continue;
+                }
                 $kepala = isset($cols[2]) && is_numeric($cols[2])
                     ? (int) $cols[2]
                     : AkunPerkiraan::deriveKepalaFromKode($kode);
@@ -211,6 +269,7 @@ class PengaturanController extends Controller
                 if (!in_array($saldoNormalRaw, ['debet', 'kredit'], true)) {
                     $saldoNormalRaw = AkunPerkiraan::deriveSaldoNormalFromKode($kode);
                 }
+                $saldoAwalCsv = isset($cols[5]) && is_numeric($cols[5]) ? max(0, (float) $cols[5]) : null;
             }
 
             $existing = AkunPerkiraan::where('kode_bidang', $kodeBidang)
@@ -218,14 +277,18 @@ class PengaturanController extends Controller
                 ->first();
 
             if ($existing) {
-                $existing->update([
+                $payload = [
                     'nama_bidang'    => $namaBidang,
                     'nama_perkiraan' => $nama,
                     'kepala'         => $kepala,
                     'kategori'       => $kategori,
                     'saldo_normal'   => $saldoNormalRaw,
                     'status_aktif'   => true,
-                ]);
+                ];
+                if ($saldoAwalCsv !== null) {
+                    $payload['saldo_awal'] = $saldoAwalCsv;
+                }
+                $existing->update($payload);
                 $updated++;
             } else {
                 AkunPerkiraan::create([
@@ -236,6 +299,7 @@ class PengaturanController extends Controller
                     'kepala'         => $kepala,
                     'kategori'       => $kategori,
                     'saldo_normal'   => $saldoNormalRaw,
+                    'saldo_awal'     => $saldoAwalCsv ?? 0,
                     'entitas'        => 'Kabar Priangan',
                     'status_aktif'   => true,
                 ]);
@@ -268,6 +332,7 @@ class PengaturanController extends Controller
             'mappings' => 'required|array',
         ]);
 
+        $notFound = [];
         foreach ($request->mappings as $id => $kodePerkiraan) {
             $mapping = AccountingAccountMapping::find($id);
             if (!$mapping) {
@@ -280,7 +345,13 @@ class PengaturanController extends Controller
                     'kode_perkiraan' => $akun->kode_perkiraan,
                     'nama_perkiraan' => $akun->nama_perkiraan,
                 ]);
+            } else {
+                $notFound[] = "{$mapping->label} ({$kodePerkiraan})";
             }
+        }
+
+        if (!empty($notFound)) {
+            return redirect()->back()->with('error', 'Sebagian kode akun tidak ditemukan di Master COA: ' . implode(', ', $notFound));
         }
 
         AuditLogAkuntansi::catat('UPDATE_MAPPING_COA', 'MASTER', 'Memperbarui konfigurasi pemetaan akun COA otomatis sistem.');
@@ -290,12 +361,16 @@ class PengaturanController extends Controller
 
     public function tutupBuku(Request $request)
     {
-        $periodeKey = $request->input('periode_key', Carbon::now()->format('Y-m'));
+        $rawPeriode = trim((string) $request->input('periode_key', ''));
+        $periodeKey = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $rawPeriode) ? $rawPeriode : Carbon::now()->format('Y-m');
+        $startDate = Carbon::parse($periodeKey . '-01')->startOfMonth()->toDateString();
+        $endDate = Carbon::parse($periodeKey . '-01')->endOfMonth()->toDateString();
+
         $periodeList = PeriodeAkuntansi::orderByDesc('tahun')->orderByDesc('bulan')->get();
         $unpostedSummary = $this->accountingService->getUnpostedSubledgerSummary($periodeKey);
 
-        $glCheck = JurnalUmumDetail::whereHas('jurnal', function ($q) use ($periodeKey) {
-                $q->where('status', 'posted')->where('tanggal', 'like', "{$periodeKey}%");
+        $glCheck = JurnalUmumDetail::whereHas('jurnal', function ($q) use ($startDate, $endDate) {
+                $q->where('status', 'posted')->whereDate('tanggal', '>=', $startDate)->whereDate('tanggal', '<=', $endDate);
             })
             ->selectRaw('COALESCE(SUM(debet), 0) as total_d, COALESCE(SUM(kredit), 0) as total_k')
             ->first();
@@ -304,28 +379,58 @@ class PengaturanController extends Controller
         $glTotalKredit = (float) ($glCheck->total_k ?? 0);
         $isGlBalanced = abs($glTotalDebet - $glTotalKredit) < 0.01;
 
+        $tutupAnggaran = Schema::hasTable('tutup_anggarans')
+            ? TutupAnggaran::where('periode', $periodeKey)->first()
+            : null;
+        $bpPendingCount = Schema::hasTable('bukti_pengeluarans')
+            ? BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periodeKey}%")
+                ->whereIn('status', ['pending', 'approved'])
+                ->count()
+            : 0;
+
         return view('pages.accounting.pengaturan.tutup_buku', compact(
             'periodeList',
             'periodeKey',
             'unpostedSummary',
             'glTotalDebet',
             'glTotalKredit',
-            'isGlBalanced'
+            'isGlBalanced',
+            'tutupAnggaran',
+            'bpPendingCount'
         ));
     }
 
     public function prosesTutupBuku(Request $request)
     {
-        $request->validate(['periode_key' => 'required|string']);
+        $request->validate([
+            'periode_key' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+        ]);
         $periodeKey = $request->periode_key;
+        $startDate = Carbon::parse($periodeKey . '-01')->startOfMonth()->toDateString();
+        $endDate = Carbon::parse($periodeKey . '-01')->endOfMonth()->toDateString();
+
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return redirect()->back()->with('error', "Periode {$periodeKey} sudah berstatus TERKUNCI sebelumnya.");
+        }
+
+        $glCheck = JurnalUmumDetail::whereHas('jurnal', function ($q) use ($startDate, $endDate) {
+                $q->where('status', 'posted')->whereDate('tanggal', '>=', $startDate)->whereDate('tanggal', '<=', $endDate);
+            })
+            ->selectRaw('COALESCE(SUM(debet), 0) as total_d, COALESCE(SUM(kredit), 0) as total_k')
+            ->first();
+        $glTotalDebet = (float) ($glCheck->total_d ?? 0);
+        $glTotalKredit = (float) ($glCheck->total_k ?? 0);
+        if (abs($glTotalDebet - $glTotalKredit) >= 0.01) {
+            return redirect()->back()->with('error', "Tutup Buku ditolak: General Ledger periode {$periodeKey} belum seimbang (Selisih Rp " . number_format(abs($glTotalDebet - $glTotalKredit), 0, ',', '.') . ").");
+        }
 
         // Cegah tutup buku bila masih ada draft jurnal pada periode tersebut (kecuali force_close)
-        $draftCount = JurnalUmum::where('tanggal', 'like', "{$periodeKey}%")->where('status', 'draft')->count();
+        $draftCount = JurnalUmum::whereDate('tanggal', '>=', $startDate)->whereDate('tanggal', '<=', $endDate)->where('status', 'draft')->count();
         if ($draftCount > 0 && !$request->boolean('force_close')) {
             return redirect()->back()->with('error', "Masih terdapat {$draftCount} jurnal berstatus DRAFT pada periode {$periodeKey}. Setujui atau selesaikan draft jurnal terlebih dahulu sebelum Tutup Buku.");
         }
 
-        DB::transaction(function () use ($request, $periodeKey) {
+        DB::transaction(function () use ($request, $periodeKey, $startDate, $endDate) {
             // Optional: Posting Closing Entry memindahkan Laba/Rugi Bersih periode ke Laba Tahun Berjalan (3.00.03...)
             if ($request->boolean('post_closing_entry')) {
                 $existingClosing = JurnalUmum::where('referensi', "CLOSE-{$periodeKey}")
@@ -333,9 +438,9 @@ class PengaturanController extends Controller
                     ->exists();
 
                 if (!$existingClosing) {
-                    $glRows = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->where('tanggal', 'like', "{$periodeKey}%"))
-                        ->selectRaw('kode_perkiraan, nama_perkiraan, COALESCE(SUM(debet), 0) as d, COALESCE(SUM(kredit), 0) as k')
-                        ->groupBy('kode_perkiraan', 'nama_perkiraan')
+                    $glRows = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->whereDate('tanggal', '>=', $startDate)->whereDate('tanggal', '<=', $endDate))
+                        ->selectRaw("kode_perkiraan, COALESCE(kode_bidang, '') as kode_bidang, MAX(nama_perkiraan) as nama_perkiraan, COALESCE(SUM(debet), 0) as d, COALESCE(SUM(kredit), 0) as k")
+                        ->groupBy('kode_perkiraan', DB::raw("COALESCE(kode_bidang, '')"))
                         ->get();
 
                     $closingLines = [];
@@ -353,6 +458,7 @@ class PengaturanController extends Controller
                         $netIncome += $net;
                         $closingLines[] = [
                             'kode_perkiraan' => $kode,
+                            'kode_bidang'    => $row->kode_bidang ?: null,
                             'nama_perkiraan' => $row->nama_perkiraan,
                             'debet'          => $net > 0 ? $net : 0,
                             'kredit'         => $net < 0 ? abs($net) : 0,
@@ -383,11 +489,15 @@ class PengaturanController extends Controller
 
                         $urutan = 1;
                         foreach ($closingLines as $line) {
-                            $akunRef = AkunPerkiraan::where('kode_perkiraan', $line['kode_perkiraan'])->first();
+                            $akunRef = AkunPerkiraan::where('kode_perkiraan', $line['kode_perkiraan'])
+                                ->when(!empty($line['kode_bidang']), fn ($q) => $q->where('kode_bidang', $line['kode_bidang']))
+                                ->first()
+                                ?? AkunPerkiraan::where('kode_perkiraan', $line['kode_perkiraan'])->first();
+
                             JurnalUmumDetail::create([
                                 'jurnal_umum_id'    => $jurnal->id,
                                 'akun_perkiraan_id' => $akunRef?->id,
-                                'kode_bidang'       => $akunRef?->kode_bidang,
+                                'kode_bidang'       => $line['kode_bidang'] ?: $akunRef?->kode_bidang,
                                 'kode_perkiraan'    => $line['kode_perkiraan'],
                                 'nama_perkiraan'    => $line['nama_perkiraan'],
                                 'debet'             => $line['debet'],
@@ -399,13 +509,62 @@ class PengaturanController extends Controller
                         JurnalUmumDetail::create([
                             'jurnal_umum_id'    => $jurnal->id,
                             'akun_perkiraan_id' => $akunLabaRef?->id,
-                            'kode_bidang'       => $akunLabaRef?->kode_bidang,
+                            'kode_bidang'       => $akunLabaRef?->kode_bidang ?? '05',
                             'kode_perkiraan'    => $akunLaba['kode'],
                             'nama_perkiraan'    => $akunLaba['nama'],
                             'debet'             => $netIncome < 0 ? abs($netIncome) : 0,
                             'kredit'            => $netIncome > 0 ? $netIncome : 0,
                             'urutan'            => $urutan++,
                         ]);
+                    }
+                }
+
+                // Tutup Buku Akhir Tahun (Desember / flag tutup_tahun): Pindahkan Laba Tahun Berjalan (3.00.03) -> Laba Ditahan (3.00.02)
+                $thClosing = (int) substr($periodeKey, 0, 4);
+                $blClosing = (int) substr($periodeKey, 5, 2);
+                if ($blClosing === 12 || $request->boolean('tutup_tahun')) {
+                    $existingYearClose = JurnalUmum::where('referensi', "CLOSE-YEAR-{$thClosing}")
+                        ->whereNull('reversed_by_jurnal_id')
+                        ->exists();
+
+                    if (!$existingYearClose) {
+                        $akunLabaBerjalan = $this->accountingService->getMappedAccount('laba_tahun_berjalan');
+                        $akunLabaDitahan = $this->accountingService->getMappedAccount('laba_ditahan');
+                        $yearEndDate = Carbon::parse($periodeKey . '-01')->endOfMonth()->toDateString();
+
+                        $awalLabaBerjalan = (float) AkunPerkiraan::where('kode_perkiraan', $akunLabaBerjalan['kode'])->sum('saldo_awal');
+                        $glLabaBerjalan = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted')->whereDate('tanggal', '<=', $yearEndDate))
+                            ->where('kode_perkiraan', $akunLabaBerjalan['kode'])
+                            ->selectRaw('COALESCE(SUM(kredit - debet), 0) as net')
+                            ->value('net');
+                        $saldoLabaBerjalan = $awalLabaBerjalan + (float) $glLabaBerjalan;
+
+                        if (abs($saldoLabaBerjalan) >= 0.01) {
+                            $this->accountingService->postJurnalUmum([
+                                'tanggal'     => $yearEndDate,
+                                'tipe'        => 'auto',
+                                'sumber'      => 'manual',
+                                'referensi'   => "CLOSE-YEAR-{$thClosing}",
+                                'keterangan'  => "Jurnal Penutup Akhir Tahun {$thClosing}: Reklasifikasi Laba Tahun Berjalan ke Laba Ditahan",
+                                'status'      => 'posted',
+                                'user_id'     => auth()->id() ?? 1,
+                                'approved_by' => auth()->id() ?? 1,
+                                'approved_at' => now(),
+                            ], [
+                                [
+                                    'kode_perkiraan' => $akunLabaBerjalan['kode'],
+                                    'nama_perkiraan' => $akunLabaBerjalan['nama'],
+                                    'debet'          => $saldoLabaBerjalan > 0 ? $saldoLabaBerjalan : 0,
+                                    'kredit'         => $saldoLabaBerjalan < 0 ? abs($saldoLabaBerjalan) : 0,
+                                ],
+                                [
+                                    'kode_perkiraan' => $akunLabaDitahan['kode'],
+                                    'nama_perkiraan' => $akunLabaDitahan['nama'],
+                                    'debet'          => $saldoLabaBerjalan < 0 ? abs($saldoLabaBerjalan) : 0,
+                                    'kredit'         => $saldoLabaBerjalan > 0 ? $saldoLabaBerjalan : 0,
+                                ],
+                            ], true);
+                        }
                     }
                 }
             }
@@ -432,6 +591,23 @@ class PengaturanController extends Controller
             }
 
             AuditLogAkuntansi::catat('TUTUP_BUKU', 'PERIODE', "Tutup buku periode {$periodeKey}");
+
+            // Sinkronisasi realisasi aktual GL ke kolom realisasi & sisa_rab pada Master COA (AkunPerkiraan)
+            $glExpense = $this->accountingService->getGlExpenseActualByBidangAndCoa($periodeKey);
+            foreach ($glExpense['by_bidang_coa'] as $bid => $coas) {
+                foreach ($coas as $kodeCoa => $realisasiVal) {
+                    $akunCoa = AkunPerkiraan::where('kode_perkiraan', $kodeCoa)
+                        ->when($bid !== '00', fn ($q) => $q->where('kode_bidang', $bid))
+                        ->first();
+                    if ($akunCoa) {
+                        $rabNominal = (float) ($akunCoa->rab ?? 0);
+                        $akunCoa->update([
+                            'realisasi' => max(0, $realisasiVal),
+                            'sisa_rab'  => $rabNominal > 0 ? max(0, $rabNominal - max(0, $realisasiVal)) : 0,
+                        ]);
+                    }
+                }
+            }
         });
 
         return redirect()->back()->with('success', "Periode {$periodeKey} berhasil ditutup dan dikunci.");
@@ -447,8 +623,14 @@ class PengaturanController extends Controller
         DB::transaction(function () use ($request) {
             $periode = PeriodeAkuntansi::where('periode_key', $request->periode_key)->firstOrFail();
 
-            // Jika sebelumnya periode ditutup dengan Closing Entry, buat jurnal pembalik agar bisa closing ulang dengan bersih
-            $closingJournals = JurnalUmum::where('referensi', "CLOSE-{$request->periode_key}")
+            // Jika sebelumnya periode ditutup dengan Closing Entry (bulanan maupun akhir tahun), buat jurnal pembalik agar bisa closing ulang
+            $thReopen = (int) substr($request->periode_key, 0, 4);
+            $closingJournals = JurnalUmum::where(function ($q) use ($request, $thReopen) {
+                    $q->where('referensi', "CLOSE-{$request->periode_key}");
+                    if ((int) substr($request->periode_key, 5, 2) === 12) {
+                        $q->orWhere('referensi', "CLOSE-YEAR-{$thReopen}");
+                    }
+                })
                 ->where('status', 'posted')
                 ->whereNull('reversed_by_jurnal_id')
                 ->get();
@@ -457,7 +639,8 @@ class PengaturanController extends Controller
                 $this->accountingService->reverseJurnal(
                     $closing,
                     "Re-open periode {$request->periode_key}: " . trim($request->alasan),
-                    $closing->tanggal?->toDateString()
+                    $closing->tanggal?->toDateString(),
+                    true
                 );
             }
 

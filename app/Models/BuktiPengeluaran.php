@@ -304,7 +304,37 @@ class BuktiPengeluaran extends Model
      */
     public static function getCoaPerBidang(string $kodeBagian): array
     {
-        // Prioritaskan dari database master_perkiraans jika tersedia
+        // Sumber tunggal utama: Master COA Akuntansi (akun_perkiraan) di /accounting/pengaturan/coa
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('akun_perkiraan')) {
+                $akunCoas = AkunPerkiraan::where('kode_bidang', $kodeBagian)
+                    ->where('status_aktif', true)
+                    ->orderBy('kode_perkiraan', 'asc')
+                    ->get();
+
+                if ($akunCoas->isNotEmpty()) {
+                    $baselineMap = \Illuminate\Support\Facades\Schema::hasTable('master_perkiraans')
+                        ? MasterPerkiraan::where('kode_bagian', $kodeBagian)->pluck('default_alokasi', 'kode')->all()
+                        : [];
+
+                    return $akunCoas->map(function (AkunPerkiraan $c) use ($baselineMap) {
+                        $alokasi = (float) $c->rab > 0
+                            ? (float) $c->rab
+                            : (float) ($baselineMap[$c->kode_perkiraan] ?? 0);
+
+                        return [
+                            'kode'    => $c->kode_perkiraan,
+                            'nama'    => $c->nama_perkiraan,
+                            'alokasi' => $alokasi,
+                        ];
+                    })->all();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback jika database belum termigrasi
+        }
+
+        // Fallback sekunder: tabel master_perkiraans bila akun_perkiraan belum di-seed
         try {
             $dbCoas = MasterPerkiraan::where('kode_bagian', $kodeBagian)
                 ->where('is_active', true)

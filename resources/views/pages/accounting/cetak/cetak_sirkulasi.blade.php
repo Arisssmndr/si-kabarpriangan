@@ -170,7 +170,7 @@
             <!-- Judul Laporan -->
             <div class="header-title">
                 <span class="title">LAPORAN MUTASI KARTU SIRKULASI: {{ strtoupper(str_replace('_', ' ', $tab)) }}</span>
-                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse($tglMulai)->format('d/m/Y') }} S/D {{ \Carbon\Carbon::parse($tglSelesai)->format('d/m/Y') }}</span>
+                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse($tglMulai)->format('d/m/Y') }} S/D {{ \Carbon\Carbon::parse($tglSelesai)->format('d/m/Y') }} | {{ ($statusCutoff ?? 'cutoff') === 'all' ? 'SEMUA DATA' : 'SUDAH CUT-OFF (GL)' }}</span>
             </div>
 
             <table class="dami-table">
@@ -258,7 +258,7 @@
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">
-                        <td colspan="{{ $tab === 'penjualan' ? 6 : ($tab === 'pembayaran' ? 6 : 5) }}" class="text-right">
+                        <td colspan="{{ ($tab === 'penjualan' || $tab === 'peredaran' || $tab === 'pembayaran') ? 6 : 5 }}" class="text-right">
                             TOTAL REKAPITULASI
                         </td>
                         <td class="text-right font-mono">

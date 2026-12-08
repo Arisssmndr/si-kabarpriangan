@@ -67,9 +67,11 @@ class SirkulasiDataService
         $cutoffTime = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
         $operator = $operator ?: "Sistem Otomatis (Cut-Off {$cutoffTime} WIB)";
 
-        session()->put('locked_harian_' . $cleanDate, true);
-        session()->put('locked_at_' . $cleanDate, $nowStr);
-        session()->put('locked_by_' . $cleanDate, $operator);
+        if (!app()->runningInConsole() && app()->bound('session')) {
+            session()->put('locked_harian_' . $cleanDate, true);
+            session()->put('locked_at_' . $cleanDate, $nowStr);
+            session()->put('locked_by_' . $cleanDate, $operator);
+        }
         Cache::put('locked_harian_' . $cleanDate, true, now()->addDays(7));
         Cache::put('locked_at_' . $cleanDate, $nowStr, now()->addDays(7));
         Cache::put('locked_by_' . $cleanDate, $operator, now()->addDays(7));
@@ -97,10 +99,12 @@ class SirkulasiDataService
                 ]);
         }
 
-        session()->forget('request_unlock_harian_' . $cleanDate);
+        if (!app()->runningInConsole() && app()->bound('session')) {
+            session()->forget('request_unlock_harian_' . $cleanDate);
+        }
         Cache::forget('request_unlock_harian_' . $cleanDate);
 
-        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansis')) {
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
             AuditLogAkuntansi::catat('TUTUP_BUKU_HARIAN', 'SIRKULASI', "Tutup data penjualan sirkulasi edisi {$cleanDate} oleh {$operator}");
         }
 
@@ -115,7 +119,7 @@ class SirkulasiDataService
         $cleanDate = Carbon::parse($tanggal)->toDateString();
         $periode = substr($cleanDate, 0, 7);
 
-        if (Schema::hasTable('periode_akuntansis') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
+        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
             return "Periode akuntansi {$periode} sudah ditutup permanen.";
         }
 

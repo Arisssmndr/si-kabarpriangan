@@ -80,6 +80,7 @@ class KartuIklanController extends Controller
                     'id'                     => $item->id,
                     'no_faktur'              => $item->nofakturkoran,
                     'tanggal'                => $item->tanggal_muatkoran,
+                    'tanggal_order'          => $item->tanggal_transaksikoran,
                     'kode_perkiraan_display' => $isUm ? $kodeUmIklan : $kodePiutangIklan,
                     'tipe_akun_display'      => $isUm ? 'Uang Muka' : 'Piutang',
                     'nama_pemasang'          => $item->nama_pemasangkoran,
@@ -123,6 +124,7 @@ class KartuIklanController extends Controller
                     'id'                     => $item->id,
                     'no_faktur'              => $item->nofakturonline,
                     'tanggal'                => $item->tanggal_muatiklanonline ?: $item->tanggal_transaksionline,
+                    'tanggal_order'          => $item->tanggal_transaksionline,
                     'kode_perkiraan_display' => $isUm ? $kodeUmIklan : $kodePiutangIklan,
                     'tipe_akun_display'      => $isUm ? 'Uang Muka' : 'Piutang',
                     'nama_pemasang'          => $item->nama_pemasangonline,
@@ -166,6 +168,7 @@ class KartuIklanController extends Controller
                     'id'                     => $item->id,
                     'no_faktur'              => $item->nofakturpriangan,
                     'tanggal'                => $item->tanggal_muatiklanpriangan ?: $item->tanggal_transaksipriangan,
+                    'tanggal_order'          => $item->tanggal_transaksipriangan,
                     'kode_perkiraan_display' => $isUm ? $kodeUmIklan : $kodePiutangIklan,
                     'tipe_akun_display'      => $isUm ? 'Uang Muka' : 'Piutang',
                     'nama_pemasang'          => $item->nama_pemasangpriangan,
@@ -462,6 +465,7 @@ class KartuIklanController extends Controller
         $results = collect();
 
         $fakturs = Faktur::with('customer')
+            ->where('kategori', '!=', 'sirkulasi')
             ->where('sisa_piutang', '>', 0)
             ->where('status', '!=', 'batal')
             ->where(function ($sub) use ($q) {
@@ -479,7 +483,8 @@ class KartuIklanController extends Controller
                 'online'         => 'Iklan Online',
                 'tv'             => 'Priangan TV',
                 'paket'          => 'Paket Lintas Media',
-                default          => 'Faktur Umum',
+                'iklan'          => 'Faktur Iklan',
+                default          => 'Faktur Iklan',
             };
             $results->push([
                 'no_faktur'     => $f->no_faktur,
@@ -513,6 +518,66 @@ class KartuIklanController extends Controller
                     'tanggal'       => $k->tanggal_transaksikoran ?? $k->tanggal_muatkoran,
                 ]);
             }
+
+            $onlineTrx = TransaksiOnline::where('piutang_transaksionline', '>', 0)
+                ->where(fn ($sub) => $sub->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+                ->where(function ($sub) use ($q) {
+                    $sub->where('nofakturonline', 'like', "%{$q}%")
+                        ->orWhere('nama_pemasangonline', 'like', "%{$q}%");
+                })->take(10)->get();
+
+            foreach ($onlineTrx as $o) {
+                $results->push([
+                    'no_faktur'     => $o->nofakturonline,
+                    'media'         => 'Iklan Online',
+                    'media_type'    => 'online',
+                    'nama'          => $o->nama_pemasangonline,
+                    'total_tagihan' => (float) $o->totaltagihan_transaksionline,
+                    'sisa_piutang'  => (float) $o->piutang_transaksionline,
+                    'ppn_nominal'   => (float) ($o->ppn_transaksionline ?? 0),
+                    'tanggal'       => $o->tanggal_transaksionline ?? $o->tanggal_muatiklanonline,
+                ]);
+            }
+
+            $tvTrx = TransaksiPriangan::where('piutang_transaksipriangan', '>', 0)
+                ->where(fn ($sub) => $sub->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+                ->where(function ($sub) use ($q) {
+                    $sub->where('nofakturpriangan', 'like', "%{$q}%")
+                        ->orWhere('nama_pemasangpriangan', 'like', "%{$q}%");
+                })->take(10)->get();
+
+            foreach ($tvTrx as $t) {
+                $results->push([
+                    'no_faktur'     => $t->nofakturpriangan,
+                    'media'         => 'Priangan TV',
+                    'media_type'    => 'tv',
+                    'nama'          => $t->nama_pemasangpriangan,
+                    'total_tagihan' => (float) $t->totaltagihan_transaksipriangan,
+                    'sisa_piutang'  => (float) $t->piutang_transaksipriangan,
+                    'ppn_nominal'   => (float) ($t->ppn_transaksipriangan ?? 0),
+                    'tanggal'       => $t->tanggal_transaksipriangan ?? $t->tanggal_muatiklanpriangan,
+                ]);
+            }
+
+            $paketTrx = PaketIklan::where('piutang', '>', 0)
+                ->where('status_order', '!=', 'Batal')
+                ->where(function ($sub) use ($q) {
+                    $sub->where('nofaktur_paket', 'like', "%{$q}%")
+                        ->orWhere('nama_pemasang', 'like', "%{$q}%");
+                })->take(10)->get();
+
+            foreach ($paketTrx as $p) {
+                $results->push([
+                    'no_faktur'     => $p->nofaktur_paket,
+                    'media'         => 'Paket Lintas Media',
+                    'media_type'    => 'paket',
+                    'nama'          => $p->nama_pemasang,
+                    'total_tagihan' => (float) $p->total_tagihan,
+                    'sisa_piutang'  => (float) $p->piutang,
+                    'ppn_nominal'   => (float) ($p->nilai_ppn ?? 0),
+                    'tanggal'       => $p->tanggal_transaksi?->format('Y-m-d'),
+                ]);
+            }
         }
 
         return response()->json($results->values());
@@ -528,7 +593,13 @@ class KartuIklanController extends Controller
         }
 
         if ($request->filled('jumlah_koreksi')) {
-            $cleanNominal = str_replace(['.', ','], '', (string) $request->jumlah_koreksi);
+            $rawNom = trim((string) $request->jumlah_koreksi);
+            if (preg_match('/^\d+(\.\d{1,2})?$/', $rawNom)) {
+                $cleanNominal = $rawNom;
+            } else {
+                $cleanNominal = str_replace('.', '', $rawNom);
+                $cleanNominal = str_replace(',', '.', $cleanNominal);
+            }
             $request->merge(['jumlah_koreksi' => $cleanNominal]);
         }
 
@@ -724,6 +795,7 @@ class KartuIklanController extends Controller
                 $trxPriangan->piutang_transaksipriangan = $saldoSetelah;
                 $trxPriangan->save();
             } elseif ($trxPaket) {
+                $piutangPaketAwal = (float) ($trxPaket->piutang ?: $saldoSebelum ?: 1);
                 $trxPaket->piutang = $saldoSetelah;
                 if ($saldoSetelah <= 0) {
                     $trxPaket->status_order = 'Lunas';
@@ -734,6 +806,17 @@ class KartuIklanController extends Controller
                     $trxPaket->transaksiCetak()->update(['piutang_transaksikoran' => 0]);
                     $trxPaket->transaksiOnline()->update(['piutang_transaksionline' => 0]);
                     $trxPaket->transaksiTv()->update(['piutang_transaksipriangan' => 0]);
+                } elseif ($piutangPaketAwal > 0) {
+                    $rasioSisa = max(0.0, min(1.0, $saldoSetelah / $piutangPaketAwal));
+                    if ($c = $trxPaket->transaksiCetak()->first()) {
+                        $c->update(['piutang_transaksikoran' => round(((float) $c->piutang_transaksikoran) * $rasioSisa)]);
+                    }
+                    if ($o = $trxPaket->transaksiOnline()->first()) {
+                        $o->update(['piutang_transaksionline' => round(((float) $o->piutang_transaksionline) * $rasioSisa)]);
+                    }
+                    if ($t = $trxPaket->transaksiTv()->first()) {
+                        $t->update(['piutang_transaksipriangan' => round(((float) $t->piutang_transaksipriangan) * $rasioSisa)]);
+                    }
                 }
             }
 
@@ -769,24 +852,28 @@ class KartuIklanController extends Controller
                 ->with('error', 'Pilih dokumen Nota Kredit (CN) terlebih dahulu untuk dicetak.');
         }
 
-        $koreksi = KoreksiPiutang::findOrFail($id);
+        $koreksi = KoreksiPiutang::where('jenis', 'iklan')->findOrFail($id);
         return view('pages.accounting.iklan.cetak_koreksi', compact('koreksi'));
     }
 
     public function iklanBukaData(Request $request)
     {
-        $query = MemoUnlock::query();
-
-        $query->where(function ($q) {
+        $iklanScope = function ($q) {
             $q->whereIn('tujuan_divisi', ['Divisi Akuntansi', 'iklan', 'kasir'])
-              ->orWhereNull('tujuan_divisi')
-              ->orWhereIn('status_akuntansi', ['PENDING', 'TERKIRIM'])
+              ->orWhere(function ($sub) {
+                  $sub->whereNull('tujuan_divisi')
+                      ->where('nomor_memo', 'not like', '%SRK%')
+                      ->where('nomor_memo', 'not like', '%SIRK%')
+                      ->where('nomor_memo', 'not like', 'REQ-ULK-%');
+              })
               ->orWhere(function ($sub) {
                   $sub->where('nomor_memo', 'like', 'MEMO/%')
                       ->where('nomor_memo', 'not like', 'MEMO/SRK/%')
                       ->where('nomor_memo', 'not like', 'MEMO/KSR/%');
               });
-        });
+        };
+
+        $query = MemoUnlock::query()->where($iklanScope);
 
         if ($request->filled('q')) {
             $keyword = trim($request->q);
@@ -824,13 +911,13 @@ class KartuIklanController extends Controller
         $daftarMemo = $query->latest('id')->paginate(15)->withQueryString();
 
         $stats = [
-            'total'    => MemoUnlock::count(),
-            'pending'  => MemoUnlock::where(function ($q) {
+            'total'    => MemoUnlock::where($iklanScope)->count(),
+            'pending'  => MemoUnlock::where($iklanScope)->where(function ($q) {
                 $q->where('status_akuntansi', 'PENDING')
                   ->orWhere('status', 'PENDING')
                   ->orWhereNull('status_akuntansi');
             })->count(),
-            'approved' => MemoUnlock::where(function ($q) {
+            'approved' => MemoUnlock::where($iklanScope)->where(function ($q) {
                 $q->whereIn('status_akuntansi', ['APPROVED', 'OPEN'])
                   ->orWhere('status', 'OPEN');
             })->count(),
@@ -865,6 +952,20 @@ class KartuIklanController extends Controller
                     'ditolak_pada'          => now(),
                     'catatan_akuntansi'     => $request->alasan_penolakan,
                 ]);
+
+                if ($memo->tujuan_divisi === 'kasir' && !empty($memo->tanggal_target)) {
+                    $targetDate = Carbon::parse($memo->tanggal_target)->toDateString();
+                    ShiftKasir::where(function ($q) use ($targetDate) {
+                        $q->whereDate('tanggal_shift', $targetDate)
+                          ->orWhereDate('tgl_shift', $targetDate);
+                    })->where('reopen_status', 'requested')->update([
+                        'reopen_requested'   => false,
+                        'reopen_status'      => 'rejected',
+                        'reopen_approved_by' => Auth::id(),
+                        'reopen_approved_at' => now(),
+                        'reopen_notes'       => 'Ditolak: ' . $request->alasan_penolakan,
+                    ]);
+                }
 
                 AuditLogAkuntansi::catat(
                     'TOLAK_CUTOFF',
@@ -1008,7 +1109,10 @@ class KartuIklanController extends Controller
 
     public function prosesUnpullPembayaranIklan(Request $request)
     {
-        $tanggal = $request->input('tanggal');
+        $request->validate([
+            'tanggal' => 'required|date',
+        ]);
+        $tanggal = Carbon::parse($request->input('tanggal'))->toDateString();
         $periodeKey = Carbon::parse($tanggal)->format('Y-m');
 
         if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {

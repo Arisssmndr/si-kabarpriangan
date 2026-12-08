@@ -18,9 +18,9 @@
 
     <!-- Toolbar Navigasi & Cetak (Non-Printable) -->
     <div class="max-w-4xl mx-auto mb-5 bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs flex items-center justify-between gap-3 no-print">
-        <a href="{{ route('keuangan.anggaran.index') }}"
+        <a href="{{ $backRoute ?? route('keuangan.anggaran.index') }}"
            class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50 transition shadow-2xs">
-            ← Kembali ke Modul Anggaran
+            {{ $backLabel ?? '← Kembali ke Modul Anggaran' }}
         </a>
         <button onclick="window.print()"
                 class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">

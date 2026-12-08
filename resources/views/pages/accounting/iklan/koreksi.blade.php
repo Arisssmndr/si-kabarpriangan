@@ -12,11 +12,8 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Koreksi Piutang Iklan (Credit Note)
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Multi-Media AR Adjustment
-                        </span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5 truncate">
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Penerbitan nota kredit resmi (CN) untuk komplain cetak, gagal tayang, diskon susulan pimpinan, atau pemutihan piutang lintas seluruh media (Koran, Online, TV, Paket).
                     </p>
                 </div>
@@ -25,14 +22,14 @@
             <!-- Action Toolbar Kanan -->
             <div class="flex items-center gap-3 shrink-0 flex-wrap">
                 <div class="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                    <span class="text-slate-400">Bukti Berikutnya:</span>
+                    <span class="text-slate-500">Bukti Berikutnya:</span>
                     <span class="text-slate-900 font-mono tabular-nums font-bold">{{ $nextNoBukti }}</span>
                 </div>
 
                 <!-- Tombol Utama: Terbitkan Nota Kredit -->
                 <button type="button" 
                         onclick="openModalKoreksi()"
-                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
@@ -42,7 +39,7 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>{{ session('success') }}</span>
@@ -50,7 +47,7 @@
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <span>{{ session('error') }}</span>
@@ -61,33 +58,33 @@
         <!-- ============================================================== -->
         <!-- 2. KPI / STATISTIK CEPAT (METRICS RIBBON 60-30-10)             -->
         <!-- ============================================================== -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <!-- Card 1: Total Dokumen CN -->
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Dokumen CN</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_count'] ?? 0) }}</div>
-                <p class="text-xs text-slate-400 mt-0.5">Tercatat resmi GL</p>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_count'] ?? 0) }}</div>
+                <p class="text-xs text-slate-500 mt-1">Tercatat resmi GL</p>
             </div>
 
             <!-- Card 2: Total Nilai Koreksi -->
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Koreksi</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-400 mt-0.5">Pengurang piutang & omset</p>
+                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</div>
+                <p class="text-xs text-slate-500 mt-1">Pengurang piutang &amp; omset</p>
             </div>
 
             <!-- Card 3: Faktur Disesuaikan -->
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Faktur Disesuaikan</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_faktur'] ?? 0) }}</div>
-                <p class="text-xs text-slate-400 mt-0.5">Faktur dipotong CN</p>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_faktur'] ?? 0) }}</div>
+                <p class="text-xs text-slate-500 mt-1">Faktur dipotong CN</p>
             </div>
 
             <!-- Card 4: Faktur Siap Koreksi -->
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Faktur Belum Lunas</span>
-                <div class="text-lg font-bold text-rose-600 mt-1 font-mono tabular-nums">{{ number_format($stats['faktur_aktif'] ?? 0) }}</div>
-                <p class="text-xs text-slate-400 mt-0.5">Koran, Online, TV, Paket</p>
+                <div class="text-2xl font-bold text-rose-700 mt-1 font-mono tabular-nums">{{ number_format($stats['faktur_aktif'] ?? 0) }}</div>
+                <p class="text-xs text-slate-500 mt-1">Koran, Online, TV, Paket</p>
             </div>
         </div>
 
@@ -171,7 +168,7 @@
                     <caption class="sr-only">Riwayat Nota Kredit (Credit Note)</caption>
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3.5 w-12 text-center text-slate-400">No</th>
+                            <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Bukti CN</th>
                             <th class="py-3 px-3.5">Faktur & Media</th>
                             <th class="py-3 px-3.5">Pemasang / Klien</th>
@@ -182,17 +179,17 @@
                             <th class="py-3 px-3.5 text-center w-20">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 text-xs whitespace-nowrap">
+                    <tbody class="divide-y divide-slate-100 text-slate-700 text-sm whitespace-nowrap">
                         @forelse($daftarCn as $key => $cn)
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <!-- No -->
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums">
                                     {{ $daftarCn->firstItem() + $key }}
                                 </td>
 
                                 <!-- No Bukti CN -->
-                                <td class="py-3 px-3.5">
-                                    <span class="font-bold text-slate-900 font-mono tabular-nums block">{{ $cn->no_bukti }}</span>
+                                <td class="py-3.5 px-3.5">
+                                    <span class="font-bold text-kp-blue-700 font-mono tabular-nums block">{{ $cn->no_bukti }}</span>
                                     @if($cn->jurnal)
                                         <span class="text-xs text-slate-400 font-mono tabular-nums">GL: {{ $cn->jurnal->no_jurnal }}</span>
                                     @endif

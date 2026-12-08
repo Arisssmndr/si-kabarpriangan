@@ -173,7 +173,7 @@ class AkunPerkiraanSeeder extends Seeder
                 'nama'  => 'BIDANG 05 KEUANGAN',
                 'items' => [
                     ['1.00.00.01.01', 'KAS SK PRI'],
-                    ['5.00.01.01.01.02.00.00', 'Gaji / Honor tetap'],
+                    ['6.00.01.01.01.02.00.00', 'Gaji / Honor tetap'],
                     ['6.00.01.01.01.02.00.01', 'Honor pegawai non struktural'],
                     ['6.00.01.01.01.02.00.02.00', 'Tunjangan Jabatan'],
                     ['6.00.01.01.01.02.00.02.01', 'Tunjangan Uang Makan'],
@@ -399,7 +399,7 @@ class AkunPerkiraanSeeder extends Seeder
             '20' => [
                 'nama'  => 'BIDANG 20 SEKRETARIAT',
                 'items' => [
-                    ['6.00.01.01.01.05', '-'],
+                    ['6.00.01.01.01.05', 'Beban Sekretariat Umum'],
                     ['6.00.01.01.01.05.00', 'Beban Karyawan'],
                     ['6.00.01.01.01.05.00.00', 'Gaji/Honor Tetap'],
                     ['6.00.01.01.01.05.00.01', 'Honor Pegawai Non Struktural'],

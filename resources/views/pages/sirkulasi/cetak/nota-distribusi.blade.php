@@ -174,18 +174,51 @@
         </div>
 
 
-        <!-- Toolbar Filter Nota Distribusi (Standar Divisi Iklan dengan Tombol Terapkan) -->
+        <!-- ============================================================== -->
+        <!-- 2. RINGKASAN KPI HARIAN (60-30-10 — HANYA TAMPIL DI LAYAR)      -->
+        <!-- ============================================================== -->
+        <div class="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Nota</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalNota, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">agen</span></p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Langganan</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalLangganan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Eceran</span>
+                <p class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($totalEceran, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Gratis &amp; Promo</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalGratis + $totalPerkenalan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Insidentil</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalInsidentil, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
+            </div>
+            <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Total Cetak</span>
+                <p class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($totalEksemplar, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-kp-blue-600">eks</span></p>
+            </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- 3. TOOLBAR PENCARIAN & FILTER MANDIRI                          -->
+        <!-- ============================================================== -->
         <div class="print:hidden bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-            <form method="GET" action="{{ route('sirkulasi.cetak.nota-distribusi') }}" class="flex flex-col lg:flex-row lg:items-end gap-3">
-                <div class="w-full lg:w-44 shrink-0">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Edisi</label>
-                    <input type="date"
-                           name="tanggal"
-                           value="{{ $tanggalDistribusi }}"
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+            <form method="GET" action="{{ route('sirkulasi.cetak.nota-distribusi') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-6 lg:col-span-4">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Agen / Wilayah</label>
+                    <input type="text"
+                           name="q"
+                           value="{{ $search ?? '' }}"
+                           placeholder="Ketik nama agen, kode agen, atau wilayah..."
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
-                <div class="w-full lg:w-56 shrink-0">
+                <div class="sm:col-span-6 lg:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Rute Armada</label>
                     <select name="jurusan"
                             class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
@@ -198,31 +231,31 @@
                     </select>
                 </div>
 
-                <div class="w-full lg:flex-1 min-w-0">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Agen / Wilayah</label>
-                    <input type="text"
-                           name="q"
-                           value="{{ $search ?? '' }}"
-                           placeholder="Ketik nama agen, kode agen, atau wilayah..."
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                <div class="sm:col-span-6 lg:col-span-3">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tanggal Edisi</label>
+                    <input type="date"
+                           name="tanggal"
+                           value="{{ $tanggalDistribusi }}"
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
-                <div class="w-full lg:w-auto shrink-0 flex items-center gap-2">
+                <div class="sm:col-span-6 lg:col-span-2 flex items-center gap-2">
                     <button type="submit"
-                            class="flex-1 lg:flex-none h-11 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
-                        Terapkan
+                            class="flex-1 h-11 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
+                        Cari
                     </button>
-                    @if(request()->hasAny(['tanggal', 'jurusan', 'q']))
-                        <a href="{{ route('sirkulasi.cetak.nota-distribusi') }}"
-                           title="Reset ke Edisi Besok"
-                           class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
-                            Reset
-                        </a>
-                    @endif
+                    <a href="{{ route('sirkulasi.cetak.nota-distribusi') }}"
+                       title="Reset ke Edisi Besok"
+                       class="h-11 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
+                        Reset
+                    </a>
                 </div>
             </form>
         </div>
 
+        <!-- ============================================================== -->
+        <!-- 4. TABEL DATA / STATUS KOSONG                                  -->
+        <!-- ============================================================== -->
         @if($notaItems->isEmpty())
             <div class="print:hidden bg-white border border-slate-200/90 rounded-2xl p-8 sm:p-14 text-center shadow-xs">
                 <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-kp-blue-50 to-kp-blue-100/70 text-kp-blue-700 border border-kp-blue-200/80 flex items-center justify-center mb-4 shadow-2xs">
@@ -265,34 +298,6 @@
                 @endif
             </div>
         @else
-            <!-- Ringkasan KPI Harian (60-30-10 — Hanya Tampil di Layar) -->
-            <div class="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Nota</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalNota, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">agen</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Langganan</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalLangganan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Eceran</span>
-                    <p class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($totalEceran, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Gratis &amp; Promo</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalGratis + $totalPerkenalan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Insidentil</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalInsidentil, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Total Cetak</span>
-                    <p class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($totalEksemplar, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-kp-blue-600">eks</span></p>
-                </div>
-            </div>
-
             <!-- Tabel Modern Siap Cetak Nota Kirim (60-30-10 — Hanya Tampil di Layar) -->
             <div class="print:hidden bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
 

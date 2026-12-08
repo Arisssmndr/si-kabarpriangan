@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lembar Kerja Pracetak - {{ $transaksi->nofakturkoran }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @media print {
             body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11pt; }
@@ -21,8 +21,8 @@
             <span class="block text-xs font-semibold text-black">Gunakan sebagai panduan tata letak halaman koran oleh setter redaksi.</span>
         </div>
         <div class="flex gap-2">
-            <button onclick="window.print()" class="px-4 py-2 bg-black text-white font-bold text-xs rounded-lg hover:bg-slate-800 transition">
-                🖨️ Cetak Lembar Kerja
+            <button onclick="window.print()" class="px-4 py-2 bg-kp-blue-600 text-white font-bold text-xs rounded-lg hover:bg-kp-blue-700 transition cursor-pointer">
+                Cetak Lembar Kerja
             </button>
             <button onclick="window.close()" class="px-3 py-2 bg-slate-200 text-black font-bold text-xs rounded-lg hover:bg-slate-300 transition">
                 Tutup

@@ -24,6 +24,70 @@ use Illuminate\Support\Facades\DB;
 class FakturController extends Controller
 {
     /**
+     * Sinkronkan penerimaan langsung di Modul Faktur ke KasMasuk agar tertarik ke GL Accounting.
+     */
+    protected function recordKasMasukForFakturPayment(
+        Faktur $faktur,
+        PembayaranFaktur $bayar,
+        float $nominal,
+        string $metodeBayar,
+        string $tanggalBayar,
+        string $namaPelanggan,
+        string $keterangan
+    ): void {
+        if ($nominal <= 0 || KasMasuk::where('no_kuitansi_sementara', $bayar->no_kwitansi)->exists()) {
+            return;
+        }
+
+        $isSirkulasi = strtolower((string) $faktur->kategori) === 'sirkulasi';
+        $kodeBagian = $isSirkulasi ? '02' : '01';
+        $acctService = app(AccountingService::class);
+        $akun = $acctService->getMappedAccount($isSirkulasi ? 'piutang_sirkulasi' : 'piutang_iklan');
+        $userId = Auth::id() ?? 1;
+        $openShift = ShiftKasir::whereDate('tanggal_shift', $tanggalBayar)->whereIn('status', ['open', 'aktif'])->latest('id')->first();
+        $noKuitansi = KasMasuk::generateNoKuitansi($kodeBagian);
+
+        $km = KasMasuk::create([
+            'no_kuitansi'           => $noKuitansi,
+            'no_bkm'                => $noKuitansi,
+            'jenis_dokumen'         => $metodeBayar === 'transfer' ? 'BBM' : 'BKM',
+            'shift_id'              => $openShift?->id,
+            'tanggal_terima'        => $tanggalBayar,
+            'tgl_transaksi'         => $tanggalBayar,
+            'kode_bagian'           => $kodeBagian,
+            'kode_perkiraan'        => $akun['kode'],
+            'nama_perkiraan'        => $akun['nama'],
+            'terima_dari'           => $namaPelanggan,
+            'nama_pembayar'         => $namaPelanggan,
+            'no_faktur_ref'         => $faktur->no_faktur,
+            'tipe_transaksi'        => $isSirkulasi ? 'sirkulasi' : 'iklan',
+            'metode_bayar'          => $metodeBayar,
+            'jumlah_tagihan'        => (float) $faktur->total_tagihan,
+            'total_tagihan'         => (float) $faktur->total_tagihan,
+            'jumlah_diterima'       => $nominal,
+            'jumlah_dibayar'        => $nominal,
+            'sisa_piutang'          => (float) $faktur->sisa_piutang,
+            'status_bayar'          => (float) $faktur->sisa_piutang <= 0 ? 'lunas' : 'uang_muka',
+            'status_pembayaran'     => (float) $faktur->sisa_piutang <= 0 ? 'lunas' : 'sebagian',
+            'is_cicilan'            => (float) $faktur->sisa_piutang > 0,
+            'no_kuitansi_sementara' => $bayar->no_kwitansi,
+            'keterangan'            => $keterangan,
+            'kasir_id'              => $userId,
+            'user_id'               => $userId,
+            'is_closed'             => $openShift === null,
+            'is_pulled_accounting'  => false,
+            'status_tarik_akunting' => false,
+        ]);
+
+        if ($openShift) {
+            $openShift->total_ki = (float) $openShift->total_ki + $nominal;
+            $openShift->total_masuk = (float) $openShift->total_masuk + $nominal;
+            $openShift->saldo_akhir_teoritis = (float) $openShift->saldo_awal_fisik + (float) $openShift->total_ki - (float) $openShift->total_ko;
+            $openShift->save();
+        }
+    }
+
+    /**
      * Sinkronisasi Otomatis Seluruh Transaksi Divisi Iklan ke Modul Faktur Keuangan.
      * Staf Faktur tidak perlu menginput manual karena transaksi dibuat langsung oleh Front Office Iklan.
      */
@@ -728,6 +792,16 @@ class FakturController extends Controller
                     $request->tanggal_faktur
                 );
 
+                $this->recordKasMasukForFakturPayment(
+                    $faktur,
+                    $bayar,
+                    (float) $totalTagihan,
+                    (string) $request->metode_bayar,
+                    (string) $request->tanggal_faktur,
+                    (string) $customer->nama_customer,
+                    "Pelunasan Faktur {$faktur->no_faktur} ({$kwitansiNo})"
+                );
+
                 $pesan = 'Faktur ' . $faktur->no_faktur . ' berhasil diterbitkan dan LUNAS.';
             } else {
                 $dp = (float) ($request->nominal_dp ?? 0);
@@ -783,6 +857,16 @@ class FakturController extends Controller
                         $bayarDp,
                         $userId,
                         $request->tanggal_faktur
+                    );
+
+                    $this->recordKasMasukForFakturPayment(
+                        $faktur,
+                        $bayarDp,
+                        (float) $dp,
+                        (string) $request->metode_bayar,
+                        (string) $request->tanggal_faktur,
+                        (string) $customer->nama_customer,
+                        "DP Faktur {$faktur->no_faktur} ({$kwitansiNo})"
                     );
                 }
 
@@ -863,6 +947,7 @@ class FakturController extends Controller
                 $faktur->status_bayar = 'sebagian';
             }
             $faktur->save();
+            \App\Services\FakturSyncService::syncPaymentBackToSource($faktur);
 
             // 4. Jika Sirkulasi, sesuaikan Saldo Piutang Agen jika terdaftar
             if ($faktur->kategori === 'sirkulasi' && $faktur->customer) {
@@ -885,6 +970,16 @@ class FakturController extends Controller
                 $bayar,
                 $userId,
                 $bayar->tanggal_bayar->toDateString()
+            );
+
+            $this->recordKasMasukForFakturPayment(
+                $faktur,
+                $bayar,
+                $nominal,
+                (string) $request->metode_bayar,
+                $bayar->tanggal_bayar->toDateString(),
+                (string) ($faktur->customer->nama_customer ?? 'Umum'),
+                "Pembayaran Faktur {$faktur->no_faktur} ({$kwitansiNo})"
             );
 
             return back()->with('success', "Pembayaran Faktur {$faktur->no_faktur} sebesar Rp " . number_format($nominal, 0, ',', '.') . " berhasil dicatat dengan Kwitansi {$kwitansiNo}! Status faktur sekarang: " . strtoupper($faktur->status));

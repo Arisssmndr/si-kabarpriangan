@@ -19,16 +19,23 @@ class DpKasbon extends Model
         'divisi',
         'penerima',
         'nominal',
+        'nominal_lpj',
         'keperluan',
+        'kode_perkiraan_beban',
         'tgl_jatuh_tempo',
         'status',
         'bp_id',
+        'kas_keluar_id',
+        'jurnal_umum_id',
+        'jurnal_lpj_id',
         'created_by',
     ];
 
     protected $casts = [
         'tanggal_kasbon'  => 'date',
         'tgl_jatuh_tempo' => 'date',
+        'nominal'         => 'decimal:2',
+        'nominal_lpj'     => 'decimal:2',
     ];
 
     public function buktiPengeluaran(): BelongsTo

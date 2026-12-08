@@ -352,11 +352,22 @@ class DashboardController extends Controller
             ->selectRaw('COALESCE(SUM(debet - kredit), 0) as saldo')
             ->value('saldo');
 
-        $kasMasukTunaiTotal = (float) $this->accountingService->kasMasukAktif()
-            ->where(fn ($q) => $q->where('metode_bayar', 'tunai')->orWhereNull('metode_bayar'))
-            ->sum('jumlah_dibayar');
-        $kasKeluarTotal = (float) $this->accountingService->kasKeluarBebanAktif()->sum('nominal_keluar');
-        $saldoKasir = $saldoKasirDb != 0.0 ? $saldoKasirDb : max(0.0, $kasMasukTunaiTotal - $kasKeluarTotal);
+        $hasGlKasir = JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
+            ->where('kode_perkiraan', $kodeKasir)
+            ->exists();
+
+        if ($hasGlKasir || $awalKasir != 0.0) {
+            $saldoKasir = $saldoKasirDb;
+        } else {
+            $kasMasukTunaiTotal = (float) $this->accountingService->kasMasukAktif()
+                ->where(fn ($q) => $q->where('metode_bayar', 'tunai')->orWhereNull('metode_bayar'))
+                ->sum('jumlah_dibayar');
+            $kasKeluarTotal = (float) \App\Models\KasKeluar::where(fn ($q) => $q->where('status_void', false)->orWhereNull('status_void'))
+                ->where(fn ($q) => $q->whereNull('metode_bayar')->orWhereIn('metode_bayar', ['tunai', 'kas_fisik']))
+                ->selectRaw('COALESCE(SUM(CASE WHEN nominal_keluar > 0 THEN nominal_keluar ELSE jumlah_keluar END), 0) as total')
+                ->value('total');
+            $saldoKasir = max(0.0, $kasMasukTunaiTotal - $kasKeluarTotal);
+        }
 
         $saldoBcaDb = $awalBca + (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
             ->where('kode_perkiraan', $kodeBca)
@@ -370,7 +381,24 @@ class DashboardController extends Controller
             ->value('saldo');
         $saldoBjb = max(0.0, $saldoBjbDb);
 
-        $totalDanaLikuid = max(0.0, $saldoKasir + $saldoBca + $saldoBjb);
+        $awalBankLain = (float) AkunPerkiraan::where(function ($q) {
+                $q->where('kode_perkiraan', 'like', '1.00.01%')
+                  ->orWhere('kode_perkiraan', 'like', '1.00.02%')
+                  ->orWhere('kode_perkiraan', 'like', '1.02.%');
+            })
+            ->whereNotIn('kode_perkiraan', [$kodeKasir, $kodeBca, $kodeBjb])
+            ->sum('saldo_awal');
+        $glBankLain = (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
+            ->where(function ($q) {
+                $q->where('kode_perkiraan', 'like', '1.00.01%')
+                  ->orWhere('kode_perkiraan', 'like', '1.00.02%')
+                  ->orWhere('kode_perkiraan', 'like', '1.02.%');
+            })
+            ->whereNotIn('kode_perkiraan', [$kodeKasir, $kodeBca, $kodeBjb])
+            ->selectRaw('COALESCE(SUM(debet - kredit), 0) as saldo')
+            ->value('saldo');
+
+        $totalDanaLikuid = max(0.0, $saldoKasir + $saldoBca + $saldoBjb + ($awalBankLain + $glBankLain));
         $unpostedSummary = $this->accountingService->getUnpostedSubledgerSummary($now->format('Y-m'));
 
         // 10. Matriks Rasio Keuangan Eksekutif (Real DB)
@@ -382,15 +410,19 @@ class DashboardController extends Controller
         $dso = $omsetUsaha > 0 ? min(90, max(1, (int) round(($piutangUsaha / $omsetUsaha) * $dsoDays))) : 0;
 
         $totalAsetLancar = $totalDanaLikuid + $piutangUsaha;
-        $totalKewajiban = max(0.0, (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
+        $awalKewajiban = (float) AkunPerkiraan::where('kode_perkiraan', 'like', '2.%')->sum('saldo_awal');
+        $glKewajiban = (float) JurnalUmumDetail::whereHas('jurnal', fn ($q) => $q->where('status', 'posted'))
             ->where('kode_perkiraan', 'like', '2.%')
             ->selectRaw('COALESCE(SUM(kredit - debet), 0) as saldo')
-            ->value('saldo'));
+            ->value('saldo');
+        $totalKewajiban = max(0.0, $awalKewajiban + $glKewajiban);
 
         $currentRatio = $totalKewajiban > 0
             ? number_format($totalAsetLancar / $totalKewajiban, 2) . 'x'
             : ($totalAsetLancar > 0 ? '∞' : '0.00x');
-        $cashRatio = $totalBebanRiil > 0 ? number_format($totalDanaLikuid / $totalBebanRiil, 2) . 'x' : '0.00x';
+        $cashRatio = $totalKewajiban > 0
+            ? number_format($totalDanaLikuid / $totalKewajiban, 2) . 'x'
+            : ($totalDanaLikuid > 0 ? '∞' : '0.00x');
         $oer = $omsetUsaha > 0 ? round(($totalBebanRiil / $omsetUsaha) * 100, 1) : 0.0;
 
         return view('pages.accounting.dashboard', compact(

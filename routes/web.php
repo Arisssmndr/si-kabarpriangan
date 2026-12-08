@@ -16,6 +16,7 @@ use App\Http\Controllers\KategoriMediaController;
 use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PembayaranIklanController;
+use App\Http\Controllers\PengajuanAnggaranDivisiController;
 use App\Http\Controllers\Keuangan\AnggaranController;
 use App\Http\Controllers\Keuangan\FakturController;
 use App\Http\Controllers\Keuangan\InkasoController;
@@ -222,13 +223,13 @@ Route::middleware(['auth', 'role:faktur,keuangan,iklan,kasir,administrator'])->g
 // ==========================================
 Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,petugas_inkaso,inkaso,kepala_divisi,administrator'])->prefix('keuangan')->name('keuangan.')->group(function () {
     // Dashboard & SOP Alur: Manajer Keuangan, Admin Keuangan, Faktur, Anggaran & Administrator
-    Route::middleware('role:keuangan,admin_keuangan,faktur,anggaran,petugas_inkaso,inkaso,administrator')->group(function () {
+    Route::middleware('role:keuangan,admin_keuangan,faktur,anggaran,petugas_inkaso,inkaso,kepala_divisi,administrator')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'keuangan'])->name('dashboard');
         Route::get('/alur-faktur-inkaso', [DashboardController::class, 'alurFakturInkaso'])->name('alur');
     });
 
     // A. Modul Faktur & Piutang: Akses Faktur, Manajer Keuangan, Admin Keuangan & Administrator
-    Route::middleware('role:faktur,keuangan,admin_keuangan,administrator')->prefix('faktur')->name('faktur.')->group(function () {
+    Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,administrator')->prefix('faktur')->name('faktur.')->group(function () {
         Route::get('/', [FakturController::class, 'index'])->name('index');
         Route::get('/cetak-rekap', [FakturController::class, 'cetakRekap'])->name('cetak-rekap');
         Route::get('/cari-iklan', [FakturController::class, 'cariFakturIklan'])->name('cari-iklan');
@@ -281,7 +282,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
 
     // B. Modul Penagihan Lapangan (Inkaso)
     // 1. Khusus Admin Faktur & Keuangan: Atur Penugasan & Daftar Faktur Lapangan Desktop
-    Route::middleware('role:faktur,keuangan,admin_keuangan,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
+    Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
         Route::get('/', [InkasoController::class, 'index'])->name('index');
         Route::post('/assign', [InkasoController::class, 'assign'])->name('assign');
         Route::post('/setoran', [InkasoController::class, 'storeSetoran'])->name('setoran.store');
@@ -322,6 +323,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
             // Menu 2: ENTRY DOS ANGGARAN.EXE
             Route::get('/entry/rab', [AnggaranController::class, 'entryRab'])->name('entry.rab');
             Route::post('/entry/rab', [AnggaranController::class, 'storeRab'])->name('entry.rab.store');
+            Route::post('/entry/rab/batch', [AnggaranController::class, 'storeRabBatch'])->name('entry.rab.batch');
             Route::get('/entry/tutup-anggaran', [AnggaranController::class, 'entryTutupAnggaran'])->name('entry.tutup-anggaran');
             Route::post('/entry/tutup-anggaran', [AnggaranController::class, 'prosesTutupAnggaran'])->name('entry.tutup-anggaran.proses');
             Route::get('/entry/dp-kasbon', [AnggaranController::class, 'entryDpKasbon'])->name('entry.dp-kasbon');
@@ -362,7 +364,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
     });
 
     // D. Modul Buku Kas (Treasury): Akses Manajer Keuangan, Admin Keuangan, Kasir, Anggaran & Administrator
-    Route::middleware('role:keuangan,admin_keuangan,kasir,anggaran,administrator')->prefix('kas')->name('kas.')->group(function () {
+    Route::middleware('role:keuangan,admin_keuangan,kasir,anggaran,kepala_divisi,administrator')->prefix('kas')->name('kas.')->group(function () {
         Route::get('/', [KasController::class, 'index'])->name('index');
         Route::get('/harian', [KasController::class, 'harian'])->name('harian');
         Route::get('/bulanan', [KasController::class, 'bulanan'])->name('bulanan');
@@ -370,7 +372,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
     });
 
     // E. Modul Laporan Keuangan Terpadu: Akses Manajer Keuangan, Admin Keuangan, Kasir, Anggaran & Administrator
-    Route::middleware('role:keuangan,admin_keuangan,kasir,anggaran,administrator')->group(function () {
+    Route::middleware('role:keuangan,admin_keuangan,kasir,anggaran,kepala_divisi,administrator')->group(function () {
         Route::get('/laporan', [KasController::class, 'laporan'])->name('laporan');
     });
 });
@@ -448,12 +450,14 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::get('/verifikasi', [AccountingBebanDanBankController::class, 'bebanVerifikasi'])->name('verifikasi');
         Route::post('/verifikasi/{id}/post-gl', [AccountingBebanDanBankController::class, 'postingBebanGl'])->name('verifikasi.post');
         Route::get('/mutasi-bank', [AccountingBebanDanBankController::class, 'bebanMutasiBank'])->name('mutasi-bank');
+        Route::post('/mutasi-bank/pull-gl', [AccountingBebanDanBankController::class, 'pullMutasiKasBankGl'])->name('mutasi-bank.pull');
         Route::post('/mutasi-bank/rekon', [AccountingBebanDanBankController::class, 'storeRekonBank'])->name('rekon.store');
         Route::post('/mutasi-bank/rekon/auto-match', [AccountingBebanDanBankController::class, 'autoMatchRekonBank'])->name('rekon.auto-match');
         Route::post('/mutasi-bank/rekon/{id}/adjust', [AccountingBebanDanBankController::class, 'adjustRekonBank'])->name('rekon.adjust');
         Route::delete('/mutasi-bank/rekon/{id}', [AccountingBebanDanBankController::class, 'destroyRekonBank'])->name('rekon.destroy');
         Route::get('/hutang-vendor', [AccountingHutangVendorController::class, 'index'])->name('hutang-vendor');
         Route::post('/hutang-vendor', [AccountingHutangVendorController::class, 'store'])->name('hutang-vendor.store');
+        Route::post('/hutang-vendor/{id}/post-gl', [AccountingHutangVendorController::class, 'postGlDraft'])->name('hutang-vendor.post-gl');
         Route::post('/hutang-vendor/{id}/bayar', [AccountingHutangVendorController::class, 'bayar'])->name('hutang-vendor.bayar');
         Route::get('/akrual', [AccountingBebanDanBankController::class, 'bebanAkrual'])->name('akrual');
         Route::get('/aset-tetap', [AccountingBebanDanBankController::class, 'bebanAsetTetap'])->name('aset-tetap');
@@ -707,6 +711,19 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,admin_keuang
     // 7. Riwayat Memo Buka Kas & Cetak Memo Berkop
     Route::get('/kasir/memo/history', [KasirController::class, 'memoHistory'])->name('kasir.memo.history');
     Route::get('/kasir/memo/{id}/cetak', [KasirController::class, 'cetakMemo'])->name('kasir.memo.cetak');
+});
+
+// Portal Pengajuan Anggaran Mandiri Per Divisi (Non-Kasir & Non-Inkaso)
+Route::middleware([
+    'auth',
+    'role:iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,accounting,keuangan,admin_keuangan,kepala_divisi,faktur,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online,anggaran,administrator',
+])->prefix('pengajuan-anggaran')->name('pengajuan-anggaran.')->group(function () {
+    Route::get('/', [PengajuanAnggaranDivisiController::class, 'index'])->name('index');
+    Route::get('/rab-awal', [PengajuanAnggaranDivisiController::class, 'rabAwal'])->name('rab-awal');
+    Route::post('/rab-awal', [PengajuanAnggaranDivisiController::class, 'storeRabAwal'])->name('rab-awal.store');
+    Route::get('/create', [PengajuanAnggaranDivisiController::class, 'create'])->name('create');
+    Route::post('/', [PengajuanAnggaranDivisiController::class, 'store'])->name('store');
+    Route::get('/{id}/voucher', [PengajuanAnggaranDivisiController::class, 'voucher'])->name('voucher');
 });
 
 // Profil Pengguna (Semua Role)

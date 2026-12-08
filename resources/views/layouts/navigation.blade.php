@@ -40,14 +40,15 @@
         @php
             $user = Auth::user();
             $isAdmin = $user && $user->isAdmin();
-            $isIklan = $user && ($isAdmin || $user->hasRole('iklan'));
+            $isIklan = $user && ($isAdmin || $user->hasRole(['iklan', 'admin_iklan']));
             $isKeuangan = $user && ($isAdmin || $user->hasRole('keuangan') || $user->hasRole('admin_keuangan') || $user->hasRole('kepala_divisi'));
             $isFaktur = $user && ($isAdmin || $user->hasRole('faktur'));
             $isInkaso = $user && ($isAdmin || $user->hasRole('petugas_inkaso') || $user->hasRole('inkaso'));
             $isAnggaran = $user && ($isAdmin || $user->hasRole('anggaran'));
             $isAccounting = $user && ($isAdmin || $user->hasRole('accounting'));
-            $isSirkulasi = $user && ($isAdmin || $user->hasRole('sirkulasi'));
+            $isSirkulasi = $user && ($isAdmin || $user->hasRole(['sirkulasi', 'admin_sirkulasi', 'billing']));
             $isKasir = $user && ($isAdmin || $user->hasRole('kasir'));
+            $isPengajuanDivisiStandalone = $user && !$isAdmin && $user->isStandalonePengajuanDivisi();
         @endphp
 
         <!-- ============================================== -->
@@ -703,8 +704,8 @@
                         <span class="truncate">Dashboard</span>
                     </a>
 
-                    <!-- 1. KARTU IKLAN -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Kartu Iklan</div>
+                    <!-- 1. PIUTANG & PENJUALAN IKLAN -->
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Piutang Iklan</div>
 
                     @php $isSub = request()->routeIs('accounting.iklan.hitung-penjualan*'); @endphp
                     <a href="{{ route('accounting.iklan.hitung-penjualan') }}" 
@@ -721,8 +722,14 @@
                     @php $isSub = request()->routeIs('accounting.iklan.koreksi*'); @endphp
                     <a href="{{ route('accounting.iklan.koreksi') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Koreksi Iklan</span>
+                        <span class="truncate">Nota Kredit Iklan</span>
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">CN</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.iklan.belanja*'); @endphp
+                    <a href="{{ route('accounting.iklan.belanja') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Belanja Pemasang</span>
                     </a>
 
                     @php
@@ -737,25 +744,19 @@
                     @endphp
                     <a href="{{ route('accounting.iklan.buka-data') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Buka Data</span>
+                        <span class="truncate">Buka Kunci Iklan</span>
                         @if($pendingIklanCount > 0)
                             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingIklanCount }}</span>
                         @endif
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.iklan.belanja*'); @endphp
-                    <a href="{{ route('accounting.iklan.belanja') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Belanja Pemasang</span>
-                    </a>
-
-                    <!-- 2. KARTU SIRKULASI -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Kartu Sirkulasi</div>
+                    <!-- 2. PIUTANG & PENJUALAN SIRKULASI -->
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Piutang Sirkulasi</div>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.saldo-awal*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.saldo-awal') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Saldo Awal</span>
+                        <span class="truncate">Saldo Awal Piutang</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.hitung-penjualan*'); @endphp
@@ -773,15 +774,22 @@
                     @php $isSub = request()->routeIs('accounting.sirkulasi.koreksi*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.koreksi') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Koreksi Sirkulasi</span>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Retur</span>
+                        <span class="truncate">Retur Sirkulasi</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">CN</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.faktur-bulanan*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.faktur-bulanan') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Faktur Bulanan</span>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Konsolidasi</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Rekap</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('sirkulasi.jatah.tutup*'); @endphp
+                    <a href="{{ route('sirkulasi.jatah.tutup') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Tutup Data Sirkulasi</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Cut-Off</span>
                     </a>
 
                     @php
@@ -797,7 +805,7 @@
                     @endphp
                     <a href="{{ route('accounting.sirkulasi.buka-data') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Buka Data</span>
+                        <span class="truncate">Buka Kunci Sirkulasi</span>
                         @if($pendingSirkulasiCount > 0)
                             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingSirkulasiCount }}</span>
                         @endif
@@ -806,33 +814,26 @@
                     @php $isSub = request()->routeIs('accounting.sirkulasi.agen*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.agen') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Master Data Agen</span>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Kelola</span>
+                        <span class="truncate">Data Master Agen</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.memo.history*'); @endphp
-                    <a href="{{ route('accounting.memo.history') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Riwayat Seluruh Memo</span>
-                    </a>
-
-                    <!-- 3. CETAK KARTU -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Cetak Kartu</div>
+                    <!-- 3. BUKU PEMBANTU (SUB-LEDGER) -->
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Buku Pembantu</div>
 
                     @php $isSub = request()->routeIs('accounting.cetak.iklan*'); @endphp
                     <a href="{{ route('accounting.cetak.iklan') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Laporan Iklan</span>
+                        <span class="truncate">Sub-Ledger Iklan</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.cetak.sirkulasi*'); @endphp
                     <a href="{{ route('accounting.cetak.sirkulasi') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Laporan Sirkulasi</span>
+                        <span class="truncate">Sub-Ledger Sirkulasi</span>
                     </a>
 
-                    <!-- 4. KAS, BANK & BEBAN -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Beban & Kas</div>
+                    <!-- 4. KAS, BANK & UTANG (AP) -->
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Kas, Bank &amp; Utang</div>
 
                     @php $isSub = request()->routeIs('accounting.beban.verifikasi*'); @endphp
                     <a href="{{ route('accounting.beban.verifikasi') }}" 
@@ -849,35 +850,41 @@
                     @php $isSub = request()->routeIs('accounting.beban.hutang-vendor*'); @endphp
                     <a href="{{ route('accounting.beban.hutang-vendor') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Hutang Vendor (AP)</span>
+                        <span class="truncate">Utang Vendor (AP)</span>
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">AP</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.beban.akrual*'); @endphp
-                    <a href="{{ route('accounting.beban.akrual') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Beban Akrual</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.beban.aset-tetap*'); @endphp
-                    <a href="{{ route('accounting.beban.aset-tetap') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Aset Tetap</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.beban.anggaran*'); @endphp
                     <a href="{{ route('accounting.beban.anggaran') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Anggaran</span>
+                        <span class="truncate">Realisasi Anggaran</span>
                     </a>
 
-                    <!-- 5. JURNAL & BUKU BESAR -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Jurnal & Buku Besar</div>
+                    <!-- 5. JURNAL, PENYESUAIAN & BUKU BESAR (GL) -->
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Jurnal &amp; Buku Besar</div>
 
                     @php $isSub = request()->routeIs('accounting.gl.jurnal*'); @endphp
                     <a href="{{ route('accounting.gl.jurnal') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Jurnal Umum</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.gl.memorial*'); @endphp
+                    <a href="{{ route('accounting.gl.memorial') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Jurnal Memorial</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.beban.aset-tetap*'); @endphp
+                    <a href="{{ route('accounting.beban.aset-tetap') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Aset Tetap &amp; Susut</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.beban.akrual*'); @endphp
+                    <a href="{{ route('accounting.beban.akrual') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Akrual &amp; Penyesuaian</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.gl.buku-besar*'); @endphp
@@ -892,14 +899,8 @@
                         <span class="truncate">Neraca Lajur</span>
                     </a>
 
-                    <!-- 6. LAPORAN KEUANGAN -->
+                    <!-- 6. LAPORAN KEUANGAN (PSAK 1) -->
                     <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Laporan Keuangan</div>
-
-                    @php $isSub = request()->routeIs('accounting.laporan.laba-rugi*'); @endphp
-                    <a href="{{ route('accounting.laporan.laba-rugi') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Laba Rugi</span>
-                    </a>
 
                     @php $isSub = request()->routeIs('accounting.laporan.neraca*'); @endphp
                     <a href="{{ route('accounting.laporan.neraca') }}" 
@@ -907,16 +908,22 @@
                         <span class="truncate">Neraca</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.laporan.arus-kas*'); @endphp
-                    <a href="{{ route('accounting.laporan.arus-kas') }}" 
+                    @php $isSub = request()->routeIs('accounting.laporan.laba-rugi*'); @endphp
+                    <a href="{{ route('accounting.laporan.laba-rugi') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Arus Kas</span>
+                        <span class="truncate">Laba Rugi</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.laporan.ekuitas*'); @endphp
                     <a href="{{ route('accounting.laporan.ekuitas') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Perubahan Ekuitas</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.laporan.arus-kas*'); @endphp
+                    <a href="{{ route('accounting.laporan.arus-kas') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Arus Kas</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.laporan.rincian-beban*'); @endphp
@@ -926,12 +933,12 @@
                     </a>
 
                     <!-- 7. PENGATURAN & TATA KELOLA -->
-                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Pengaturan</div>
+                    <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Tata Kelola &amp; Pengaturan</div>
 
                     @php $isSub = request()->routeIs('accounting.pengaturan.coa*'); @endphp
                     <a href="{{ route('accounting.pengaturan.coa') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">No. Perkiraan (COA)</span>
+                        <span class="truncate">Bagan Akun (COA)</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.pengaturan.mapping*'); @endphp
@@ -943,7 +950,13 @@
                     @php $isSub = request()->routeIs('accounting.pengaturan.tutup-buku*'); @endphp
                     <a href="{{ route('accounting.pengaturan.tutup-buku') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Tutup Buku</span>
+                        <span class="truncate">Tutup Buku Periode</span>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.memo.history*'); @endphp
+                    <a href="{{ route('accounting.memo.history') }}" 
+                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
+                        <span class="truncate">Riwayat Memo</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.pengaturan.audit-log*'); @endphp
@@ -1609,6 +1622,8 @@
                         </div>
                     </a>
                 </div>
+
+                @include('layouts.partials.sidebar-pengajuan-anggaran', ['sectionTitle' => 'Anggaran'])
             @endif
 
             <!-- ============================================== -->
@@ -1888,6 +1903,8 @@
                         </div>
                     </a>
                 </div>
+
+                @include('layouts.partials.sidebar-pengajuan-anggaran', ['sectionTitle' => 'Anggaran'])
             @endif
 
 
@@ -2133,11 +2150,11 @@
                     </a>
                 </div>
 
-                <!-- 1. KARTU IKLAN -->
+                <!-- 1. PIUTANG & PENJUALAN IKLAN -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Kartu Iklan
+                            Piutang Iklan
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
@@ -2170,29 +2187,16 @@
 
                     @php $isSub = request()->routeIs('accounting.iklan.koreksi*'); @endphp
                     <a href="{{ route('accounting.iklan.koreksi') }}" 
-                       :title="sidebarCollapsed ? 'Koreksi Iklan' : ''"
+                       :title="sidebarCollapsed ? 'Nota Kredit Iklan' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Koreksi Iklan</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Nota Kredit Iklan</span>
                         </div>
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">CN</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.iklan.buka-data*'); @endphp
-                    <a href="{{ route('accounting.iklan.buka-data') }}" 
-                       :title="sidebarCollapsed ? 'Buka Data Iklan' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Buka Data</span>
-                        </div>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.iklan.belanja*'); @endphp
@@ -2208,25 +2212,51 @@
                         </div>
                     </a>
 
-                <!-- 2. KARTU SIRKULASI -->
+                    @php
+                        $isSub = request()->routeIs('accounting.iklan.buka-data*');
+                        $pendingIklanCount = \Illuminate\Support\Facades\Schema::hasTable('memo_unlocks')
+                            ? \App\Models\MemoUnlock::where(function($q) {
+                                $q->where('tujuan_divisi', 'iklan')
+                                  ->orWhere('nomor_memo', 'like', '%IKL%')
+                                  ->orWhereNull('tujuan_divisi');
+                            })->where('status_akuntansi', 'PENDING')->count()
+                            : 0;
+                    @endphp
+                    <a href="{{ route('accounting.iklan.buka-data') }}" 
+                       :title="sidebarCollapsed ? 'Buka Kunci Iklan' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Buka Kunci Iklan</span>
+                        </div>
+                        @if($pendingIklanCount > 0)
+                            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingIklanCount }}</span>
+                        @endif
+                    </a>
+                </div>
+
+                <!-- 2. PIUTANG & PENJUALAN SIRKULASI -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Kartu Sirkulasi
+                            Piutang Sirkulasi
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.saldo-awal*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.saldo-awal') }}" 
-                       :title="sidebarCollapsed ? 'Saldo Awal' : ''"
+                       :title="sidebarCollapsed ? 'Saldo Awal Piutang' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Saldo Awal</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Saldo Awal Piutang</span>
                         </div>
                     </a>
 
@@ -2258,21 +2288,21 @@
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.koreksi*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.koreksi') }}" 
-                       :title="sidebarCollapsed ? 'Koreksi Sirkulasi' : ''"
+                       :title="sidebarCollapsed ? 'Retur Sirkulasi' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16 15v-1a4 4 0 00-4-4H4m0 0l3-3m-3 3l3 3m5 4v1a3 3 0 003 3h4" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Koreksi Sirkulasi</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Retur Sirkulasi</span>
                         </div>
-                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Retur</span>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">CN</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.faktur-bulanan*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.faktur-bulanan') }}" 
-                       :title="sidebarCollapsed ? 'Faktur Sirkulasi Bulanan' : ''"
+                       :title="sidebarCollapsed ? 'Faktur Bulanan' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -2281,69 +2311,68 @@
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Faktur Bulanan</span>
                         </div>
-                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Konsolidasi</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.sirkulasi.buka-data*'); @endphp
-                    <a href="{{ route('accounting.sirkulasi.buka-data') }}" 
-                       :title="sidebarCollapsed ? 'Buka Data Sirkulasi' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Buka Data</span>
-                        </div>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.sirkulasi.agen*'); @endphp
-                    <a href="{{ route('accounting.sirkulasi.agen') }}" 
-                       :title="sidebarCollapsed ? 'Master Data Agen' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Master Data Agen</span>
-                        </div>
-                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Kelola</span>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Rekap</span>
                     </a>
 
                     @php $isSub = request()->routeIs('sirkulasi.jatah.tutup*'); @endphp
                     <a href="{{ route('sirkulasi.jatah.tutup') }}" 
-                       :title="sidebarCollapsed ? 'Cutoff Sirkulasi' : ''"
+                       :title="sidebarCollapsed ? 'Tutup Data Sirkulasi' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Cutoff Sirkulasi</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Tutup Data Sirkulasi</span>
                         </div>
-                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Memo</span>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Cut-Off</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.memo.history*'); @endphp
-                    <a href="{{ route('accounting.memo.history') }}" 
-                       :title="sidebarCollapsed ? 'Riwayat Memo' : ''"
+                    @php
+                        $isSub = request()->routeIs('accounting.sirkulasi.buka-data*');
+                        $pendingSirkulasiCount = \Illuminate\Support\Facades\Schema::hasTable('memo_unlocks')
+                            ? \App\Models\MemoUnlock::where(function($q) {
+                                $q->where('tujuan_divisi', 'sirkulasi')
+                                  ->orWhere('nomor_memo', 'like', '%SRK%')
+                                  ->orWhere('nomor_memo', 'like', '%SIRK%')
+                                  ->orWhere('nomor_memo', 'like', 'REQ-ULK-%');
+                            })->where('status_akuntansi', 'PENDING')->count()
+                            : 0;
+                    @endphp
+                    <a href="{{ route('accounting.sirkulasi.buka-data') }}" 
+                       :title="sidebarCollapsed ? 'Buka Kunci Sirkulasi' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Riwayat Seluruh Memo</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Buka Kunci Sirkulasi</span>
+                        </div>
+                        @if($pendingSirkulasiCount > 0)
+                            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingSirkulasiCount }}</span>
+                        @endif
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.sirkulasi.agen*'); @endphp
+                    <a href="{{ route('accounting.sirkulasi.agen') }}" 
+                       :title="sidebarCollapsed ? 'Data Master Agen' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Data Master Agen</span>
                         </div>
                     </a>
                 </div>
 
-                <!-- 3. LAPORAN SUB-LEDGER -->
+                <!-- 3. BUKU PEMBANTU (SUB-LEDGER) -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Laporan Sub-Ledger
+                            Buku Pembantu
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
@@ -2375,11 +2404,11 @@
                     </a>
                 </div>
 
-                <!-- 4. KAS, BANK & BEBAN -->
+                <!-- 4. KAS, BANK & UTANG (AP) -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Beban & Kas
+                            Kas, Bank &amp; Utang
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
@@ -2397,48 +2426,36 @@
                         </div>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.beban.mutasi-bank*'); @endphp
+                    @php $isSub = request()->routeIs('accounting.beban.mutasi-bank*', 'accounting.beban.rekon*'); @endphp
                     <a href="{{ route('accounting.beban.mutasi-bank') }}" 
-                       :title="sidebarCollapsed ? 'Mutasi Bank' : ''"
+                       :title="sidebarCollapsed ? 'Mutasi & Rekon Bank' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Mutasi Bank</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Mutasi &amp; Rekon Bank</span>
                         </div>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.beban.akrual*'); @endphp
-                    <a href="{{ route('accounting.beban.akrual') }}" 
-                       :title="sidebarCollapsed ? 'Beban Akrual' : ''"
+                    @php $isSub = request()->routeIs('accounting.beban.hutang-vendor*'); @endphp
+                    <a href="{{ route('accounting.beban.hutang-vendor') }}" 
+                       :title="sidebarCollapsed ? 'Utang Vendor (AP)' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Beban Akrual</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Utang Vendor (AP)</span>
                         </div>
-                    </a>
-
-                    @php $isSub = request()->routeIs('accounting.beban.aset-tetap*'); @endphp
-                    <a href="{{ route('accounting.beban.aset-tetap') }}" 
-                       :title="sidebarCollapsed ? 'Aset Tetap' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Aset Tetap</span>
-                        </div>
+                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">AP</span>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.beban.anggaran*'); @endphp
                     <a href="{{ route('accounting.beban.anggaran') }}" 
-                       :title="sidebarCollapsed ? 'Anggaran' : ''"
+                       :title="sidebarCollapsed ? 'Realisasi Anggaran' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
@@ -2446,16 +2463,16 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Anggaran</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Realisasi Anggaran</span>
                         </div>
                     </a>
                 </div>
 
-                <!-- 5. JURNAL & BUKU BESAR -->
+                <!-- 5. JURNAL, PENYESUAIAN & BUKU BESAR -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Jurnal & Buku Besar
+                            Jurnal &amp; Buku Besar
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
@@ -2470,6 +2487,45 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Jurnal Umum</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.gl.memorial*'); @endphp
+                    <a href="{{ route('accounting.gl.memorial') }}" 
+                       :title="sidebarCollapsed ? 'Jurnal Memorial' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Jurnal Memorial</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.beban.aset-tetap*'); @endphp
+                    <a href="{{ route('accounting.beban.aset-tetap') }}" 
+                       :title="sidebarCollapsed ? 'Aset Tetap & Penyusutan' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Aset Tetap &amp; Susut</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.beban.akrual*'); @endphp
+                    <a href="{{ route('accounting.beban.akrual') }}" 
+                       :title="sidebarCollapsed ? 'Akrual & Penyesuaian' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Akrual &amp; Penyesuaian</span>
                         </div>
                     </a>
 
@@ -2500,7 +2556,7 @@
                     </a>
                 </div>
 
-                <!-- 6. LAPORAN KEUANGAN -->
+                <!-- 6. LAPORAN KEUANGAN (PSAK 1) -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
@@ -2508,19 +2564,6 @@
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
-
-                    @php $isSub = request()->routeIs('accounting.laporan.laba-rugi*'); @endphp
-                    <a href="{{ route('accounting.laporan.laba-rugi') }}" 
-                       :title="sidebarCollapsed ? 'Laba Rugi' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Laba Rugi</span>
-                        </div>
-                    </a>
 
                     @php $isSub = request()->routeIs('accounting.laporan.neraca*'); @endphp
                     <a href="{{ route('accounting.laporan.neraca') }}" 
@@ -2535,16 +2578,16 @@
                         </div>
                     </a>
 
-                    @php $isSub = request()->routeIs('accounting.laporan.arus-kas*'); @endphp
-                    <a href="{{ route('accounting.laporan.arus-kas') }}" 
-                       :title="sidebarCollapsed ? 'Arus Kas' : ''"
+                    @php $isSub = request()->routeIs('accounting.laporan.laba-rugi*'); @endphp
+                    <a href="{{ route('accounting.laporan.laba-rugi') }}" 
+                       :title="sidebarCollapsed ? 'Laba Rugi' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Arus Kas</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Laba Rugi</span>
                         </div>
                     </a>
 
@@ -2558,6 +2601,19 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Perubahan Ekuitas</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.laporan.arus-kas*'); @endphp
+                    <a href="{{ route('accounting.laporan.arus-kas') }}" 
+                       :title="sidebarCollapsed ? 'Arus Kas' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Arus Kas</span>
                         </div>
                     </a>
 
@@ -2575,38 +2631,64 @@
                     </a>
                 </div>
 
-                <!-- 7. PENGATURAN -->
+                <!-- 7. PENGATURAN & TATA KELOLA -->
                 <div class="space-y-0.5 pt-2">
                     <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
                         <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
-                            Pengaturan
+                            Tata Kelola &amp; Pengaturan
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
 
                     @php $isSub = request()->routeIs('accounting.pengaturan.coa*'); @endphp
                     <a href="{{ route('accounting.pengaturan.coa') }}" 
-                       :title="sidebarCollapsed ? 'No. Perkiraan (COA)' : ''"
+                       :title="sidebarCollapsed ? 'Bagan Akun (COA)' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">No. Perkiraan (COA)</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Bagan Akun (COA)</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.pengaturan.mapping*'); @endphp
+                    <a href="{{ route('accounting.pengaturan.mapping') }}" 
+                       :title="sidebarCollapsed ? 'Mapping Akun COA' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Mapping Akun COA</span>
                         </div>
                     </a>
 
                     @php $isSub = request()->routeIs('accounting.pengaturan.tutup-buku*'); @endphp
                     <a href="{{ route('accounting.pengaturan.tutup-buku') }}" 
-                       :title="sidebarCollapsed ? 'Tutup Buku' : ''"
+                       :title="sidebarCollapsed ? 'Tutup Buku Periode' : ''"
                        class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
                        :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
                         <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
                             <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Tutup Buku</span>
+                            <span x-show="!sidebarCollapsed" class="truncate">Tutup Buku Periode</span>
+                        </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('accounting.memo.history*'); @endphp
+                    <a href="{{ route('accounting.memo.history') }}" 
+                       :title="sidebarCollapsed ? 'Riwayat Memo' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Riwayat Memo</span>
                         </div>
                     </a>
 
@@ -2623,6 +2705,8 @@
                         </div>
                     </a>
                 </div>
+
+                @include('layouts.partials.sidebar-pengajuan-anggaran', ['sectionTitle' => 'Anggaran'])
             @endif
 
             @if(!$isIklan && $isSirkulasi)
@@ -2872,6 +2956,8 @@
                         </div>
                     </a>
                 </div>
+
+                @include('layouts.partials.sidebar-pengajuan-anggaran', ['sectionTitle' => 'Anggaran'])
             @endif
 
             @if(!$isIklan && $isKasir)
@@ -2926,6 +3012,20 @@
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Input Setoran Koran Agen</span>
                         </div>
+                    </a>
+
+                    @php $isSub = request()->routeIs('kasir.penerimaan.inkaso*'); @endphp
+                    <a href="{{ route('kasir.penerimaan.inkaso') }}" 
+                       :title="sidebarCollapsed ? 'Setoran Inkaso (Scan BSK)' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.5h16.5v15H3.75z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Setoran Inkaso (Scan BSK)</span>
+                        </div>
+                        <span x-show="!sidebarCollapsed" class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">Scan</span>
                     </a>
 
                     @php $isSub = request()->routeIs('kasir.penerimaan.tunai*') || request()->routeIs('kasir.penerimaan.koran-sisa*'); @endphp
@@ -3176,6 +3276,50 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Riwayat Memo Kasir</span>
+                        </div>
+                    </a>
+                </div>
+            @endif
+
+            @if(!$isIklan && $isPengajuanDivisiStandalone)
+                <div>
+                    @php $isUnitHome = request()->routeIs('pengajuan-anggaran.index'); @endphp
+                    <a href="{{ route('pengajuan-anggaran.index') }}"
+                       :title="sidebarCollapsed ? 'Portal Anggaran Unit' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isUnitHome ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isUnitHome ? 'text-[#0E527B]' : 'text-sky-300 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2" />
+                                <rect x="14" y="3.5" width="6.5" height="6.5" rx="2" />
+                                <rect x="14" y="14" width="6.5" height="6.5" rx="2" />
+                                <rect x="3.5" y="14" width="6.5" height="6.5" rx="2" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Beranda {{ Auth::user()->role_label }}</span>
+                        </div>
+                    </a>
+                </div>
+
+                @include('layouts.partials.sidebar-pengajuan-anggaran', ['sectionTitle' => 'Anggaran'])
+
+                <div class="space-y-0.5 pt-2">
+                    <div x-show="!sidebarCollapsed" class="pt-2 pb-1 px-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-200/70">
+                            Akun Pengguna
+                        </span>
+                    </div>
+                    <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
+
+                    @php $isProfileActive = request()->routeIs('profile.*'); @endphp
+                    <a href="{{ route('profile.edit') }}"
+                       :title="sidebarCollapsed ? 'Profil Saya' : ''"
+                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isProfileActive ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
+                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
+                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
+                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isProfileActive ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                            </svg>
+                            <span x-show="!sidebarCollapsed" class="truncate">Profil Saya</span>
                         </div>
                     </a>
                 </div>
