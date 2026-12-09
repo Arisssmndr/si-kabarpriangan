@@ -301,36 +301,38 @@
 
                 <div class="overflow-x-auto min-h-[220px] mt-3">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
-                                <th class="py-2.5 px-3 text-left">Kuitansi / Klien</th>
-                                <th class="py-2.5 px-2.5 text-left">Kategori</th>
-                                <th class="py-2.5 px-3 text-right">Nominal</th>
-                                <th class="py-2.5 px-3 text-center">Status</th>
+                                <th class="py-3 px-3.5 text-left">No. Kuitansi</th>
+                                <th class="py-3 px-3.5 text-left">Klien</th>
+                                <th class="py-3 px-3.5 text-left">Kategori</th>
+                                <th class="py-3 px-3.5 text-right w-32">Nominal</th>
+                                <th class="py-3 px-3.5 text-center">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
+                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                             @forelse($recentKasir as $item)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-2.5 px-3">
-                                    <div class="font-mono font-bold text-kp-blue-700 text-xs">{{ $item->faktur }}</div>
-                                    <div class="text-xs text-slate-600 font-medium truncate max-w-[140px]" title="{{ $item->customer }}">{{ $item->customer }}</div>
-                                </td>
-                                <td class="py-2.5 px-2.5">
-                                    <span class="inline-flex px-2 py-0.5 text-xs font-normal rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->faktur }}</td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900 max-w-[160px] truncate" title="{{ $item->customer }}">{{ $item->customer }}</td>
+                                <td class="py-3.5 px-3.5">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                         {{ $item->media }}
                                     </span>
                                 </td>
-                                <td class="py-2.5 px-3 text-right font-mono font-semibold text-slate-900 text-xs">
-                                    Rp {{ number_format($item->bayar, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[125px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->bayar, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="py-2.5 px-3 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($item->sisa <= 0)
-                                        <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Lunas
                                         </span>
                                     @else
-                                        <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                             Pending
                                         </span>
                                     @endif
@@ -338,7 +340,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="4" class="py-8 text-center text-slate-400 text-xs">Belum ada transaksi kasir hari ini.</td>
+                                <td colspan="5" class="py-8 text-center text-slate-400 text-xs">Belum ada transaksi kasir hari ini.</td>
                             </tr>
                             @endforelse
                         </tbody>

@@ -224,35 +224,40 @@
                 <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                     <div class="overflow-x-auto min-h-[300px]">
                         <table class="w-full text-left text-sm border-collapse">
-                            <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-3">No. Kuitansi</th>
-                                    <th class="py-3 px-3">Tanggal</th>
-                                    <th class="py-3 px-3">Pembeli / Pengepul</th>
-                                    <th class="py-3 px-3">Keterangan / Rincian</th>
-                                    <th class="py-3 px-3 text-right">Nominal (Rp)</th>
-                                    <th class="py-3 px-3 text-center">Metode</th>
-                                    <th class="py-3 px-3 text-center">Aksi</th>
+                                    <th class="py-3 px-3.5 text-center w-12">No</th>
+                                    <th class="py-3 px-3.5">No. Kuitansi</th>
+                                    <th class="py-3 px-3.5">Tanggal</th>
+                                    <th class="py-3 px-3.5">Pembeli / Pengepul</th>
+                                    <th class="py-3 px-3.5">Keterangan / Rincian</th>
+                                    <th class="py-3 px-3.5 text-right w-36">Nominal</th>
+                                    <th class="py-3 px-3.5 text-center">Metode</th>
+                                    <th class="py-3 px-3.5 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                                @forelse($riwayatSisa as $item)
+                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                                @forelse($riwayatSisa as $idx => $item)
                                 <tr class="hover:bg-slate-50/80 transition">
-                                    <td class="py-3 px-3 font-mono font-bold text-kp-blue-700">{{ $item->no_kuitansi }}</td>
-                                    <td class="py-3 px-3 text-slate-500 whitespace-nowrap">{{ $item->tanggal_terima ? Carbon\Carbon::parse($item->tanggal_terima)->format('d/m/Y') : '-' }}</td>
-                                    <td class="py-3 px-3 font-semibold text-slate-900">{{ $item->nama_pembayar }}</td>
-                                    <td class="py-3 px-3 text-slate-600 max-w-[200px] truncate" title="{{ $item->keterangan }}">
+                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->no_kuitansi }}</td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $item->tanggal_terima ? Carbon\Carbon::parse($item->tanggal_terima)->format('d/m/Y') : '-' }}</td>
+                                    <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $item->nama_pembayar }}</td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $item->keterangan }}">
                                         {{ $item->keterangan }}
                                     </td>
-                                    <td class="py-3 px-3 text-right font-mono font-bold text-slate-900">
-                                        Rp {{ number_format($item->jumlah_dibayar, 0, ',', '.') }}
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->jumlah_dibayar, 0, ',', '.') }}</span>
+                                        </div>
                                     </td>
-                                    <td class="py-3 px-3 text-center">
+                                    <td class="py-3.5 px-3.5 text-center">
                                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 uppercase font-mono">
                                             {{ $item->metode_bayar }}
                                         </span>
                                     </td>
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                         @if(!$item->is_closed && !$item->status_void)
                                             <button type="button"
                                                     @click="openEditSisa({

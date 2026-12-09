@@ -87,7 +87,7 @@ export function createQrCameraScannerMixin({
                 + '<li>Cari opsi <strong>Kamera (Camera)</strong> lalu ubah dari <strong>Blokir (Block)</strong> menjadi <strong>Izinkan (Allow)</strong>.</li>'
                 + '<li>Muat ulang halaman browser (tekan <strong>F5</strong> atau tombol Reload).</li>'
                 + '</ol><br>'
-                + '<div class="p-2 bg-sky-50 border border-sky-200 rounded-lg text-sky-900 font-medium">'
+                + '<div class="p-3 bg-kp-blue-50 border border-kp-blue-200 rounded-xl text-kp-blue-900 font-medium">'
                 + `💡 <strong>Alternatif Cepat:</strong> Anda tetap bisa memproses setoran dengan mengetik ${manualInputLabel} di atas lalu tekan <strong>Enter/Proses</strong>, menembak dengan <strong>Scanner Barcode USB</strong>, atau klik <strong>Pilih Gambar QR</strong>.`
                 + '</div>';
         },
@@ -126,11 +126,10 @@ export function createQrCameraScannerMixin({
                     fps: 15,
                     // Tetap izinkan pembacaan frame normal maupun terbalik agar semua QR tetap terbaca
                     disableFlip: false,
-                    qrbox: (viewfinderWidth, viewfinderHeight) => {
-                        const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-                        const edge = Math.min(minEdge, Math.max(50, Math.floor(minEdge * 0.75)));
-                        return { width: edge, height: edge };
-                    },
+                    qrbox: (viewfinderWidth, viewfinderHeight) => ({
+                        width: Math.max(120, Math.floor(viewfinderWidth * 0.94)),
+                        height: Math.max(120, Math.floor(viewfinderHeight * 0.90)),
+                    }),
                     formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
                 };
 

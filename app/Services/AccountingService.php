@@ -12,6 +12,7 @@ use App\Models\Faktur;
 use App\Models\LogHitungAkuntansi;
 use App\Models\MemoUnlock;
 use App\Models\PaketIklan;
+use App\Models\PembayaranFaktur;
 use App\Models\PeriodeAkuntansi;
 use App\Models\ShiftKasir;
 use App\Models\SirkulasiFakturBulanan;
@@ -1904,6 +1905,7 @@ class AccountingService
                     $q->where('is_pulled_accounting', false)
                       ->orWhereNull('is_pulled_accounting');
                 })
+                ->orderBy('id', 'asc')
                 ->lockForUpdate()
                 ->get();
 
@@ -1945,13 +1947,17 @@ class AccountingService
             }
 
             $noJurnal = JurnalUmum::generateNomorJurnal($cleanDate);
+            $refBase = "SETOR-SIRK-{$cleanDate}";
+            $refJurnal = JurnalUmum::where('referensi', $refBase)->exists()
+                ? $refBase . '-B' . (JurnalUmum::where('referensi', 'like', "{$refBase}%")->count() + 1)
+                : $refBase;
 
             $jurnal = JurnalUmum::create([
                 'no_jurnal'    => $noJurnal,
                 'tanggal'      => $cleanDate,
                 'tipe'         => 'auto',
                 'sumber'       => 'sirkulasi',
-                'referensi'    => "SETOR-SIRK-{$cleanDate}",
+                'referensi'    => $refJurnal,
                 'keterangan'   => "Penerimaan Kas Setoran Agen Sirkulasi {$cleanDate} ({$operatorLabel})",
                 'total_debet'  => $lockedTotal,
                 'total_kredit' => $lockedTotal,
@@ -2021,14 +2027,7 @@ class AccountingService
             ]);
 
             foreach ($lockedSetoran as $km) {
-                $km->update([
-                    'is_pulled_accounting'  => true,
-                    'status_tarik_akunting' => true,
-                ]);
-
-                if (!empty($km->no_faktur_ref)) {
-                    $this->syncFakturFromLatestSource($km->no_faktur_ref, true);
-                }
+                $this->applyPulledSirkulasiPayment($km, $cleanDate);
             }
 
             LogHitungAkuntansi::create([
@@ -2061,9 +2060,123 @@ class AccountingService
 
         return [
             'success' => true,
-            'message' => "Pembayaran sirkulasi tanggal {$cleanDate} berhasil dihitung dan diposting ke GL.",
+            'message' => "Setoran sirkulasi tanggal {$cleanDate} berhasil ditarik, saldo piutang agen diperbarui, dan diposting ke GL.",
             'jurnal'  => $jurnalResult,
         ];
+    }
+
+    /**
+     * Terapkan pelunasan/cicilan kas masuk sirkulasi ke saldo piutang agen & faktur bulanan saat Akuntansi menarik data.
+     */
+    public function applyPulledSirkulasiPayment(KasMasuk $kasMasuk, string $fallbackTanggal): void
+    {
+        $kmLocked = KasMasuk::lockForUpdate()->find($kasMasuk->id);
+        if (!$kmLocked || $kmLocked->is_pulled_accounting || $kmLocked->status_void) {
+            return;
+        }
+
+        $nominalSetor = (float) ($kmLocked->jumlah_dibayar > 0 ? $kmLocked->jumlah_dibayar : $kmLocked->jumlah_diterima);
+        $nilaiRetur = (float) ($kmLocked->potongan_retur ?? 0);
+        $totalPengurang = $nominalSetor + $nilaiRetur;
+
+        $agen = null;
+        if ($kmLocked->ref_id && in_array((string) $kmLocked->ref_type, ['agen_sirkulasi', ''], true)) {
+            $agen = Agen::lockForUpdate()->find($kmLocked->ref_id);
+        }
+        if (!$agen && !empty($kmLocked->kode_agen_ref)) {
+            $agen = Agen::lockForUpdate()->where('kode_agen', $kmLocked->kode_agen_ref)->first();
+        }
+
+        $fakturBulanan = null;
+        if (!empty($kmLocked->no_faktur_ref)) {
+            $fakturBulanan = SirkulasiFakturBulanan::lockForUpdate()
+                ->where('no_faktur', $kmLocked->no_faktur_ref)
+                ->first();
+        }
+        if (!$fakturBulanan && $agen) {
+            $periodeRef = ($kmLocked->tahun_faktur_asal && $kmLocked->bulan_faktur_asal)
+                ? sprintf('%04d-%02d', (int) $kmLocked->tahun_faktur_asal, (int) $kmLocked->bulan_faktur_asal)
+                : Carbon::parse($kmLocked->tgl_transaksi ?? $kmLocked->tanggal_terima ?? $fallbackTanggal)->format('Y-m');
+
+            $fakturBulanan = SirkulasiFakturBulanan::lockForUpdate()
+                ->where('periode_bulan', $periodeRef)
+                ->where('agen_id', $agen->id)
+                ->first();
+        }
+        if (!$agen && $fakturBulanan && $fakturBulanan->agen_id) {
+            $agen = Agen::lockForUpdate()->find($fakturBulanan->agen_id);
+        }
+
+        if ($agen && $totalPengurang > 0) {
+            $agen->saldo_piutang = max(0, (float) $agen->saldo_piutang - $totalPengurang);
+            $agen->save();
+        }
+
+        if ($fakturBulanan) {
+            $terbayarBaru = (float) $fakturBulanan->total_terbayar + $nominalSetor;
+            $sisaFaktur = max(0, (float) $fakturBulanan->total_tagihan_bersih - $terbayarBaru);
+
+            $fakturBulanan->update([
+                'total_terbayar'    => $terbayarBaru,
+                'sisa_piutang'      => $sisaFaktur,
+                'status_pembayaran' => $sisaFaktur <= 0 ? 'lunas' : 'sebagian',
+                'tanggal_lunas'     => $sisaFaktur <= 0 ? ($fakturBulanan->tanggal_lunas ?? Carbon::now()) : null,
+            ]);
+
+            $fMaster = Faktur::lockForUpdate()->where('no_faktur', $fakturBulanan->no_faktur)->first();
+            if ($fMaster) {
+                $alreadyAppliedViaInkaso = !empty($kmLocked->no_kuitansi)
+                    && PembayaranFaktur::where('no_kwitansi', $kmLocked->no_kuitansi)->exists();
+
+                if ($alreadyAppliedViaInkaso) {
+                    $fMaster->update([
+                        'is_pulled_akuntansi' => true,
+                        'pulled_at'           => Carbon::now(),
+                    ]);
+                } else {
+                    $fMaster->update([
+                        'total_terbayar'      => $terbayarBaru,
+                        'sisa_piutang'        => $sisaFaktur,
+                        'status'              => $sisaFaktur <= 0 ? 'lunas' : ($terbayarBaru > 0 ? 'cicilan' : 'belum_bayar'),
+                        'status_bayar'        => $sisaFaktur <= 0 ? 'lunas' : 'sebagian',
+                        'is_pulled_akuntansi' => true,
+                        'pulled_at'           => Carbon::now(),
+                    ]);
+                }
+            }
+        } elseif (!empty($kmLocked->no_faktur_ref)) {
+            $fMaster = Faktur::lockForUpdate()->where('no_faktur', $kmLocked->no_faktur_ref)->first();
+            if ($fMaster) {
+                $alreadyAppliedViaInkaso = !empty($kmLocked->no_kuitansi)
+                    && PembayaranFaktur::where('no_kwitansi', $kmLocked->no_kuitansi)->exists();
+
+                if ($alreadyAppliedViaInkaso) {
+                    $fMaster->update([
+                        'is_pulled_akuntansi' => true,
+                        'pulled_at'           => Carbon::now(),
+                    ]);
+                } else {
+                    $terbayarMaster = (float) $fMaster->total_terbayar + $nominalSetor;
+                    $sisaMaster = max(0, (float) $fMaster->total_tagihan - $terbayarMaster);
+                    $fMaster->update([
+                        'total_terbayar'      => $terbayarMaster,
+                        'sisa_piutang'        => $sisaMaster,
+                        'status'              => $sisaMaster <= 0 ? 'lunas' : ($terbayarMaster > 0 ? 'cicilan' : 'belum_bayar'),
+                        'status_bayar'        => $sisaMaster <= 0 ? 'lunas' : 'sebagian',
+                        'is_pulled_akuntansi' => true,
+                        'pulled_at'           => Carbon::now(),
+                    ]);
+                }
+            }
+        }
+
+        $kmLocked->update([
+            'is_pulled_accounting'  => true,
+            'status_tarik_akunting' => true,
+            'sisa_piutang'          => $fakturBulanan
+                ? (float) $fakturBulanan->sisa_piutang
+                : ($agen ? (float) $agen->saldo_piutang : (float) $kmLocked->sisa_piutang),
+        ]);
     }
 
     /**

@@ -1,9 +1,36 @@
 <x-app-layout>
+    @push('styles')
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style>
+            .num,
+            .font-mono-num {
+                font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-variant-numeric: tabular-nums;
+            }
+        </style>
+    @endpush
+
     <script>
     function kasirSirkulasiApp() {
         return {
-            showSetorModal: false, 
+            showSetorModal: false,
+            showBskModal: false,
             showScanModal: false,
+            showCetakModal: false,
+            isLoadingTable: false,
+            isSubmitting: false,
+            riwayatFilter: 'semua',
+
+            // State Lookup Manual berdasarkan Kode Agen
+            manualKodeAgen: '',
+            isLookingUpAgen: false,
+            lookupError: '',
+            agenCandidates: [],
+            lookupDebounceTimer: null,
+            lookupAbortController: null,
+
+            // State Scanner Barcode/QR
             scanInput: '',
             isScanning: false,
             scanError: '',
@@ -11,18 +38,53 @@
             ...(window.createQrCameraScannerMixin ? window.createQrCameraScannerMixin({
                 readerId: 'reader-camera-sirkulasi',
                 tempReaderId: 'temp-reader-sirkulasi',
-                manualInputLabel: 'Kode/Nama Agen',
+                manualInputLabel: 'Kode Agen / No. BSK',
             }) : {}),
-            autoProcess: true,
+            autoProcess: false,
             isAutoSubmitting: false,
             autoSubmitInfo: { agen: '', kode: '', nominal: 0 },
-            showCetakModal: false,
+
+            // State Modal BSK Inkaso
+            bskModalData: {
+                id: null,
+                noBsk: '',
+                petugas: '',
+                noFaktur: '',
+                customer: '',
+                nominal: 0,
+                keterangan: '',
+                metode: '',
+                sisaPiutang: 0,
+            },
+
+            activeAgen: {
+                id: null,
+                kode: '',
+                nama: '',
+                kategoriLabel: '',
+                ruteKode: '',
+                wilayah: '',
+                piutang: 0,
+                bulan: '{{ $periodeLabel }}',
+                nominal: '',
+                metode: 'tunai',
+                bankTujuan: 'Bank BJB Sirkulasi',
+                noRef: '',
+                penagih: '{{ Auth::user()->name }}',
+                keterangan: '',
+                no_faktur: '',
+                pendingUnpulledTotal: 0,
+                pendingUnpulledCount: 0,
+                nextPembayaranKe: 1,
+                riwayatTerakhir: [],
+            },
+
             init() {
                 window.addEventListener('open-cetak-modal', () => {
                     this.showCetakModal = true;
                 });
 
-                // Global shortcut (F2 untuk buka kamera) & physical barcode scanner listener (laser USB/Bluetooth)
+                // Shortcut global (F2 kamera) & listener scanner barcode fisik (USB/Bluetooth)
                 let barcodeBuffer = '';
                 let lastKeyTime = 0;
                 window.addEventListener('keydown', (e) => {
@@ -36,14 +98,27 @@
                             }
                         } else {
                             this.showSetorModal = false;
+                            this.showBskModal = false;
                             this.openScanModal(true);
                         }
                         return;
                     }
-                    if (e.key === 'Escape' && this.showScanModal) {
-                        e.preventDefault();
-                        this.closeScanModal();
-                        return;
+                    if (e.key === 'Escape') {
+                        if (this.showScanModal) {
+                            e.preventDefault();
+                            this.closeScanModal();
+                            return;
+                        }
+                        if (this.showBskModal) {
+                            e.preventDefault();
+                            this.showBskModal = false;
+                            return;
+                        }
+                        if (this.showSetorModal) {
+                            e.preventDefault();
+                            this.closeSetorModal();
+                            return;
+                        }
                     }
 
                     const tag = (e.target.tagName || '').toLowerCase();
@@ -51,6 +126,7 @@
                     if (!isBarcodeField && (tag === 'input' || tag === 'textarea' || tag === 'select')) {
                         return;
                     }
+
                     const now = Date.now();
                     if (now - lastKeyTime > 150) {
                         barcodeBuffer = '';
@@ -69,21 +145,161 @@
                     }
                 });
             },
-            activeAgen: { 
-                id: null,
-                kode: '',
-                nama: '', 
-                wilayah: '', 
-                piutang: 0,
-                bulan: '{{ $periodeLabel }}',
-                nominal: 0,
-                metode: 'tunai',
-                bankTujuan: 'Bank BJB Sirkulasi',
-                noRef: '',
-                penagih: '{{ Auth::user()->name }}',
-                keterangan: '',
-                no_faktur: ''
+
+            resetActiveAgen() {
+                this.activeAgen = {
+                    id: null,
+                    kode: '',
+                    nama: '',
+                    kategoriLabel: '',
+                    ruteKode: '',
+                    wilayah: '',
+                    piutang: 0,
+                    bulan: '{{ $periodeLabel }}',
+                    nominal: '',
+                    metode: 'tunai',
+                    bankTujuan: 'Bank BJB Sirkulasi',
+                    noRef: '',
+                    penagih: '{{ Auth::user()->name }}',
+                    keterangan: '',
+                    no_faktur: '',
+                    pendingUnpulledTotal: 0,
+                    pendingUnpulledCount: 0,
+                    nextPembayaranKe: 1,
+                    riwayatTerakhir: [],
+                };
             },
+
+            openManualModal() {
+                this.resetActiveAgen();
+                this.manualKodeAgen = '';
+                this.lookupError = '';
+                this.agenCandidates = [];
+                this.isLookingUpAgen = false;
+                this.showSetorModal = true;
+                this.$nextTick(() => {
+                    if (this.$refs.manualKodeInput) {
+                        this.$refs.manualKodeInput.focus();
+                    }
+                });
+            },
+
+            closeSetorModal() {
+                this.showSetorModal = false;
+                this.lookupError = '';
+                this.agenCandidates = [];
+            },
+
+            applyMatchedAgen(d, prefillNominal = false) {
+                const piutang = Number(d.saldo_piutang) || 0;
+                this.manualKodeAgen = d.kode_agen || this.manualKodeAgen;
+                this.agenCandidates = [];
+                this.lookupError = '';
+                this.activeAgen = {
+                    id: d.id,
+                    kode: d.kode_agen,
+                    nama: d.nama_agen,
+                    kategoriLabel: d.kategori_label || 'Agen Sirkulasi',
+                    ruteKode: d.rute_kode || 'R-01',
+                    wilayah: d.wilayah || '-',
+                    piutang: piutang,
+                    bulan: d.bulan || '{{ $periodeLabel }}',
+                    nominal: prefillNominal && piutang > 0 ? piutang : '',
+                    metode: 'tunai',
+                    bankTujuan: 'Bank BJB Sirkulasi',
+                    noRef: '',
+                    penagih: '{{ Auth::user()->name }}',
+                    keterangan: d.default_keterangan || (`Setoran koran ${d.nama_agen} (${d.kode_agen}) Periode ${d.bulan || '{{ $periodeLabel }}'}` + (d.no_faktur ? ` [Faktur: ${d.no_faktur}]` : '')),
+                    no_faktur: d.no_faktur || '',
+                    pendingUnpulledTotal: Number(d.pending_unpulled_total) || 0,
+                    pendingUnpulledCount: Number(d.pending_unpulled_count) || 0,
+                    nextPembayaranKe: Number(d.next_pembayaran_ke) || 1,
+                    riwayatTerakhir: Array.isArray(d.riwayat_terakhir) ? d.riwayat_terakhir : [],
+                };
+            },
+
+            onManualKodeInput() {
+                clearTimeout(this.lookupDebounceTimer);
+                const code = (this.manualKodeAgen || '').trim();
+                this.lookupError = '';
+
+                if (this.activeAgen.id && this.activeAgen.kode.toLowerCase() !== code.toLowerCase()) {
+                    this.resetActiveAgen();
+                }
+
+                if (code.length < 3) {
+                    this.agenCandidates = [];
+                    return;
+                }
+
+                this.lookupDebounceTimer = setTimeout(() => {
+                    this.lookupAgenManual(code, false);
+                }, 320);
+            },
+
+            async lookupAgenManual(overrideCode = null, focusNominal = true) {
+                const code = (overrideCode !== null ? overrideCode : this.manualKodeAgen || '').trim();
+                if (!code) {
+                    this.lookupError = 'Masukkan kode agen terlebih dahulu.';
+                    this.resetActiveAgen();
+                    this.agenCandidates = [];
+                    return;
+                }
+
+                if (this.lookupAbortController) {
+                    this.lookupAbortController.abort();
+                }
+                this.lookupAbortController = new AbortController();
+
+                this.isLookingUpAgen = true;
+                this.lookupError = '';
+                this.agenCandidates = [];
+
+                try {
+                    const url = `{{ route('kasir.api.scan-sirkulasi') }}?barcode=${encodeURIComponent(code)}&mode=manual&periode={{ $bulanPilihan }}`;
+                    const res = await fetch(url, {
+                        headers: { 'Accept': 'application/json' },
+                        signal: this.lookupAbortController.signal,
+                    });
+                    const json = await res.json();
+
+                    if (json.success && json.data) {
+                        this.applyMatchedAgen(json.data, false);
+                        if (focusNominal) {
+                            this.$nextTick(() => {
+                                if (this.$refs.nominalSetoranInput) {
+                                    this.$refs.nominalSetoranInput.focus();
+                                }
+                            });
+                        }
+                    } else if (json.multiple && Array.isArray(json.candidates)) {
+                        this.resetActiveAgen();
+                        this.agenCandidates = json.candidates;
+                        this.lookupError = json.message || 'Ditemukan beberapa agen yang cocok. Pilih salah satu agen.';
+                    } else {
+                        this.resetActiveAgen();
+                        this.lookupError = json.message || `Agen dengan kode '${code}' tidak ditemukan.`;
+                    }
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    this.resetActiveAgen();
+                    this.lookupError = 'Gagal mencari data agen: ' + (err.message || 'kesalahan jaringan');
+                } finally {
+                    this.isLookingUpAgen = false;
+                }
+            },
+
+            selectCandidate(kodeAgen) {
+                this.manualKodeAgen = kodeAgen;
+                this.lookupAgenManual(kodeAgen, true);
+            },
+
+            fillFullPiutang() {
+                if (this.activeAgen.piutang > 0) {
+                    this.activeAgen.nominal = this.activeAgen.piutang;
+                }
+            },
+
             openScanModal(autoStartCamera = true) {
                 this.showScanModal = true;
                 this.scanInput = '';
@@ -113,10 +329,12 @@
                     window.addEventListener('paste', window._pasteBarcodeHandlerSirkulasi);
                 }
             },
+
             closeScanModal() {
                 this.showScanModal = false;
                 this.stopCamera();
             },
+
             playBeep() {
                 try {
                     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -130,69 +348,90 @@
                     gain.connect(ctx.destination);
                     osc.start();
                     osc.stop(ctx.currentTime + 0.15);
-                } catch(e) {}
+                } catch (e) {}
             },
+
             async processBarcode(code) {
                 code = (code || this.scanInput || '').trim();
                 if (!code) {
-                    this.scanError = 'Masukkan atau tembak barcode / kode agen!';
+                    this.scanError = 'Masukkan atau tembak barcode agen / barcode BSK Inkaso!';
                     return;
                 }
                 this.isScanning = true;
                 this.scanError = '';
+                this.scanErrorTitle = '';
+
                 try {
-                    const res = await fetch(`{{ route('kasir.api.scan-sirkulasi') }}?barcode=${encodeURIComponent(code)}`);
+                    // Cara 1: Jika barcode berasal dari Bukti Setoran Koleksi (BSK) Petugas Inkaso Lapangan
+                    if (/^BSK-/i.test(code)) {
+                        const resBsk = await fetch(`{{ url('kasir/api/scan-bsk') }}/${encodeURIComponent(code)}`, {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        const jsonBsk = await resBsk.json().catch(() => ({}));
+                        if (resBsk.ok && jsonBsk.success && jsonBsk.data) {
+                            this.playBeep();
+                            const d = jsonBsk.data;
+                            this.bskModalData = {
+                                id: d.id,
+                                noBsk: d.no_bsk,
+                                petugas: d.petugas_nama,
+                                noFaktur: d.no_faktur,
+                                customer: d.nama_pembayar,
+                                nominal: parseFloat(d.nominal_titipan) || 0,
+                                keterangan: d.keterangan_angsuran,
+                                metode: d.metode_bayar,
+                                sisaPiutang: parseFloat(d.sisa_piutang_faktur) || 0,
+                            };
+                            this.closeScanModal();
+                            this.scanInput = '';
+                            this.showBskModal = true;
+                        } else {
+                            this.scanErrorTitle = (resBsk.status === 409 || jsonBsk.already_scanned)
+                                ? 'Validasi Double-Scan BSK Ditolak'
+                                : 'Barcode BSK Tidak Ditemukan';
+                            this.scanError = jsonBsk.message || 'Kode BSK inkaso tidak ditemukan.';
+                        }
+                        return;
+                    }
+
+                    // Cara 2 (Via Scan Barcode/QR Agen atau Faktur Bulanan Sirkulasi)
+                    const res = await fetch(`{{ route('kasir.api.scan-sirkulasi') }}?barcode=${encodeURIComponent(code)}&periode={{ $bulanPilihan }}`, {
+                        headers: { 'Accept': 'application/json' },
+                    });
                     const json = await res.json();
                     if (json.success && json.data) {
                         this.playBeep();
                         const d = json.data;
                         const piutang = Number(d.saldo_piutang) || 0;
 
-                        if (piutang <= 0) {
-                            this.scanError = `Agen ${d.nama_agen} (${d.kode_agen}) sudah LUNAS BERSIH pada periode ini.`;
-                            this.isScanning = false;
-                            return;
-                        }
-
-                        this.activeAgen = {
-                            id: d.id,
-                            kode: d.kode_agen,
-                            nama: d.nama_agen,
-                            wilayah: d.wilayah || '-',
-                            piutang: piutang,
-                            bulan: d.bulan || '{{ $periodeLabel }}',
-                            nominal: piutang,
-                            metode: 'tunai',
-                            bankTujuan: 'Bank BJB Sirkulasi',
-                            noRef: '',
-                            penagih: '{{ Auth::user()->name }}',
-                            keterangan: `Setoran koran ${d.nama_agen} Periode ${d.bulan || '{{ $periodeLabel }}'}` + (d.no_faktur ? ` [Faktur: ${d.no_faktur}]` : ''),
-                            no_faktur: d.no_faktur || ''
-                        };
+                        this.applyMatchedAgen(d, true);
                         this.closeScanModal();
+                        this.scanInput = '';
 
-                        if (this.autoProcess) {
+                        if (this.autoProcess && piutang > 0) {
                             this.isAutoSubmitting = true;
                             this.autoSubmitInfo = {
                                 kode: d.kode_agen,
                                 agen: d.nama_agen,
-                                nominal: piutang
+                                nominal: piutang,
                             };
 
                             this.$nextTick(() => {
                                 const form = document.getElementById('form-setor-sirkulasi');
                                 if (form) {
                                     const agenIdInput = form.querySelector('[name="agen_id"]');
+                                    const kodeInput = form.querySelector('[name="kode_agen"]');
                                     const nominalInput = form.querySelector('[name="nominal_setoran"]');
                                     const metodeInput = form.querySelector('[name="metode_pembayaran"]');
                                     const penagihInput = form.querySelector('[name="penagih_inkaso"]');
                                     const keteranganInput = form.querySelector('[name="keterangan"]');
 
                                     if (agenIdInput) agenIdInput.value = d.id;
+                                    if (kodeInput) kodeInput.value = d.kode_agen;
                                     if (nominalInput) nominalInput.value = piutang;
                                     if (metodeInput) metodeInput.value = 'tunai';
                                     if (penagihInput) penagihInput.value = '{{ Auth::user()->name }}';
-                                    if (keteranganInput) keteranganInput.value = `Setoran koran ${d.nama_agen} Periode {{ $periodeLabel }}`;
+                                    if (keteranganInput) keteranganInput.value = this.activeAgen.keterangan;
 
                                     form.submit();
                                 }
@@ -200,24 +439,34 @@
                         } else {
                             this.showSetorModal = true;
                             this.$nextTick(() => {
-                                const nomInput = document.querySelector('input[name="nominal_setoran"]');
-                                if (nomInput) { nomInput.focus(); nomInput.select(); }
+                                if (this.$refs.nominalSetoranInput) {
+                                    this.$refs.nominalSetoranInput.focus();
+                                    this.$refs.nominalSetoranInput.select();
+                                }
                             });
                         }
                     } else {
-                        this.scanError = json.message || 'Agen sirkulasi tidak ditemukan!';
+                        this.scanErrorTitle = 'Barcode Agen Tidak Ditemukan';
+                        this.scanError = json.message || 'Agen sirkulasi tidak ditemukan.';
                     }
                 } catch (err) {
+                    this.scanErrorTitle = 'Kesalahan Pemindaian';
                     this.scanError = 'Terjadi kesalahan jaringan saat memproses barcode: ' + (err.message || err);
                 } finally {
                     this.isScanning = false;
                 }
             },
-            get sisaPiutangBaru() {
+
+            get sisaPiutangEstimasi() {
                 const piutang = Number(this.activeAgen.piutang) || 0;
+                const pendingBefore = Number(this.activeAgen.pendingUnpulledTotal) || 0;
                 const setoran = Number(this.activeAgen.nominal) || 0;
-                return Math.max(0, piutang - setoran);
-            }
+                return Math.max(0, piutang - pendingBefore - setoran);
+            },
+
+            formatRp(val) {
+                return new Intl.NumberFormat('id-ID').format(Number(val) || 0);
+            },
         };
     }
     </script>
@@ -232,65 +481,86 @@
         <!-- Konten Halaman Kasir (Disembunyikan saat modal cetak aktif) -->
         <div class="space-y-5" :class="{ 'print:hidden no-print': showCetakModal }">
 
-        <!-- Alert Flash Message -->
+        <!-- Alert Flash Message & Validation Errors -->
         @if(session('success'))
-            <div class="p-4 bg-kp-blue-50 border border-kp-blue-200 rounded-xl text-xs font-semibold text-kp-blue-800 flex items-center justify-between shadow-2xs">
+            <div class="p-4 bg-kp-blue-50 border border-kp-blue-200 rounded-lg text-xs font-semibold text-kp-blue-800 flex items-center justify-between shadow-xs">
                 <div class="flex items-center gap-2.5">
                     <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span>{{ session('success') }}</span>
                 </div>
-                <button type="button" @click="$el.parentElement.remove()" class="text-kp-blue-500 hover:text-kp-blue-800 text-sm font-bold">&times;</button>
+                <button type="button" @click="$el.parentElement.remove()" class="text-kp-blue-500 hover:text-kp-blue-800 text-sm font-bold cursor-pointer">&times;</button>
             </div>
         @endif
 
         @if(session('error'))
-            <div class="p-4 bg-slate-100 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 flex items-center justify-between shadow-2xs">
+            <div class="p-4 bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-800 flex items-center justify-between shadow-xs">
                 <div class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     <span>{{ session('error') }}</span>
                 </div>
-                <button type="button" @click="$el.parentElement.remove()" class="text-slate-500 hover:text-slate-800 text-sm font-bold">&times;</button>
+                <button type="button" @click="$el.parentElement.remove()" class="text-rose-500 hover:text-rose-800 text-sm font-bold cursor-pointer">&times;</button>
             </div>
         @endif
 
-        <!-- 1. Header Page Setoran Sirkulasi (60-30-10 Palette) -->
+        @if($errors->any())
+            <div class="p-4 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 space-y-1 shadow-xs">
+                <p class="font-bold">Validasi input kas masuk gagal:</p>
+                <ul class="list-disc list-inside space-y-0.5">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <!-- 1. Header Page + Tombol Input Kas Masuk & Scan Inkaso di Atas -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
                 <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2.5 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
-                            Setoran Sirkulasi Koran Harian
+                            Input Setoran Koran Agen Sirkulasi
                         </h1>
                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Sirkulasi Koran
+                            Kas Masuk (KI-02)
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
-                        Rekonsiliasi tagihan agen koran, perhitungan sah potongan retur BAPR, dan pencatatan kas setoran harian
+                        Input kas masuk via barcode inkaso atau langsung kasir. Tabel piutang hanya view dan terbarui saat ditarik Akuntansi.
                     </p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                <a href="{{ route('kasir.penerimaan.inkaso') }}" 
-                   class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <!-- Cara 1: Input Kas Masuk Manual oleh Kasir (Tombol dipindah ke atas) -->
+                <button type="button"
+                        @click="openManualModal()"
+                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kp-blue-600 focus-visible:ring-offset-2 text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    <span>Input Kas Masuk</span>
+                </button>
+
+                <!-- Cara 2: Scan Barcode Setoran Inkaso -->
+                <a href="{{ route('kasir.penerimaan.inkaso') }}"
+                   class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-900 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                     <span>Scan Setoran Inkaso</span>
                 </a>
 
                 @if(session('cetak_sirkulasi'))
-                    <button type="button" @click="showCetakModal = true" class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        <span>Cetak Bukti Setoran Terakhir</span>
+                    <button type="button" @click="showCetakModal = true" class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>Cetak Bukti Terakhir</span>
                     </button>
                 @endif
 
                 <!-- Pager Navigasi Periode Bulan -->
-                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
-                    <a href="{{ route('kasir.penerimaan.sirkulasi', array_merge(request()->query(), ['bulan' => $prevMonth])) }}" 
-                       title="Bulan Sebelumnya ({{ Carbon\Carbon::parse($prevMonth . '-01')->translatedFormat('M Y') }})" 
-                       class="p-2 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
+                    <a href="{{ route('kasir.penerimaan.sirkulasi', array_merge(request()->query(), ['bulan' => $prevMonth])) }}"
+                       @click="isLoadingTable = true"
+                       title="Bulan Sebelumnya ({{ Carbon\Carbon::parse($prevMonth . '-01')->translatedFormat('M Y') }})"
+                       class="p-2 text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                     </a>
                     <span class="px-2.5 py-1 font-bold text-slate-800 flex items-center gap-1.5">
@@ -299,80 +569,92 @@
                             <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-slate-200 text-slate-700">Arsip</span>
                         @endif
                     </span>
-                    <a href="{{ route('kasir.penerimaan.sirkulasi', array_merge(request()->query(), ['bulan' => $nextMonth])) }}" 
-                       title="Bulan Selanjutnya ({{ Carbon\Carbon::parse($nextMonth . '-01')->translatedFormat('M Y') }})" 
-                       class="p-2 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                    <a href="{{ route('kasir.penerimaan.sirkulasi', array_merge(request()->query(), ['bulan' => $nextMonth])) }}"
+                       @click="isLoadingTable = true"
+                       title="Bulan Selanjutnya ({{ Carbon\Carbon::parse($nextMonth . '-01')->translatedFormat('M Y') }})"
+                       class="p-2 text-slate-600 hover:text-slate-900 hover:bg-white rounded-md transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- 2. KPI Finansial & Operasional (60-30-10 Palette) -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Plafon Kredit Agen</span>
-                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
+        <!-- 2. Ringkasan Metrik (4 Kolom Padat Informasi) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Plafon Kredit</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 num">
                     Rp {{ number_format($totalPlafon, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-400 mt-1 block">Batas toleransi jatah sirkulasi</span>
+                <span class="text-xs text-slate-500 mt-1 block">Batas toleransi jatah agen</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Piutang Beredar</span>
-                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
+            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Piutang di Tabel</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 num">
                     Rp {{ number_format($totalPiutangBulan, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-400 mt-1 block">Tagihan koran periode {{ $periodeLabel }}</span>
+                <span class="text-xs text-slate-500 mt-1 block">Update resmi setelah tarik Akuntansi</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Jatah Oplah Sirkulasi</span>
-                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
+            <div class="bg-white border border-amber-200 rounded-lg p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-amber-800 uppercase tracking-wider">Kas Masuk Belum Ditarik</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold num">{{ $totalBelumDitarikCount }}x</span>
+                </div>
+                <p class="text-xl font-bold text-slate-900 mt-1 num">
+                    Rp {{ number_format($totalBelumDitarikNominal, 0, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-500 mt-1 block">Menunggu penarikan Divisi Akuntansi</span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah &amp; Setoran Ditarik</span>
+                <p class="text-xl font-bold text-kp-blue-700 mt-1 num">
                     {{ number_format($totalJatah, 0, ',', '.') }} <span class="text-xs font-normal text-slate-500 font-sans">Eks</span>
                 </p>
-                <span class="text-xs text-slate-400 mt-1 block">Kapasitas oplah terlayani kasir & agen</span>
+                <span class="text-xs text-slate-500 mt-1 block">Sudah ditarik: <strong class="num text-slate-700">Rp {{ number_format($totalSudahDitarikNominal, 0, ',', '.') }}</strong></span>
             </div>
         </div>
 
-        <!-- 3. Barcode / QR Code Scanner Bar (Terpisah, 60-30-10) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- 3. Bar Pemindai Barcode / QR Code (Mendukung Barcode Inkaso BSK & Barcode Agen) -->
+        <div class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 </div>
                 <div>
-                    <span class="text-sm font-semibold text-slate-900 block">Scan Barcode / QR Code Agen Sirkulasi</span>
-                    <span class="text-xs text-slate-500 block">Tembak scanner laser atau ketik kode agen (Enter)</span>
+                    <span class="text-sm font-semibold text-slate-900 block">Scan Barcode Inkaso (BSK) / QR Agen Sirkulasi</span>
+                    <span class="text-xs text-slate-500 block">Tembak scanner laser kode BSK dari Inkaso atau kode agen (Enter), lalu verifikasi nominal</span>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative flex-1 sm:w-72">
-                    <input type="text" 
-                           x-model="scanInput" 
-                           @keydown.enter.prevent="processBarcode(scanInput)" 
-                           placeholder="Scan barcode / kode agen..." 
-                           class="w-full h-11 px-3.5 pl-9 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                    <input type="text"
+                           x-model="scanInput"
+                           @keydown.enter.prevent="processBarcode(scanInput)"
+                           placeholder="Scan BSK-INK-... / kode agen..."
+                           class="w-full h-10 px-3.5 pl-9 bg-white border border-slate-300 rounded-lg text-sm num text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 transition shadow-2xs">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 </div>
 
-                <label class="inline-flex items-center gap-2 h-11 px-3.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-300 text-xs text-slate-700 font-medium cursor-pointer transition select-none">
+                <label class="inline-flex items-center gap-2 h-10 px-3 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-300 text-xs text-slate-700 font-medium cursor-pointer transition select-none" title="Jika dicentang, scan QR agen langsung mencatat lunas penuh tanpa konfirmasi nominal">
                     <input type="checkbox" x-model="autoProcess" class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4">
-                    <span>Auto-Proses</span>
+                    <span>Auto-Proses Lunas</span>
                 </label>
 
-                <button type="button" 
-                        @click="processBarcode(scanInput)" 
+                <button type="button"
+                        @click="processBarcode(scanInput)"
                         :disabled="isScanning"
-                        class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer shadow-xs disabled:opacity-50">
+                        class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kp-blue-600 focus-visible:ring-offset-2 text-white text-xs sm:text-sm font-bold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed">
                     <span x-show="!isScanning">Scan</span>
-                    <span x-show="isScanning">Mencari...</span>
+                    <span x-show="isScanning" x-cloak>Mencari...</span>
                 </button>
 
-                <button type="button" 
-                        @click="openScanModal()" 
-                        class="h-11 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                <button type="button"
+                        @click="openScanModal()"
+                        class="h-10 px-3.5 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         title="Buka Kamera Scanner (F2)">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     <span>Kamera (F2)</span>
@@ -380,39 +662,47 @@
             </div>
         </div>
 
-        <!-- 4. Filter Toolbar Mandiri (60-30-10 Palette) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <form method="GET" action="{{ route('kasir.penerimaan.sirkulasi') }}" class="space-y-4">
+        <!-- Inline alert jika scan barcode di bar utama gagal -->
+        <div x-show="scanError && !showScanModal" x-cloak class="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span><strong x-text="scanErrorTitle ? scanErrorTitle + ': ' : ''"></strong><span x-text="scanError"></span></span>
+            </div>
+            <button type="button" @click="scanError = ''" class="text-amber-700 hover:text-amber-950 font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
+        <!-- 4. Filter Toolbar Mandiri -->
+        <div class="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 shadow-xs space-y-4">
+            <form method="GET" action="{{ route('kasir.penerimaan.sirkulasi') }}" @submit="isLoadingTable = true" class="space-y-4">
                 <!-- Baris 1: Filter Status Tagihan -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-1">
                             Status Tagihan:
                         </span>
-                        <div class="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200 text-xs">
-                            <label class="cursor-pointer px-3.5 py-1.5 rounded-lg font-medium transition-all {{ ($statusPiutang ?? 'belum_lunas') === 'belum_lunas' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                        <div class="inline-flex rounded-lg p-1 bg-slate-100 border border-slate-200 text-xs">
+                            <label class="cursor-pointer px-3.5 py-1.5 rounded-md font-medium transition-all {{ ($statusPiutang ?? 'belum_lunas') === 'belum_lunas' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                                 <input type="radio" name="status_piutang" value="belum_lunas" {{ ($statusPiutang ?? 'belum_lunas') === 'belum_lunas' ? 'checked' : '' }} onchange="this.form.submit()" class="sr-only">
                                 <span>Belum Lunas (Piutang)</span>
                             </label>
-                            <label class="cursor-pointer px-3.5 py-1.5 rounded-lg font-medium transition-all {{ ($statusPiutang ?? '') === 'lunas' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            <label class="cursor-pointer px-3.5 py-1.5 rounded-md font-medium transition-all {{ ($statusPiutang ?? '') === 'lunas' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                                 <input type="radio" name="status_piutang" value="lunas" {{ ($statusPiutang ?? '') === 'lunas' ? 'checked' : '' }} onchange="this.form.submit()" class="sr-only">
                                 <span>Sudah Lunas</span>
                             </label>
-                            <label class="cursor-pointer px-3.5 py-1.5 rounded-lg font-medium transition-all {{ ($statusPiutang ?? '') === 'semua' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
+                            <label class="cursor-pointer px-3.5 py-1.5 rounded-md font-medium transition-all {{ ($statusPiutang ?? '') === 'semua' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900' }}">
                                 <input type="radio" name="status_piutang" value="semua" {{ ($statusPiutang ?? '') === 'semua' ? 'checked' : '' }} onchange="this.form.submit()" class="sr-only">
                                 <span>Semua Status</span>
                             </label>
                         </div>
                     </div>
 
-                    <!-- Indikator Filter Aktif & Reset -->
                     @if(($statusPiutang ?? 'belum_lunas') !== 'belum_lunas' || ($bulanPilihan ?? Carbon\Carbon::now()->format('Y-m')) !== Carbon\Carbon::now()->format('Y-m') || request('search') || request('kode_agen'))
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2.5 py-1 rounded-md font-medium flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-kp-blue-600 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-kp-blue-600"></span>
                                 Filter Aktif ({{ $periodeLabel }})
                             </span>
-                            <a href="{{ route('kasir.penerimaan.sirkulasi') }}" class="text-xs text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
+                            <a href="{{ route('kasir.penerimaan.sirkulasi') }}" @click="isLoadingTable = true" class="text-xs text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                 Reset Filter
                             </a>
@@ -423,105 +713,129 @@
                 <!-- Baris 2: Kontrol Filter Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                     <div class="sm:col-span-3">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Bulan</label>
-                        <input type="month" name="bulan" value="{{ $bulanPilihan }}" onchange="this.form.submit()" 
-                               class="w-full h-11 px-3.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 shadow-2xs">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Pilih Bulan</label>
+                        <input type="month" name="bulan" value="{{ $bulanPilihan }}" onchange="this.form.submit()"
+                               class="w-full h-10 px-3.5 text-sm num rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-slate-900 shadow-2xs">
                     </div>
 
                     <div class="sm:col-span-3">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Agen</label>
-                        <input type="text" name="kode_agen" value="{{ request('kode_agen') }}" placeholder="Contoh: 001, 005..." 
-                               class="w-full h-11 px-3.5 text-sm font-mono rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 placeholder-slate-400 shadow-2xs">
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Kode Agen</label>
+                        <input type="text" name="kode_agen" value="{{ request('kode_agen') }}" placeholder="Contoh: AG-11-001, 001..."
+                               class="w-full h-10 px-3.5 text-sm num rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-slate-900 placeholder-slate-400 shadow-2xs">
                     </div>
 
                     <div class="sm:col-span-4">
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Nama / Wilayah</label>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Cari Nama / Wilayah</label>
                         <div class="relative">
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Nama agen atau wilayah..." 
-                                   class="w-full h-11 pl-9 pr-3 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 placeholder-slate-400 shadow-2xs">
-                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Nama agen atau wilayah..."
+                                   class="w-full h-10 pl-9 pr-3 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-slate-900 placeholder-slate-400 shadow-2xs">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </div>
                     </div>
 
                     <div class="sm:col-span-2">
-                        <button type="submit" class="w-full h-11 px-5 inline-flex items-center justify-center gap-1.5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-semibold text-sm rounded-xl transition shadow-xs cursor-pointer">
+                        <button type="submit"
+                                :disabled="isLoadingTable"
+                                class="w-full h-10 px-5 inline-flex items-center justify-center gap-1.5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-semibold text-sm rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                            <span>Filter</span>
+                            <span x-show="!isLoadingTable">Filter</span>
+                            <span x-show="isLoadingTable" x-cloak>Memuat...</span>
                         </button>
                     </div>
                 </div>
             </form>
         </div>
 
-        <!-- 5. Pure Data Table: Tagihan Agen & Form Setoran (Tanpa Banner Tempel di Atas Tabel) -->
+        <!-- 5. Tabel Data Piutang Agen Sirkulasi (VIEW-ONLY — 1 Kolom 1 Data Selaras Gaya Iklan) -->
         <div id="tabel-agen-sirkulasi" class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Daftar Saldo Piutang Agen Sirkulasi</h2>
+                    <p class="text-xs text-slate-500">Klik <strong>Kode Agen</strong> untuk melihat riwayat pembayaran agen tersebut. Saldo piutang berubah setelah data kas masuk ditarik Akuntansi.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-700 border border-slate-200 shrink-0 self-start sm:self-auto">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>Hanya View ({{ $agenList->count() }} Agen)</span>
+                </span>
+            </div>
+
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3">Kode & Nama Agen</th>
-                            <th class="py-3 px-3">Kategori & Rute</th>
-                            <th class="py-3 px-3">Wilayah</th>
-                            <th class="py-3 px-3 text-right">Jatah Eks</th>
-                            <th class="py-3 px-3 text-right">Plafon Piutang</th>
-                            <th class="py-3 px-3 text-right">Saldo Piutang Koran</th>
-                            <th class="py-3 px-3 text-center">Aksi Setor</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">Kode Agen</th>
+                            <th class="py-3 px-3.5">Nama Agen</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5 text-center">Kategori</th>
+                            <th class="py-3 px-3.5 text-center">Rute</th>
+                            <th class="py-3 px-3.5">Wilayah</th>
+                            <th class="py-3 px-3.5 text-right">Jatah Eks</th>
+                            <th class="py-3 px-3.5 text-right w-36">Plafon Piutang</th>
+                            <th class="py-3 px-3.5 text-right w-36">Terbayar (Ditarik)</th>
+                            <th class="py-3 px-3.5 text-right w-40">Saldo Piutang Koran</th>
+                            <th class="py-3 px-3.5 text-center">Status Piutang</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($agenList as $agen)
+
+                    <x-table-skeleton x-show="isLoadingTable" x-cloak :cols="12" :rows="5" />
+
+                    <tbody x-show="!isLoadingTable" class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($agenList->values() as $idx => $agen)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3">
-                                <div class="font-bold text-slate-900">{{ $agen->nama_agen }}</div>
-                                <div class="flex items-center gap-1.5 mt-0.5">
-                                    <span class="font-mono text-xs text-kp-blue-700 font-semibold">{{ $agen->kode_agen }}</span>
-                                    @if($agen->no_faktur_bulanan)
-                                        <span class="inline-flex items-center gap-1 font-mono text-[10px] text-kp-blue-700 font-bold bg-kp-blue-50 px-1.5 py-0.5 rounded border border-kp-blue-200" title="No. Faktur Bulanan Terkonsolidasi">
-                                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                            {{ $agen->no_faktur_bulanan }}
-                                        </span>
-                                    @endif
-                                </div>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ $idx + 1 }}
                             </td>
-                            <td class="py-3 px-3">
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                <a href="{{ route('kasir.penerimaan.sirkulasi.riwayat', ['kodeAgen' => $agen->kode_agen, 'bulan' => $bulanPilihan]) }}"
+                                   class="hover:underline"
+                                   title="Klik untuk melihat riwayat pembayaran {{ $agen->kode_agen }}">
+                                    {{ $agen->kode_agen }}
+                                </a>
+                            </td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                {{ $agen->nama_agen }}
+                            </td>
+                            <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                {{ $agen->no_faktur_bulanan ?: '-' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                     {{ $agen->kategori === '11' ? 'Agen Besar' : 'Sub-Agen' }}
                                 </span>
-                                <div class="text-xs text-slate-400 mt-0.5 font-mono">{{ $agen->rute_kode ?? 'R-01' }}</div>
                             </td>
-                            <td class="py-3 px-3 text-slate-600">{{ $agen->wilayah ?? '-' }}</td>
-                            <td class="py-3 px-3 text-right font-mono text-slate-700">{{ number_format($agen->jatah_default) }} eks</td>
-                            <td class="py-3 px-3 text-right font-mono text-slate-600">Rp {{ number_format($agen->plafon_piutang, 0, ',', '.') }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-semibold {{ $agen->saldo_piutang_bulan > 0 ? 'text-slate-900' : 'text-slate-400' }}">
-                                Rp {{ number_format($agen->saldo_piutang_bulan, 0, ',', '.') }}
-                                @if($agen->total_setoran_bulan > 0)
-                                    <div class="text-xs font-normal text-kp-blue-700 mt-0.5">
-                                        Setoran: Rp {{ number_format($agen->total_setoran_bulan, 0, ',', '.') }}
-                                    </div>
-                                @endif
+                            <td class="py-3.5 px-3.5 text-center font-mono text-slate-600 font-normal">
+                                {{ $agen->rute_kode ?? 'R-01' }}
                             </td>
-                            <td class="py-3 px-3 text-center">
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                {{ $agen->wilayah ?? '-' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 font-normal">
+                                {{ number_format($agen->jatah_default) }} eks
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($agen->plafon_piutang, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $agen->total_setoran_bulan > 0 ? 'text-kp-blue-700' : 'text-slate-400' }} tabular-nums">{{ number_format($agen->total_setoran_bulan, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[140px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $agen->saldo_piutang_bulan > 0 ? 'text-slate-900' : 'text-slate-400' }} tabular-nums">{{ number_format($agen->saldo_piutang_bulan, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($agen->saldo_piutang_bulan > 0)
-                                    <button type="button" 
-                                            @click="activeAgen = { 
-                                                id: {{ $agen->id }},
-                                                kode: '{{ $agen->kode_agen }}',
-                                                nama: '{{ addslashes($agen->nama_agen) }}', 
-                                                wilayah: '{{ $agen->wilayah ?? '-' }}', 
-                                                piutang: {{ $agen->saldo_piutang_bulan }}, 
-                                                bulan: '{{ $periodeLabel }}',
-                                                nominal: {{ $agen->saldo_piutang_bulan }},
-                                                metode: 'tunai',
-                                                bankTujuan: 'Bank BJB Sirkulasi',
-                                                noRef: '',
-                                                penagih: '{{ Auth::user()->name }}',
-                                                keterangan: 'Setoran koran {{ addslashes($agen->nama_agen) }} Periode {{ $periodeLabel }}' + ('{{ $agen->no_faktur_bulanan }}' ? ' [Faktur: {{ $agen->no_faktur_bulanan }}]' : ''),
-                                                no_faktur: '{{ $agen->no_faktur_bulanan ?? '' }}'
-                                            }; showSetorModal = true"
-                                            class="inline-flex items-center gap-1.5 h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-semibold text-xs rounded-lg transition shadow-2xs cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                        <span>Input Setoran</span>
-                                    </button>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                        Belum Lunas
+                                    </span>
                                 @else
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Lunas
@@ -531,8 +845,17 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-                                Tidak ada data agen yang memenuhi kriteria filter.
+                            <td colspan="12">
+                                <x-empty-state
+                                    title="Belum ada data piutang agen"
+                                    description="Tidak ditemukan agen sirkulasi yang memenuhi kriteria filter atau status piutang periode ini."
+                                >
+                                    <x-slot:action>
+                                        <button type="button" @click="openManualModal()" class="inline-flex items-center gap-1.5 h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold rounded-lg transition cursor-pointer">
+                                            <span>Input Kas Masuk</span>
+                                        </button>
+                                    </x-slot:action>
+                                </x-empty-state>
                             </td>
                         </tr>
                         @endforelse
@@ -541,182 +864,327 @@
             </div>
         </div>
 
-        <!-- Modal Form Setoran Sirkulasi -->
+        <!-- Modal Input Kas Masuk Agen Sirkulasi (Manual Kode Agen -> Nama Agen & Keterangan -> Nominal Bayar) -->
         <div x-cloak x-show="showSetorModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div @click.away="showSetorModal = false" class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div @click.away="closeSetorModal()" class="bg-white rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-xl border border-slate-200 overflow-hidden">
                 <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0 bg-slate-50">
                     <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-kp-blue-600 text-white flex items-center justify-center shadow-2xs">
+                        <span class="w-8 h-8 rounded-lg bg-kp-blue-600 text-white flex items-center justify-center shadow-2xs">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </span>
                         <div>
-                            <h4 class="text-sm font-bold text-slate-900">Form Setoran Kas Sirkulasi</h4>
-                            <p class="text-xs text-slate-500">Pencatatan kas masuk setoran agen koran</p>
+                            <h4 class="text-sm font-bold text-slate-900">Input Kas Masuk Setoran Agen</h4>
+                            <p class="text-xs text-slate-500">Masukkan kode agen untuk menampilkan nama agen &amp; keterangan, lalu isi nominal bayar</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" @click="showSetorModal = false; openScanModal()" class="px-2.5 py-1 text-xs bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1 cursor-pointer">
+                        <button type="button" @click="closeSetorModal(); openScanModal()" class="px-2.5 py-1 text-xs bg-white hover:bg-slate-50 text-slate-700 font-semibold rounded-md border border-slate-300 transition flex items-center gap-1 cursor-pointer">
                             <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                             <span>Scan QR</span>
                         </button>
-                        <button type="button" @click="showSetorModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none cursor-pointer">&times;</button>
+                        <button type="button" @click="closeSetorModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg leading-none cursor-pointer">&times;</button>
                     </div>
                 </div>
 
-                <form id="form-setor-sirkulasi" method="POST" action="{{ route('kasir.penerimaan.sirkulasi.store') }}" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+                <form id="form-setor-sirkulasi"
+                      method="POST"
+                      action="{{ route('kasir.penerimaan.sirkulasi.store') }}"
+                      @submit="isSubmitting = true"
+                      class="flex flex-col flex-1 min-h-0 overflow-hidden">
                     @csrf
-                    <input type="hidden" name="agen_id" :value="activeAgen.id">
+                    <input type="hidden" name="agen_id" :value="activeAgen.id || ''">
+                    <input type="hidden" name="kode_agen" :value="activeAgen.kode || manualKodeAgen">
                     <input type="hidden" name="no_faktur" :value="activeAgen.no_faktur || ''">
                     <input type="hidden" name="periode" value="{{ $bulanPilihan }}">
                     <input type="hidden" name="status_piutang" value="{{ $statusPiutang }}">
 
-                    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 text-xs">
-                        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Nama Agen:</span>
-                                <span class="font-bold text-slate-900" x-text="activeAgen.nama + ' (' + activeAgen.kode + ')'"></span>
+                    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
+                        <!-- Step 1: Input Kode Agen -->
+                        <div class="space-y-1.5">
+                            <label for="input-kode-agen-manual" class="block text-xs font-semibold text-slate-700">
+                                1. Kode Agen Sirkulasi <span class="text-rose-600">*</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input id="input-kode-agen-manual"
+                                       type="text"
+                                       x-ref="manualKodeInput"
+                                       x-model="manualKodeAgen"
+                                       @input="onManualKodeInput()"
+                                       @keydown.enter.prevent="lookupAgenManual()"
+                                       placeholder="Masukkan kode agen, contoh: AG-11-001"
+                                       autocomplete="off"
+                                       class="flex-1 h-10 px-3 text-sm num font-semibold rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 transition">
+                                <button type="button"
+                                        @click="lookupAgenManual()"
+                                        :disabled="isLookingUpAgen"
+                                        class="h-10 px-3.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0">
+                                    <span x-show="!isLookingUpAgen">Cari Kode</span>
+                                    <span x-show="isLookingUpAgen" x-cloak>Mencari...</span>
+                                </button>
                             </div>
+                            <p class="text-[11px] text-slate-500">Ketik kode agen lalu tekan Enter atau klik Cari Kode untuk memuat identitas agen.</p>
+                            <p x-show="lookupError" x-cloak class="text-xs font-medium text-rose-600" x-text="lookupError"></p>
+
+                            <!-- Daftar Kandidat Jika Kode Parsial Cocok Lebih dari 1 Agen -->
+                            <div x-show="agenCandidates.length > 0" x-cloak class="mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50 max-h-40 overflow-y-auto">
+                                <template x-for="cand in agenCandidates" :key="cand.id">
+                                    <button type="button"
+                                            @click="selectCandidate(cand.kode_agen)"
+                                            class="w-full px-3 py-2 text-left hover:bg-kp-blue-50 flex items-center justify-between gap-2 transition cursor-pointer">
+                                        <div>
+                                            <span class="font-bold text-slate-900 block" x-text="cand.nama_agen"></span>
+                                            <span class="text-[11px] text-slate-500" x-text="cand.wilayah"></span>
+                                        </div>
+                                        <span class="num text-xs font-semibold text-kp-blue-700" x-text="cand.kode_agen"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Skeleton Loading Saat Mencari Agen -->
+                        <div x-show="isLookingUpAgen" x-cloak class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2 animate-pulse">
+                            <div class="h-3.5 w-48 bg-slate-200 rounded"></div>
+                            <div class="h-3 w-36 bg-slate-200 rounded"></div>
+                            <div class="h-4 w-32 bg-slate-200 rounded"></div>
+                        </div>
+
+                        <!-- Step 2: Identitas Agen & Riwayat Singkat (Tampil Otomatis Sesuai Kode Agen) -->
+                        <div x-show="activeAgen.id && !isLookingUpAgen" x-cloak class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2">
+                            <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-200">
+                                <div>
+                                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">Agen Terpilih</span>
+                                    <span class="text-sm font-bold text-slate-900" x-text="activeAgen.nama"></span>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <span class="num text-xs font-semibold text-kp-blue-700" x-text="activeAgen.kode"></span>
+                                        <span class="text-slate-400">&bull;</span>
+                                        <span class="text-xs text-slate-600" x-text="activeAgen.kategoriLabel + ' (' + activeAgen.ruteKode + ')'"></span>
+                                        <span class="text-slate-400">&bull;</span>
+                                        <span class="text-xs text-slate-600" x-text="activeAgen.wilayah"></span>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 font-semibold text-[11px] num"
+                                      x-text="'Pembayaran ke-' + activeAgen.nextPembayaranKe"></span>
+                            </div>
+
                             <template x-if="activeAgen.no_faktur">
-                                <div class="flex justify-between items-center bg-kp-blue-50/80 px-2 py-1 rounded-md border border-kp-blue-200">
-                                    <span class="text-kp-blue-700 font-semibold">No. Faktur Bulanan:</span>
-                                    <span class="font-bold font-mono text-kp-blue-700" x-text="activeAgen.no_faktur"></span>
+                                <div class="flex justify-between items-center bg-white px-2.5 py-1.5 rounded-md border border-slate-200">
+                                    <span class="text-slate-600 font-medium">No. Faktur Bulanan:</span>
+                                    <span class="font-bold num text-kp-blue-700" x-text="activeAgen.no_faktur"></span>
                                 </div>
                             </template>
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Wilayah:</span>
-                                <span class="font-medium text-slate-800" x-text="activeAgen.wilayah"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Saldo Piutang Koran Saat Ini:</span>
-                                <span class="font-bold font-mono text-slate-900">Rp <span x-text="new Intl.NumberFormat('id-ID').format(activeAgen.piutang)"></span></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-500">Bulan Periode:</span>
-                                <span class="font-semibold text-slate-800" x-text="activeAgen.bulan"></span>
-                            </div>
-                        </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Divisi & Dokumen</label>
-                                <div class="h-9 px-3 bg-white rounded-lg border border-slate-200 font-semibold text-slate-800 flex items-center justify-between text-xs">
-                                    <span>Divisi Sirkulasi (KI-02)</span>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200"
-                                          x-text="(activeAgen.metode === 'transfer' || activeAgen.metode === 'qris') ? 'BBM' : 'BKM'"></span>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-600">Saldo Piutang di Tabel Saat Ini:</span>
+                                <span class="font-bold num text-slate-900">Rp <span x-text="formatRp(activeAgen.piutang)"></span></span>
+                            </div>
+
+                            <template x-if="activeAgen.pendingUnpulledCount > 0">
+                                <div class="p-2.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                                    <div class="flex justify-between items-center font-semibold">
+                                        <span>Sudah Diinput Kasir (<span class="num" x-text="activeAgen.pendingUnpulledCount"></span>x, Belum Ditarik Akuntansi):</span>
+                                        <span class="num font-bold">Rp <span x-text="formatRp(activeAgen.pendingUnpulledTotal)"></span></span>
+                                    </div>
+                                    <template x-for="rw in activeAgen.riwayatTerakhir.filter(r => !r.is_pulled_accounting)" :key="rw.id">
+                                        <div class="flex justify-between text-[11px] text-amber-800 border-t border-amber-200/70 pt-1">
+                                            <span class="num" x-text="rw.no_kuitansi + ' (' + rw.tanggal + ')'"></span>
+                                            <span class="num font-semibold" x-text="'Rp ' + formatRp(rw.nominal)"></span>
+                                        </div>
+                                    </template>
                                 </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Perkiraan (COA)</label>
-                                <input type="hidden" name="kode_perkiraan" value="1.00.04.01.01.00">
-                                <input type="text" value="1.00.04.01.01.00 (Piutang Sirkulasi)" readonly
-                                       class="w-full h-9 px-2.5 rounded-lg border border-slate-200 font-mono text-xs text-slate-600 bg-slate-100 cursor-not-allowed">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">No. Blanko (Opsional)</label>
-                                <input type="text" name="no_blanko" placeholder="BLK-02881" 
-                                       class="w-full h-9 px-3 rounded-lg border border-slate-300 font-mono text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 bg-white">
-                            </div>
+                            </template>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <!-- Step 3: Form Nominal & Keterangan Pembayaran (Aktif setelah Kode Agen ditemukan) -->
+                        <div x-show="activeAgen.id && !isLookingUpAgen" x-cloak class="space-y-3.5">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Petugas Inkaso Sirkulasi</label>
-                                <select name="penagih_inkaso" x-model="activeAgen.penagih" class="w-full h-10 px-3 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
-                                    @foreach($petugasInkasoList as $petugas)
-                                        <option value="{{ $petugas->name }}">{{ $petugas->name }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="input-nominal-setoran" class="block text-xs font-semibold text-slate-700">
+                                        2. Nominal Bayar (Rp) <span class="text-rose-600">*</span>
+                                    </label>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button"
+                                                x-show="activeAgen.piutang > 0"
+                                                @click="fillFullPiutang()"
+                                                class="text-[11px] font-semibold text-kp-blue-700 hover:underline cursor-pointer">
+                                            Isi Sesuai Saldo
+                                        </button>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded"
+                                              :class="sisaPiutangEstimasi > 0 ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200'"
+                                              x-text="sisaPiutangEstimasi > 0 ? 'CICILAN SEBAGIAN' : 'PELUNASAN / UANG MUKA'"></span>
+                                    </div>
+                                </div>
+                                <input id="input-nominal-setoran"
+                                       type="number"
+                                       name="nominal_setoran"
+                                       x-ref="nominalSetoranInput"
+                                       x-model="activeAgen.nominal"
+                                       required
+                                       min="1"
+                                       placeholder="Masukkan nominal bayar, contoh: 400000"
+                                       class="w-full h-11 px-3.5 text-base num font-bold rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-slate-900 bg-white placeholder:text-slate-400 placeholder:font-sans placeholder:text-xs placeholder:font-normal">
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Setoran</label>
-                                <select name="metode_pembayaran" x-model="activeAgen.metode" class="w-full h-10 px-3 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
-                                    <option value="tunai">Tunai Meja Kasir (BKM)</option>
-                                    <option value="transfer">Transfer Bank (BBM + KO-09)</option>
-                                    <option value="qris">QRIS Resmi (BBM + KO-09)</option>
-                                </select>
+                                <label for="input-keterangan-setoran" class="block text-xs font-semibold text-slate-700 mb-1">
+                                    3. Keterangan Pembayaran
+                                </label>
+                                <input id="input-keterangan-setoran"
+                                       type="text"
+                                       name="keterangan"
+                                       x-model="activeAgen.keterangan"
+                                       placeholder="Keterangan pembayaran agen..."
+                                       class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-xs text-slate-900 bg-white">
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Otorisasi Manajer</label>
-                                <input type="text" name="manager_otorisasi" value="Manajer Keuangan" required
-                                       class="w-full h-10 px-3 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white font-medium">
-                            </div>
-                        </div>
-
-                        <!-- Input Khusus Transfer -->
-                        <div x-show="activeAgen.metode === 'transfer' || activeAgen.metode === 'qris'" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Tujuan Rekening</label>
-                                    <select name="bank_tujuan" x-model="activeAgen.bankTujuan" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
-                                        <option value="Bank BJB Sirkulasi">Bank BJB Sirkulasi (Giro: 0012-0034-5678)</option>
-                                        <option value="Bank BCA Tasikmalaya">Bank BCA (Giro: 054-8899-771)</option>
-                                        <option value="Bank Mandiri Sirkulasi">Bank Mandiri (Giro: 131-00-9876543-2)</option>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Setoran</label>
+                                    <select name="metode_pembayaran" x-model="activeAgen.metode" class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
+                                        <option value="tunai">Tunai Meja Kasir (BKM)</option>
+                                        <option value="transfer">Transfer Bank (BBM + KO-09)</option>
+                                        <option value="qris">QRIS Resmi (BBM + KO-09)</option>
                                     </select>
                                 </div>
+
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Bukti Transfer</label>
-                                    <input type="text" name="no_referensi_transfer" x-model="activeAgen.noRef" placeholder="TRF-BJB-984128" 
-                                           class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 font-mono bg-white">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Petugas Inkaso / Penyetor</label>
+                                    <select name="penagih_inkaso" x-model="activeAgen.penagih" class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
+                                        @foreach($petugasInkasoList as $petugas)
+                                            <option value="{{ $petugas->name }}">{{ $petugas->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Blanko (Opsional)</label>
+                                    <input type="text" name="no_blanko" placeholder="BLK-02881"
+                                           class="w-full h-10 px-3 rounded-lg border border-slate-300 num text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 bg-white">
                                 </div>
                             </div>
-                            <div class="text-xs text-slate-600 bg-white p-2.5 rounded-lg border border-slate-200 flex items-center gap-2">
-                                <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono font-bold text-[10px] shrink-0">DOUBLE-ENTRY KO-09</span>
-                                <span>Penerimaan KI-02 (BBM) otomatis mencatat Pengeluaran Penyeimbang Setor Bank (KO-09) agar kas fisik tetap seimbang.</span>
-                            </div>
-                        </div>
 
-                        <!-- Nominal Uang Disetor -->
-                        <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <label class="block text-xs font-semibold text-slate-700">Nominal Uang Kas Masuk / Ditransfer (Rp)</label>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md"
-                                      :class="sisaPiutangBaru > 0 ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200'"
-                                      x-text="sisaPiutangBaru > 0 ? 'CICILAN SEBAGIAN' : 'PELUNASAN PENUH'"></span>
+                            <!-- Input Khusus Transfer / QRIS -->
+                            <div x-show="activeAgen.metode === 'transfer' || activeAgen.metode === 'qris'" x-cloak class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Tujuan Rekening</label>
+                                        <select name="bank_tujuan" x-model="activeAgen.bankTujuan" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
+                                            <option value="Bank BJB Sirkulasi">Bank BJB Sirkulasi (Giro: 0012-0034-5678)</option>
+                                            <option value="Bank BCA Tasikmalaya">Bank BCA (Giro: 054-8899-771)</option>
+                                            <option value="Bank Mandiri Sirkulasi">Bank Mandiri (Giro: 131-00-9876543-2)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. Bukti Transfer</label>
+                                        <input type="text" name="no_referensi_transfer" x-model="activeAgen.noRef" placeholder="TRF-BJB-984128"
+                                               class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 num bg-white">
+                                    </div>
+                                </div>
+                                <div class="text-[11px] text-slate-600 bg-white p-2 rounded-md border border-slate-200">
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 num font-bold text-[10px] mr-1">KO-09</span>
+                                    Transfer Bank otomatis mencatat KO-09 penyeimbang setor bank agar kas fisik tetap seimbang.
+                                </div>
                             </div>
-                            <input type="number" name="nominal_setoran" x-model="activeAgen.nominal" required min="1" 
-                                   class="w-full h-11 px-3.5 text-base font-mono font-bold rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-slate-900 bg-white">
-                            <span class="text-xs text-slate-500 mt-1 block">Otomatis menampilkan Sisa Piutang terbaru. Ubah nominal jika agen mencicil sebagian.</span>
-                        </div>
 
-                        <!-- Kuitansi Sementara jika Cicilan Sebagian -->
-                        <div x-show="sisaPiutangBaru > 0" x-transition class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                            <label class="block text-xs font-semibold text-slate-700">Nomor Kuitansi Sementara (Cicilan)</label>
-                            <input type="text" name="no_kuitansi_sementara" placeholder="Kosongkan untuk auto-generate (Contoh: KS-SRK-202611-0001)"
-                                   class="w-full h-9 px-3 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white focus:outline-none focus:border-kp-blue-600">
-                            <p class="text-[11px] text-slate-500">SOP Penerimaan: Pembayaran cicilan menggunakan referensi Kuitansi Sementara.</p>
-                        </div>
-
-                        <!-- Live Calculation Preview -->
-                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                            <div class="flex justify-between items-center text-slate-600">
-                                <span>Jumlah Setoran Kas Masuk:</span>
-                                <span class="font-bold font-mono text-slate-900">Rp <span x-text="new Intl.NumberFormat('id-ID').format(activeAgen.nominal || 0)"></span></span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div x-show="sisaPiutangEstimasi > 0">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Kuitansi Sementara (Opsional)</label>
+                                    <input type="text" name="no_kuitansi_sementara" placeholder="KS-SRK-..."
+                                           class="w-full h-9 px-3 rounded-lg border border-slate-300 num text-xs text-slate-900 bg-white focus:outline-none focus:border-kp-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Otorisasi Manajer</label>
+                                    <input type="text" name="manager_otorisasi" value="Manajer Keuangan" required
+                                           class="w-full h-9 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white font-medium">
+                                </div>
                             </div>
-                            <div class="flex justify-between items-center text-slate-600 border-t border-slate-200 pt-1">
-                                <span>Sisa Saldo Piutang Setelah Setoran:</span>
-                                <span class="font-bold font-mono text-sm text-slate-900">
-                                    Rp <span x-text="new Intl.NumberFormat('id-ID').format(sisaPiutangBaru)"></span>
-                                    <span class="text-xs ml-1 font-semibold text-kp-blue-700" x-text="sisaPiutangBaru === 0 ? '(Lunas Bersih)' : '(Sisa Piutang)'"></span>
-                                </span>
-                            </div>
-                        </div>
 
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
-                            <input type="text" name="keterangan" x-model="activeAgen.keterangan" placeholder="Keterangan setoran agen..." 
-                                   class="w-full h-10 px-3 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-900">
+                            <input type="hidden" name="kode_perkiraan" value="1.00.04.01.01.00">
+
+                            <!-- Ringkasan Dampak Data -->
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1.5">
+                                <div class="flex justify-between items-center text-slate-700">
+                                    <span>Nominal Kas Masuk Dicatat:</span>
+                                    <span class="font-bold num text-slate-900">Rp <span x-text="formatRp(activeAgen.nominal)"></span></span>
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600">
+                                    <span>Saldo Piutang Tabel Sebelum Ditarik Akuntansi:</span>
+                                    <span class="font-semibold num text-slate-800">Rp <span x-text="formatRp(activeAgen.piutang)"></span> (Tetap)</span>
+                                </div>
+                                <div class="flex justify-between items-center text-slate-600 border-t border-slate-200 pt-1.5">
+                                    <span>Proyeksi Sisa Piutang Setelah Ditarik Akuntansi:</span>
+                                    <span class="font-bold num text-slate-900">Rp <span x-text="formatRp(sisaPiutangEstimasi)"></span></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Footer Action Buttons -->
                     <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
-                        <button type="button" @click="showSetorModal = false" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl transition">
+                        <button type="button" @click="closeSetorModal()" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-lg transition cursor-pointer">
                             Batal
                         </button>
-                        <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl transition shadow-2xs">
-                            Simpan & Terbitkan BKM
+                        <button type="submit"
+                                :disabled="!activeAgen.id || !(Number(activeAgen.nominal) > 0) || isSubmitting"
+                                class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-lg transition shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span x-show="!isSubmitting">Simpan Kas Masuk</span>
+                            <span x-show="isSubmitting" x-cloak>Menyimpan...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Verifikasi & Approval Barcode BSK Inkaso (Cara 2 langsung dari halaman ini) -->
+        <div x-cloak x-show="showBskModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="showBskModal = false" class="bg-white rounded-xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Verifikasi Setoran Barcode Inkaso (BSK)</h3>
+                        <p class="text-xs text-slate-500">Pastikan fisik uang dari kolektor sesuai dengan nominal BSK</p>
+                    </div>
+                    <button type="button" @click="showBskModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">&times;</button>
+                </div>
+
+                <form :action="'{{ url('kasir/penerimaan/inkaso') }}/' + bskModalData.id + '/approve'" method="POST" @submit="isSubmitting = true" class="space-y-3.5 text-xs">
+                    @csrf
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">No. BSK Koleksi:</span>
+                            <span class="num font-bold text-kp-blue-700" x-text="bskModalData.noBsk"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Kolektor Penyetor:</span>
+                            <span class="font-semibold text-slate-900" x-text="bskModalData.petugas"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Agen / Pelanggan:</span>
+                            <span class="font-bold text-slate-900" x-text="bskModalData.customer"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">No. Faktur:</span>
+                            <span class="num font-semibold text-slate-800" x-text="bskModalData.noFaktur"></span>
+                        </div>
+                        <div class="flex justify-between border-t border-slate-200 pt-2">
+                            <span class="text-slate-600 font-semibold">Nominal Setoran:</span>
+                            <span class="num text-base font-bold text-slate-900">Rp <span x-text="formatRp(bskModalData.nominal)"></span></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Verifikasi Kasir</label>
+                        <input type="text" name="catatan_kasir" value="Fisik uang cocok dan telah diverifikasi oleh Kasir."
+                               class="w-full h-9 px-3 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                    </div>
+
+                    <label class="flex items-center gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+                        <input type="checkbox" required class="rounded text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4">
+                        <span class="text-xs font-medium text-slate-800">Uang fisik sebesar Rp <strong class="num" x-text="formatRp(bskModalData.nominal)"></strong> telah diterima kasir.</span>
+                    </label>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="showBskModal = false" class="h-9 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" :disabled="isSubmitting" class="h-9 px-4 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold cursor-pointer disabled:opacity-50">
+                            Approve &amp; Catat Kas Masuk
                         </button>
                     </div>
                 </form>
@@ -730,10 +1198,10 @@
         <div x-cloak x-show="showCetakModal" class="modal-print-overlay fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
             <div @click.away="showCetakModal = false" class="max-w-4xl w-full max-h-[92vh] flex flex-col">
                 <div class="mb-3 flex items-center justify-between print:hidden no-print">
-                    <button type="button" @click="showCetakModal = false" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs font-sans cursor-pointer">
-                        ← Kembali ke Daftar Setoran Sirkulasi
+                    <button type="button" @click="showCetakModal = false" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs font-sans cursor-pointer">
+                        &larr; Kembali ke Daftar Setoran Sirkulasi
                     </button>
-                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition cursor-pointer font-sans">
+                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition cursor-pointer font-sans">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>Cetak Lembar Faktur / Kuitansi Sirkulasi (Print / PDF)</span>
                     </button>
@@ -749,7 +1217,7 @@
                     <div class="print-document-body flex-1 p-6 sm:p-8 text-[12px] leading-relaxed text-black">
                         <div class="text-left mb-3">
                             <h1 class="text-base sm:text-lg font-black tracking-wider uppercase font-dot-matrix text-black">
-                                FAKTUR & KUITANSI SIRKULASI KORAN HU. PRIANGAN
+                                FAKTUR &amp; KUITANSI SIRKULASI KORAN HU. PRIANGAN
                             </h1>
                             <p class="text-[11px] font-bold text-neutral-700 tracking-tight leading-tight">
                                 JL. DINDINGARI RAYA NO.12 TLP. (0265)-335300, FAX. 335677 PERUM BUMI RESIK PANGLAYUNGAN TASIKMALAYA 46134
@@ -817,7 +1285,7 @@
                             <div class="col-span-3 flex">
                                 <span class="w-12 shrink-0 font-bold whitespace-nowrap">Tipe</span>
                                 <span class="mr-2">:</span>
-                                <span class="font-bold uppercase">{{ ($srk['jenis_dokumen'] ?? 'BKM') }} (KI-11)</span>
+                                <span class="font-bold uppercase">{{ ($srk['jenis_dokumen'] ?? 'BKM') }} (KI-02)</span>
                             </div>
                             <div class="col-span-5 flex">
                                 <span class="w-24 shrink-0 font-bold whitespace-nowrap">Keterangan</span>
@@ -867,7 +1335,7 @@
                             <div class="pl-4">
                                 <div class="inline-block border-2 border-emerald-600 text-emerald-700 px-5 py-2 rounded-full font-black text-center rotate-[-4deg] opacity-90">
                                     <div class="text-[9px] uppercase tracking-widest">SETORAN SIRKULASI</div>
-                                    <div class="text-sm tracking-wider border-t border-b border-emerald-600 my-0.5 py-0.5">L U N A S</div>
+                                    <div class="text-sm tracking-wider border-t border-b border-emerald-600 my-0.5 py-0.5">T E R C A T A T</div>
                                     <div class="text-[8px] font-mono">DIVISI KEUANGAN</div>
                                 </div>
                             </div>
@@ -898,53 +1366,51 @@
         </div>
         @endif
 
-        <!-- Modal Aksi Scan QR Code Agen Sirkulasi -->
-        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-                <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-kp-blue-600 text-white flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                        </span>
-                        <div>
-                            <h4 class="text-sm font-bold text-white">Scan QR Code Agen Koran</h4>
-                            <p class="text-xs text-slate-300">Arahkan scanner kamera ke QR Code kartu agen / struk loper</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="closeScanModal()" class="text-slate-400 hover:text-white font-bold text-lg leading-none cursor-pointer">&times;</button>
+        <!-- Modal Aksi Scan QR Code Agen / BSK Inkaso (Gaya Sederhana & Selaras Standar Iklan) -->
+        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-slate-900">Scan QR / Barcode Sirkulasi &amp; Inkaso</h3>
+                    <button type="button"
+                            @click="closeScanModal()"
+                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                            title="Tutup">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
 
-                <div class="p-5 space-y-4">
-                    <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold text-slate-700">Kode QR / Kode Agen / Nama Agen</label>
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kode BSK Inkaso / Kode Agen / Nama Agen</label>
                         <div class="relative">
-                            <input type="text" 
+                            <input type="text"
                                    x-ref="barcodeInput"
-                                   x-model="scanInput" 
-                                   @keydown.enter.prevent="processBarcode(scanInput)" 
-                                   placeholder="Arahkan scanner QR Code atau ketik kode agen..." 
-                                   class="w-full h-11 text-base font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-slate-900 bg-white">
-                            <svg class="w-5 h-5 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                            <button type="button" 
-                                     @click="processBarcode(scanInput)" 
-                                     :disabled="isScanning"
-                                     class="absolute right-1.5 top-1.5 h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
+                                   x-model="scanInput"
+                                   @keydown.enter.prevent="processBarcode(scanInput)"
+                                   placeholder="Scan barcode atau ketik kode..."
+                                   class="w-full h-11 text-sm font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 placeholder:text-slate-400 bg-white transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                            <button type="button"
+                                    @click="processBarcode(scanInput)"
+                                    :disabled="isScanning"
+                                    class="absolute right-1.5 top-1.5 h-8 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
                                 <span x-show="!isScanning">Proses</span>
-                                <span x-show="isScanning">Mencari...</span>
+                                <span x-show="isScanning" x-cloak>Mencari...</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Error Alert -->
-                    <div x-show="scanError" x-transition class="p-4 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-2">
+                    <div x-show="scanError" x-transition class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
-                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <div class="flex items-center gap-2 font-bold text-rose-800 text-xs sm:text-sm">
+                                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                 <span x-text="scanErrorTitle || 'Perhatian Pemindai'"></span>
                             </div>
-                            <button type="button" @click="scanError = ''" class="text-amber-800 hover:text-amber-950 font-bold text-base leading-none cursor-pointer">&times;</button>
+                            <button type="button" @click="scanError = ''" class="text-rose-500 hover:text-rose-800 font-bold text-base leading-none cursor-pointer">&times;</button>
                         </div>
-                        <div class="text-xs leading-relaxed text-slate-800" x-html="scanError"></div>
+                        <div class="text-xs leading-relaxed text-slate-700" x-html="scanError"></div>
                     </div>
 
                     @include('pages.kasir.penerimaan.partials.qr-camera-panel', [
@@ -953,8 +1419,8 @@
                     ])
                 </div>
 
-                <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end text-xs">
-                    <button type="button" @click="closeScanModal()" class="h-9 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold rounded-xl transition cursor-pointer">
+                <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+                    <button type="button" @click="closeScanModal()" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                         Tutup
                     </button>
                 </div>
@@ -963,15 +1429,15 @@
 
         <!-- Overlay Loading Saat Auto-Submit -->
         <div x-cloak x-show="isAutoSubmitting" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 flex flex-col items-center text-center space-y-4">
-                <div class="w-12 h-12 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-600 flex items-center justify-center shadow-xs">
+            <div class="bg-white rounded-xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 flex flex-col items-center text-center space-y-4">
+                <div class="w-12 h-12 rounded-lg bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-600 flex items-center justify-center shadow-xs">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                 </div>
                 <div>
                     <h3 class="text-base font-bold text-slate-900">QR Code Berhasil Dipindai!</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Memproses setoran agen koran otomatis ke Kas Masuk...</p>
                 </div>
-                <div class="w-full bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1 font-mono text-left">
+                <div class="w-full bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1 num text-left">
                     <div class="flex justify-between">
                         <span class="text-slate-500 font-sans">Kode Agen:</span>
                         <span class="font-bold text-kp-blue-700" x-text="autoSubmitInfo.kode"></span>
@@ -982,7 +1448,7 @@
                     </div>
                     <div class="flex justify-between border-t border-slate-200 pt-1">
                         <span class="text-slate-500 font-sans">Nominal:</span>
-                        <span class="font-bold text-slate-900">Rp <span x-text="new Intl.NumberFormat('id-ID').format(autoSubmitInfo.nominal)"></span></span>
+                        <span class="font-bold text-slate-900">Rp <span x-text="formatRp(autoSubmitInfo.nominal)"></span></span>
                     </div>
                 </div>
             </div>

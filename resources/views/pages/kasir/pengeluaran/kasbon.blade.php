@@ -264,45 +264,56 @@
 
                     <!-- Pure Data Table (Tanpa Banner Strip) -->
                     <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-                        <div class="overflow-x-auto">
+                        <div class="overflow-x-auto min-h-[260px]">
                             <table class="w-full text-left text-sm border-collapse">
-                                <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                     <tr>
-                                        <th class="py-3 px-4">No. BS / Ref</th>
-                                        <th class="py-3 px-4">Tanggal</th>
-                                        <th class="py-3 px-4">Penerima & Keperluan</th>
-                                        <th class="py-3 px-4 text-right">Nominal (Rp)</th>
-                                        <th class="py-3 px-4 text-center">Status</th>
-                                        <th class="py-3 px-4 text-center">Aksi</th>
+                                        <th class="py-3 px-3.5 text-center w-12">No</th>
+                                        <th class="py-3 px-3.5">No. BS</th>
+                                        <th class="py-3 px-3.5">No. BKKC Ref</th>
+                                        <th class="py-3 px-3.5">Tanggal</th>
+                                        <th class="py-3 px-3.5">Penerima</th>
+                                        <th class="py-3 px-3.5">Keperluan</th>
+                                        <th class="py-3 px-3.5 text-right w-36">Nominal BS</th>
+                                        <th class="py-3 px-3.5 text-right w-36">Realisasi Nota</th>
+                                        <th class="py-3 px-3.5 text-center">Status</th>
+                                        <th class="py-3 px-3.5 text-center">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 text-slate-800">
-                                    @forelse($kasbonList as $kb)
-                                    <tr class="hover:bg-slate-50/70 transition">
-                                        <td class="py-3 px-4 whitespace-nowrap font-mono font-bold text-slate-900">
-                                            {{ $kb->no_bs ?? $kb->no_kasbon }}
-                                            @if($kb->no_bkkc_ref)
-                                                <span class="block text-[11px] font-mono text-slate-500 font-normal">
-                                                    {{ $kb->no_bkkc_ref }}
-                                                </span>
-                                            @endif
+                                <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                                    @forelse($kasbonList as $idx => $kb)
+                                    <tr class="hover:bg-slate-50/80 transition">
+                                        <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                            {{ method_exists($kasbonList, 'firstItem') && $kasbonList->firstItem() ? $kasbonList->firstItem() + $idx : $idx + 1 }}
                                         </td>
-                                        <td class="py-3 px-4 text-slate-600 font-mono text-xs whitespace-nowrap">
+                                        <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                            {{ $kb->no_bs ?? $kb->no_kasbon }}
+                                        </td>
+                                        <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                            {{ $kb->no_bkkc_ref ?: '-' }}
+                                        </td>
+                                        <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
                                             {{ Carbon\Carbon::parse($kb->tanggal)->format('d/m/Y') }}
                                         </td>
-                                        <td class="py-3 px-4">
-                                            <div class="font-semibold text-slate-900">{{ $kb->nama_penerima }}</div>
-                                            <div class="text-xs text-slate-500 line-clamp-1">{{ $kb->keperluan }}</div>
+                                        <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $kb->nama_penerima }}</td>
+                                        <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $kb->keperluan }}">{{ $kb->keperluan }}</td>
+                                        <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                            <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                                <span class="text-slate-400 font-normal select-none">Rp</span>
+                                                <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($kb->nominal_bs ?: $kb->nominal, 0, ',', '.') }}</span>
+                                            </div>
                                         </td>
-                                        <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                                            Rp {{ number_format($kb->nominal_bs ?: $kb->nominal, 0, ',', '.') }}
+                                        <td class="py-3.5 px-3.5 whitespace-nowrap">
                                             @if($kb->nominal_realisasi !== null)
-                                                <span class="block text-[11px] text-kp-blue-700 font-normal">
-                                                    Nota: Rp {{ number_format($kb->nominal_realisasi, 0, ',', '.') }}
-                                                </span>
+                                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                                    <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($kb->nominal_realisasi, 0, ',', '.') }}</span>
+                                                </div>
+                                            @else
+                                                <div class="text-right text-slate-400 font-mono">-</div>
                                             @endif
                                         </td>
-                                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                                        <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                             @if($kb->status === 'menunggu_acc')
                                                 <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                                                     Menunggu ACC
@@ -352,7 +363,7 @@
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                                        <td colspan="10" class="px-5 py-8 text-center text-slate-400">
                                             Tidak ada catatan kasbon pada status ini.
                                         </td>
                                     </tr>
@@ -455,33 +466,48 @@
                 <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm border-collapse">
-                            <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-4">No. BKKC / BS</th>
-                                    <th class="py-3 px-4">Penerima & Nota</th>
-                                    <th class="py-3 px-4 text-right">Nominal BS</th>
-                                    <th class="py-3 px-4 text-right">Realisasi BKKC</th>
-                                    <th class="py-3 px-4 text-right">Kembali Tunai</th>
+                                    <th class="py-3 px-3.5 text-center w-12">No</th>
+                                    <th class="py-3 px-3.5">No. BKKC</th>
+                                    <th class="py-3 px-3.5">No. BS</th>
+                                    <th class="py-3 px-3.5">Penerima</th>
+                                    <th class="py-3 px-3.5">Keperluan / Nota</th>
+                                    <th class="py-3 px-3.5 text-right w-32">Nominal BS</th>
+                                    <th class="py-3 px-3.5 text-right w-36">Realisasi BKKC</th>
+                                    <th class="py-3 px-3.5 text-right w-36">Kembali Tunai</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-800">
-                                @forelse($bkkcSiapLkk ?? [] as $item)
-                                <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                        {{ $item->no_bkkc_ref ?? $item->no_kasbon }}
-                                        <span class="block text-[11px] font-mono text-slate-400 font-normal">{{ $item->no_bs ?? $item->no_kasbon }}</span>
+                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                                @forelse($bkkcSiapLkk ?? [] as $idx => $item)
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->no_bkkc_ref ?? $item->no_kasbon }}</td>
+                                    <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">{{ $item->no_bs ?? $item->no_kasbon }}</td>
+                                    <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $item->nama_penerima }}</td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[200px] truncate" title="{{ $item->keperluan }}">{{ $item->keperluan }}</td>
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[125px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-normal text-slate-700 tabular-nums">{{ number_format($item->nominal_bs ?: $item->nominal, 0, ',', '.') }}</span>
+                                        </div>
                                     </td>
-                                    <td class="py-3 px-4">
-                                        <div class="font-semibold text-slate-900">{{ $item->nama_penerima }}</div>
-                                        <div class="text-xs text-slate-500">{{ $item->keperluan }}</div>
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->nominal_realisasi ?? $item->nominal, 0, ',', '.') }}</span>
+                                        </div>
                                     </td>
-                                    <td class="py-3 px-4 text-right font-mono whitespace-nowrap">Rp {{ number_format($item->nominal_bs ?: $item->nominal, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">Rp {{ number_format($item->nominal_realisasi ?? $item->nominal, 0, ',', '.') }}</td>
-                                    <td class="py-3 px-4 text-right font-mono text-kp-blue-700 font-semibold whitespace-nowrap">Rp {{ number_format($item->selisih_kembali_tunai ?? 0, 0, ',', '.') }}</td>
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($item->selisih_kembali_tunai ?? 0, 0, ',', '.') }}</span>
+                                        </div>
+                                    </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="px-5 py-8 text-center text-slate-400">Belum ada BKKC baru yang menunggu rekap LKK.</td>
+                                    <td colspan="8" class="px-5 py-8 text-center text-slate-400">Belum ada BKKC baru yang menunggu rekap LKK.</td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -565,28 +591,34 @@
                 <div class="lg:col-span-6 bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm border-collapse">
-                            <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                 <tr>
-                                    <th class="py-3 px-4">No. KI-09</th>
-                                    <th class="py-3 px-4">Tanggal</th>
-                                    <th class="py-3 px-4">Bank & Keterangan</th>
-                                    <th class="py-3 px-4 text-right">Nominal (Rp)</th>
+                                    <th class="py-3 px-3.5 text-center w-12">No</th>
+                                    <th class="py-3 px-3.5">No. KI-09</th>
+                                    <th class="py-3 px-3.5">Tanggal</th>
+                                    <th class="py-3 px-3.5">Bank Tujuan</th>
+                                    <th class="py-3 px-3.5">Keterangan</th>
+                                    <th class="py-3 px-3.5 text-right w-36">Nominal</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-800">
-                                @forelse($penarikanBankLkk ?? [] as $ki09)
-                                <tr class="hover:bg-slate-50/70 transition">
-                                    <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{{ $ki09->no_kuitansi }}</td>
-                                    <td class="py-3 px-4 text-slate-600 font-mono text-xs whitespace-nowrap">{{ $ki09->tanggal ? $ki09->tanggal->format('d/m/Y') : '-' }}</td>
-                                    <td class="py-3 px-4">
-                                        <div class="font-semibold text-slate-800">{{ $ki09->bank_tujuan ?? 'Bank BJB' }}</div>
-                                        <div class="text-xs text-slate-500">{{ $ki09->keterangan }}</div>
+                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                                @forelse($penarikanBankLkk ?? [] as $idx => $ki09)
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $ki09->no_kuitansi }}</td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $ki09->tanggal ? $ki09->tanggal->format('d/m/Y') : '-' }}</td>
+                                    <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $ki09->bank_tujuan ?? 'Bank BJB' }}</td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[200px] truncate" title="{{ $ki09->keterangan }}">{{ $ki09->keterangan }}</td>
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($ki09->nominal_bayar, 0, ',', '.') }}</span>
+                                        </div>
                                     </td>
-                                    <td class="py-3 px-4 text-right font-mono font-bold text-kp-blue-700 whitespace-nowrap">Rp {{ number_format($ki09->nominal_bayar, 0, ',', '.') }}</td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="px-5 py-8 text-center text-slate-400">Belum ada riwayat penarikan cek LKK (KI-09).</td>
+                                    <td colspan="6" class="px-5 py-8 text-center text-slate-400">Belum ada riwayat penarikan cek LKK (KI-09).</td>
                                 </tr>
                                 @endforelse
                             </tbody>

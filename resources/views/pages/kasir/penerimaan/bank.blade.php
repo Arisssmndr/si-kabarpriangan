@@ -202,50 +202,64 @@
 
                     <!-- Pure Data Table (Tanpa Banner Strip) -->
                     <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-                        <div class="overflow-x-auto">
+                        <div class="overflow-x-auto min-h-[260px]">
                             <table class="w-full text-left text-sm border-collapse">
-                                <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                     <tr>
-                                        <th class="py-3 px-4">No. Kuitansi (KI)</th>
-                                        <th class="py-3 px-4">Tanggal</th>
-                                        <th class="py-3 px-4">Bank & No. Cek</th>
-                                        <th class="py-3 px-4">Uraian / Keterangan</th>
-                                        <th class="py-3 px-4 text-right">Nominal Cair (Rp)</th>
-                                        <th class="py-3 px-4 text-center">Status</th>
+                                        <th class="py-3 px-3.5 text-center w-12">No</th>
+                                        <th class="py-3 px-3.5">No. Kuitansi</th>
+                                        <th class="py-3 px-3.5">No. Blanko</th>
+                                        <th class="py-3 px-3.5">Tanggal</th>
+                                        <th class="py-3 px-3.5">Bank Tujuan</th>
+                                        <th class="py-3 px-3.5">No. Cek / Ref</th>
+                                        <th class="py-3 px-3.5">Kode COA</th>
+                                        <th class="py-3 px-3.5">Uraian / Keterangan</th>
+                                        <th class="py-3 px-3.5 text-right w-36">Nominal Cair</th>
+                                        <th class="py-3 px-3.5 text-center">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100 text-slate-800">
-                                    @forelse($bankList as $bank)
+                                <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                                    @forelse($bankList as $key => $bank)
                                     <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
-                                            {{ $bank->no_kuitansi ?? $bank->no_bkm }}
-                                            @if($bank->no_blanko)
-                                                <span class="block text-[11px] text-slate-400 font-normal">Blanko: {{ $bank->no_blanko }}</span>
-                                            @endif
+                                        <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                            {{ method_exists($bankList, 'firstItem') && $bankList->firstItem() ? $bankList->firstItem() + $key : $key + 1 }}
                                         </td>
-                                        <td class="py-3 px-4 text-slate-600 font-mono text-xs whitespace-nowrap">
+                                        <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                            {{ $bank->no_kuitansi ?? $bank->no_bkm }}
+                                        </td>
+                                        <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                            {{ $bank->no_blanko ?: '-' }}
+                                        </td>
+                                        <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
                                             {{ $bank->tanggal_terima ? \Carbon\Carbon::parse($bank->tanggal_terima)->format('d/m/Y') : '-' }}
                                         </td>
-                                        <td class="py-3 px-4">
-                                            <div class="font-semibold text-slate-900">{{ $bank->bank_tujuan ?? $bank->terima_dari }}</div>
-                                            <div class="font-mono text-xs text-slate-500">Cek: {{ $bank->no_referensi_transfer ?? '-' }}</div>
+                                        <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                            {{ $bank->bank_tujuan ?? $bank->terima_dari }}
                                         </td>
-                                        <td class="py-3 px-4 text-slate-700">
-                                            <div class="text-sm text-slate-800">{{ $bank->keterangan }}</div>
-                                            <div class="font-mono text-xs text-slate-400">COA: {{ $bank->kode_perkiraan }}</div>
+                                        <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                            {{ $bank->no_referensi_transfer ?? '-' }}
                                         </td>
-                                        <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                                            Rp {{ number_format($bank->jumlah_diterima ?? $bank->jumlah_dibayar, 0, ',', '.') }}
+                                        <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                            {{ $bank->kode_perkiraan ?: '-' }}
                                         </td>
-                                        <td class="py-3 px-4 text-center whitespace-nowrap">
-                                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                        <td class="py-3.5 px-3.5 text-slate-700 font-normal max-w-[240px] truncate" title="{{ $bank->keterangan }}">
+                                            {{ $bank->keterangan ?: '-' }}
+                                        </td>
+                                        <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                            <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                                <span class="text-slate-400 font-normal select-none">Rp</span>
+                                                <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($bank->jumlah_diterima ?? $bank->jumlah_dibayar, 0, ',', '.') }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3.5 px-3.5 text-center">
+                                            <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                                 Masuk Kas
                                             </span>
                                         </td>
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="6" class="px-5 py-8 text-center text-slate-400">
+                                        <td colspan="10" class="px-5 py-8 text-center text-slate-400">
                                             Belum ada transaksi penarikan kas bank masuk.
                                         </td>
                                     </tr>

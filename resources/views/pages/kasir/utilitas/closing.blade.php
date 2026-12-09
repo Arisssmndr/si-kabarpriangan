@@ -506,35 +506,58 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="px-4 py-3">No. Sesi</th>
-                            <th class="px-4 py-3">Tanggal Kas</th>
-                            <th class="px-4 py-3">Kasir</th>
-                            <th class="px-4 py-3 text-right">Saldo Awal</th>
-                            <th class="px-4 py-3 text-right">Total KI</th>
-                            <th class="px-4 py-3 text-right">Total KO</th>
-                            <th class="px-4 py-3 text-right">Saldo Fisik</th>
-                            <th class="px-4 py-3 text-right">Selisih</th>
-                            <th class="px-4 py-3 text-center">Waktu Tutup</th>
-                            <th class="px-4 py-3 text-center">Detail Kas</th>
-                            <th class="px-4 py-3 text-center">Izin Buka Kas</th>
+                            <th class="py-3 px-3.5">No. Sesi</th>
+                            <th class="py-3 px-3.5">Tanggal Kas</th>
+                            <th class="py-3 px-3.5">Kasir</th>
+                            <th class="py-3 px-3.5 text-right w-36">Saldo Awal</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total KI</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total KO</th>
+                            <th class="py-3 px-3.5 text-right w-36">Saldo Fisik</th>
+                            <th class="py-3 px-3.5 text-right w-32">Selisih</th>
+                            <th class="py-3 px-3.5 text-center">Waktu Tutup</th>
+                            <th class="py-3 px-3.5 text-center">Detail Kas</th>
+                            <th class="py-3 px-3.5 text-center">Izin Buka Kas</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-mono">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($riwayatClosing as $sc)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="px-4 py-3 font-bold text-kp-blue-700">#{{ $sc->id }}</td>
-                            <td class="px-4 py-3 font-sans text-slate-700 font-medium text-xs">{{ $sc->tanggal_shift ? \Carbon\Carbon::parse($sc->tanggal_shift)->translatedFormat('d M Y') : ($sc->tgl_shift ? \Carbon\Carbon::parse($sc->tgl_shift)->translatedFormat('d M Y') : '-') }}</td>
-                            <td class="px-4 py-3 font-sans font-semibold text-slate-800">{{ $sc->kasir->name ?? 'Kasir' }}</td>
-                            <td class="px-4 py-3 text-right text-slate-700">Rp {{ number_format($sc->saldo_awal_fisik, 0, ',', '.') }}</td>
-                            <td class="px-4 py-3 text-right text-kp-blue-700">+ Rp {{ number_format($sc->total_ki ?? $sc->total_masuk, 0, ',', '.') }}</td>
-                            <td class="px-4 py-3 text-right text-rose-600">- Rp {{ number_format($sc->total_ko ?? $sc->total_keluar, 0, ',', '.') }}</td>
-                            <td class="px-4 py-3 text-right font-black text-slate-900">Rp {{ number_format($sc->saldo_akhir_fisik, 0, ',', '.') }}</td>
-                            <td class="px-4 py-3 text-right font-bold {{ ($sc->selisih ?? $sc->selisih_kas) == 0 ? 'text-kp-blue-700' : 'text-rose-600' }}">
-                                {{ ($sc->selisih ?? $sc->selisih_kas) == 0 ? 'Rp 0' : number_format($sc->selisih ?? $sc->selisih_kas, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">#{{ $sc->id }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $sc->tanggal_shift ? \Carbon\Carbon::parse($sc->tanggal_shift)->format('d/m/Y') : ($sc->tgl_shift ? \Carbon\Carbon::parse($sc->tgl_shift)->format('d/m/Y') : '-') }}</td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $sc->kasir->name ?? 'Kasir' }}</td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($sc->saldo_awal_fisik, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-center font-sans text-xs text-slate-500">
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($sc->total_ki ?? $sc->total_masuk, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-rose-600 tabular-nums">{{ number_format($sc->total_ko ?? $sc->total_keluar, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($sc->saldo_akhir_fisik, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[120px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ ($sc->selisih ?? $sc->selisih_kas) == 0 ? 'text-kp-blue-700' : 'text-rose-600' }} tabular-nums">{{ number_format($sc->selisih ?? $sc->selisih_kas ?? 0, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center font-mono text-slate-600 font-normal">
                                 {{ $sc->closed_at ? \Carbon\Carbon::parse($sc->closed_at)->format('d/m/Y H:i') : ($sc->updated_at ? $sc->updated_at->format('d/m/Y H:i') : '-') }}
                             </td>
                             <td class="px-4 py-3 text-center font-sans">

@@ -1261,28 +1261,21 @@ select:disabled:not([multiple]):not([size]) {
 }
 
 /* ========================================================================== */
-/* QR CAMERA SCANNER HORIZONTAL UN-MIRROR                                     */
+/* QR CAMERA SCANNER FULL VIEWPORT & HORIZONTAL UN-MIRROR                     */
 /* ========================================================================== */
+.qr-camera-reader {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 0.75rem;
+}
+
 .qr-camera-reader video {
     display: block;
     width: 100% !important;
-    border-radius: 0.5rem;
-    transition: transform 0.15s ease-out;
-}
-
-.qr-camera-reader.is-flipped video {
-    transform: scaleX(-1) !important;
-    transform-origin: center center;
-}
-
-
-/* ========================================================================== */
-/* QR CAMERA SCANNER HORIZONTAL UN-MIRROR                                     */
-/* ========================================================================== */
-.qr-camera-reader video {
-    display: block;
-    width: 100% !important;
-    border-radius: 0.5rem;
+    height: auto !important;
+    max-height: 50vh;
+    object-fit: cover;
+    border-radius: 0.75rem;
     transition: transform 0.15s ease-out;
 }
 

@@ -341,6 +341,10 @@ class KartuSirkulasiController extends Controller
 
         $totalCount = $daftarSetoran->count();
         $totalSetoran = (float) $daftarSetoran->sum('jumlah_dibayar');
+        $unpulledCount = $daftarSetoran->filter(fn ($km) => !$km->is_pulled_accounting)->count();
+        if ($sudahDihitung && $unpulledCount > 0) {
+            $sudahDihitung = false;
+        }
 
         return view('pages.accounting.sirkulasi.hitung_pembayaran', compact(
             'tanggalPilihan',
@@ -349,6 +353,7 @@ class KartuSirkulasiController extends Controller
             'daftarSetoran',
             'totalCount',
             'totalSetoran',
+            'unpulledCount',
             'q',
             'metode'
         ));

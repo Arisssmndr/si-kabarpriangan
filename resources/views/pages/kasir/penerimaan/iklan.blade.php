@@ -537,30 +537,35 @@
         <div id="tabel-faktur-iklan" class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3">No. Faktur</th>
-                            <th class="py-3 px-3">Saluran Media</th>
-                            <th class="py-3 px-3">Nama Pemasang / Klien</th>
-                            <th class="py-3 px-3">Sales / AE</th>
-                            <th class="py-3 px-3 text-right">Total Tagihan</th>
-                            <th class="py-3 px-3 text-right">Sudah Dibayar</th>
-                            <th class="py-3 px-3 text-right">Sisa Piutang</th>
-                            <th class="py-3 px-3 text-center">Status Komisi</th>
-                            <th class="py-3 px-3 text-center">Aksi / Bayar</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Tgl Muat</th>
+                            <th class="py-3 px-3.5">Saluran Media</th>
+                            <th class="py-3 px-3.5">Kode Rekening</th>
+                            <th class="py-3 px-3.5">Nama Pemasang</th>
+                            <th class="py-3 px-3.5">Sales / AE</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sudah Dibayar</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sisa Piutang</th>
+                            <th class="py-3 px-3.5 text-center">Status Komisi</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($fakturList as $item)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($fakturList as $idx => $item)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3 align-top">
-                                <div class="font-bold text-kp-blue-700 font-mono">{{ $item->no_faktur }}</div>
-                                <span class="block text-xs text-slate-400 mt-0.5">
-                                    Muat: {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
-                                </span>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ $idx + 1 }}
                             </td>
-
-                            <td class="py-3 px-3 align-top whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                {{ $item->no_faktur }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
+                            </td>
+                            <td class="py-3.5 px-3.5">
                                 @if($item->type === 'koran')
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                         Koran Cetak
@@ -575,40 +580,34 @@
                                     </span>
                                 @endif
                             </td>
-
-                            <td class="py-3 px-3 align-top">
-                                <span class="font-semibold text-slate-900 block">{{ $item->nama_klien }}</span>
-                                <span class="text-xs text-slate-500 font-mono">{{ $item->kode_rekening ?? 'AG-01-xxx' }}</span>
-                                @if(!empty($item->deskripsi_tayang))
-                                    <span class="block text-xs text-slate-400 mt-0.5 max-w-[200px] truncate" title="{{ $item->deskripsi_tayang }}">{{ $item->deskripsi_tayang }}</span>
-                                @endif
+                            <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                {{ $item->kode_rekening ?? 'AG-01-xxx' }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-slate-600 whitespace-nowrap">
-                                <span>{{ $item->sales }}</span>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900" title="{{ $item->deskripsi_tayang ?? '' }}">
+                                {{ $item->nama_klien }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-medium text-slate-700 whitespace-nowrap">
-                                Rp {{ number_format($item->total_tagihan, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                {{ $item->sales }}
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-semibold text-kp-blue-700 whitespace-nowrap">
-                                Rp {{ number_format($item->sudah_dibayar, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($item->total_tagihan, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-
-                            <td class="py-3 px-3 align-top text-right whitespace-nowrap">
-                                @if($item->sisa_piutang > 0)
-                                    <span class="font-mono font-bold text-slate-900">
-                                        Rp {{ number_format($item->sisa_piutang, 0, ',', '.') }}
-                                    </span>
-                                @else
-                                    <span class="font-mono text-slate-400">
-                                        Rp 0
-                                    </span>
-                                @endif
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($item->sudah_dibayar, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $item->sisa_piutang > 0 ? 'text-slate-900' : 'text-slate-400' }} tabular-nums">{{ number_format($item->sisa_piutang, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($item->siap_cair)
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Siap Cair KH
@@ -619,8 +618,7 @@
                                     </span>
                                 @endif
                             </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($item->sisa_piutang > 0)
                                     <button type="button" 
                                             @click="bayarForm = { 
@@ -656,7 +654,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="py-8 text-center text-slate-400 text-xs">
+                            <td colspan="12" class="py-8 text-center text-slate-400 text-xs">
                                 Tidak ada data faktur iklan yang sesuai dengan filter pencarian.
                             </td>
                         </tr>
@@ -1072,38 +1070,37 @@
         </div>
         @endif
 
-        <!-- Modal Aksi Scan QR Code Faktur Iklan -->
-        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-                <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-kp-blue-600 text-white flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                        </span>
-                        <div>
-                            <h4 class="text-sm font-bold text-white">Scan QR Code Faktur Iklan</h4>
-                            <p class="text-xs text-slate-300">Arahkan scanner kamera ke QR Code faktur / SPPI</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="closeScanModal()" class="text-slate-400 hover:text-white font-bold text-lg leading-none cursor-pointer">&times;</button>
+        <!-- Modal Aksi Scan QR Code Faktur Iklan (Gaya Sederhana & Selaras Standar Iklan) -->
+        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-slate-900">Scan QR Code Faktur Iklan</h3>
+                    <button type="button"
+                            @click="closeScanModal()"
+                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                            title="Tutup">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
 
-                <div class="p-5 space-y-4">
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
                     <!-- Scanner Laser / Keyboard Input Area -->
-                    <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold text-slate-700">Kode QR / Nomor Faktur</label>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kode QR / Nomor Faktur</label>
                         <div class="relative">
-                            <input type="text" 
+                            <input type="text"
                                    x-ref="barcodeInput"
-                                   x-model="scanInput" 
-                                   @keydown.enter.prevent="processBarcode(scanInput)" 
-                                   placeholder="Arahkan scanner QR atau ketik nomor faktur..." 
-                                   class="w-full h-11 text-base font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-slate-900 bg-white">
-                            <svg class="w-5 h-5 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                            <button type="button" 
-                                     @click="processBarcode(scanInput)" 
-                                     :disabled="isScanning"
-                                     class="absolute right-1.5 top-1.5 h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
+                                   x-model="scanInput"
+                                   @keydown.enter.prevent="processBarcode(scanInput)"
+                                   placeholder="Arahkan scanner QR atau ketik nomor faktur..."
+                                   class="w-full h-11 text-sm font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 placeholder:text-slate-400 bg-white transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                            <button type="button"
+                                    @click="processBarcode(scanInput)"
+                                    :disabled="isScanning"
+                                    class="absolute right-1.5 top-1.5 h-8 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
                                 <span x-show="!isScanning">Proses</span>
                                 <span x-show="isScanning">Mencari...</span>
                             </button>
@@ -1111,15 +1108,15 @@
                     </div>
 
                     <!-- Error Alert -->
-                    <div x-show="scanError" x-transition class="p-4 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-2">
+                    <div x-show="scanError" x-transition class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
-                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <div class="flex items-center gap-2 font-bold text-rose-800 text-xs sm:text-sm">
+                                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                 <span x-text="scanErrorTitle || 'Perhatian Pemindai'"></span>
                             </div>
-                            <button type="button" @click="scanError = ''" class="text-amber-800 hover:text-amber-950 font-bold text-base leading-none cursor-pointer">&times;</button>
+                            <button type="button" @click="scanError = ''" class="text-rose-500 hover:text-rose-800 font-bold text-base leading-none cursor-pointer">&times;</button>
                         </div>
-                        <div class="text-xs leading-relaxed text-slate-800" x-html="scanError"></div>
+                        <div class="text-xs leading-relaxed text-slate-700" x-html="scanError"></div>
                     </div>
 
                     @include('pages.kasir.penerimaan.partials.qr-camera-panel', [
@@ -1128,8 +1125,8 @@
                     ])
                 </div>
 
-                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end text-xs">
-                    <button type="button" @click="closeScanModal()" class="h-9 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold rounded-xl transition cursor-pointer">
+                <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+                    <button type="button" @click="closeScanModal()" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                         Tutup
                     </button>
                 </div>

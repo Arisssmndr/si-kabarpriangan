@@ -151,46 +151,57 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-700">
-                    <thead class="bg-[#0A72AC] text-[11px] uppercase font-bold text-white border-b-2 border-[#FFB900]">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">No. BSK &amp; Waktu</th>
-                            <th class="py-3 px-4">Petugas Inkaso</th>
-                            <th class="py-3 px-4">No. Faktur</th>
-                            <th class="py-3 px-4">Nama Pelanggan/Agen</th>
-                            <th class="py-3 px-4">Nominal Disetor</th>
-                            <th class="py-3 px-4">Keterangan Angsuran</th>
-                            <th class="py-3 px-4 text-center">Aksi Verifikasi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. BSK</th>
+                            <th class="py-3 px-3.5">Waktu Terima</th>
+                            <th class="py-3 px-3.5">Petugas Inkaso</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Nama Pelanggan / Agen</th>
+                            <th class="py-3 px-3.5 text-center">Metode</th>
+                            <th class="py-3 px-3.5 text-right w-36">Nominal Disetor</th>
+                            <th class="py-3 px-3.5">Keterangan Angsuran</th>
+                            <th class="py-3 px-3.5 text-center">Aksi Verifikasi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse($pendingSetoran as $setoran)
-                            <tr class="hover:bg-blue-50/30 transition">
-                                <td class="py-3 px-4 font-mono font-bold text-blue-900">
-                                    {{ $setoran->no_bsk }}
-                                    <div class="text-[10px] text-slate-400 font-sans font-normal">
-                                        {{ $setoran->waktu_terima_lapangan ? $setoran->waktu_terima_lapangan->format('d/m/Y H:i') : '-' }} WIB
-                                    </div>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($pendingSetoran as $idx => $setoran)
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                    {{ $idx + 1 }}
                                 </td>
-                                <td class="py-3 px-4 font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                    {{ $setoran->no_bsk }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                    {{ $setoran->waktu_terima_lapangan ? $setoran->waktu_terima_lapangan->format('d/m/Y H:i') : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-700 font-normal">
                                     {{ $setoran->petugas->name ?? 'Petugas Inkaso' }}
                                 </td>
-                                <td class="py-3 px-4 font-mono font-semibold text-slate-800">
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
                                     {{ $setoran->faktur->no_faktur ?? '-' }}
                                 </td>
-                                <td class="py-3 px-4 font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $setoran->nama_pembayar }}
                                 </td>
-                                <td class="py-3 px-4 font-black text-sm text-blue-950">
-                                    Rp {{ number_format($setoran->nominal_titipan, 0, ',', '.') }}
-                                    <span class="block text-[10px] uppercase font-bold text-slate-400">
+                                <td class="py-3.5 px-3.5 text-center">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase bg-slate-100 text-slate-700 border border-slate-200 font-mono">
                                         {{ $setoran->metode_bayar }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-slate-600 max-w-xs truncate">
-                                    {{ $setoran->keterangan_angsuran }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($setoran->nominal_titipan, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="py-3 px-4 text-center">
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $setoran->keterangan_angsuran }}">
+                                    {{ $setoran->keterangan_angsuran ?: '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
                                         <button type="button" 
                                                 @click="bukaApprovalModal({{ $setoran->id }}, '{{ $setoran->no_bsk }}', '{{ addslashes($setoran->petugas->name ?? '-') }}', '{{ $setoran->faktur->no_faktur ?? '-' }}', '{{ addslashes($setoran->nama_pembayar) }}', {{ (float) $setoran->nominal_titipan }}, '{{ addslashes($setoran->keterangan_angsuran) }}', '{{ strtoupper($setoran->metode_bayar) }}', {{ (float) ($setoran->faktur->sisa_piutang ?? 0) }})"
@@ -209,7 +220,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400">
+                                <td colspan="10" class="py-8 text-center text-slate-400">
                                     Tidak ada setoran inkaso yang menunggu verifikasi saat ini.
                                 </td>
                             </tr>
@@ -220,7 +231,7 @@
         </div>
 
         <!-- 5. TABEL SETORAN INKASO DISETUJUI HARI INI (APPROVED) -->
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -232,56 +243,64 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-700">
-                    <thead class="bg-[#0A72AC] text-[11px] uppercase font-bold text-white border-b-2 border-[#FFB900]">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">No. Kuitansi BKM</th>
-                            <th class="py-3 px-4">No. BSK Ref</th>
-                            <th class="py-3 px-4">Pelanggan/Agen</th>
-                            <th class="py-3 px-4">No. Faktur</th>
-                            <th class="py-3 px-4">Kolektor Lapangan</th>
-                            <th class="py-3 px-4">Nominal Masuk</th>
-                            <th class="py-3 px-4 text-center">Cetak BKM</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Kuitansi BKM</th>
+                            <th class="py-3 px-3.5">Waktu Approve</th>
+                            <th class="py-3 px-3.5">No. BSK Ref</th>
+                            <th class="py-3 px-3.5">Pelanggan / Agen</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Kolektor Lapangan</th>
+                            <th class="py-3 px-3.5 text-right w-36">Nominal Masuk</th>
+                            <th class="py-3 px-3.5 text-center">Cetak BKM</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse($approvedHariIni as $appr)
-                            <tr class="hover:bg-slate-50 transition">
-                                <td class="py-3 px-4 font-mono font-bold text-emerald-800">
-                                    {{ $appr->no_kuitansi_kasir }}
-                                    <div class="text-[10px] text-slate-400 font-sans font-normal">
-                                        Approved: {{ $appr->approved_at ? $appr->approved_at->format('H:i') : '-' }} WIB
-                                    </div>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($approvedHariIni as $idx => $appr)
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                    {{ $idx + 1 }}
                                 </td>
-                                <td class="py-3 px-4 font-mono text-slate-600">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                    {{ $appr->no_kuitansi_kasir }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                    {{ $appr->approved_at ? $appr->approved_at->format('H:i') : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
                                     {{ $appr->no_bsk }}
                                 </td>
-                                <td class="py-3 px-4 font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $appr->nama_pembayar }}
                                 </td>
-                                <td class="py-3 px-4 font-mono text-slate-700">
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
                                     {{ $appr->faktur->no_faktur ?? '-' }}
                                 </td>
-                                <td class="py-3 px-4 text-slate-700">
+                                <td class="py-3.5 px-3.5 text-slate-700 font-normal">
                                     {{ $appr->petugas->name ?? '-' }}
                                 </td>
-                                <td class="py-3 px-4 font-black text-slate-900">
-                                    Rp {{ number_format($appr->nominal_titipan, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($appr->nominal_titipan, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="py-3 px-4 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($appr->kas_masuk_id)
-                                        <a href="{{ route('kasir.penerimaan.cetak', $appr->kas_masuk_id) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold inline-flex items-center gap-1 transition">
-                                            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                        <a href="{{ route('kasir.penerimaan.cetak', $appr->kas_masuk_id) }}" target="_blank" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1 transition">
+                                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                             <span>Cetak</span>
                                         </a>
                                     @else
-                                        <span class="text-slate-400 text-[11px]">-</span>
+                                        <span class="text-slate-400 text-xs">-</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400">
+                                <td colspan="9" class="py-8 text-center text-slate-400">
                                     Belum ada setoran inkaso yang disetujui hari ini.
                                 </td>
                             </tr>
