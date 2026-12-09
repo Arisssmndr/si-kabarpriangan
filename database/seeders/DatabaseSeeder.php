@@ -20,6 +20,13 @@ class DatabaseSeeder extends Seeder
 
         $users = [
             [
+                'email'    => 'system@kabarpriangan.co.id',
+                'name'     => 'Sistem Kabar Priangan',
+                'password' => $defaultPassword,
+                'role'     => 'administrator',
+                'status'   => 'active',
+            ],
+            [
                 'email'    => 'admin@kabarpriangan.co.id',
                 'name'     => 'Super Administrator',
                 'password' => $defaultPassword,
@@ -80,6 +87,20 @@ class DatabaseSeeder extends Seeder
             [
                 'email'    => 'inkaso@kabarpriangan.co.id',
                 'name'     => 'Petugas Inkaso Lapangan',
+                'password' => $defaultPassword,
+                'role'     => 'petugas_inkaso',
+                'status'   => 'active',
+            ],
+            [
+                'email'    => 'ahmad.inkaso@kabarpriangan.co.id',
+                'name'     => 'Ahmad Supardi',
+                'password' => $defaultPassword,
+                'role'     => 'petugas_inkaso',
+                'status'   => 'active',
+            ],
+            [
+                'email'    => 'randi.inkaso@kabarpriangan.co.id',
+                'name'     => 'Randi Kurnia',
                 'password' => $defaultPassword,
                 'role'     => 'petugas_inkaso',
                 'status'   => 'active',
