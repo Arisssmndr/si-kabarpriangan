@@ -174,8 +174,9 @@
             <table class="dami-table">
                 <thead>
                     <tr style="background: #f1f5f9;">
-                        <th rowspan="2" style="width: 10%;">KODE REK</th>
-                        <th rowspan="2" style="width: 24%;">NAMA REKENING PERKIRAAN</th>
+                        <th rowspan="2" style="width: 9%;">KODE REK</th>
+                        <th rowspan="2" style="width: 4%;">LVL</th>
+                        <th rowspan="2" style="width: 21%;">NAMA REKENING PERKIRAAN</th>
                         <th colspan="2" style="width: 22%;">NERACA SALDO</th>
                         <th colspan="2" style="width: 22%;">LABA / RUGI</th>
                         <th colspan="2" style="width: 22%;">NERACA AKHIR</th>
@@ -199,6 +200,7 @@
                     @foreach($neracaLajur as $row)
                         @php
                             $kepalaRow = (int) ($row['kepala'] ?? \App\Models\AkunPerkiraan::deriveKepalaFromKode($row['kode']));
+                            $lvlRow = (int) ($row['level'] ?? \App\Models\AkunPerkiraan::deriveLevelFromKode($row['kode']));
                             $isLabaRugi = $kepalaRow >= 4;
                             $lrD = $isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
                             $lrK = $isLabaRugi && $row['kredit'] > 0 ? $row['kredit'] : 0;
@@ -211,6 +213,7 @@
                         @endphp
                         <tr>
                             <td class="font-mono text-center font-bold">{{ $row['kode'] }}</td>
+                            <td class="font-mono text-center">{{ $lvlRow }}</td>
                             <td>{{ $row['nama'] }}</td>
                             <td class="text-right font-mono">{{ $row['debet'] > 0 ? number_format($row['debet'], 0, ',', '.') : '-' }}</td>
                             <td class="text-right font-mono">{{ $row['kredit'] > 0 ? number_format($row['kredit'], 0, ',', '.') : '-' }}</td>
@@ -224,7 +227,7 @@
                         $labaBersihCetak = $lrKreditTotal - $lrDebetTotal;
                     @endphp
                     <tr style="background: #f8fafc; font-weight: bold;">
-                        <td colspan="2" class="text-right">SUBTOTAL KOLOM</td>
+                        <td colspan="3" class="text-right">SUBTOTAL KOLOM</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($lrDebetTotal, 0, ',', '.') }}</td>
@@ -233,14 +236,14 @@
                         <td class="text-right font-mono font-bold">{{ number_format($nrKreditTotal, 0, ',', '.') }}</td>
                     </tr>
                     <tr>
-                        <td colspan="4" class="text-right font-bold">{{ $labaBersihCetak >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
+                        <td colspan="5" class="text-right font-bold">{{ $labaBersihCetak >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
                         <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
                         <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
                         <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
                         <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
                     </tr>
                     <tr class="grandtotal-row" style="background: #f1f5f9;">
-                        <td colspan="2" class="text-right">TOTAL AKHIR SEIMBANG</td>
+                        <td colspan="3" class="text-right">TOTAL AKHIR SEIMBANG</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format(max($lrDebetTotal, $lrKreditTotal), 0, ',', '.') }}</td>

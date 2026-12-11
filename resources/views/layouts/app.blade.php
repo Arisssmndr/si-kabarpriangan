@@ -68,6 +68,212 @@
             font-size: 14px !important;
         }
 
+        /* Searchable COA Single-Box Combobox Theme (60-30-10 Brand Blue + Clean Slate) */
+        .kp-coa-combo {
+            position: relative;
+            width: 100%;
+        }
+
+        .kp-coa-native-hidden {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            margin: 0 !important;
+            z-index: 0 !important;
+        }
+
+        .kp-coa-input {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 44px;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            padding: 0 2.5rem 0 0.875rem;
+            font-size: 0.875rem;
+            line-height: 1.35;
+            color: #0f172a;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+            text-overflow: ellipsis;
+        }
+
+        .kp-coa-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .kp-coa-input:focus,
+        .kp-coa-combo.is-open .kp-coa-input {
+            border-color: #0A72AC;
+            box-shadow: 0 0 0 1px #0A72AC;
+            outline: none;
+        }
+
+        .kp-coa-combo.is-compact .kp-coa-input {
+            height: 36px;
+            padding: 0 2.1rem 0 0.625rem;
+            font-size: 0.75rem;
+        }
+
+        .kp-coa-toggle-btn {
+            position: absolute;
+            right: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 2;
+            width: 1.5rem;
+            height: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            border-radius: 0.375rem;
+            transition: transform 150ms ease, color 150ms ease;
+        }
+
+        .kp-coa-toggle-btn:hover {
+            color: #0A72AC;
+        }
+
+        .kp-coa-combo.is-open .kp-coa-toggle-btn svg {
+            transform: rotate(180deg);
+        }
+
+        .kp-coa-menu {
+            position: fixed;
+            z-index: 100050;
+            width: max-content;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.18);
+            padding: 6px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .kp-coa-option {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.875rem;
+            line-height: 1.4;
+            color: #1e293b;
+            border-radius: 0.5rem;
+            white-space: normal;
+            cursor: pointer;
+            transition: background-color 100ms ease, color 100ms ease;
+        }
+
+        .kp-coa-option:last-child {
+            border-bottom: none;
+        }
+
+        .kp-coa-option.has-code {
+            display: grid;
+            grid-template-columns: var(--kp-code-col, auto) minmax(180px, 1fr);
+            align-items: center;
+            gap: 10px;
+        }
+
+        .kp-coa-option.has-bidang:not(.has-code) {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) var(--kp-bidang-col, auto);
+            align-items: center;
+            gap: 10px;
+        }
+
+        .kp-coa-option.has-code.has-bidang {
+            grid-template-columns: var(--kp-code-col, auto) minmax(180px, 1fr) var(--kp-bidang-col, auto);
+        }
+
+        .kp-coa-opt-code {
+            font-family: inherit;
+            font-variant-numeric: tabular-nums;
+            font-size: inherit;
+            font-weight: 600;
+            color: #0A72AC;
+            background-color: #F0F7FD;
+            padding: 2px 6px;
+            border-radius: 0.375rem;
+            white-space: nowrap;
+            justify-self: start;
+        }
+
+        .kp-coa-menu.has-code-col .kp-coa-opt-code {
+            width: 100%;
+            text-align: left;
+        }
+
+        .kp-coa-opt-name {
+            color: #1e293b;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.35;
+            min-width: 0;
+        }
+
+        .kp-coa-opt-bidang {
+            font-size: 0.6875rem;
+            font-weight: 600;
+            color: #475569;
+            background-color: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 0.375rem;
+            justify-self: end;
+            text-align: center;
+            max-width: 168px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .kp-coa-menu.has-bidang-col .kp-coa-opt-bidang {
+            width: 100%;
+        }
+
+        .kp-coa-option.is-highlighted {
+            background-color: #F0F7FD;
+            color: #0A72AC;
+            font-weight: 600;
+        }
+
+        .kp-coa-option.is-highlighted .kp-coa-opt-name {
+            color: #0A72AC;
+        }
+
+        .kp-coa-option.is-selected {
+            background-color: #0A72AC;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .kp-coa-option.is-selected .kp-coa-opt-code,
+        .kp-coa-option.is-selected .kp-coa-opt-bidang {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        .kp-coa-option.is-selected .kp-coa-opt-name {
+            color: #ffffff;
+        }
+
+        .kp-coa-empty {
+            padding: 12px;
+            font-size: 0.8125rem;
+            color: #64748b;
+            text-align: center;
+        }
+
         /* Modal Backdrop Full Viewport Coverage di atas header & sidebar (Hanya di layar, bukan print) */
         @media screen {
             .modal-print-overlay,
@@ -610,15 +816,488 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
-        $(document).ready(function() {
-            if ($(".js-example-placeholder-single").length > 0) {
-                $(".js-example-placeholder-single").select2({
-                    placeholder: "Pilih...",
-                    allowClear: true,
-                    width: '100%'
-                });
+        (function() {
+            var activeMenuState = null;
+
+            function closeActiveMenu(restoreDisplay) {
+                if (!activeMenuState) return;
+                var st = activeMenuState;
+                activeMenuState = null;
+                st.wrapper.classList.remove('is-open');
+                if (st.menu && st.menu.parentNode) {
+                    st.menu.parentNode.removeChild(st.menu);
+                }
+                if (restoreDisplay) {
+                    st.syncFromSelect();
+                }
             }
-        });
+
+            function positionMenu(st) {
+                if (!st || !st.menu || !st.input) return;
+                var rect = st.input.getBoundingClientRect();
+                var minWidth = Math.max(rect.width, st.isCompact ? 360 : 280);
+                var maxWidth = Math.min(window.innerWidth - 24, Math.max(minWidth, st.isCompact ? 540 : 640));
+                st.menu.style.minWidth = minWidth + 'px';
+                st.menu.style.maxWidth = maxWidth + 'px';
+
+                var spaceBelow = window.innerHeight - rect.bottom - 8;
+                var spaceAbove = rect.top - 8;
+                var openAbove = spaceBelow < 190 && spaceAbove > spaceBelow;
+
+                var renderedWidth = Math.min(maxWidth, Math.max(minWidth, st.menu.offsetWidth || minWidth));
+                var left = Math.max(12, Math.min(rect.left, window.innerWidth - renderedWidth - 12));
+                st.menu.style.left = left + 'px';
+
+                if (openAbove) {
+                    st.menu.style.top = 'auto';
+                    st.menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+                    st.menu.style.maxHeight = Math.max(120, Math.min(280, spaceAbove)) + 'px';
+                } else {
+                    st.menu.style.bottom = 'auto';
+                    st.menu.style.top = (rect.bottom + 4) + 'px';
+                    st.menu.style.maxHeight = Math.max(120, Math.min(280, spaceBelow)) + 'px';
+                }
+            }
+
+            function parseCoaLabel(rawText, itemMeta) {
+                if (itemMeta && (itemMeta.code || itemMeta.name || itemMeta.badge)) {
+                    return {
+                        kode: (itemMeta.code || '').trim(),
+                        nama: (itemMeta.name || rawText).trim(),
+                        bidang: (itemMeta.badge || '').trim()
+                    };
+                }
+
+                var fakturMatch = rawText.match(/^\[([^\]]+)\]\s+([^\s•]+)\s*[•\-]\s*(.+)$/);
+                if (fakturMatch) {
+                    var mediaTag = fakturMatch[1].trim();
+                    var noFak = fakturMatch[2].trim();
+                    var rest = fakturMatch[3].trim();
+                    var sisaBadge = '';
+                    var sisaMatch = rest.match(/^(.+?)\s+\((Sisa:[^()]+)\)$/i);
+                    if (sisaMatch) {
+                        rest = sisaMatch[1].trim();
+                        sisaBadge = sisaMatch[2].trim();
+                    }
+                    return {
+                        kode: noFak,
+                        nama: rest,
+                        bidang: sisaBadge ? (mediaTag + ' • ' + sisaBadge.replace(/^Sisa:\s*/i, '')) : mediaTag
+                    };
+                }
+
+                var body = rawText;
+                var bidang = '';
+                var bidangMatch = body.match(/^(.+?)\s+\(([^()]+)\)$/);
+                if (bidangMatch) {
+                    body = bidangMatch[1].trim();
+                    bidang = bidangMatch[2].trim();
+                }
+
+                var kode = '';
+                var nama = body;
+                var codeMatch = body.match(/^([A-Za-z0-9][A-Za-z0-9._\-\/]*)\s+(?:[-—–|])\s+(.+)$/);
+                if (codeMatch) {
+                    kode = codeMatch[1].trim();
+                    nama = codeMatch[2].trim();
+                }
+
+                return { kode: kode, nama: nama, bidang: bidang };
+            }
+
+            function matchesTokens(text, searchExtra, query) {
+                var trimmed = (query || '').trim().toLowerCase();
+                if (!trimmed) return true;
+                var haystack = (text + ' ' + (searchExtra || '')).toLowerCase();
+                var tokens = trimmed.split(/\s+/);
+                for (var i = 0; i < tokens.length; i++) {
+                    if (haystack.indexOf(tokens[i]) === -1) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            window.initCoaSearchSelects = function(root) {
+                var scope = root || document;
+                var selects = scope.querySelectorAll('select.js-coa-select');
+
+                selects.forEach(function(select) {
+                    if (select.dataset.coaComboReady === '1') {
+                        return;
+                    }
+                    select.dataset.coaComboReady = '1';
+
+                    var isCompact = select.dataset.compact === 'true';
+                    var defaultPlaceholder = select.dataset.placeholder || 'Ketik kode atau nama akun...';
+
+                    var wrapper = document.createElement('div');
+                    wrapper.className = 'kp-coa-combo' + (isCompact ? ' is-compact' : '');
+                    select.parentNode.insertBefore(wrapper, select);
+                    wrapper.appendChild(select);
+                    select.classList.add('kp-coa-native-hidden');
+                    select.setAttribute('tabindex', '-1');
+
+                    var input = document.createElement('input');
+                    input.type = 'text';
+                    input.autocomplete = 'off';
+                    input.spellcheck = false;
+                    input.className = 'kp-coa-input';
+                    input.placeholder = defaultPlaceholder;
+
+                    var toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.tabIndex = -1;
+                    toggleBtn.className = 'kp-coa-toggle-btn';
+                    toggleBtn.setAttribute('aria-label', 'Buka daftar akun');
+                    toggleBtn.innerHTML = '<svg class="w-4 h-4 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
+
+                    wrapper.appendChild(input);
+                    wrapper.appendChild(toggleBtn);
+
+                    function getOptions() {
+                        var items = [];
+                        for (var i = 0; i < select.options.length; i++) {
+                            var opt = select.options[i];
+                            if (opt.disabled) continue;
+                            if (select.required && opt.value === '') continue;
+                            items.push({
+                                value: opt.value,
+                                text: opt.textContent.trim(),
+                                searchExtra: opt.dataset.search || '',
+                                code: opt.dataset.code || '',
+                                name: opt.dataset.name || '',
+                                badge: opt.dataset.badge || ''
+                            });
+                        }
+                        return items;
+                    }
+
+                    function getSelectedText() {
+                        if (select.selectedIndex < 0) return '';
+                        var opt = select.options[select.selectedIndex];
+                        if (!opt || opt.value === '') return '';
+                        return opt.textContent.trim();
+                    }
+
+                    function syncFromSelect() {
+                        var selectedText = getSelectedText();
+                        input.value = selectedText;
+                        input.placeholder = defaultPlaceholder;
+                    }
+
+                    var highlightedIndex = -1;
+                    var currentFiltered = [];
+
+                    function selectItem(item) {
+                        select.value = item.value;
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (window.jQuery) {
+                            window.jQuery(select).trigger('change');
+                        }
+                        closeActiveMenu(true);
+                    }
+
+                    function renderOptions(menu, filterText) {
+                        var options = getOptions();
+                        currentFiltered = options.filter(function(item) {
+                            var extraAll = [item.searchExtra, item.code, item.name, item.badge].filter(Boolean).join(' ');
+                            return matchesTokens(item.text, extraAll, filterText);
+                        });
+
+                        menu.innerHTML = '';
+                        menu.classList.remove('has-code-col', 'has-bidang-col');
+                        menu.style.removeProperty('--kp-code-col');
+                        menu.style.removeProperty('--kp-bidang-col');
+
+                        if (currentFiltered.length === 0) {
+                            highlightedIndex = -1;
+                            var emptyDiv = document.createElement('div');
+                            emptyDiv.className = 'kp-coa-empty';
+                            emptyDiv.textContent = 'Data tidak ditemukan';
+                            menu.appendChild(emptyDiv);
+                            return;
+                        }
+
+                        var activeVal = select.value;
+                        highlightedIndex = 0;
+                        if (filterText.trim() === '') {
+                            for (var k = 0; k < currentFiltered.length; k++) {
+                                if (currentFiltered[k].value === activeVal) {
+                                    highlightedIndex = k;
+                                    break;
+                                }
+                            }
+                        }
+
+                        currentFiltered.forEach(function(item, idx) {
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'kp-coa-option';
+                            if (item.value === activeVal) {
+                                btn.classList.add('is-selected');
+                            } else if (idx === highlightedIndex) {
+                                btn.classList.add('is-highlighted');
+                            }
+
+                            var parsed = parseCoaLabel(item.text, item);
+
+                            if (parsed.kode) {
+                                btn.classList.add('has-code');
+                                var codeSpan = document.createElement('span');
+                                codeSpan.className = 'kp-coa-opt-code';
+                                codeSpan.textContent = parsed.kode;
+                                btn.appendChild(codeSpan);
+                            }
+
+                            var nameSpan = document.createElement('span');
+                            nameSpan.className = 'kp-coa-opt-name';
+                            nameSpan.textContent = parsed.nama;
+                            nameSpan.title = parsed.nama;
+                            btn.appendChild(nameSpan);
+
+                            if (parsed.bidang) {
+                                btn.classList.add('has-bidang');
+                                var bidangSpan = document.createElement('span');
+                                bidangSpan.className = 'kp-coa-opt-bidang';
+                                bidangSpan.textContent = parsed.bidang;
+                                bidangSpan.title = parsed.bidang;
+                                btn.appendChild(bidangSpan);
+                            }
+
+                            btn.addEventListener('mouseenter', function() {
+                                highlightedIndex = idx;
+                                updateHighlight(menu);
+                            });
+
+                            btn.addEventListener('mousedown', function(e) {
+                                e.preventDefault();
+                                selectItem(item);
+                            });
+
+                            menu.appendChild(btn);
+                        });
+
+                        var maxCodeW = 0;
+                        menu.querySelectorAll('.kp-coa-opt-code').forEach(function(el) {
+                            maxCodeW = Math.max(maxCodeW, el.offsetWidth);
+                        });
+                        if (maxCodeW > 0) {
+                            menu.style.setProperty('--kp-code-col', Math.ceil(maxCodeW) + 'px');
+                            menu.classList.add('has-code-col');
+                        }
+
+                        var maxBidangW = 0;
+                        menu.querySelectorAll('.kp-coa-opt-bidang').forEach(function(el) {
+                            maxBidangW = Math.max(maxBidangW, el.offsetWidth);
+                        });
+                        if (maxBidangW > 0) {
+                            menu.style.setProperty('--kp-bidang-col', Math.min(168, Math.ceil(maxBidangW)) + 'px');
+                            menu.classList.add('has-bidang-col');
+                        }
+                    }
+
+                    function updateHighlight(menu) {
+                        var rows = menu.querySelectorAll('.kp-coa-option');
+                        rows.forEach(function(row, idx) {
+                            if (idx === highlightedIndex && !row.classList.contains('is-selected')) {
+                                row.classList.add('is-highlighted');
+                            } else {
+                                row.classList.remove('is-highlighted');
+                            }
+                        });
+                        if (rows[highlightedIndex]) {
+                            rows[highlightedIndex].scrollIntoView({ block: 'nearest' });
+                        }
+                    }
+
+                    function openMenu() {
+                        if (activeMenuState && activeMenuState.input === input) {
+                            return;
+                        }
+                        closeActiveMenu(true);
+
+                        var currentText = getSelectedText();
+                        input.value = '';
+                        input.placeholder = currentText || defaultPlaceholder;
+
+                        var menu = document.createElement('div');
+                        menu.className = 'kp-coa-menu';
+                        document.body.appendChild(menu);
+
+                        var state = {
+                            wrapper: wrapper,
+                            input: input,
+                            menu: menu,
+                            isCompact: isCompact,
+                            syncFromSelect: syncFromSelect
+                        };
+                        activeMenuState = state;
+                        wrapper.classList.add('is-open');
+
+                        renderOptions(menu, '');
+                        positionMenu(state);
+
+                        var selectedRow = menu.querySelector('.kp-coa-option.is-selected');
+                        if (selectedRow) {
+                            selectedRow.scrollIntoView({ block: 'nearest' });
+                        }
+                    }
+
+                    syncFromSelect();
+
+                    select.addEventListener('kp-sync', function() {
+                        syncFromSelect();
+                        if (activeMenuState && activeMenuState.input === input) {
+                            renderOptions(activeMenuState.menu, input.value);
+                            positionMenu(activeMenuState);
+                        }
+                    });
+
+                    select.addEventListener('change', function() {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            syncFromSelect();
+                        }
+                    });
+
+                    input.addEventListener('focus', function() {
+                        openMenu();
+                    });
+
+                    input.addEventListener('click', function() {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            openMenu();
+                        }
+                    });
+
+                    toggleBtn.addEventListener('mousedown', function(e) {
+                        e.preventDefault();
+                        if (activeMenuState && activeMenuState.input === input) {
+                            closeActiveMenu(true);
+                            input.blur();
+                        } else {
+                            input.focus();
+                        }
+                    });
+
+                    input.addEventListener('input', function() {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            openMenu();
+                        }
+                        if (activeMenuState) {
+                            renderOptions(activeMenuState.menu, input.value);
+                            positionMenu(activeMenuState);
+                        }
+                    });
+
+                    input.addEventListener('keydown', function(e) {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                                e.preventDefault();
+                                openMenu();
+                            }
+                            return;
+                        }
+
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            if (currentFiltered.length > 0) {
+                                highlightedIndex = (highlightedIndex + 1) % currentFiltered.length;
+                                updateHighlight(activeMenuState.menu);
+                            }
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            if (currentFiltered.length > 0) {
+                                highlightedIndex = (highlightedIndex - 1 + currentFiltered.length) % currentFiltered.length;
+                                updateHighlight(activeMenuState.menu);
+                            }
+                        } else if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (highlightedIndex >= 0 && currentFiltered[highlightedIndex]) {
+                                selectItem(currentFiltered[highlightedIndex]);
+                            }
+                        } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            closeActiveMenu(true);
+                            input.blur();
+                        } else if (e.key === 'Tab') {
+                            closeActiveMenu(true);
+                        }
+                    });
+
+                    input.addEventListener('blur', function() {
+                        window.setTimeout(function() {
+                            if (activeMenuState && activeMenuState.input === input) {
+                                closeActiveMenu(true);
+                            }
+                        }, 120);
+                    });
+
+                    select.addEventListener('change', function() {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            syncFromSelect();
+
+                    select.addEventListener('kp-sync', function() {
+                        syncFromSelect();
+                        if (activeMenuState && activeMenuState.input === input) {
+                            renderOptions(activeMenuState.menu, input.value);
+                            positionMenu(activeMenuState);
+                        }
+                    });
+
+                    select.addEventListener('change', function() {
+                        if (!activeMenuState || activeMenuState.input !== input) {
+                            syncFromSelect();
+                        }
+                    });
+                        }
+                    });
+
+                    select.addEventListener('focus', function() {
+                        input.focus();
+                    });
+                });
+            };
+
+            document.addEventListener('mousedown', function(e) {
+                if (!activeMenuState) return;
+                if (activeMenuState.wrapper.contains(e.target) || activeMenuState.menu.contains(e.target)) {
+                    return;
+                }
+                closeActiveMenu(true);
+            });
+
+            window.addEventListener('resize', function() {
+                if (activeMenuState) positionMenu(activeMenuState);
+            });
+
+            document.addEventListener('scroll', function(e) {
+                if (!activeMenuState) return;
+                if (activeMenuState.menu.contains(e.target)) return;
+                positionMenu(activeMenuState);
+            }, true);
+
+            $(document).ready(function() {
+                if ($(".js-example-placeholder-single").length > 0) {
+                    $(".js-example-placeholder-single").select2({
+                        placeholder: "Pilih...",
+                        allowClear: true,
+                        width: '100%'
+                    });
+                }
+
+                window.initCoaSearchSelects(document);
+
+                $(document).on('reset', 'form', function() {
+                    var form = this;
+                    window.setTimeout(function() {
+                        form.querySelectorAll('select.js-coa-select').forEach(function(sel) {
+                            sel.dispatchEvent(new Event('change'));
+                        });
+                    }, 0);
+                });
+            });
+        })();
     </script>
     <!-- Universal Automatic Thousands Separator (Format Titik Ribuan Rupiah Global) -->
     <script>

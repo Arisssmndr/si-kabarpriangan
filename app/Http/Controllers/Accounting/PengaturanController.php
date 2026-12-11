@@ -11,8 +11,10 @@ use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
 use App\Models\MasterPerkiraan;
 use App\Models\PeriodeAkuntansi;
+use App\Models\SistemConfig;
 use App\Models\TutupAnggaran;
 use App\Services\AccountingService;
+use App\Services\SirkulasiDataService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,17 +48,27 @@ class PengaturanController extends Controller
             $query->where('kepala', (int) $request->kepala);
         }
 
+        if ($request->filled('level') && $request->level !== 'all') {
+            $query->where('level', (int) $request->level);
+        }
+
+        if ($request->filled('tipe_coa') && $request->tipe_coa !== 'all') {
+            $query->where('is_header', $request->tipe_coa === 'header');
+        }
+
         if ($request->filled('saldo_normal') && $request->saldo_normal !== 'all') {
             $query->where('saldo_normal', strtolower($request->saldo_normal));
         }
 
         $daftarAkun = $query
             ->orderBy('kode_bidang')
+            ->orderBy('kode_perkiraan')
             ->orderBy('id')
             ->paginate(50)
             ->withQueryString();
 
         $daftarBidang = AkunPerkiraan::getDistinctBidang();
+        $levelMap = AkunPerkiraan::levelRoleMap();
 
         $totalSaldoAwalDebet = (float) AkunPerkiraan::where('saldo_normal', 'debet')->sum('saldo_awal');
         $totalSaldoAwalKredit = (float) AkunPerkiraan::where('saldo_normal', 'kredit')->sum('saldo_awal');
@@ -67,6 +79,8 @@ class PengaturanController extends Controller
             'total_bidang'          => $daftarBidang->count(),
             'total_neraca'          => AkunPerkiraan::whereIn('kepala', [1, 2, 3])->count(),
             'total_laba_rugi'       => AkunPerkiraan::whereNotIn('kepala', [1, 2, 3])->count(),
+            'total_header'          => AkunPerkiraan::where('is_header', true)->count(),
+            'total_detail'          => AkunPerkiraan::where('is_header', false)->count(),
             'total_saldo_awal'      => (float) AkunPerkiraan::sum('saldo_awal'),
             'saldo_awal_debet'      => $totalSaldoAwalDebet,
             'saldo_awal_kredit'     => $totalSaldoAwalKredit,
@@ -74,7 +88,7 @@ class PengaturanController extends Controller
             'is_saldo_awal_balanced'=> abs($selisihSaldoAwal) < 1.0,
         ];
 
-        return view('pages.accounting.pengaturan.coa', compact('daftarAkun', 'daftarBidang', 'stats'));
+        return view('pages.accounting.pengaturan.coa', compact('daftarAkun', 'daftarBidang', 'stats', 'levelMap'));
     }
 
     public function storeCoa(Request $request)
@@ -85,6 +99,8 @@ class PengaturanController extends Controller
             'kode_perkiraan'     => 'required|string|max:60',
             'nama_perkiraan'     => 'required|string|max:150',
             'kepala'             => 'nullable|integer|between:1,9',
+            'level'              => 'nullable|integer|between:1,9',
+            'is_header'          => 'nullable|boolean',
             'kategori'           => 'nullable|string|max:120',
             'saldo_normal'       => 'nullable|in:debet,kredit',
             'saldo_awal'         => 'nullable|numeric|min:0',
@@ -117,6 +133,13 @@ class PengaturanController extends Controller
         $kepala = $request->filled('kepala')
             ? (int) $request->kepala
             : AkunPerkiraan::deriveKepalaFromKode($kodePerkiraan);
+        $level = $request->filled('level')
+            ? (int) $request->level
+            : AkunPerkiraan::deriveLevelFromKode($kodePerkiraan);
+        $kodeInduk = AkunPerkiraan::deriveParentKodeFromKode($kodePerkiraan);
+        $isHeader = $request->has('is_header')
+            ? $request->boolean('is_header')
+            : AkunPerkiraan::deriveIsHeaderFromKode($kodePerkiraan, $request->nama_perkiraan);
         $saldoNormal = $request->input('saldo_normal')
             ?: AkunPerkiraan::deriveSaldoNormalFromKode($kodePerkiraan);
 
@@ -130,14 +153,17 @@ class PengaturanController extends Controller
             'kode_bidang'        => $kodeBidang,
             'nama_bidang'        => $namaBidang,
             'kode_perkiraan'     => $kodePerkiraan,
+            'kode_induk'         => $kodeInduk,
             'nama_perkiraan'     => trim((string) $request->nama_perkiraan),
             'kepala'             => $kepala,
+            'level'              => $level,
             'kategori'           => $request->input('kategori') ?: $namaBidang,
             'saldo_normal'       => $saldoNormal,
             'saldo_awal'         => (float) $request->input('saldo_awal', 0),
             'saldo_awal_tanggal' => $tglSaldoAwal,
             'entitas'            => 'Kabar Priangan',
             'status_aktif'       => true,
+            'is_header'          => $isHeader,
             'deskripsi'          => $request->deskripsi,
         ]);
 
@@ -169,6 +195,7 @@ class PengaturanController extends Controller
             'nama_perkiraan'     => 'nullable|string|max:150',
             'saldo_normal'       => 'nullable|in:debet,kredit',
             'status_aktif'       => 'nullable|boolean',
+            'is_header'          => 'nullable|boolean',
         ]);
 
         $akun = AkunPerkiraan::findOrFail($id);
@@ -186,6 +213,7 @@ class PengaturanController extends Controller
             'saldo_awal'         => $baru,
             'saldo_awal_tanggal' => $tglSaldoAwal,
             'status_aktif'       => $request->has('status_aktif') ? $request->boolean('status_aktif') : $akun->status_aktif,
+            'is_header'          => $request->has('is_header') ? $request->boolean('is_header') : $akun->is_header,
         ]);
 
         AuditLogAkuntansi::catat(
@@ -272,6 +300,10 @@ class PengaturanController extends Controller
                 $saldoAwalCsv = isset($cols[5]) && is_numeric($cols[5]) ? max(0, (float) $cols[5]) : null;
             }
 
+            $level = AkunPerkiraan::deriveLevelFromKode($kode);
+            $kodeInduk = AkunPerkiraan::deriveParentKodeFromKode($kode);
+            $isHeader = AkunPerkiraan::deriveIsHeaderFromKode($kode, $nama);
+
             $existing = AkunPerkiraan::where('kode_bidang', $kodeBidang)
                 ->where('kode_perkiraan', $kode)
                 ->first();
@@ -281,6 +313,8 @@ class PengaturanController extends Controller
                     'nama_bidang'    => $namaBidang,
                     'nama_perkiraan' => $nama,
                     'kepala'         => $kepala,
+                    'level'          => $level,
+                    'kode_induk'     => $kodeInduk,
                     'kategori'       => $kategori,
                     'saldo_normal'   => $saldoNormalRaw,
                     'status_aktif'   => true,
@@ -295,13 +329,16 @@ class PengaturanController extends Controller
                     'kode_bidang'    => $kodeBidang,
                     'nama_bidang'    => $namaBidang,
                     'kode_perkiraan' => $kode,
+                    'kode_induk'     => $kodeInduk,
                     'nama_perkiraan' => $nama,
                     'kepala'         => $kepala,
+                    'level'          => $level,
                     'kategori'       => $kategori,
                     'saldo_normal'   => $saldoNormalRaw,
                     'saldo_awal'     => $saldoAwalCsv ?? 0,
                     'entitas'        => 'Kabar Priangan',
                     'status_aktif'   => true,
+                    'is_header'      => $isHeader,
                 ]);
                 $imported++;
             }
@@ -691,5 +728,84 @@ class PengaturanController extends Controller
         ];
 
         return view('pages.accounting.pengaturan.audit_log', compact('logs', 'stats'));
+    }
+
+    /**
+     * Halaman CRUD Pengaturan Tarif Harga Eksemplar & Kebijakan Sirkulasi oleh Divisi Akuntansi.
+     * Divisi Sirkulasi hanya memiliki akses View-Only (Mode Baca) atas konfigurasi ini.
+     */
+    public function tarifSirkulasi()
+    {
+        $settings = app(SirkulasiDataService::class)->getConfig();
+        $isPastCutoff = now()->format('H:i') >= $settings['jam_cutoff'];
+
+        return view('pages.accounting.pengaturan.tarif_sirkulasi', compact('settings', 'isPastCutoff'));
+    }
+
+    public function updateTarifSirkulasi(Request $request)
+    {
+        $cleanNumber = fn ($val) => (int) preg_replace('/[^0-9]/', '', (string) $val);
+
+        $request->merge([
+            'sirkulasi_harga_agen_besar' => $cleanNumber($request->input('sirkulasi_harga_agen_besar')),
+            'sirkulasi_harga_eceran'     => $cleanNumber($request->input('sirkulasi_harga_eceran')),
+            'sirkulasi_harga_langganan'  => $cleanNumber($request->input('sirkulasi_harga_langganan')),
+            'sirkulasi_harga_cover_het'  => $cleanNumber($request->input('sirkulasi_harga_cover_het')),
+        ]);
+
+        $validated = $request->validate([
+            'sirkulasi_harga_agen_besar'   => 'required|integer|min:100',
+            'sirkulasi_harga_eceran'       => 'required|integer|min:100',
+            'sirkulasi_harga_langganan'    => 'required|integer|min:100',
+            'sirkulasi_harga_cover_het'    => 'required|integer|min:100',
+            'sirkulasi_isi_bendel'         => 'required|integer|min:10|max:500',
+            'sirkulasi_jam_cutoff'         => 'required|date_format:H:i',
+            'sirkulasi_batas_retur_persen' => 'required|numeric|min:0|max:100',
+            'sirkulasi_rasio_langganan'    => 'required|numeric|min:0|max:100',
+            'sirkulasi_rasio_konsinyasi'   => 'required|numeric|min:0|max:100',
+            'sirkulasi_rasio_gratis'       => 'required|numeric|min:0|max:100',
+        ]);
+
+        $totalRasio = (float) $validated['sirkulasi_rasio_langganan']
+            + (float) $validated['sirkulasi_rasio_konsinyasi']
+            + (float) $validated['sirkulasi_rasio_gratis'];
+
+        if (abs($totalRasio - 100) > 0.01) {
+            return back()->withInput()->withErrors([
+                'sirkulasi_rasio_langganan' => "Total rasio oplah (Langganan + Konsinyasi + Gratis) harus tepat 100% (saat ini {$totalRasio}%).",
+            ]);
+        }
+
+        $labels = [
+            'sirkulasi_harga_agen_besar'   => 'Tarif nett Agen Besar (Kategori 11) per eksemplar',
+            'sirkulasi_harga_eceran'       => 'Tarif jual konsinyasi/eceran koran per eksemplar',
+            'sirkulasi_harga_langganan'    => 'Tarif langganan rutin per eksemplar',
+            'sirkulasi_harga_cover_het'    => 'Harga Eceran Tertinggi (HET) cover koran',
+            'sirkulasi_isi_bendel'         => 'Jumlah eksemplar per ikat/bendel pengepakan percetakan',
+            'sirkulasi_jam_cutoff'         => 'Batas waktu (Cut-Off) input oplah distribusi harian',
+            'sirkulasi_batas_retur_persen' => 'Batas toleransi maksimal retur konsinyasi agen (%)',
+            'sirkulasi_rasio_langganan'    => 'Persentase rasio default jatah Langganan (%)',
+            'sirkulasi_rasio_konsinyasi'   => 'Persentase rasio default jatah Konsinyasi (%)',
+            'sirkulasi_rasio_gratis'       => 'Persentase rasio default jatah Gratis (%)',
+        ];
+
+        foreach ($validated as $key => $val) {
+            SistemConfig::set($key, $val, $labels[$key] ?? null);
+        }
+
+        AuditLogAkuntansi::catat(
+            'UPDATE_TARIF_SIRKULASI',
+            'MASTER',
+            sprintf(
+                'Pembaruan Tarif Sirkulasi oleh Akuntansi: Langganan Rp %s, Eceran Rp %s, Agen Besar Rp %s, HET Rp %s',
+                number_format($validated['sirkulasi_harga_langganan'], 0, ',', '.'),
+                number_format($validated['sirkulasi_harga_eceran'], 0, ',', '.'),
+                number_format($validated['sirkulasi_harga_agen_besar'], 0, ',', '.'),
+                number_format($validated['sirkulasi_harga_cover_het'], 0, ',', '.')
+            )
+        );
+
+        return redirect()->route('accounting.pengaturan.tarif-sirkulasi')
+            ->with('success', 'Tarif harga per eksemplar & pengaturan Sirkulasi berhasil disimpan dan otomatis berlaku ke Hitung Penjualan, Faktur, & Credit Note.');
     }
 }

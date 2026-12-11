@@ -64,7 +64,7 @@
             <form method="GET" action="{{ route('accounting.gl.buku-besar') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
                 <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Bidang / Unit</label>
-                    <select name="bidang" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="bidang" data-placeholder="Cari atau pilih bidang..." class="js-coa-select w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ ($bidangPilihan ?? 'all') === 'all' ? 'selected' : '' }}>Semua Bidang</option>
                         @foreach($daftarBidang ?? [] as $b)
                             <option value="{{ $b->kode_bidang }}" {{ ($bidangPilihan ?? 'all') === $b->kode_bidang ? 'selected' : '' }}>
@@ -75,7 +75,7 @@
                 </div>
                 <div class="sm:col-span-6 lg:col-span-4">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Akun Perkiraan</label>
-                    <select name="kode_perkiraan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="kode_perkiraan" data-placeholder="Cari kode atau nama akun..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         @foreach($daftarAkun as $item)
                             <option value="{{ $item->kode_perkiraan }}" {{ $akunPilihan === $item->kode_perkiraan ? 'selected' : '' }}>
                                 {{ $item->kode_perkiraan }} - {{ $item->nama_perkiraan }}@if($item->bidang_singkat && $item->bidang_singkat !== '-') ({{ $item->bidang_singkat }})@endif

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLogAkuntansi;
 use App\Models\DailyCutoff;
 use App\Models\MemoUnlock;
+use App\Models\PeriodeAkuntansi;
 use App\Models\SistemConfig;
 use App\Services\SirkulasiDataService;
 use Carbon\Carbon;
@@ -42,17 +43,24 @@ class JatahTutupController extends Controller
 
         $hasApprovedMemo = false;
         if (Schema::hasTable('memo_unlocks')) {
-            $dbMemoHarian = MemoUnlock::whereDate('tanggal_target', $tanggalPilihan)
-                ->where('tujuan_divisi', 'sirkulasi')
+            $dbMemoHarian = MemoUnlock::forDivision('sirkulasi')
+                ->whereDate('tanggal_target', $tanggalPilihan)
                 ->latest('id')
                 ->first();
 
             if ($dbMemoHarian) {
-                if ($dbMemoHarian->status === 'OPEN' && in_array($dbMemoHarian->status_akuntansi, ['APPROVED', 'DISETUJUI', 'TERKIRIM'], true)) {
+                if ($dbMemoHarian->isOpenActive()) {
                     $isLockedHarian = false;
                     $permintaanBukaHarian = null;
                     $hasApprovedMemo = true;
-                } elseif ($dbMemoHarian->status_akuntansi === 'PENDING' && !$permintaanBukaHarian) {
+                    session()->forget(['request_unlock_harian_' . $tanggalPilihan, 'locked_harian_' . $tanggalPilihan]);
+                    Cache::forget('request_unlock_harian_' . $tanggalPilihan);
+                    Cache::forget('locked_harian_' . $tanggalPilihan);
+                } elseif ($dbMemoHarian->isRejected() || $dbMemoHarian->isClosedCompleted()) {
+                    $permintaanBukaHarian = null;
+                    session()->forget('request_unlock_harian_' . $tanggalPilihan);
+                    Cache::forget('request_unlock_harian_' . $tanggalPilihan);
+                } elseif ($dbMemoHarian->isPending() && !$permintaanBukaHarian) {
                     $permintaanBukaHarian = (object)[
                         'id'                 => $dbMemoHarian->nomor_memo,
                         'mode'               => 'harian',
@@ -198,6 +206,45 @@ class JatahTutupController extends Controller
         $isLockedBulanan = session('locked_bulanan_' . $bulanPilihan, Cache::get('locked_bulanan_' . $bulanPilihan, false));
         $permintaanBukaBulanan = session('request_unlock_bulanan_' . $bulanPilihan, Cache::get('request_unlock_bulanan_' . $bulanPilihan, null));
 
+        if (Schema::hasTable('memo_unlocks')) {
+            $targetDateBulanCheck = $carbonBulan->copy()->endOfMonth()->toDateString();
+            $dbMemoBulanan = MemoUnlock::forDivision('sirkulasi')
+                ->whereDate('tanggal_target', $targetDateBulanCheck)
+                ->where('nomor_memo', 'like', 'REQ-ULK-B%')
+                ->latest('id')
+                ->first();
+
+            if ($dbMemoBulanan) {
+                if ($dbMemoBulanan->isOpenActive()) {
+                    $isLockedBulanan = false;
+                    $permintaanBukaBulanan = null;
+                    session()->forget(['request_unlock_bulanan_' . $bulanPilihan, 'locked_bulanan_' . $bulanPilihan]);
+                    Cache::forget('request_unlock_bulanan_' . $bulanPilihan);
+                    Cache::forget('locked_bulanan_' . $bulanPilihan);
+                } elseif ($dbMemoBulanan->isRejected() || $dbMemoBulanan->isClosedCompleted()) {
+                    $permintaanBukaBulanan = null;
+                    session()->forget('request_unlock_bulanan_' . $bulanPilihan);
+                    Cache::forget('request_unlock_bulanan_' . $bulanPilihan);
+                } elseif ($dbMemoBulanan->isPending() && !$permintaanBukaBulanan) {
+                    $permintaanBukaBulanan = (object)[
+                        'id'                 => $dbMemoBulanan->nomor_memo,
+                        'mode'               => 'bulanan',
+                        'target'             => $bulanPilihan,
+                        'target_label'       => $carbonBulan->translatedFormat('F Y'),
+                        'kategori_alasan'    => $dbMemoBulanan->kategori_urgensi ?: 'Penjualan Baru / Susulan Masuk',
+                        'alasan'             => $dbMemoBulanan->alasan,
+                        'estimasi_eksemplar' => (int) preg_replace('/[^0-9]/', '', (string) $dbMemoBulanan->spesifikasi_iklan),
+                        'estimasi_nominal'   => (float) $dbMemoBulanan->estimasi_nominal,
+                        'pemohon'            => $dbMemoBulanan->diketahui_oleh ?: 'Staf Sirkulasi',
+                        'pemohon_role'       => 'Divisi Sirkulasi & Distribusi',
+                        'status'             => 'PENDING',
+                        'status_label'       => 'Menunggu Otorisasi Akuntansi',
+                        'created_at'         => $dbMemoBulanan->created_at ? $dbMemoBulanan->created_at->format('Y-m-d H:i:s') : now()->format('Y-m-d H:i:s'),
+                    ];
+                }
+            }
+        }
+
         $riwayatClosingBulanan = collect([
             (object)['periode' => 'September 2026', 'periode_key' => '2026-09', 'total_oplah_cetak' => 375000, 'total_retur_eks' => 7420, 'rasio_retur' => 1.98, 'total_omset_bersih' => 1029224000, 'status' => 'LOCKED', 'status_label' => 'Ready to Pull Akunting', 'closed_at' => '2026-09-30 23:59:00', 'closed_by' => 'Manager Sirkulasi'],
             (object)['periode' => 'Agustus 2026', 'periode_key' => '2026-08', 'total_oplah_cetak' => 387500, 'total_retur_eks' => 8150, 'rasio_retur' => 2.10, 'total_omset_bersih' => 1062180000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi', 'closed_at' => '2026-08-31 23:59:00', 'closed_by' => 'Manager Sirkulasi'],
@@ -243,7 +290,7 @@ class JatahTutupController extends Controller
         $semuaPermintaanBuka = collect(session('semua_permintaan_buka', Cache::get('semua_permintaan_buka', [])));
 
         if (Schema::hasTable('memo_unlocks')) {
-            $dbMemos = MemoUnlock::where('tujuan_divisi', 'sirkulasi')
+            $dbMemos = MemoUnlock::forDivision('sirkulasi')
                 ->latest('id')
                 ->limit(15)
                 ->get();
@@ -258,7 +305,12 @@ class JatahTutupController extends Controller
                     $tgtLabel = $isBulanan
                         ? Carbon::parse($m->tanggal_target)->translatedFormat('F Y')
                         : Carbon::parse($m->tanggal_target)->translatedFormat('d F Y');
-                    $isApproved = ($m->status === 'OPEN' || in_array($m->status_akuntansi, ['APPROVED', 'DISETUJUI'], true));
+                    [$mStatus, $mLabel] = match (true) {
+                        $m->isRejected()        => ['REJECTED', 'Ditolak Akuntansi'],
+                        $m->isOpenActive()      => ['APPROVED', 'Disetujui & Dibuka Akuntansi'],
+                        $m->isClosedCompleted() => ['CLOSED', 'Selesai & Ditutup Kembali'],
+                        default                 => ['PENDING', 'Menunggu Otorisasi Akuntansi'],
+                    };
 
                     $semuaPermintaanBuka->push((object)[
                         'id'                 => $m->nomor_memo,
@@ -267,12 +319,13 @@ class JatahTutupController extends Controller
                         'target_label'       => $tgtLabel,
                         'kategori_alasan'    => $m->kategori_urgensi ?: 'Penjualan Baru / Susulan Masuk',
                         'alasan'             => $m->alasan,
+                        'catatan_akuntansi'  => $m->catatan_akuntansi,
                         'estimasi_eksemplar' => (int) preg_replace('/[^0-9]/', '', (string) $m->spesifikasi_iklan),
                         'estimasi_nominal'   => (float) $m->estimasi_nominal,
                         'pemohon'            => $m->diketahui_oleh ?: 'Staf Sirkulasi',
                         'pemohon_role'       => 'Divisi Sirkulasi & Distribusi',
-                        'status'             => $isApproved ? 'APPROVED' : 'PENDING',
-                        'status_label'       => $isApproved ? 'Disetujui & Dibuka Akuntansi' : 'Menunggu Otorisasi Akuntansi',
+                        'status'             => $mStatus,
+                        'status_label'       => $mLabel,
                         'created_at'         => $m->created_at ? $m->created_at->format('Y-m-d H:i:s') : now()->format('Y-m-d H:i:s'),
                     ]);
                 }
@@ -283,8 +336,8 @@ class JatahTutupController extends Controller
         $canDirectUnlock = $user && ($user->isAdmin() || $user->hasRole('akuntansi', 'accounting', 'keuangan'));
         $canManageCutoff = $user && ($user->isAdmin() || $user->hasRole('admin', 'administrator', 'manager', 'sirkulasi', 'akuntansi', 'accounting', 'keuangan'));
         $activeMemo = Schema::hasTable('memo_unlocks')
-            ? MemoUnlock::whereDate('tanggal_target', $tanggalPilihan)
-                ->where('tujuan_divisi', 'sirkulasi')
+            ? MemoUnlock::forDivision('sirkulasi')
+                ->whereDate('tanggal_target', $tanggalPilihan)
                 ->latest('id')
                 ->first()
             : null;
@@ -415,6 +468,10 @@ class JatahTutupController extends Controller
         }
 
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
+        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
+            return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
+                ->with('error', "Periode akuntansi {$periode} sudah ditutup permanen (Close Book). Pengajuan memo buka cut-off ditolak.");
+        }
         $formatPeriode = Carbon::parse($periode . '-01')->translatedFormat('F Y');
         $targetDateBulan = Carbon::parse($periode . '-01')->endOfMonth()->toDateString();
 
@@ -500,6 +557,11 @@ class JatahTutupController extends Controller
 
         if ($mode === 'harian') {
             $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
+            $periodeHarian = substr($tanggal, 0, 7);
+            if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeHarian)) {
+                return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'harian', 'tanggal' => $tanggal])
+                    ->with('error', "Periode akuntansi {$periodeHarian} sudah ditutup permanen (Close Book). Pengajuan memo buka cut-off ditolak.");
+            }
             $formatTanggal = Carbon::parse($tanggal)->translatedFormat('d F Y');
             $isLocked = $this->sirkulasi->isTanggalJatahLocked($tanggal);
 
@@ -565,6 +627,10 @@ class JatahTutupController extends Controller
             session()->put('semua_permintaan_buka', $semua);
             Cache::put('semua_permintaan_buka', $semua, now()->addDays(7));
 
+            if (Schema::hasTable('audit_log_akuntansi')) {
+                AuditLogAkuntansi::catat('AJUKAN_CUTOFF', 'SIRKULASI', "Pengajuan Memo Buka Cut-Off Sirkulasi Harian {$requestId} untuk tanggal {$tanggal} oleh {$operator}");
+            }
+
             $msg = "Memo permohonan pembukaan transaksi harian tanggal {$formatTanggal} ({$tanggal}) BERHASIL DIKIRIM ke Divisi Akuntansi (Nomor: {$requestId}).";
             if ($request->filled('redirect_to')) {
                 return redirect($request->input('redirect_to'))->with('success', $msg);
@@ -574,6 +640,10 @@ class JatahTutupController extends Controller
         }
 
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
+        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
+            return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
+                ->with('error', "Periode akuntansi {$periode} sudah ditutup permanen (Close Book). Pengajuan memo buka cut-off ditolak.");
+        }
         $formatPeriode = Carbon::parse($periode . '-01')->translatedFormat('F Y');
         $targetDateBulan = Carbon::parse($periode . '-01')->endOfMonth()->toDateString();
         $isLocked = session('locked_bulanan_' . $periode, Cache::get('locked_bulanan_' . $periode, false));
@@ -640,6 +710,10 @@ class JatahTutupController extends Controller
         session()->put('semua_permintaan_buka', $semua);
         Cache::put('semua_permintaan_buka', $semua, now()->addDays(7));
 
+        if (Schema::hasTable('audit_log_akuntansi')) {
+            AuditLogAkuntansi::catat('AJUKAN_CUTOFF', 'SIRKULASI', "Pengajuan Memo Buka Cut-Off Sirkulasi Bulanan {$requestId} untuk periode {$periode} oleh {$operator}");
+        }
+
         return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
             ->with('success', "Memo permohonan pembukaan transaksi bulanan periode {$formatPeriode} BERHASIL DIKIRIM ke Divisi Akuntansi (Tiket: {$requestId}).");
     }
@@ -657,8 +731,8 @@ class JatahTutupController extends Controller
             Cache::forget('request_unlock_harian_' . $tanggal);
 
             if (Schema::hasTable('memo_unlocks')) {
-                MemoUnlock::whereDate('tanggal_target', $tanggal)
-                    ->where('tujuan_divisi', 'sirkulasi')
+                MemoUnlock::forDivision('sirkulasi')
+                    ->whereDate('tanggal_target', $tanggal)
                     ->where('status_akuntansi', 'PENDING')
                     ->delete();
             }
@@ -679,8 +753,8 @@ class JatahTutupController extends Controller
         Cache::forget('request_unlock_bulanan_' . $periode);
 
         if (Schema::hasTable('memo_unlocks')) {
-            MemoUnlock::whereDate('tanggal_target', $targetDateBulan)
-                ->where('tujuan_divisi', 'sirkulasi')
+            MemoUnlock::forDivision('sirkulasi')
+                ->whereDate('tanggal_target', $targetDateBulan)
                 ->where('status_akuntansi', 'PENDING')
                 ->delete();
         }
@@ -690,6 +764,10 @@ class JatahTutupController extends Controller
             ->values()->all();
         session()->put('semua_permintaan_buka', $semua);
         Cache::put('semua_permintaan_buka', $semua, now()->addDays(7));
+
+        if (Schema::hasTable('audit_log_akuntansi')) {
+            AuditLogAkuntansi::catat('AJUKAN_CUTOFF', 'SIRKULASI', "Pengajuan Memo Buka Cut-Off Sirkulasi Bulanan {$requestId} untuk periode {$periode} oleh {$operator}");
+        }
 
         return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
             ->with('success', "Permintaan pembukaan kunci transaksi bulanan periode {$periode} telah dibatalkan.");

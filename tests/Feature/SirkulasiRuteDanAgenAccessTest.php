@@ -300,4 +300,103 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
         $printResp->assertDontSee('Agen Intan Garut');
         $printResp->assertSee('125 eks');
     }
+
+    public function test_auto_kode_agen_generates_sequential_four_digits_from_0001(): void
+    {
+        // Agen yang ada di DatabaseSeeder memakai format AG-..., jadi auto-number 4 digit mulai dari 0001
+        $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
+            'kode_agen'     => '',
+            'nama_agen'     => 'Agen Urut Pertama',
+            'kategori'      => '11',
+            'wilayah_kode'  => '01',
+            'jurusan_kode'  => '01',
+            'jatah_default' => 100,
+        ])->assertRedirect(route('accounting.sirkulasi.agen'));
+
+        $this->assertDatabaseHas('agens', [
+            'kode_agen' => '0001',
+            'nama_agen' => 'Agen Urut Pertama',
+        ]);
+
+        // Agen kedua otomatis mendapat 0002
+        $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
+            'nama_agen'     => 'Agen Urut Kedua',
+            'kategori'      => '11',
+            'wilayah_kode'  => '01',
+            'jurusan_kode'  => '01',
+            'jatah_default' => 120,
+        ])->assertRedirect(route('accounting.sirkulasi.agen'));
+
+        $this->assertDatabaseHas('agens', [
+            'kode_agen' => '0002',
+            'nama_agen' => 'Agen Urut Kedua',
+        ]);
+
+        // Input angka pendek < 4 digit di-pad otomatis menjadi 4 digit
+        $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
+            'kode_agen'     => '5',
+            'nama_agen'     => 'Agen Pad Lima',
+            'kategori'      => '99',
+            'wilayah_kode'  => '01',
+            'jurusan_kode'  => '01',
+            'jatah_default' => 50,
+        ])->assertRedirect(route('accounting.sirkulasi.agen'));
+
+        $this->assertDatabaseHas('agens', [
+            'kode_agen' => '0005',
+            'nama_agen' => 'Agen Pad Lima',
+        ]);
+    }
+
+    public function test_tarif_sirkulasi_crud_hanya_di_accounting_dan_sirkulasi_view_only(): void
+    {
+        \App\Models\SistemConfig::set('sirkulasi_harga_langganan', 2100, 'init');
+        \App\Models\SistemConfig::set('sirkulasi_harga_eceran', 2100, 'init');
+
+        // 1. Role Sirkulasi hanya bisa View-Only pada /sirkulasi/pengaturan
+        $resSirkGet = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.pengaturan.index'));
+        $resSirkGet->assertStatus(200);
+        $resSirkGet->assertSee('Mode Baca (View-Only)');
+        $resSirkGet->assertSee('<fieldset disabled', false);
+        $resSirkGet->assertDontSee('Simpan Pengaturan');
+
+        // 2. Role Sirkulasi ditolak jika memaksa POST update tarif
+        $resSirkPost = $this->actingAs($this->userSirkulasi)->post(route('sirkulasi.pengaturan.update'), [
+            'sirkulasi_harga_langganan'    => 9999,
+            'sirkulasi_harga_eceran'       => 9999,
+            'sirkulasi_harga_agen_besar'   => 9999,
+            'sirkulasi_harga_cover_het'    => 9999,
+            'sirkulasi_isi_bendel'         => 25,
+            'sirkulasi_jam_cutoff'         => '14:00',
+            'sirkulasi_batas_retur_persen' => 20,
+            'sirkulasi_rasio_langganan'    => 60,
+            'sirkulasi_rasio_konsinyasi'   => 30,
+            'sirkulasi_rasio_gratis'       => 10,
+        ]);
+        $resSirkPost->assertRedirect();
+        $resSirkPost->assertSessionHas('error');
+        $this->assertEquals('2100', (string) \App\Models\SistemConfig::get('sirkulasi_harga_langganan'));
+
+        // 3. Role Accounting bisa membuka halaman CRUD & mengubah tarif
+        $this->actingAs($this->userAccounting)
+            ->get(route('accounting.pengaturan.tarif-sirkulasi'))
+            ->assertStatus(200)
+            ->assertSee('Tarif');
+
+        $this->actingAs($this->userAccounting)->post(route('accounting.pengaturan.tarif-sirkulasi.update'), [
+            'sirkulasi_harga_langganan'    => 2200,
+            'sirkulasi_harga_eceran'       => 2400,
+            'sirkulasi_harga_agen_besar'   => 2150,
+            'sirkulasi_harga_cover_het'    => 3500,
+            'sirkulasi_isi_bendel'         => 25,
+            'sirkulasi_jam_cutoff'         => '14:00',
+            'sirkulasi_batas_retur_persen' => 20,
+            'sirkulasi_rasio_langganan'    => 60,
+            'sirkulasi_rasio_konsinyasi'   => 30,
+            'sirkulasi_rasio_gratis'       => 10,
+        ])->assertSessionHas('success');
+
+        $this->assertEquals('2200', (string) \App\Models\SistemConfig::get('sirkulasi_harga_langganan'));
+        $this->assertEquals('2400', (string) \App\Models\SistemConfig::get('sirkulasi_harga_eceran'));
+    }
 }

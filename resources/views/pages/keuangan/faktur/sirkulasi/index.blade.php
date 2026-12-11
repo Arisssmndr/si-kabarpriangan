@@ -41,6 +41,8 @@
             @include('pages.keuangan.faktur.partials.tabs', ['activeTab' => 'sirkulasi', 'activeCategory' => 'sirkulasi'])
         </div>
 
+        @include('pages.keuangan.faktur.partials.accounting_hold_alert')
+
         <!-- KPI Ringkas Faktur Sirkulasi -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">

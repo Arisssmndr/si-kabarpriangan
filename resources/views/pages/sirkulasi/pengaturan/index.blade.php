@@ -1,6 +1,7 @@
 <x-app-layout>
     <div class="space-y-5">
 
+        @php $readOnlyTarif = empty($canManageTarif); @endphp
         <form method="POST" action="{{ route('sirkulasi.pengaturan.update') }}" class="space-y-5">
             @csrf
 
@@ -9,9 +10,16 @@
                 <div class="flex items-center gap-3.5 min-w-0">
                     <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
                     <div class="min-w-0">
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">
-                            Tarif &amp; Pengaturan Sirkulasi
-                        </h1>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+                                Tarif &amp; Pengaturan Sirkulasi
+                            </h1>
+                            @if($readOnlyTarif)
+                                <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-300">
+                                    Mode Baca (View-Only)
+                                </span>
+                            @endif
+                        </div>
                         <p class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate max-w-xl" title="Pengaturan tarif harga koran, operasional distribusi, dan jam cut-off harian.">
                             Pengaturan tarif harga koran, operasional distribusi, dan jam cut-off harian.
                         </p>
@@ -23,15 +31,29 @@
                        class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition whitespace-nowrap">
                         Input Oplah Harian
                     </a>
-                    <button type="submit"
-                            class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Simpan Pengaturan</span>
-                    </button>
+                    @if(!$readOnlyTarif)
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Simpan Pengaturan</span>
+                        </button>
+                    @endif
                 </div>
             </div>
+
+            @if($readOnlyTarif)
+                <div class="p-3.5 bg-kp-blue-50/70 border border-kp-blue-200 text-kp-blue-900 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-2xs">
+                    <span><strong>Mode Baca Divisi Sirkulasi:</strong> Pengaturan harga per eksemplar (Langganan, Eceran, Agen Besar, HET) dan komposisi oplah dikelola terpusat oleh Divisi Akuntansi melalui menu <em>Tarif Sirkulasi</em>.</span>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-2xs">
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
 
             @if(session('success'))
                 <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-2xs">
@@ -54,7 +76,7 @@
             @endif
 
             <!-- 3 Kartu Pengaturan Bersih & Simpel (60-30-10) -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+            <fieldset {{ $readOnlyTarif ? 'disabled' : '' }} class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
 
                 <!-- 1. Tarif Koran -->
                 <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
@@ -228,21 +250,23 @@
                     </div>
                 </div>
 
-            </div>
+            </fieldset>
 
-            <!-- Footer Simpan -->
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between gap-3">
-                <span class="text-xs text-slate-500">
-                    Perubahan langsung berlaku untuk seluruh operasional sirkulasi.
-                </span>
-                <button type="submit"
-                        class="inline-flex items-center justify-center gap-2 h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer shrink-0">
-                    <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Simpan Pengaturan</span>
-                </button>
-            </div>
+            @if(!$readOnlyTarif)
+                <!-- Footer Simpan -->
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between gap-3">
+                    <span class="text-xs text-slate-500">
+                        Perubahan langsung berlaku untuk seluruh operasional sirkulasi.
+                    </span>
+                    <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer shrink-0">
+                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>Simpan Pengaturan</span>
+                    </button>
+                </div>
+            @endif
 
         </form>
 

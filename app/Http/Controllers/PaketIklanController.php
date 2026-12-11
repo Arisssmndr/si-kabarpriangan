@@ -156,7 +156,8 @@ class PaketIklanController extends Controller
             'minimal_baris'   => (int) SistemConfig::get('minimal_baris', 2),
             'maks_karakter'   => (int) SistemConfig::get('maksimal_karakter_per_baris', 32),
             'tarif_portal'    => (int) SistemConfig::get('tarif_portal_berita', 750000),
-            'unlocked_dates'  => MemoUnlock::where('status', 'OPEN')
+            'unlocked_dates'  => MemoUnlock::approvedOpen()
+                ->forDivision('iklan')
                 ->whereDate('tanggal_target', '>=', now('Asia/Jakarta')->toDateString())
                 ->pluck('tanggal_target')
                 ->map(fn($d) => Carbon::parse($d)->toDateString())

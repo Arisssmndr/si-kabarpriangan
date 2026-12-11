@@ -278,16 +278,22 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Bidang / Cost Center Anggaran</label>
-                                <select name="kode_bidang" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                <select name="kode_bidang" data-placeholder="-- Otomatis dari Bidang COA --" class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                     <option value="">-- Otomatis dari Bidang COA --</option>
                                     @foreach($daftarBidang ?? [] as $kBid => $bInfo)
-                                        <option value="{{ $kBid }}">{{ $bInfo['nama_lengkap'] ?? $kBid }}</option>
+                                        @php
+                                            $namaBid = $bInfo['nama_lengkap'] ?? $kBid;
+                                            $namaBidClean = trim((string) preg_replace('/^\d+\s*[-–]\s*/', '', $namaBid));
+                                        @endphp
+                                        <option value="{{ $kBid }}"
+                                                data-code="{{ $kBid }}"
+                                                data-name="{{ $namaBidClean }}">{{ $namaBid }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pos Akun Beban / Persediaan (Debet GL)</label>
-                                <select name="kode_perkiraan_beban" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                                <select name="kode_perkiraan_beban" required data-placeholder="Cari akun beban..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                     @foreach($daftarAkunBeban as $akun)
                                         <option value="{{ $akun->kode_perkiraan }}">{{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}</option>
                                     @endforeach
@@ -385,7 +391,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sumber Kas / Rekening Bank</label>
-                            <select name="kode_perkiraan_kas_bank" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <select name="kode_perkiraan_kas_bank" required data-placeholder="Cari akun kas / bank..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
                                 @foreach($akunPembayaran as $kode => $nama)
                                     <option value="{{ $kode }}">{{ $kode }} - {{ $nama }}</option>
                                 @endforeach

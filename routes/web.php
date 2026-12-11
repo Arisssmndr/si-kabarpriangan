@@ -20,6 +20,7 @@ use App\Http\Controllers\PengajuanAnggaranDivisiController;
 use App\Http\Controllers\Keuangan\AnggaranController;
 use App\Http\Controllers\Keuangan\FakturController;
 use App\Http\Controllers\Keuangan\InkasoController;
+use App\Http\Controllers\Keuangan\InvoiceIklanController;
 use App\Http\Controllers\Keuangan\KasController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Sirkulasi\AgenController as SirkulasiAgenController;
@@ -280,6 +281,20 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
         Route::get('/{id}/surat-tugas', [FakturController::class, 'cetakSuratTugas'])->where('id', '[0-9]+')->name('surat-tugas');
     });
 
+    // A2. Modul Invoice & Kwitansi Iklan Resmi (Divisi Faktur - Role Keuangan)
+    Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,administrator')->prefix('invoice')->name('invoice.')->group(function () {
+        Route::get('/', [InvoiceIklanController::class, 'index'])->name('index');
+        Route::get('/create', [InvoiceIklanController::class, 'create'])->name('create');
+        Route::post('/', [InvoiceIklanController::class, 'store'])->name('store');
+        Route::get('/cari-order', [InvoiceIklanController::class, 'searchOrder'])->name('cari-order');
+        Route::get('/{id}', [InvoiceIklanController::class, 'show'])->where('id', '[0-9]+')->name('show');
+        Route::get('/{id}/edit', [InvoiceIklanController::class, 'edit'])->where('id', '[0-9]+')->name('edit');
+        Route::put('/{id}', [InvoiceIklanController::class, 'update'])->where('id', '[0-9]+')->name('update');
+        Route::delete('/{id}', [InvoiceIklanController::class, 'destroy'])->where('id', '[0-9]+')->name('destroy');
+        Route::get('/{id}/cetak-invoice', [InvoiceIklanController::class, 'cetakInvoice'])->where('id', '[0-9]+')->name('cetak-invoice');
+        Route::get('/{id}/cetak-kwitansi', [InvoiceIklanController::class, 'cetakKwitansi'])->where('id', '[0-9]+')->name('cetak-kwitansi');
+    });
+
     // B. Modul Penagihan Lapangan (Inkaso)
     // 1. Khusus Admin Faktur & Keuangan: Atur Penugasan & Daftar Faktur Lapangan Desktop
     Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
@@ -403,6 +418,7 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::get('/buka-data', [AccountingKartuIklanController::class, 'iklanBukaData'])->name('buka-data');
         Route::post('/buka-data', [AccountingKartuIklanController::class, 'prosesIklanBukaData'])->name('buka-data.proses');
         Route::post('/proses-buka-data', [AccountingKartuIklanController::class, 'prosesIklanBukaData'])->name('proses-buka-data');
+        Route::post('/buka-data/tutup', [AccountingKartuIklanController::class, 'tutupIklanBukaData'])->name('buka-data.tutup');
         Route::post('/batal-dp-insentif', [AccountingKartuIklanController::class, 'prosesBatalDpInsentif'])->name('batal-dp-insentif');
         Route::post('/unpull-pembayaran', [AccountingKartuIklanController::class, 'prosesUnpullPembayaranIklan'])->name('unpull-pembayaran');
         Route::get('/belanja', [AccountingKartuIklanController::class, 'iklanBelanja'])->name('belanja');
@@ -431,6 +447,7 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::get('/agen/{id}/saldo', [AccountingKartuSirkulasiController::class, 'sirkulasiAgenSaldo'])->name('agen-saldo');
         Route::get('/buka-data', [AccountingKartuSirkulasiController::class, 'sirkulasiBukaData'])->name('buka-data');
         Route::post('/buka-data', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiBukaData'])->name('buka-data.proses');
+        Route::post('/buka-data/tutup', [AccountingKartuSirkulasiController::class, 'tutupSirkulasiBukaData'])->name('buka-data.tutup');
     });
 
     // Cetak Dokumen Memo Otorisasi Buka Data
@@ -504,6 +521,8 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::patch('/coa/{id}/saldo-awal', [AccountingPengaturanController::class, 'updateSaldoAwalCoa'])->name('coa.saldo-awal');
         Route::get('/mapping', [AccountingPengaturanController::class, 'accountMapping'])->name('mapping');
         Route::post('/mapping', [AccountingPengaturanController::class, 'updateAccountMapping'])->name('mapping.update');
+        Route::get('/tarif-sirkulasi', [AccountingPengaturanController::class, 'tarifSirkulasi'])->name('tarif-sirkulasi');
+        Route::post('/tarif-sirkulasi', [AccountingPengaturanController::class, 'updateTarifSirkulasi'])->name('tarif-sirkulasi.update');
         Route::get('/tutup-buku', [AccountingPengaturanController::class, 'tutupBuku'])->name('tutup-buku');
         Route::post('/tutup-buku', [AccountingPengaturanController::class, 'prosesTutupBuku'])->name('tutup-buku.proses');
         Route::post('/tutup-buku/buka', [AccountingPengaturanController::class, 'bukaTutupBuku'])->name('tutup-buku.buka');
@@ -625,6 +644,9 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,admin_keuang
 
         // Verifikasi & Otorisasi Setoran Inkaso Lapangan (Scan Barcode BSK)
         Route::get('/kasir/penerimaan/inkaso', [KasirController::class, 'penerimaanInkaso'])->name('kasir.penerimaan.inkaso');
+        Route::post('/kasir/penerimaan/inkaso/scan-queue', [KasirController::class, 'stageBskScan'])->name('kasir.penerimaan.inkaso.scan-queue');
+        Route::delete('/kasir/penerimaan/inkaso/{id}/scan-queue', [KasirController::class, 'unstageBskScan'])->name('kasir.penerimaan.inkaso.unstage');
+        Route::post('/kasir/penerimaan/inkaso/approve-batch', [KasirController::class, 'approveSetoranInkasoBatch'])->name('kasir.penerimaan.inkaso.approve-batch');
         Route::post('/kasir/penerimaan/inkaso/{id}/approve', [KasirController::class, 'approveSetoranInkaso'])->name('kasir.penerimaan.inkaso.approve');
         Route::post('/kasir/penerimaan/inkaso/{id}/reject', [KasirController::class, 'rejectSetoranInkaso'])->name('kasir.penerimaan.inkaso.reject');
         Route::get('/kasir/api/scan-bsk/{token}', [KasirController::class, 'scanBskApi'])->name('kasir.api.scan-bsk');

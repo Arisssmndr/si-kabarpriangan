@@ -604,4 +604,230 @@ class AccountingEnterpriseCompletionTest extends TestCase
         $resBudget->assertStatus(200);
         $resBudget->assertSee('Perbandingan RAB vs Realisasi Aktual GL per Bidang');
     }
+
+    public function test_cn_sirkulasi_splits_langganan_and_eceran_and_posts_to_gl_with_cross_month_billing(): void
+    {
+        $agen = \App\Models\Agen::create([
+            'kode_agen'     => '0099',
+            'nama_agen'     => 'Agen Cihideung Sirkulasi',
+            'wilayah'       => 'Tasikmalaya',
+            'kategori'      => '99',
+            'jatah_default' => 70,
+            'saldo_piutang' => 140000,
+            'status'        => 'aktif',
+        ]);
+
+        $periodeLalu = now()->subMonth()->format('Y-m');
+        $tglSekarang = now()->toDateString();
+
+        // Buat faktur bulanan periode bulan lalu (misal November ditagih di Desember)
+        $fakturLalu = \App\Models\SirkulasiFakturBulanan::create([
+            'no_faktur'            => 'FAK-SRK-TEST-099',
+            'periode_bulan'        => $periodeLalu,
+            'agen_id'              => $agen->id,
+            'kode_agen'            => $agen->kode_agen,
+            'nama_agen'            => $agen->nama_agen,
+            'kategori_agen'        => '99',
+            'wilayah'              => 'Tasikmalaya',
+            'total_oplah_kirim'    => 70,
+            'total_retur_eks'      => 0,
+            'oplah_bersih'         => 70,
+            'tarif_per_eks'        => 2000,
+            'total_tagihan_kotor'  => 140000,
+            'total_potongan_retur' => 0,
+            'total_tagihan_bersih' => 140000,
+            'total_terbayar'       => 120000,
+            'sisa_piutang'         => 20000,
+            'status_pembayaran'    => 'sebagian',
+            'tanggal_faktur'       => now()->subMonth()->endOfMonth()->toDateString(),
+            'jatuh_tempo'          => now()->toDateString(),
+        ]);
+
+        // Uji endpoint saldo mengembalikan periode_detail terpisah Langganan & Eceran
+        $resSaldo = $this->actingAs($this->accountingUser)->getJson(
+            route('accounting.sirkulasi.agen-saldo', ['id' => $agen->id, 'periode' => $periodeLalu])
+        );
+        $resSaldo->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('periode_detail.periode', $periodeLalu)
+            ->assertJsonPath('periode_detail.faktur_bulanan.no_faktur', 'FAK-SRK-TEST-099');
+
+        // Input CN terpisah: Langganan 50 kirim - 45 terjual = 5 @ Rp 2.000 = 10.000
+        //                    Eceran    20 kirim - 15 terjual = 5 @ Rp 2.000 = 10.000
+        $resStore = $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.koreksi.store'), [
+            'agen_id'               => $agen->id,
+            'tanggal'               => $tglSekarang,
+            'periode_tagihan'       => $periodeLalu,
+            'kirim_langganan_eks'   => 50,
+            'terjual_langganan_eks' => 45,
+            'harga_langganan'       => 2000,
+            'kirim_eceran_eks'      => 20,
+            'terjual_eceran_eks'    => 15,
+            'harga_eceran'          => 2000,
+            'alasan'                => 'BAPR retur langganan 5 eks & eceran 5 eks',
+        ]);
+        $resStore->assertSessionHas('success');
+
+        $cn = \App\Models\KoreksiPiutang::where('jenis', 'sirkulasi')
+            ->where('faktur_id', $agen->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertEquals($periodeLalu, $cn->periode_tagihan);
+        $this->assertEquals(50, $cn->kirim_langganan_eks);
+        $this->assertEquals(45, $cn->terjual_langganan_eks);
+        $this->assertEquals(5, $cn->eksemplar_langganan);
+        $this->assertEquals(10000.0, (float) $cn->nominal_koreksi_langganan);
+        $this->assertEquals(20, $cn->kirim_eceran_eks);
+        $this->assertEquals(15, $cn->terjual_eceran_eks);
+        $this->assertEquals(5, $cn->eksemplar_eceran);
+        $this->assertEquals(10000.0, (float) $cn->nominal_koreksi_eceran);
+        $this->assertEquals(20000.0, (float) $cn->jumlah_koreksi);
+        $this->assertEquals(120000.0, (float) $cn->saldo_setelah_koreksi);
+
+        // Pastikan Jurnal Umum berkode referensi CN-SIR & memisahkan pasangan jurnal Langganan (.00) dan Eceran (.01)
+        $jurnal = \App\Models\JurnalUmum::with('details')->findOrFail($cn->jurnal_umum_id);
+        $this->assertStringStartsWith('CN-SIR-', $jurnal->referensi);
+        $this->assertEquals(20000.0, (float) $jurnal->total_debet);
+        $this->assertEquals(20000.0, (float) $jurnal->total_kredit);
+        $this->assertCount(4, $jurnal->details);
+        $detCnL = $jurnal->details->first(fn ($d) => str_ends_with((string) $d->kode_perkiraan, '.00') && (float) $d->debet > 0);
+        $detCnE = $jurnal->details->first(fn ($d) => str_ends_with((string) $d->kode_perkiraan, '.01') && (float) $d->debet > 0);
+        $this->assertNotNull($detCnL);
+        $this->assertNotNull($detCnE);
+        $this->assertEquals(10000.0, (float) $detCnL->debet);
+        $this->assertEquals(10000.0, (float) $detCnE->debet);
+        $this->assertNotEquals($detCnL->no_jurnal_baris, $detCnE->no_jurnal_baris);
+
+        // Pastikan Faktur Bulanan periode bulan lalu otomatis tersinkron & sisa piutang jadi 0 (lunas)
+        $fakturLalu->refresh();
+        $this->assertEquals(10, (int) $fakturLalu->total_retur_eks);
+        $this->assertEquals(20000.0, (float) $fakturLalu->total_potongan_retur);
+        $this->assertEquals(0.0, (float) $fakturLalu->sisa_piutang);
+        $this->assertSame('lunas', $fakturLalu->status_pembayaran);
+
+        // Cek halaman daftar CN & cetak CN merender rincian terpisah cleanly
+        $this->actingAs($this->accountingUser)->get(route('accounting.sirkulasi.koreksi'))
+            ->assertStatus(200)
+            ->assertSee('Sisa Langganan')
+            ->assertSee('Sisa Eceran')
+            ->assertSee($cn->no_bukti);
+
+        $this->actingAs($this->accountingUser)->get(route('accounting.sirkulasi.koreksi.cetak', $cn->id))
+            ->assertStatus(200)
+            ->assertSee('Retur / Sisa Langganan')
+            ->assertSee('Retur / Sisa Eceran');
+    }
+
+    public function test_sirkulasi_hanya_menghitung_langganan_dan_eceran_dan_cn_langsung_menggunakan_tarif_dinamis(): void
+    {
+        // 1. Accounting update tarif dinamis dari menu Tarif & Harga Sirkulasi
+        $this->actingAs($this->accountingUser)->post(route('accounting.pengaturan.tarif-sirkulasi.update'), [
+            'sirkulasi_harga_langganan'    => 2100,
+            'sirkulasi_harga_eceran'       => 2300,
+            'sirkulasi_harga_agen_besar'   => 2100,
+            'sirkulasi_harga_cover_het'    => 3000,
+            'sirkulasi_isi_bendel'         => 25,
+            'sirkulasi_jam_cutoff'         => '14:00',
+            'sirkulasi_batas_retur_persen' => 20,
+            'sirkulasi_rasio_langganan'    => 60,
+            'sirkulasi_rasio_konsinyasi'   => 30,
+            'sirkulasi_rasio_gratis'       => 10,
+        ])->assertSessionHas('success');
+
+        $agen = \App\Models\Agen::create([
+            'kode_agen'     => '0101',
+            'nama_agen'     => 'Agen BAPR Dinamis',
+            'wilayah'       => 'Tasikmalaya',
+            'kategori'      => '12',
+            'jatah_default' => 0,
+            'saldo_piutang' => 0,
+            'status'        => 'aktif',
+        ]);
+
+        // 2. Insidentil, pengenalan, dan gratis tidak dihitung ke nilai tagihan
+        $svc = app(\App\Services\AccountingService::class);
+        $pricing = $svc->getSirkulasiPricing();
+        $nilai = $svc->hitungNilaiJatahAgenHarian($agen, [
+            'langganan'  => 10,
+            'konsinyasi' => 5,
+            'insidentil' => 15,
+            'pengenalan' => 10,
+            'gratis'     => 5,
+        ], $pricing);
+
+        $this->assertEquals(45, $nilai['eks_total']);
+        $this->assertEquals(15, $nilai['eks_berbayar']);
+        $this->assertEquals(21000.0, (float) $nilai['nominal_langganan']);
+        $this->assertEquals(11500.0, (float) $nilai['nominal_eceran']);
+        $this->assertEquals(32500.0, (float) $nilai['nominal']);
+
+        // 3. Proses hitung penjualan memisahkan baris Kredit Langganan & Eceran di Jurnal Umum
+        $bulan = now()->format('Y-m');
+        \App\Models\SirkulasiJatahHarian::create([
+            'tanggal'    => now()->toDateString(),
+            'agen_id'    => $agen->id,
+            'langganan'  => 10,
+            'konsinyasi' => 5,
+            'insidentil' => 15,
+            'pengenalan' => 10,
+            'gratis'     => 5,
+        ]);
+
+        $this->actingAs($this->accountingUser)
+            ->post(route('accounting.sirkulasi.hitung-penjualan.proses'), ['bulan' => $bulan])
+            ->assertSessionHas('success');
+
+        $jurnalPenjualan = \App\Models\JurnalUmum::with('details')
+            ->where('referensi', "SIRK-{$bulan}")
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertStringStartsWith('SIRK ', (string) $jurnalPenjualan->keterangan);
+        $this->assertStringNotContainsString('BLN', (string) $jurnalPenjualan->keterangan);
+        $this->assertEquals((float) $jurnalPenjualan->total_debet, (float) $jurnalPenjualan->total_kredit);
+        $detailAgenL = $jurnalPenjualan->details->first(fn ($d) => $d->partner_nama === 'Agen BAPR Dinamis' && str_ends_with((string) $d->kode_perkiraan, '.00') && (float) $d->kredit > 0);
+        $detailAgenE = $jurnalPenjualan->details->first(fn ($d) => $d->partner_nama === 'Agen BAPR Dinamis' && str_ends_with((string) $d->kode_perkiraan, '.01') && (float) $d->kredit > 0);
+        $this->assertNotNull($detailAgenL);
+        $this->assertNotNull($detailAgenE);
+        $this->assertEquals(21000.0, (float) $detailAgenL->kredit);
+        $this->assertEquals(11500.0, (float) $detailAgenE->kredit);
+        $this->assertNotEquals($detailAgenL->no_jurnal_baris, $detailAgenE->no_jurnal_baris);
+
+        // Pastikan baris Debet Piutang Agen juga dipisah per pasangan Langganan & Eceran
+        $debetPairL = $jurnalPenjualan->details->first(fn ($d) => $d->partner_nama === 'Agen BAPR Dinamis' && $d->no_jurnal_baris === $detailAgenL->no_jurnal_baris && (float) $d->debet > 0);
+        $debetPairE = $jurnalPenjualan->details->first(fn ($d) => $d->partner_nama === 'Agen BAPR Dinamis' && $d->no_jurnal_baris === $detailAgenE->no_jurnal_baris && (float) $d->debet > 0);
+        $this->assertEquals(21000.0, (float) $debetPairL?->debet);
+        $this->assertEquals(11500.0, (float) $debetPairE?->debet);
+
+        // 4. Input langsung Retur Langganan & Eceran di CN tanpa kirim/harga manual memakai tarif config
+        $resCn = $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.koreksi.store'), [
+            'agen_id'             => $agen->id,
+            'tanggal'             => now()->toDateString(),
+            'periode_tagihan'     => $bulan,
+            'eksemplar_langganan' => 4,
+            'eksemplar_eceran'    => 3,
+            'alasan'              => 'Input langsung retur BAPR tanpa kirim/terjual',
+        ]);
+        $resCn->assertSessionHas('success');
+
+        $cn = \App\Models\KoreksiPiutang::where('jenis', 'sirkulasi')
+            ->where('faktur_id', $agen->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertEquals(4, $cn->eksemplar_langganan);
+        $this->assertEquals(8400.0, (float) $cn->nominal_koreksi_langganan);
+        $this->assertEquals(3, $cn->eksemplar_eceran);
+        $this->assertEquals(6900.0, (float) $cn->nominal_koreksi_eceran);
+        $this->assertEquals(15300.0, (float) $cn->jumlah_koreksi);
+
+        $jurnalCn = \App\Models\JurnalUmum::with('details')->findOrFail($cn->jurnal_umum_id);
+        $this->assertCount(4, $jurnalCn->details);
+        $cnDetL = $jurnalCn->details->first(fn ($d) => str_ends_with((string) $d->kode_perkiraan, '.00') && (float) $d->debet > 0);
+        $cnDetE = $jurnalCn->details->first(fn ($d) => str_ends_with((string) $d->kode_perkiraan, '.01') && (float) $d->debet > 0);
+        $this->assertEquals(8400.0, (float) $cnDetL->debet);
+        $this->assertEquals(6900.0, (float) $cnDetE->debet);
+        $this->assertNotEquals($cnDetL->no_jurnal_baris, $cnDetE->no_jurnal_baris);
+    }
 }

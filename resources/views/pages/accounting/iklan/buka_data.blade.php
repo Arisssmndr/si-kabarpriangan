@@ -112,8 +112,10 @@
                     </label>
                     <select name="status" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="">Semua Status</option>
-                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Menunggu</option>
-                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Menunggu Otorisasi</option>
+                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Terbuka (Aktif)</option>
+                        <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Selesai (Ditutup)</option>
+                        <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                     </select>
                 </div>
 
@@ -172,11 +174,24 @@
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarMemo as $key => $memo)
                             @php
-                                $isApproved = in_array(strtoupper($memo->status_akuntansi ?? ''), ['APPROVED', 'OPEN']) || strtoupper($memo->status ?? '') === 'OPEN';
-                                $statusLabel = $isApproved ? 'Disetujui' : 'Menunggu';
-                                $statusClass = $isApproved 
-                                    ? 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200' 
-                                    : 'bg-slate-100 text-slate-700 border-slate-200';
+                                $isPending = $memo->isPending();
+                                $isOpenActive = $memo->isOpenActive();
+                                $isRejected = $memo->isRejected();
+                                $isClosedCompleted = $memo->isClosedCompleted();
+
+                                if ($isOpenActive) {
+                                    $statusLabel = 'Terbuka (Aktif)';
+                                    $statusClass = 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200';
+                                } elseif ($isClosedCompleted) {
+                                    $statusLabel = 'Selesai (Ditutup)';
+                                    $statusClass = 'bg-slate-50 text-slate-600 border-slate-200';
+                                } elseif ($isRejected) {
+                                    $statusLabel = 'Ditolak';
+                                    $statusClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                                } else {
+                                    $statusLabel = 'Menunggu';
+                                    $statusClass = 'bg-slate-100 text-slate-700 border-slate-200';
+                                }
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal font-mono tabular-nums">
@@ -241,7 +256,7 @@
                                                 <span>Cetak Dokumen Memo</span>
                                             </a>
 
-                                            @if(!$isApproved)
+                                            @if($isPending)
                                                 <!-- Setujui Buka Data -->
                                                 <button type="button" 
                                                         onclick="openApproveModal('{{ $memo->id }}', '{{ addslashes($memo->nomor_memo) }}', '{{ addslashes($memo->nama_pemasang ?? '') }}')"
@@ -252,22 +267,35 @@
                                                 </button>
 
                                                 <!-- Tolak Permohonan -->
-                                                <form method="POST" action="{{ route('accounting.iklan.proses-buka-data') }}"
-                                                      onsubmit="const catatan = prompt('Masukkan alasan penolakan memo iklan ini:'); if(!catatan) return false; this.querySelector('input[name=alasan_penolakan]').value = catatan; return true;">
+                                                <button type="button"
+                                                        onclick="openRejectModal('{{ $memo->id }}', '{{ addslashes($memo->nomor_memo) }}', '{{ addslashes($memo->nama_pemasang ?? '') }}')"
+                                                        @click="open = false"
+                                                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition text-left cursor-pointer">
+                                                    <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                    <span>Tolak Permohonan</span>
+                                                </button>
+                                            @elseif($isOpenActive)
+                                                <form method="POST" action="{{ route('accounting.iklan.buka-data.tutup') }}">
                                                     @csrf
                                                     <input type="hidden" name="memo_id" value="{{ $memo->id }}">
-                                                    <input type="hidden" name="action" value="reject">
-                                                    <input type="hidden" name="alasan_penolakan" value="">
-                                                    <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition text-left cursor-pointer">
-                                                        <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                                        <span>Tolak Permohonan</span>
+                                                    <button type="submit"
+                                                            @click="open = false"
+                                                            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left cursor-pointer">
+                                                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                        <span>Kunci Kembali</span>
                                                     </button>
                                                 </form>
+                                            @elseif($isClosedCompleted && ($memo->tujuan_divisi ?? '') !== 'kasir' && $memo->tanggal_target)
+                                                <a href="{{ route('accounting.iklan.hitung-penjualan', ['tanggal' => \Carbon\Carbon::parse($memo->tanggal_target)->toDateString()]) }}"
+                                                   class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left">
+                                                    <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                                    <span>Tarik Penjualan</span>
+                                                </a>
                                             @endif
 
                                             <!-- Lihat Detail -->
                                             <button type="button" 
-                                                    onclick="showMemoDetail('{{ addslashes($memo->nomor_memo) }}', '{{ $memo->tanggal_target ? \Carbon\Carbon::parse($memo->tanggal_target)->format('d/m/Y') : '-' }}', '{{ addslashes($memo->nama_pemasang ?? '-') }}', '{{ addslashes($memo->alasan ?? '-') }}', '{{ addslashes($statusLabel) }}', '{{ addslashes($memo->diketahui_oleh ?? '-') }}')"
+                                                    onclick="showMemoDetail('{{ addslashes($memo->nomor_memo) }}', '{{ $memo->tanggal_target ? \Carbon\Carbon::parse($memo->tanggal_target)->format('d/m/Y') : '-' }}', '{{ addslashes($memo->nama_pemasang ?? '-') }}', '{{ addslashes($memo->alasan ?? '-') }}', '{{ addslashes($statusLabel) }}', '{{ addslashes($memo->diketahui_oleh ?? '-') }}', '{{ addslashes($memo->catatan_akuntansi ?? '-') }}')"
                                                     @click="open = false"
                                                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition text-left cursor-pointer">
                                                 <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -451,10 +479,61 @@
             </div>
         </div>
 
+        <!-- ============================================================== -->
+        <!-- 7. MODAL PENOLAKAN MEMO (REJECT MEMO MASUK)                    -->
+        <!-- ============================================================== -->
+        <div id="modalRejectMemo" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-slate-900">Tolak Permohonan Memo</h3>
+                    <button type="button" onclick="closeRejectModal()" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ route('accounting.iklan.proses-buka-data') }}">
+                    @csrf
+                    <input type="hidden" name="memo_id" id="reject_memo_id">
+                    <input type="hidden" name="action" value="reject">
+
+                    <div class="p-6 space-y-4 text-xs">
+                        <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
+                            <div class="text-xs text-slate-500">Nomor Memo:</div>
+                            <div class="text-sm font-mono tabular-nums font-bold text-kp-blue-700" id="reject_nomor_memo">-</div>
+                            <div class="text-xs text-slate-500 mt-2">Pemasang / Target:</div>
+                            <div class="text-sm font-semibold text-slate-900" id="reject_nama_pemasang">-</div>
+                        </div>
+
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
+                                Alasan Penolakan <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="alasan_penolakan"
+                                      id="reject_alasan_input"
+                                      rows="3"
+                                      required
+                                      minlength="3"
+                                      placeholder="Jelaskan alasan penolakan (mis. Edisi sudah naik cetak / Gunakan Nota Kredit)..."
+                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                        <button type="button" onclick="closeRejectModal()" class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="h-11 px-6 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white rounded-xl text-sm font-bold transition cursor-pointer shadow-xs">
+                            Tolak Memo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 
     <!-- ============================================================== -->
-    <!-- 7. JAVASCRIPT MODAL INTERAKTIF                                 -->
+    <!-- 8. JAVASCRIPT MODAL INTERAKTIF                                 -->
     <!-- ============================================================== -->
     @push('scripts')
     <script>
@@ -493,7 +572,29 @@
             }
         }
 
-        function showMemoDetail(nomorMemo, tanggal, pemasang, alasan, status, pemohon) {
+        function openRejectModal(id, nomorMemo, namaPemasang) {
+            document.getElementById('reject_memo_id').value = id;
+            document.getElementById('reject_nomor_memo').innerText = nomorMemo;
+            document.getElementById('reject_nama_pemasang').innerText = namaPemasang || '-';
+            const input = document.getElementById('reject_alasan_input');
+            if (input) input.value = '';
+            const modal = document.getElementById('modalRejectMemo');
+            if (modal) {
+                modal.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+                setTimeout(() => input?.focus(), 50);
+            }
+        }
+
+        function closeRejectModal() {
+            const modal = document.getElementById('modalRejectMemo');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        function showMemoDetail(nomorMemo, tanggal, pemasang, alasan, status, pemohon, catatanAkuntansi = '-') {
             Swal.fire({
                 title: `<span class="text-base font-bold text-slate-900">${nomorMemo}</span>`,
                 html: `
@@ -520,6 +621,10 @@
                             <span class="text-slate-500 block">Alasan Pembukaan:</span>
                             <span class="font-medium text-slate-800">${alasan}</span>
                         </div>
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block">Catatan Akuntansi:</span>
+                            <span class="font-medium text-slate-800">${catatanAkuntansi || '-'}</span>
+                        </div>
                     </div>
                 `,
                 confirmButtonText: 'Tutup',
@@ -535,6 +640,7 @@
             if (e.key === 'Escape') {
                 closeModalBukaData();
                 closeApproveModal();
+                closeRejectModal();
             }
         });
     </script>

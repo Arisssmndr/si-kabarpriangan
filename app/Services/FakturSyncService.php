@@ -99,7 +99,10 @@ class FakturSyncService
 
         $tipeFaktur = 'reguler';
         if ($mediaType === 'koran' && !empty($transaksi->tanggal_muatkoran)) {
-            $hasMemoSusulan = \App\Models\MemoUnlock::whereDate('tanggal_target', $transaksi->tanggal_muatkoran)->exists();
+            $hasMemoSusulan = \App\Models\MemoUnlock::whereDate('tanggal_target', $transaksi->tanggal_muatkoran)
+                ->whereIn('status_akuntansi', \App\Models\MemoUnlock::approvedAccountingStatuses())
+                ->forDivision('iklan')
+                ->exists();
             if ($hasMemoSusulan) {
                 $tipeFaktur = 'susulan';
             }

@@ -17,6 +17,7 @@ class KoreksiPiutang extends Model
         'media_type',
         'kategori_alasan',
         'tanggal_koreksi',
+        'periode_tagihan',
         'faktur_id',
         'no_faktur',
         'no_order',
@@ -28,7 +29,15 @@ class KoreksiPiutang extends Model
         'dpp_koreksi',
         'ppn_koreksi',
         'saldo_setelah_koreksi',
+        'kirim_langganan_eks',
+        'terjual_langganan_eks',
+        'harga_langganan',
+        'nominal_koreksi_langganan',
         'eksemplar_langganan',
+        'kirim_eceran_eks',
+        'terjual_eceran_eks',
+        'harga_eceran',
+        'nominal_koreksi_eceran',
         'eksemplar_eceran',
         'harga_koran',
         'keterangan',
@@ -37,15 +46,23 @@ class KoreksiPiutang extends Model
     ];
 
     protected $casts = [
-        'tanggal_koreksi'       => 'date',
-        'nilai_penjualan'       => 'decimal:2',
-        'jumlah_koreksi'        => 'decimal:2',
-        'dpp_koreksi'           => 'decimal:2',
-        'ppn_koreksi'           => 'decimal:2',
-        'saldo_setelah_koreksi' => 'decimal:2',
-        'eksemplar_langganan'   => 'integer',
-        'eksemplar_eceran'      => 'integer',
-        'harga_koran'           => 'decimal:2',
+        'tanggal_koreksi'           => 'date',
+        'nilai_penjualan'           => 'decimal:2',
+        'jumlah_koreksi'            => 'decimal:2',
+        'dpp_koreksi'               => 'decimal:2',
+        'ppn_koreksi'               => 'decimal:2',
+        'saldo_setelah_koreksi'     => 'decimal:2',
+        'kirim_langganan_eks'       => 'integer',
+        'terjual_langganan_eks'     => 'integer',
+        'harga_langganan'           => 'decimal:2',
+        'nominal_koreksi_langganan' => 'decimal:2',
+        'eksemplar_langganan'       => 'integer',
+        'kirim_eceran_eks'          => 'integer',
+        'terjual_eceran_eks'        => 'integer',
+        'harga_eceran'              => 'decimal:2',
+        'nominal_koreksi_eceran'    => 'decimal:2',
+        'eksemplar_eceran'          => 'integer',
+        'harga_koran'               => 'decimal:2',
     ];
 
     public function jurnal()
@@ -114,7 +131,7 @@ class KoreksiPiutang extends Model
 
     public function getKodeAkunDebetAttribute(): string
     {
-        return ($this->jenis === 'sirkulasi') ? '4.00.05.01.02.00001' : '4.00.05.01.01.00001';
+        return ($this->jenis === 'sirkulasi') ? '4.00.05.01.02.00.00001' : '4.00.05.01.01.00.00001';
     }
 
     public function getKodeAkunKreditAttribute(): string

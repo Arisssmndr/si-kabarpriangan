@@ -114,11 +114,14 @@
 
                 <div class="sm:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Agen</label>
-                    <select name="kategori" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="kategori" data-placeholder="Cari jenis agen..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all">Semua Jenis</option>
                         @foreach($jenisList as $j)
-                            <option value="{{ $j->kode }}" {{ ($kategoriFilter ?? '') === $j->kode ? 'selected' : '' }}>
-                                {{ $j->label }}
+                            <option value="{{ $j->kode }}"
+                                    data-code="{{ $j->kode }}"
+                                    data-name="{{ $j->label }}"
+                                    {{ ($kategoriFilter ?? '') === $j->kode ? 'selected' : '' }}>
+                                {{ $j->kode }} - {{ $j->label }}
                             </option>
                         @endforeach
                     </select>
@@ -126,10 +129,13 @@
 
                 <div class="sm:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Wilayah Pemasaran</label>
-                    <select name="wilayah" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="wilayah" data-placeholder="Cari wilayah..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all">Semua Wilayah</option>
                         @foreach($wilayahList as $w)
-                            <option value="{{ $w->nama }}" {{ ($wilayahFilter ?? '') === $w->nama ? 'selected' : '' }}>
+                            <option value="{{ $w->nama }}"
+                                    data-code="{{ $w->kode }}"
+                                    data-name="{{ $w->nama }}"
+                                    {{ ($wilayahFilter ?? '') === $w->nama ? 'selected' : '' }}>
                                 {{ $w->kode }} - {{ $w->nama }}
                             </option>
                         @endforeach
@@ -138,10 +144,13 @@
 
                 <div class="sm:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Rute Armada</label>
-                    <select name="jurusan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="jurusan" data-placeholder="Cari rute armada..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all">Semua Rute</option>
                         @foreach($jurusanList as $jur)
-                            <option value="{{ $jur->kode }}" {{ ($jurusanFilter ?? '') === $jur->kode ? 'selected' : '' }}>
+                            <option value="{{ $jur->kode }}"
+                                    data-code="{{ $jur->kode }}"
+                                    data-name="{{ $jur->nama_jurusan }}"
+                                    {{ ($jurusanFilter ?? '') === $jur->kode ? 'selected' : '' }}>
                                 {{ $jur->kode }} - {{ $jur->nama_jurusan }}
                             </option>
                         @endforeach
@@ -161,33 +170,48 @@
             </form>
         </div>
 
-        <!-- Tabel Data Agen (Standar Divisi Iklan, 60-30-10) -->
+        <!-- Tabel Data Agen (Selaras Standar Tabel Master Pemasang Divisi Iklan, 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
-                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3.5 text-center w-16">Kode</th>
-                            <th class="py-3 px-3.5">Nama Agen &amp; Penanggung Jawab</th>
-                            <th class="py-3 px-3.5">Jenis Klasifikasi</th>
-                            <th class="py-3 px-3.5">Wilayah Pemasaran</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">Kode Agen</th>
+                            <th class="py-3 px-3.5">Nama Agen</th>
+                            <th class="py-3 px-3.5">Alamat</th>
+                            <th class="py-3 px-3.5">No. Telepon</th>
+                            <th class="py-3 px-3.5">Klasifikasi</th>
+                            <th class="py-3 px-3.5">Wilayah</th>
                             <th class="py-3 px-3.5">Rute Armada</th>
-                            <th class="py-3 px-3.5 text-right">Default Jatah</th>
-                            <th class="py-3 px-3.5 text-right">Plafon Kredit</th>
-                            <th class="py-3 px-3.5 text-right">Saldo Piutang</th>
+                            <th class="py-3 px-3.5 text-right">Jatah</th>
+                            <th class="py-3 px-3.5 text-right w-36">Plafon Kredit</th>
+                            <th class="py-3 px-3.5 text-right w-36">Saldo Piutang</th>
                             <th class="py-3 px-3.5 text-center">Status</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                        @forelse($agenList as $agen)
-                            <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3.5 px-3.5 text-center font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
-                                    {{ $agen->kode_agen }}
+                        @forelse($agenList as $key => $agen)
+                            <tr class="hover:bg-slate-50/80 transition {{ $agen->status !== 'aktif' ? 'bg-slate-50/60 opacity-70' : '' }}">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal font-mono tabular-nums">
+                                    {{ method_exists($agenList, 'firstItem') && $agenList->firstItem() ? $agenList->firstItem() + $key : $loop->iteration }}
                                 </td>
-                                <td class="py-3.5 px-3.5">
-                                    <div class="font-semibold text-slate-900">{{ $agen->nama_agen }}</div>
-                                    <div class="text-xs text-slate-500">PJ: {{ $agen->induk_agen ?: '-' }} &bull; Telp: {{ $agen->telepon ?: '-' }}</div>
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm tabular-nums">
+                                    <button type="button"
+                                            @click="activeAgen = {{ json_encode($agen) }}; showDetailModal = true;"
+                                            class="hover:underline cursor-pointer">
+                                        {{ $agen->kode_agen }}
+                                    </button>
+                                </td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                    {{ $agen->nama_agen }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $agen->alamat }}">
+                                    {{ $agen->alamat ?: '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal tabular-nums">
+                                    {{ $agen->telepon ?: '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5">
                                     @if($agen->kategori === '11')
@@ -199,25 +223,31 @@
                                             99 - Sub Agen
                                         </span>
                                     @else
-                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                             00 - Non Aktif
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-3.5 text-slate-600">
-                                    {{ $agen->wilayah }}
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                    {{ $agen->wilayah ?: '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 font-mono tabular-nums text-xs text-slate-600">
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                     {{ $agen->rute_kode }} - {{ optional($jurusanList->firstWhere('kode', $agen->rute_kode))->nama_jurusan ?? 'Rute Standar' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-medium text-slate-800">
                                     {{ number_format($agen->jatah_default, 0, ',', '.') }} eks
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-slate-600 tabular-nums">
-                                    Rp {{ number_format($agen->plafon_piutang, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($agen->plafon_piutang, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-900 tabular-nums">
-                                    Rp {{ number_format($agen->saldo_piutang, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold {{ (float) $agen->saldo_piutang > 0 ? 'text-kp-blue-700' : 'text-slate-900' }} tabular-nums">{{ number_format($agen->saldo_piutang, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
                                     @if($agen->status === 'aktif')
@@ -225,7 +255,7 @@
                                             Aktif
                                         </span>
                                     @else
-                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
                                             Non-Aktif
                                         </span>
                                     @endif
@@ -331,7 +361,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="py-12 text-center text-slate-400">
+                                <td colspan="13" class="py-12 text-center text-slate-500 font-normal">
                                     Tidak ada data agen yang sesuai dengan kriteria pencarian.
                                 </td>
                             </tr>
@@ -358,7 +388,7 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Registrasi Mitra Agen Baru</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Penetapan klasifikasi tarif, rute distribusi, dan limit plafon kredit.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Penetapan klasifikasi tarif, rute distribusi, dan limit plafon kredit.</p>
                     </div>
                     <button type="button" @click="showTambahModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -367,52 +397,52 @@
 
                 <form method="POST" action="{{ route('accounting.sirkulasi.agen.store') }}" class="space-y-4">
                     @csrf
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Agen (Opsional)</label>
-                            <input type="text" name="kode_agen" placeholder="Otomatis digenerate jika kosong"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Agen (4 Digit Berurutan)</label>
+                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" placeholder="Otomatis: {{ $nextKodeAgen ?? '0001' }}"
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Agen / Kios / Toko <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Agen / Kios / Toko <span class="text-rose-500">*</span></label>
                             <input type="text" name="nama_agen" required placeholder="Contoh: Agen Priangan Jaya"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Penanggung Jawab / Induk Agen</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Penanggung Jawab / Induk Agen</label>
                             <input type="text" name="induk_agen" placeholder="Nama pemilik atau agen induk"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Telepon / WhatsApp</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
                             <input type="text" name="telepon" placeholder="08xxxxxxxxxx"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Agen <span class="text-rose-500">*</span></label>
-                            <select name="kategori" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Agen <span class="text-rose-500">*</span></label>
+                            <select name="kategori" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($jenisList as $j)
                                     <option value="{{ $j->kode }}">{{ $j->label }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah Pemasaran <span class="text-rose-500">*</span></label>
-                            <select name="wilayah_kode" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Wilayah Pemasaran <span class="text-rose-500">*</span></label>
+                            <select name="wilayah_kode" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($wilayahList as $w)
                                     <option value="{{ $w->kode }}">{{ $w->kode }} - {{ $w->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rute Armada Distribusi <span class="text-rose-500">*</span></label>
-                            <select name="jurusan_kode" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Rute Armada Distribusi <span class="text-rose-500">*</span></label>
+                            <select name="jurusan_kode" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($jurusanList as $jur)
                                     <option value="{{ $jur->kode }}">{{ $jur->kode }} - {{ $jur->nama_jurusan }}</option>
                                 @endforeach
@@ -420,32 +450,32 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
                             <input type="number" name="jatah_default" min="0" required value="100"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Plafon Kredit Piutang (Rp)</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Plafon Kredit Piutang (Rp)</label>
                             <input type="number" name="plafon_piutang" min="0" value="5000000"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Drop Point</label>
-                        <textarea name="alamat" rows="2.5" placeholder="Alamat drop koran subuh dan patokan lokasi..."
-                                  class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs"></textarea>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alamat Lengkap Drop Point</label>
+                        <textarea name="alamat" rows="2" placeholder="Alamat drop koran subuh dan patokan lokasi..."
+                                  class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs"></textarea>
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                         <button type="button" @click="showTambahModal = false"
-                                class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                                class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                             Batal
                         </button>
                         <button type="submit"
-                                class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">
+                                class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-sm font-bold rounded-xl transition cursor-pointer shadow-xs">
                             Simpan Data Agen
                         </button>
                     </div>
@@ -470,7 +500,7 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Edit Data Agen: <span class="font-mono tabular-nums text-kp-blue-700" x-text="editData.kode_agen"></span></h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Perubahan klasifikasi tarif, rute distribusi, atau limit kredit.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Perubahan klasifikasi tarif, rute distribusi, atau limit kredit.</p>
                     </div>
                     <button type="button" @click="showEditModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -481,52 +511,52 @@
                     @csrf
                     @method('PUT')
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Agen</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Agen</label>
                             <input type="text" disabled x-model="editData.kode_agen"
-                                   class="w-full h-11 px-3.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-500 cursor-not-allowed">
+                                   class="w-full h-11 px-3.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-500 cursor-not-allowed">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Agen / Kios / Toko <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Agen / Kios / Toko <span class="text-rose-500">*</span></label>
                             <input type="text" name="nama_agen" required x-model="editData.nama_agen"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Penanggung Jawab / Induk Agen</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Penanggung Jawab / Induk Agen</label>
                             <input type="text" name="induk_agen" x-model="editData.induk_agen"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Telepon / WhatsApp</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
                             <input type="text" name="telepon" x-model="editData.telepon"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Agen <span class="text-rose-500">*</span></label>
-                            <select name="kategori" required x-model="editData.kategori" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Agen <span class="text-rose-500">*</span></label>
+                            <select name="kategori" required x-model="editData.kategori" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($jenisList as $j)
                                     <option value="{{ $j->kode }}">{{ $j->label }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Wilayah Pemasaran <span class="text-rose-500">*</span></label>
-                            <select name="wilayah_kode" required x-model="editData.wilayah_kode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Wilayah Pemasaran <span class="text-rose-500">*</span></label>
+                            <select name="wilayah_kode" required x-model="editData.wilayah_kode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($wilayahList as $w)
                                     <option value="{{ $w->kode }}">{{ $w->kode }} - {{ $w->nama }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Rute Armada Distribusi <span class="text-rose-500">*</span></label>
-                            <select name="jurusan_kode" required x-model="editData.jurusan_kode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Rute Armada Distribusi <span class="text-rose-500">*</span></label>
+                            <select name="jurusan_kode" required x-model="editData.jurusan_kode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                                 @foreach($jurusanList as $jur)
                                     <option value="{{ $jur->kode }}">{{ $jur->kode }} - {{ $jur->nama_jurusan }}</option>
                                 @endforeach
@@ -534,32 +564,32 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
                             <input type="number" name="jatah_default" min="0" required x-model="editData.jatah_default"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Plafon Kredit Piutang (Rp)</label>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Plafon Kredit Piutang (Rp)</label>
                             <input type="number" name="plafon_piutang" min="0" x-model="editData.plafon_piutang"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Drop Point</label>
-                        <textarea name="alamat" rows="2.5" x-model="editData.alamat"
-                                  class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs"></textarea>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alamat Lengkap Drop Point</label>
+                        <textarea name="alamat" rows="2" x-model="editData.alamat"
+                                  class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs"></textarea>
                     </div>
 
                     <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                         <button type="button" @click="showEditModal = false"
-                                class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                                class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                             Batal
                         </button>
                         <button type="submit"
-                                class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs">
+                                class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-sm font-bold rounded-xl transition cursor-pointer shadow-xs">
                             Simpan Perubahan
                         </button>
                     </div>
@@ -591,7 +621,7 @@
                     </button>
                 </div>
 
-                <div class="space-y-3 text-xs">
+                <div class="space-y-3 text-sm">
                     <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
                         <div>
                             <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs">Klasifikasi</span>
@@ -637,7 +667,7 @@
 
                 <div class="flex items-center justify-end pt-2">
                     <button type="button" @click="showDetailModal = false"
-                            class="h-10 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                            class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                         Tutup
                     </button>
                 </div>

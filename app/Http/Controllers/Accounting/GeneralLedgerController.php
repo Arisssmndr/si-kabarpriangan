@@ -10,6 +10,7 @@ use App\Models\JurnalUmumDetail;
 use App\Models\PeriodeAkuntansi;
 use App\Services\AccountingService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -21,18 +22,45 @@ class GeneralLedgerController extends Controller
 
     public function glJurnal(Request $request)
     {
-        $query = JurnalUmum::with(['details', 'approvedBy', 'reversedBy', 'reversalOf']);
+        $query = JurnalUmum::with([
+            'details' => function ($q) {
+                $q->with([
+                    'akunPerkiraan',
+                    'source' => function (MorphTo $morphTo) {
+                        $morphTo->morphWith([
+                            \App\Models\Faktur::class                 => ['customer'],
+                            \App\Models\SirkulasiFakturBulanan::class => ['agen'],
+                            \App\Models\VendorPembayaran::class       => ['tagihan'],
+                        ]);
+                    },
+                ]);
+            },
+            'approvedBy',
+            'reversedBy',
+            'reversalOf',
+        ]);
 
         if ($request->filled('q')) {
             $q = trim($request->q);
             $query->where(function ($sub) use ($q) {
                 $sub->where('no_jurnal', 'like', "%{$q}%")
                     ->orWhere('referensi', 'like', "%{$q}%")
-                    ->orWhere('keterangan', 'like', "%{$q}%");
+                    ->orWhere('kode_jurnal_gab', 'like', "%{$q}%")
+                    ->orWhere('keterangan', 'like', "%{$q}%")
+                    ->orWhereHas('details', function ($dq) use ($q) {
+                        $dq->where('nomor_bukti', 'like', "%{$q}%")
+                            ->orWhere('kode_perkiraan', 'like', "%{$q}%")
+                            ->orWhere('nama_perkiraan', 'like', "%{$q}%")
+                            ->orWhere('partner_nama', 'like', "%{$q}%")
+                            ->orWhere('keterangan_baris', 'like', "%{$q}%");
+                    });
             });
         }
         if ($request->filled('sumber') && $request->sumber !== 'all') {
             $query->where('sumber', $request->sumber);
+        }
+        if ($request->filled('gab') && $request->gab !== 'all') {
+            $query->where('kode_jurnal_gab', $request->gab);
         }
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -51,23 +79,48 @@ class GeneralLedgerController extends Controller
             'draft_count'   => (clone $query)->where('status', 'draft')->count(),
         ];
 
+        $gabMap = JurnalUmum::gabLabelMap();
         $jurnalList = $query->latest('tanggal')->latest('id')->paginate(20)->withQueryString();
-        return view('pages.accounting.gl.jurnal', compact('jurnalList', 'stats'));
+        return view('pages.accounting.gl.jurnal', compact('jurnalList', 'stats', 'gabMap'));
     }
 
     public function cetakGlJurnal(Request $request)
     {
-        $query = JurnalUmum::with('details');
+        $query = JurnalUmum::with([
+            'details' => function ($q) {
+                $q->with([
+                    'akunPerkiraan',
+                    'source' => function (MorphTo $morphTo) {
+                        $morphTo->morphWith([
+                            \App\Models\Faktur::class                 => ['customer'],
+                            \App\Models\SirkulasiFakturBulanan::class => ['agen'],
+                            \App\Models\VendorPembayaran::class       => ['tagihan'],
+                        ]);
+                    },
+                ]);
+            },
+        ]);
         if ($request->filled('q')) {
             $q = trim($request->q);
             $query->where(function ($sub) use ($q) {
                 $sub->where('no_jurnal', 'like', "%{$q}%")
                     ->orWhere('referensi', 'like', "%{$q}%")
-                    ->orWhere('keterangan', 'like', "%{$q}%");
+                    ->orWhere('kode_jurnal_gab', 'like', "%{$q}%")
+                    ->orWhere('keterangan', 'like', "%{$q}%")
+                    ->orWhereHas('details', function ($dq) use ($q) {
+                        $dq->where('nomor_bukti', 'like', "%{$q}%")
+                            ->orWhere('kode_perkiraan', 'like', "%{$q}%")
+                            ->orWhere('nama_perkiraan', 'like', "%{$q}%")
+                            ->orWhere('partner_nama', 'like', "%{$q}%")
+                            ->orWhere('keterangan_baris', 'like', "%{$q}%");
+                    });
             });
         }
         if ($request->filled('sumber') && $request->sumber !== 'all') {
             $query->where('sumber', $request->sumber);
+        }
+        if ($request->filled('gab') && $request->gab !== 'all') {
+            $query->where('kode_jurnal_gab', $request->gab);
         }
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -85,7 +138,7 @@ class GeneralLedgerController extends Controller
     public function glMemorial(Request $request)
     {
         $this->accountingService->ensureSystemAccountsExist();
-        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_bidang')->orderBy('kode_perkiraan')->get();
+        $daftarAkun = AkunPerkiraan::aktif()->detailPostable()->orderBy('kode_bidang')->orderBy('kode_perkiraan')->get();
         return view('pages.accounting.gl.memorial', compact('daftarAkun'));
     }
 
@@ -139,6 +192,12 @@ class GeneralLedgerController extends Controller
         }
         if ($bidangKredit && !$akunKredit) {
             return redirect()->back()->withInput()->with('error', 'Akun Perkiraan Kredit tidak ditemukan dalam Master COA.');
+        }
+        if ($akunDebet && $akunDebet->is_header) {
+            return redirect()->back()->withInput()->with('error', "Akun Debet {$akunDebet->kode_perkiraan} ({$akunDebet->nama_perkiraan}) adalah akun Header (Ringkasan Level {$akunDebet->level}) dan tidak dapat diposting langsung. Pilih akun Detail (Level 5-9).");
+        }
+        if ($akunKredit && $akunKredit->is_header) {
+            return redirect()->back()->withInput()->with('error', "Akun Kredit {$akunKredit->kode_perkiraan} ({$akunKredit->nama_perkiraan}) adalah akun Header (Ringkasan Level {$akunKredit->level}) dan tidak dapat diposting langsung. Pilih akun Detail (Level 5-9).");
         }
 
         $noJurnal = DB::transaction(function () use ($request, $nominal, $akunDebet, $akunKredit, $kodeDebet, $kodeKredit, $bidangDebet, $bidangKredit, $status, $sumber) {
@@ -227,6 +286,7 @@ class GeneralLedgerController extends Controller
 
         $jurnal->update([
             'status'         => 'posted',
+            'tanggal_entry'  => now()->toDateString(),
             'approved_by'    => auth()->id() ?? 1,
             'approved_at'    => now(),
             'approval_notes' => $notes,
@@ -464,6 +524,7 @@ class GeneralLedgerController extends Controller
         $periode = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $rawPeriode) ? $rawPeriode : Carbon::now()->format('Y-m');
         $q = trim((string) $request->input('q', ''));
         $kepala = $request->input('kepala', 'all');
+        $level = $request->input('level', 'all');
         $bidang = trim((string) $request->input('bidang', 'all'));
         $sembunyikanNol = $request->boolean('hide_zero', false);
         $startOfPeriod = Carbon::parse($periode . '-01')->startOfMonth()->toDateString();
@@ -512,6 +573,8 @@ class GeneralLedgerController extends Controller
                     'kode_perkiraan' => $kode,
                     'nama_perkiraan' => $names->count() > 1 ? $names->take(2)->implode(' / ') : $first->nama_perkiraan,
                     'kepala'         => (int) $first->kepala,
+                    'level'          => (int) ($first->level ?: AkunPerkiraan::deriveLevelFromKode((string) $kode)),
+                    'is_header'      => (bool) $first->is_header,
                     'saldo_normal'   => $derivedNormal,
                     'saldo_awal'     => (float) $group->sum('saldo_awal'),
                 ];
@@ -527,6 +590,8 @@ class GeneralLedgerController extends Controller
                     'kode_perkiraan' => $glKode,
                     'nama_perkiraan' => $sample->nama_perkiraan ?? 'Akun GL',
                     'kepala'         => AkunPerkiraan::deriveKepalaFromKode($glKode),
+                    'level'          => AkunPerkiraan::deriveLevelFromKode((string) $glKode),
+                    'is_header'      => AkunPerkiraan::deriveIsHeaderFromKode((string) $glKode, $sample->nama_perkiraan ?? null),
                     'saldo_normal'   => AkunPerkiraan::deriveSaldoNormalFromKode($glKode),
                     'saldo_awal'     => 0.0,
                 ]);
@@ -534,8 +599,15 @@ class GeneralLedgerController extends Controller
         }
 
         $daftarAkun = $allAccounts
-            ->filter(function ($item) use ($q, $kepala) {
+            ->filter(function ($item) use ($q, $kepala, $level) {
                 if ($kepala !== 'all' && (int) $item['kepala'] !== (int) $kepala) {
+                    return false;
+                }
+                if ($level === 'header' && empty($item['is_header'])) {
+                    return false;
+                } elseif ($level === 'detail' && !empty($item['is_header'])) {
+                    return false;
+                } elseif ($level !== 'all' && is_numeric($level) && (int) $item['level'] !== (int) $level) {
                     return false;
                 }
                 if ($q !== '') {
@@ -592,6 +664,8 @@ class GeneralLedgerController extends Controller
                 'kode'          => $kode,
                 'nama'          => $akun['nama_perkiraan'],
                 'kepala'        => (int) ($akun['kepala'] ?? AkunPerkiraan::deriveKepalaFromKode($kode)),
+                'level'         => (int) ($akun['level'] ?? AkunPerkiraan::deriveLevelFromKode($kode)),
+                'is_header'     => (bool) ($akun['is_header'] ?? false),
                 'posisi_normal' => $akun['saldo_normal'] ?? 'debet',
                 'saldo_awal'    => $saldoAwalNet,
                 'mutasi_debet'  => $mutDebet,
@@ -600,6 +674,8 @@ class GeneralLedgerController extends Controller
                 'kredit'        => $saldoKredit,
             ];
         }
+
+        $levelMap = AkunPerkiraan::levelRoleMap();
 
         return view('pages.accounting.gl.neraca_lajur', compact(
             'periode',
@@ -610,6 +686,8 @@ class GeneralLedgerController extends Controller
             'totalKredit',
             'q',
             'kepala',
+            'level',
+            'levelMap',
             'bidang',
             'daftarBidang',
             'sembunyikanNol'

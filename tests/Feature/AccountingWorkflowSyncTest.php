@@ -10,7 +10,9 @@ use App\Models\KasKeluar;
 use App\Models\KasMasuk;
 use App\Models\LogHitungAkuntansi;
 use App\Models\MemoUnlock;
+use App\Models\PeriodeAkuntansi;
 use App\Models\ShiftKasir;
+use App\Models\SirkulasiFakturBulanan;
 use App\Models\SistemConfig;
 use App\Models\TransaksiKoran;
 use App\Models\TransaksiOnline;
@@ -72,6 +74,10 @@ class AccountingWorkflowSyncTest extends TestCase
             'status_order'                => 'Menunggu_Bayar',
             'is_pulled_akuntansi'         => true,
         ]);
+
+        $baselineFakturPiutang = (float) Faktur::where('kategori', 'iklan')->sum('sisa_piutang');
+        $baselineInkasoPiutang = (float) Faktur::where('sisa_piutang', '>', 0)->sum('sisa_piutang');
+        $baselineSirkPiutang = (float) Faktur::where('kategori', 'sirkulasi')->sum('sisa_piutang');
 
         $faktur = Faktur::create([
             'no_faktur'           => 'FK-SYNC-001',
@@ -432,5 +438,260 @@ class AccountingWorkflowSyncTest extends TestCase
             'referensi' => "KAS-IKL/{$today}",
             'status'    => 'posted',
         ]);
+    }
+
+    public function test_kasir_reopen_holds_inkaso_and_faktur_kpi_to_zero_and_releases_on_zero_receipt_repull(): void
+    {
+        $today = Carbon::today()->toDateString();
+        $customer = Customer::create([
+            'nama_customer' => 'CV Pelanggan Hold Kasir',
+            'tipe'          => 'iklan',
+            'alamat'        => 'Jl. Tentara Pelajar Tasikmalaya',
+        ]);
+
+        $koran = TransaksiKoran::create([
+            'nofakturkoran'              => 'FK-HOLD-001',
+            'nama_pemasangkoran'         => $customer->nama_customer,
+            'alamat_pemasangkoran'       => 'Jl. Tentara Pelajar Tasikmalaya',
+            'id_iklankoran'              => 1,
+            'sales_iklankoran'           => 'FO',
+            'tanggal_transaksikoran'     => $today,
+            'tanggal_muatkoran'          => $today,
+            'totaltagihan_transaksikoran'=> 1200000,
+            'ppn_transaksikoran'         => 0,
+            'jumlahbayar_transaksikoran' => 0,
+            'piutang_transaksikoran'     => 1200000,
+            'status_order'               => 'Menunggu_Bayar',
+            'is_pulled_akuntansi'        => true,
+        ]);
+
+        $baselineFakturPiutang = (float) Faktur::where('kategori', 'iklan')->sum('sisa_piutang');
+        $baselineInkasoPiutang = (float) Faktur::where('sisa_piutang', '>', 0)->sum('sisa_piutang');
+        $baselineSirkPiutang = (float) Faktur::where('kategori', 'sirkulasi')->sum('sisa_piutang');
+
+        $faktur = Faktur::create([
+            'no_faktur'           => 'FK-HOLD-001',
+            'customer_id'         => $customer->id,
+            'kategori'            => 'iklan',
+            'tipe_faktur'         => 'reguler',
+            'tanggal_faktur'      => $today,
+            'jatuh_tempo'         => $today,
+            'total_tagihan'       => 1200000,
+            'total_terbayar'      => 0,
+            'sisa_piutang'        => 1200000,
+            'status'              => 'belum_bayar',
+            'status_bayar'        => 'belum_bayar',
+            'is_pulled_akuntansi' => true,
+            'created_by'          => $this->accountingUser->id,
+        ]);
+
+        $this->actingAs($this->kasirUser)->get(route('kasir.dashboard'))->assertOk();
+        $shift = ShiftKasir::whereDate('tanggal_shift', $today)->orWhereDate('tgl_shift', $today)->latest('id')->firstOrFail();
+
+        // Kasir input bayar DP 300rb -> Tutup Kas -> Accounting tarik pembayaran
+        $this->actingAs($this->kasirUser)->post(route('kasir.penerimaan.iklan.store'), [
+            'type'              => 'koran',
+            'id'                => $koran->id,
+            'nominal_bayar'     => 300000,
+            'metode_pembayaran' => 'tunai',
+        ])->assertSessionHas('success');
+
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), ['pecahan_100k' => 3])->assertRedirect(route('kasir.dashboard'));
+        $this->actingAs($this->accountingUser)->post(route('accounting.iklan.proses-hitung-pembayaran'), ['tanggal' => $today])->assertSessionHas('success');
+
+        // Sebelum Buka Kas: Inkaso & Faktur melihat sisa piutang bertambah Rp 900.000
+        $this->actingAs($this->fakturUser)->get(route('keuangan.faktur.index'))
+            ->assertViewHas('totalPiutangSum', $baselineFakturPiutang + 900000.0)
+            ->assertSee('FK-HOLD-001');
+        $this->actingAs($this->fakturUser)->get(route('keuangan.inkaso.index'))
+            ->assertViewHas('totalPiutangBerjalan', $baselineInkasoPiutang + 900000.0)
+            ->assertSee('FK-HOLD-001');
+
+        // Ajukan Buka Kas & Setujui
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.buka-kas.ajukan', $shift->id), ['alasan' => 'Input salah, pelanggan belum jadi bayar'])->assertSessionHas('success');
+        $this->actingAs($this->accountingUser)->post(route('kasir.utilitas.buka-kas.setujui', $shift->id), ['catatan' => 'ACC Batal Bayar'])->assertSessionHas('success');
+
+        // Saat dibuka: Kontribusi piutang FK-HOLD-001 pada Faktur & Inkaso menjadi 0 & FK-HOLD-001 ditahan
+        $this->actingAs($this->fakturUser)->get(route('keuangan.faktur.index'))
+            ->assertViewHas('totalPiutangSum', $baselineFakturPiutang)
+            ->assertDontSee('FK-HOLD-001');
+        $this->actingAs($this->fakturUser)->get(route('keuangan.inkaso.index'))
+            ->assertViewHas('totalPiutangBerjalan', $baselineInkasoPiutang)
+            ->assertDontSee('FK-HOLD-001')
+            ->assertSee('Data Sedang Dibuka oleh Accounting');
+
+        // Penagihan/pembayaran langsung pada faktur ditahan harus ditolak
+        $this->actingAs($this->fakturUser)->post(route('keuangan.faktur.bayar', $faktur->id), [
+            'nominal_bayar' => 100000,
+            'tanggal_bayar' => $today,
+            'metode_bayar'  => 'tunai',
+        ])->assertSessionHas('error');
+
+        $this->actingAs($this->fakturUser)->post(route('keuangan.inkaso.assign'), [
+            'faktur_id'     => $faktur->id,
+            'petugas_nama'  => 'Ahmad Supardi',
+            'tanggal_tugas' => $today,
+        ])->assertSessionHas('error');
+
+        // Kasir void kuitansi tsb (jadi 0 bayar aktif hari ini) lalu Tutup Kas ulang
+        $km = KasMasuk::where('no_faktur_ref', 'FK-HOLD-001')->firstOrFail();
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.koreksi.void', $km->id), [
+            'tipe_dokumen' => 'KI',
+            'alasan_void'  => 'Batal pembayaran karena cek ditolak klien',
+        ])->assertSessionHas('success');
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), ['pecahan_100k' => 0])->assertRedirect(route('kasir.dashboard'));
+
+        // Accounting konfirmasi tarik ulang (meski 0 bayar) -> status batal_dibuka selesai & FK-HOLD-001 muncul lagi dengan piutang penuh Rp 1.200.000
+        $this->actingAs($this->accountingUser)->post(route('accounting.iklan.proses-hitung-pembayaran'), ['tanggal' => $today])->assertSessionHas('success');
+
+        $this->actingAs($this->fakturUser)->get(route('keuangan.faktur.index'))
+            ->assertViewHas('totalPiutangSum', $baselineFakturPiutang + 1200000.0)
+            ->assertSee('FK-HOLD-001');
+        $this->actingAs($this->fakturUser)->get(route('keuangan.inkaso.index'))
+            ->assertViewHas('totalPiutangBerjalan', $baselineInkasoPiutang + 1200000.0)
+            ->assertSee('FK-HOLD-001');
+    }
+
+    public function test_kasir_sirkulasi_multi_reopen_rolls_back_agen_piutang_reverses_suffixed_gl_and_respects_close_book(): void
+    {
+        $today = Carbon::today()->toDateString();
+        $periode = substr($today, 0, 7);
+        $baselineSirkPiutang = (float) Faktur::where('kategori', 'sirkulasi')->sum('sisa_piutang');
+
+        $custSirk = Customer::create([
+            'nama_customer' => 'Agen Multi Reopen Tasik',
+            'tipe'          => 'sirkulasi',
+            'alamat'        => 'Kota Tasikmalaya',
+        ]);
+
+        $agen = Agen::create([
+            'kode_agen'     => '0098',
+            'nama_agen'     => 'Agen Multi Reopen Tasik',
+            'kategori'      => '11',
+            'wilayah'       => 'Tasikmalaya',
+            'jatah_default' => 100,
+            'saldo_piutang' => 2000000,
+            'status'        => 'aktif',
+        ]);
+
+        $fb = SirkulasiFakturBulanan::create([
+            'no_faktur'            => 'FAK-SRK-REOPEN-01',
+            'periode_bulan'        => $periode,
+            'agen_id'              => $agen->id,
+            'kode_agen'            => $agen->kode_agen,
+            'nama_agen'            => $agen->nama_agen,
+            'kategori_agen'        => '11',
+            'wilayah'              => 'Tasikmalaya',
+            'total_oplah_kirim'    => 1000,
+            'total_retur_eks'      => 0,
+            'oplah_bersih'         => 1000,
+            'tarif_per_eks'        => 2000,
+            'total_tagihan_kotor'  => 2000000,
+            'total_potongan_retur' => 0,
+            'total_tagihan_bersih' => 2000000,
+            'total_terbayar'       => 0,
+            'sisa_piutang'         => 2000000,
+            'status_pembayaran'    => 'belum_lunas',
+            'tanggal_faktur'       => $today,
+            'jatuh_tempo'          => Carbon::today()->addDays(14)->toDateString(),
+        ]);
+
+        $fakturMaster = Faktur::create([
+            'no_faktur'           => 'FAK-SRK-REOPEN-01',
+            'customer_id'         => $custSirk->id,
+            'kategori'            => 'sirkulasi',
+            'tipe_faktur'         => 'reguler',
+            'tanggal_faktur'      => $today,
+            'jatuh_tempo'         => $today,
+            'total_tagihan'       => 2000000,
+            'total_terbayar'      => 0,
+            'sisa_piutang'        => 2000000,
+            'status'              => 'belum_bayar',
+            'status_bayar'        => 'belum_bayar',
+            'is_pulled_akuntansi' => true,
+            'created_by'          => $this->accountingUser->id,
+        ]);
+
+        $this->actingAs($this->kasirUser)->get(route('kasir.dashboard'))->assertOk();
+        $shift = ShiftKasir::whereDate('tanggal_shift', $today)->orWhereDate('tgl_shift', $today)->latest('id')->firstOrFail();
+
+        // Siklus 1: Kasir terima Rp 500.000 -> Closing -> Accounting Tarik Setoran Sirkulasi
+        $this->actingAs($this->kasirUser)->post(route('kasir.penerimaan.sirkulasi.store'), [
+            'agen_id'           => $agen->id,
+            'kode_agen'         => $agen->kode_agen,
+            'periode'           => $periode,
+            'no_faktur'         => $fb->no_faktur,
+            'nominal_setoran'   => 500000,
+            'metode_pembayaran' => 'tunai',
+        ])->assertSessionHas('success');
+
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), ['pecahan_100k' => 5])->assertRedirect(route('kasir.dashboard'));
+        $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.hitung-pembayaran.proses'), ['tanggal' => $today])->assertSessionHas('success');
+
+        $agen->refresh();
+        $fb->refresh();
+        $fakturMaster->refresh();
+        $this->assertEquals(1500000.0, (float) $agen->saldo_piutang);
+        $this->assertEquals(500000.0, (float) $fb->total_terbayar);
+
+        // Buka Kas Siklus 1 -> Saldo Agen & SirkulasiFakturBulanan harus kembali ke Rp 2.000.000 dan Faktur Sirkulasi tertahan (piutang = 0)
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.buka-kas.ajukan', $shift->id), ['alasan' => 'Koreksi setoran agen jadi Rp 800.000'])->assertSessionHas('success');
+        $this->actingAs($this->accountingUser)->post(route('kasir.utilitas.buka-kas.setujui', $shift->id), ['catatan' => 'Reopen Sirkulasi 1'])->assertSessionHas('success');
+
+        $agen->refresh();
+        $fb->refresh();
+        $this->assertEquals(2000000.0, (float) $agen->saldo_piutang);
+        $this->assertEquals(0.0, (float) $fb->total_terbayar);
+        $this->actingAs($this->fakturUser)->get(route('keuangan.faktur.sirkulasi.index'))
+            ->assertViewHas('totalSirkulasiPiutang', $baselineSirkPiutang)
+            ->assertDontSee('FAK-SRK-REOPEN-01');
+
+        // Edit nominal setoran menjadi Rp 800.000 -> Tutup Kas -> Tarik ulang Accounting (membuat jurnal -B2)
+        $kmSirk = KasMasuk::where('kode_agen_ref', '0098')->firstOrFail();
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.koreksi.update', $kmSirk->id), [
+            'tipe_dokumen'   => 'KI',
+            'alasan_koreksi' => 'Revisi nominal setoran agen menjadi 800rb',
+            'jumlah_nominal' => 800000,
+        ])->assertSessionHas('success');
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), ['pecahan_100k' => 8])->assertRedirect(route('kasir.dashboard'));
+        $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.hitung-pembayaran.proses'), ['tanggal' => $today])->assertSessionHas('success');
+
+        $agen->refresh();
+        $fb->refresh();
+        $this->assertEquals(1200000.0, (float) $agen->saldo_piutang);
+        $this->assertEquals(800000.0, (float) $fb->total_terbayar);
+        $this->assertEquals(1200000.0, (float) $fb->sisa_piutang);
+
+        $jurnalB2 = JurnalUmum::where('referensi', 'like', "SETOR-SIRK-{$today}%")
+            ->whereNull('reversed_by_jurnal_id')
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertEquals(800000.0, (float) $jurnalB2->total_debet);
+
+        // Buka Kas Siklus 2 -> harus membalik jurnal -B2 juga & mengembalikan piutang ke Rp 2.000.000
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.buka-kas.ajukan', $shift->id), ['alasan' => 'Uji reopen kedua kali'])->assertSessionHas('success');
+        $this->actingAs($this->accountingUser)->post(route('kasir.utilitas.buka-kas.setujui', $shift->id), ['catatan' => 'Reopen Sirkulasi 2'])->assertSessionHas('success');
+
+        $jurnalB2->refresh();
+        $agen->refresh();
+        $this->assertNotNull($jurnalB2->reversed_by_jurnal_id);
+        $this->assertEquals(2000000.0, (float) $agen->saldo_piutang);
+
+        // Tutup shift & uji Close Book mencegah pengajuan Buka Kas
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), ['pecahan_100k' => 8])->assertRedirect(route('kasir.dashboard'));
+        PeriodeAkuntansi::updateOrCreate(
+            ['periode_key' => $periode],
+            [
+                'tahun'                => (int) substr($periode, 0, 4),
+                'bulan'                => (int) substr($periode, 5, 2),
+                'status'               => 'terkunci',
+                'ditutup_oleh_user_id' => $this->accountingUser->id,
+                'ditutup_pada'         => now(),
+            ]
+        );
+
+        $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.buka-kas.ajukan', $shift->id), [
+            'alasan' => 'Coba buka saat close book',
+        ])->assertSessionHas('error');
     }
 }

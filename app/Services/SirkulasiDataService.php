@@ -77,21 +77,16 @@ class SirkulasiDataService
         Cache::put('locked_by_' . $cleanDate, $operator, now()->addDays(7));
 
         if (Schema::hasTable('daily_cutoffs')) {
-            DailyCutoff::updateOrCreate(
-                ['tanggal_edisi' => $cleanDate],
-                [
-                    'jam_cutoff'        => $cutoffTime,
-                    'is_closed'         => true,
-                    'closed_by_user_id' => auth()->id() ?? 1,
-                    'closed_at'         => now(),
-                    'catatan'           => 'Tutup transaksi penjualan harian Sirkulasi oleh ' . $operator,
-                ]
+            DailyCutoff::markClosed(
+                $cleanDate,
+                auth()->id() ?? 1,
+                'Tutup transaksi penjualan harian Sirkulasi oleh ' . $operator
             );
         }
 
         if (Schema::hasTable('memo_unlocks')) {
             MemoUnlock::whereDate('tanggal_target', $cleanDate)
-                ->where('tujuan_divisi', 'sirkulasi')
+                ->forDivision('sirkulasi')
                 ->where('status', 'OPEN')
                 ->update([
                     'status'               => 'CLOSED',
@@ -134,14 +129,8 @@ class SirkulasiDataService
 
         if (Schema::hasTable('memo_unlocks')) {
             $hasApprovedMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
-                ->where(function ($q) {
-                    $q->where('tujuan_divisi', 'sirkulasi')
-                      ->orWhere('nomor_memo', 'like', 'REQ-ULK-%')
-                      ->orWhere('nomor_memo', 'like', '%SIRK%')
-                      ->orWhere('nomor_memo', 'like', '%SRK%');
-                })
-                ->where('status', 'OPEN')
-                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->forDivision('sirkulasi')
+                ->approvedOpen()
                 ->exists();
 
             if ($hasApprovedMemo) {

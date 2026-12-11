@@ -77,7 +77,7 @@
 
                 <div class="sm:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Wilayah Distribusi</label>
-                    <select name="wilayah" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="wilayah" data-placeholder="Cari wilayah..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all">Semua Wilayah</option>
                         @foreach($daftarWilayah ?? [] as $w)
                             <option value="{{ $w }}" {{ request('wilayah', $wilayah ?? 'all') === $w ? 'selected' : '' }}>{{ $w }}</option>

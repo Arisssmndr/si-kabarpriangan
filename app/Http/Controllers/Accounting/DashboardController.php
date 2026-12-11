@@ -108,11 +108,21 @@ class DashboardController extends Controller
         $omsetOnline = (float) (clone $onlineQuery)->sum('totaltagihan_transaksionline');
         $omsetTv = (float) (clone $tvQuery)->sum('totaltagihan_transaksipriangan');
 
-        // Pendapatan Sirkulasi: prioritaskan GL jika sudah diposting dalam rentang periode, atau kalkulasi aktual tarif SistemConfig
+        // Pendapatan Sirkulasi: prioritaskan GL (Langganan .00 + Eceran .01 + Umum) jika sudah diposting dalam rentang periode
+        $kodeSirkPendapatan = array_unique(array_filter([
+            $this->accountingService->getMappedAccount('pendapatan_sirkulasi')['kode'] ?? null,
+            $this->accountingService->getMappedAccount('pendapatan_sirkulasi_langganan')['kode'] ?? null,
+            $this->accountingService->getMappedAccount('pendapatan_sirkulasi_eceran')['kode'] ?? null,
+        ]));
         $glSirkulasiRange = (float) JurnalUmumDetail::whereHas('jurnal', function ($q) use ($startDate, $endDate) {
-                $q->where('status', 'posted')->whereBetween('tanggal', [$startDate, $endDate]);
+                $q->where('status', 'posted')
+                    ->whereNull('reversed_by_jurnal_id')
+                    ->whereBetween('tanggal', [$startDate, $endDate]);
             })
-            ->where('kode_perkiraan', '4.00.04.01.01.00.00001')
+            ->where(function ($q) use ($kodeSirkPendapatan) {
+                $q->whereIn('kode_perkiraan', $kodeSirkPendapatan)
+                    ->orWhere('kode_perkiraan', 'like', '4.00.04.%');
+            })
             ->sum('kredit');
 
         $sirkCalcRange = $this->accountingService->hitungOmsetSirkulasiRange($startDate, $endDate);

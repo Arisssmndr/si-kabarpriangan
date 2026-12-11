@@ -15,8 +15,10 @@ class AkunPerkiraan extends Model
         'kode_bidang',
         'nama_bidang',
         'kode_perkiraan',
+        'kode_induk',
         'nama_perkiraan',
         'kepala',
+        'level',
         'kategori',
         'saldo_normal',
         'saldo_awal',
@@ -26,18 +28,101 @@ class AkunPerkiraan extends Model
         'sisa_rab',
         'entitas',
         'status_aktif',
+        'is_header',
         'deskripsi',
     ];
 
     protected $casts = [
         'kepala'             => 'integer',
+        'level'              => 'integer',
         'saldo_awal'         => 'decimal:2',
         'saldo_awal_tanggal' => 'date',
         'rab'                => 'decimal:2',
         'realisasi'          => 'decimal:2',
         'sisa_rab'           => 'decimal:2',
         'status_aktif'       => 'boolean',
+        'is_header'          => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $akun) {
+            $kode = trim((string) $akun->kode_perkiraan);
+            if ($kode !== '') {
+                if (empty($akun->level) || $akun->isDirty('kode_perkiraan')) {
+                    $akun->level = static::deriveLevelFromKode($kode);
+                }
+                if ($akun->kode_induk === null || $akun->isDirty('kode_perkiraan')) {
+                    $akun->kode_induk = static::deriveParentKodeFromKode($kode);
+                }
+                if (!array_key_exists('is_header', $akun->getAttributes()) || $akun->getAttribute('is_header') === null) {
+                    $akun->is_header = static::deriveIsHeaderFromKode($kode, $akun->nama_perkiraan);
+                }
+            }
+        });
+    }
+
+    public static function deriveLevelFromKode(string $kode): int
+    {
+        $clean = trim($kode, ". \t\n\r\0\x0B");
+        if ($clean === '') {
+            return 1;
+        }
+        $segments = array_values(array_filter(explode('.', $clean), static fn ($s) => $s !== ''));
+        return max(1, min(9, count($segments) ?: 1));
+    }
+
+    public static function deriveDotCountFromKode(string $kode): int
+    {
+        return max(0, static::deriveLevelFromKode($kode) - 1);
+    }
+
+    public static function deriveParentKodeFromKode(string $kode): ?string
+    {
+        $clean = trim($kode, ". \t\n\r\0\x0B");
+        $segments = array_values(array_filter(explode('.', $clean), static fn ($s) => $s !== ''));
+        if (count($segments) <= 1) {
+            return null;
+        }
+        array_pop($segments);
+        return implode('.', $segments);
+    }
+
+    public static function deriveIsHeaderFromKode(string $kode, ?string $nama = null): bool
+    {
+        $clean = trim($kode, ". \t\n\r\0\x0B");
+        if ($clean === '99') {
+            return false;
+        }
+        $level = static::deriveLevelFromKode($clean);
+        return $level <= 4 || trim((string) $nama) === '-';
+    }
+
+    public static function levelRoleMap(): array
+    {
+        return [
+            1 => 'Kelompok Utama (Header)',
+            2 => 'Golongan Akun (Header)',
+            3 => 'Sub-Golongan (Header)',
+            4 => 'Pos Bidang / Jenis (Header)',
+            5 => 'Kontrol Umum (Kas / Beban)',
+            6 => 'Akun Bank / Layanan / Media',
+            7 => 'Sub-Ledger Entitas / Pajak',
+            8 => 'Rincian Operasional Bidang',
+            9 => 'Sub-Rincian Komponen Detail',
+        ];
+    }
+
+    public function getLevelRoleLabelAttribute(): string
+    {
+        $lvl = (int) ($this->level ?: static::deriveLevelFromKode((string) $this->kode_perkiraan));
+        return static::levelRoleMap()[$lvl] ?? 'Akun Detail';
+    }
+
+    public function getTipePostableLabelAttribute(): string
+    {
+        return $this->is_header ? 'Header (Ringkasan)' : 'Detail (Transaksi)';
+    }
 
     public static function deriveKepalaFromKode(string $kode): int
     {
@@ -145,6 +230,16 @@ class AkunPerkiraan extends Model
     public function scopeAktif($query)
     {
         return $query->where('status_aktif', true);
+    }
+
+    public function scopeDetailPostable($query)
+    {
+        return $query->where('is_header', false);
+    }
+
+    public function scopeHeader($query)
+    {
+        return $query->where('is_header', true);
     }
 }
 

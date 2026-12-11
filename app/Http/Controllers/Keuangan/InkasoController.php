@@ -36,10 +36,17 @@ class InkasoController extends Controller
         $petugasId = $request->input('petugas_id');
         $wilayah = trim($request->input('wilayah', ''));
 
-        // 1. Antrean Faktur Piutang (Sisa Piutang > 0)
-        $antreanQuery = Faktur::with(['customer', 'penugasanAktif.petugas', 'pembayaran', 'penugasanInkaso.petugas'])
-            ->where('sisa_piutang', '>', 0)
-            ->where('status', '!=', 'lunas');
+        $acctService = app(AccountingService::class);
+        $holdContext = $acctService->getFakturAccountingHoldContext();
+        $heldOpenDates = $holdContext['held_dates'];
+
+        // 1. Antrean Faktur Piutang (Sisa Piutang > 0) — dengan guard penahanan Accounting
+        $antreanQuery = $acctService->applyFakturAccountingHoldGuard(
+            Faktur::with(['customer', 'penugasanAktif.petugas', 'pembayaran', 'penugasanInkaso.petugas'])
+                ->where('sisa_piutang', '>', 0)
+                ->where('status', '!=', 'lunas'),
+            $holdContext
+        );
 
         if ($q !== '') {
             $antreanQuery->where(function ($sub) use ($q) {
@@ -201,9 +208,13 @@ class InkasoController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Metrik Ringkas Inkaso
-        $totalPiutangBerjalan = (float) Faktur::where('sisa_piutang', '>', 0)->sum('sisa_piutang');
-        $fakturBelumTertugaskan = Faktur::where('sisa_piutang', '>', 0)
+        // Metrik Ringkas Inkaso (konsisten dengan guard penahanan Accounting)
+        $basePiutangInkaso = $acctService->applyFakturAccountingHoldGuard(
+            Faktur::where('sisa_piutang', '>', 0),
+            $holdContext
+        );
+        $totalPiutangBerjalan = (float) (clone $basePiutangInkaso)->sum('sisa_piutang');
+        $fakturBelumTertugaskan = (clone $basePiutangInkaso)
             ->where('status', '!=', 'lunas')
             ->whereDoesntHave('penugasanAktif')
             ->count();
@@ -242,7 +253,8 @@ class InkasoController extends Controller
             'suratPenugasanList',
             'nextSuratNomor',
             'q',
-            'wilayah'
+            'wilayah',
+            'heldOpenDates'
         ));
     }
 
@@ -295,6 +307,14 @@ class InkasoController extends Controller
         $fakturs = Faktur::whereIn('id', $selectedIds->all())->get();
         if ($fakturs->isEmpty()) {
             return back()->with('error', 'Faktur piutang tidak ditemukan.');
+        }
+
+        $acctService = app(AccountingService::class);
+        $holdContext = $acctService->getFakturAccountingHoldContext();
+        foreach ($fakturs as $fCheck) {
+            if ($acctService->isFakturHeldByAccounting($fCheck, $holdContext)) {
+                return back()->with('error', "Faktur {$fCheck->no_faktur} sedang ditahan sementara karena cut-off / kasir sedang dibuka oleh Accounting. Penugasan Inkaso ditolak hingga ditutup ulang dan ditarik oleh Accounting.");
+            }
         }
 
         // Tentukan Nama Petugas Lapangan
@@ -465,6 +485,10 @@ class InkasoController extends Controller
 
         return DB::transaction(function () use ($request) {
             $faktur = Faktur::lockForUpdate()->findOrFail($request->faktur_id);
+
+            if (app(AccountingService::class)->isFakturHeldByAccounting($faktur)) {
+                return back()->with('error', "Faktur {$faktur->no_faktur} sedang ditahan sementara karena cut-off / kasir sedang dibuka oleh Accounting. Setoran ditolak hingga ditarik ulang oleh Accounting.");
+            }
 
             $nominal = (float) $request->nominal_setoran;
             if ($nominal > (float) $faktur->sisa_piutang) {
@@ -1040,6 +1064,9 @@ class InkasoController extends Controller
 
         return DB::transaction(function () use ($request, $user) {
             $faktur = Faktur::with('customer')->lockForUpdate()->findOrFail($request->faktur_id);
+            if (app(AccountingService::class)->isFakturHeldByAccounting($faktur)) {
+                return back()->with('error', "Faktur {$faktur->no_faktur} sedang ditahan sementara karena cut-off / kasir sedang dibuka oleh Accounting. Penerimaan lapangan ditolak hingga ditarik ulang.");
+            }
             $nominalBayar = (float) $request->nominal_bayar;
 
             // 0. Validasi kepemilikan & status penugasan

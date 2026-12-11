@@ -16,11 +16,21 @@
         return {
             showSetorModal: false,
             showBskModal: false,
+            showRejectBskModal: false,
             showScanModal: false,
             showCetakModal: false,
             isLoadingTable: false,
             isSubmitting: false,
             riwayatFilter: 'semua',
+
+            // Antrean Hasil Scan BSK Inkaso (Scan dulu semua -> Cek & Analisis -> Approve di halaman)
+            scannedQueue: @json($scannedPendingBsk ?? []),
+            selectedBskIds: @json(collect($scannedPendingBsk ?? [])->pluck('id')->values()),
+            batchConfirmChecked: false,
+            batchCatatanKasir: 'Fisik uang seluruh BSK hasil scan cocok dan telah diverifikasi oleh Kasir.',
+            scanToast: '',
+            scanToastType: 'success',
+            rejectBskData: { id: null, noBsk: '', customer: '' },
 
             // State Lookup Manual berdasarkan Kode Agen
             manualKodeAgen: '',
@@ -35,6 +45,7 @@
             isScanning: false,
             scanError: '',
             scanErrorTitle: '',
+            setoranFilter: 'semua',
             ...(window.createQrCameraScannerMixin ? window.createQrCameraScannerMixin({
                 readerId: 'reader-camera-sirkulasi',
                 tempReaderId: 'temp-reader-sirkulasi',
@@ -50,6 +61,9 @@
                 noBsk: '',
                 petugas: '',
                 noFaktur: '',
+                kodeAgen: '',
+                wilayah: '',
+                kategori: 'sirkulasi',
                 customer: '',
                 nominal: 0,
                 keterangan: '',
@@ -362,34 +376,70 @@
                 this.scanErrorTitle = '';
 
                 try {
+                    // Ekstrak kode BSK jika hasil scan berupa JSON atau URL dari layar BSK Inkaso
+                    let bskToken = '';
+                    if (code.startsWith('{') && code.endsWith('}')) {
+                        try {
+                            const parsed = JSON.parse(code);
+                            bskToken = (parsed.no_bsk || parsed.barcode_token || '').trim();
+                            if (!bskToken && parsed.kode_agen) {
+                                code = String(parsed.kode_agen).trim();
+                            } else if (!bskToken && parsed.no_faktur) {
+                                code = String(parsed.no_faktur).trim();
+                            }
+                        } catch (e) {}
+                    }
+                    if (!bskToken) {
+                        const bskMatch = code.match(/(BSK-[A-Z0-9_-]+)/i);
+                        if (bskMatch) {
+                            bskToken = bskMatch[1].toUpperCase();
+                        }
+                    }
+
                     // Cara 1: Jika barcode berasal dari Bukti Setoran Koleksi (BSK) Petugas Inkaso Lapangan
-                    if (/^BSK-/i.test(code)) {
-                        const resBsk = await fetch(`{{ url('kasir/api/scan-bsk') }}/${encodeURIComponent(code)}`, {
-                            headers: { 'Accept': 'application/json' },
+                    // Scan dulu semua ke dalam tabel antrean di halaman (TANPA langsung buka modal approve!)
+                    if (bskToken) {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                        const resStage = await fetch(`{{ route('kasir.penerimaan.inkaso.scan-queue') }}`, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({ token: bskToken }),
                         });
-                        const jsonBsk = await resBsk.json().catch(() => ({}));
-                        if (resBsk.ok && jsonBsk.success && jsonBsk.data) {
+                        const jsonStage = await resStage.json().catch(() => ({}));
+                        if (resStage.ok && jsonStage.success && jsonStage.data) {
                             this.playBeep();
-                            const d = jsonBsk.data;
-                            this.bskModalData = {
-                                id: d.id,
-                                noBsk: d.no_bsk,
-                                petugas: d.petugas_nama,
-                                noFaktur: d.no_faktur,
-                                customer: d.nama_pembayar,
-                                nominal: parseFloat(d.nominal_titipan) || 0,
-                                keterangan: d.keterangan_angsuran,
-                                metode: d.metode_bayar,
-                                sisaPiutang: parseFloat(d.sisa_piutang_faktur) || 0,
-                            };
+                            const d = jsonStage.data;
+                            const existsIdx = this.scannedQueue.findIndex((item) => Number(item.id) === Number(d.id));
+                            if (existsIdx >= 0) {
+                                this.scannedQueue.splice(existsIdx, 1, d);
+                            } else {
+                                this.scannedQueue.unshift(d);
+                            }
+                            if (!this.selectedBskIds.includes(d.id)) {
+                                this.selectedBskIds.push(d.id);
+                            }
+                            this.scanToastType = jsonStage.already_staged ? 'info' : 'success';
+                            this.scanToast = jsonStage.already_staged
+                                ? `${d.no_bsk} (${d.nama_pembayar}) sudah ada di tabel hasil scan.`
+                                : `${d.no_bsk} — ${d.nama_pembayar} (Rp ${this.formatRp(d.nominal_titipan)}) berhasil masuk tabel hasil scan. Lanjut scan BSK berikutnya atau cek & approve di bawah.`;
+
                             this.closeScanModal();
                             this.scanInput = '';
-                            this.showBskModal = true;
+                            this.$nextTick(() => {
+                                if (this.$refs.mainScanInput) {
+                                    this.$refs.mainScanInput.focus();
+                                }
+                            });
                         } else {
-                            this.scanErrorTitle = (resBsk.status === 409 || jsonBsk.already_scanned)
+                            this.scanToast = '';
+                            this.scanErrorTitle = (resStage.status === 409 || jsonStage.already_scanned)
                                 ? 'Validasi Double-Scan BSK Ditolak'
                                 : 'Barcode BSK Tidak Ditemukan';
-                            this.scanError = jsonBsk.message || 'Kode BSK inkaso tidak ditemukan.';
+                            this.scanError = jsonStage.message || 'Kode BSK inkaso tidak ditemukan.';
                         }
                         return;
                     }
@@ -467,6 +517,92 @@
             formatRp(val) {
                 return new Intl.NumberFormat('id-ID').format(Number(val) || 0);
             },
+
+            get isAllScannedSelected() {
+                return this.scannedQueue.length > 0 && this.selectedBskIds.length === this.scannedQueue.length;
+            },
+
+            toggleSelectAllScanned() {
+                if (this.isAllScannedSelected) {
+                    this.selectedBskIds = [];
+                } else {
+                    this.selectedBskIds = this.scannedQueue.map((item) => item.id);
+                }
+            },
+
+            get selectedScannedItems() {
+                const set = new Set(this.selectedBskIds.map(Number));
+                return this.scannedQueue.filter((item) => set.has(Number(item.id)));
+            },
+
+            get selectedTotalNominal() {
+                return this.selectedScannedItems.reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+
+            get selectedTunaiNominal() {
+                return this.selectedScannedItems
+                    .filter((item) => String(item.metode_bayar || '').toLowerCase() === 'tunai')
+                    .reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+
+            get selectedTransferNominal() {
+                return this.selectedScannedItems
+                    .filter((item) => String(item.metode_bayar || '').toLowerCase() !== 'tunai')
+                    .reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+
+            get scannedTotalNominalAll() {
+                return this.scannedQueue.reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+
+            openSingleBskApprove(item) {
+                this.bskModalData = {
+                    id: item.id,
+                    noBsk: item.no_bsk,
+                    petugas: item.petugas_nama,
+                    noFaktur: item.no_faktur,
+                    kodeAgen: item.kode_agen || '-',
+                    wilayah: item.wilayah || '-',
+                    kategori: item.kategori || 'sirkulasi',
+                    customer: item.nama_pembayar,
+                    nominal: parseFloat(item.nominal_titipan) || 0,
+                    keterangan: item.keterangan_angsuran,
+                    metode: item.metode_bayar,
+                    sisaPiutang: parseFloat(item.sisa_piutang_faktur) || 0,
+                };
+                this.showBskModal = true;
+            },
+
+            openRejectBskModal(item) {
+                this.rejectBskData = {
+                    id: item.id,
+                    noBsk: item.no_bsk,
+                    customer: item.nama_pembayar,
+                };
+                this.showRejectBskModal = true;
+            },
+
+            async removeScannedItem(item) {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                try {
+                    const res = await fetch(item.unstage_url || `{{ url('kasir/penerimaan/inkaso') }}/${item.id}/scan-queue`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                    });
+                    if (res.ok) {
+                        this.scannedQueue = this.scannedQueue.filter((q) => Number(q.id) !== Number(item.id));
+                        this.selectedBskIds = this.selectedBskIds.filter((id) => Number(id) !== Number(item.id));
+                        this.scanToastType = 'info';
+                        this.scanToast = `${item.no_bsk} dikeluarkan dari daftar hasil scan.`;
+                    }
+                } catch (e) {
+                    this.scanErrorTitle = 'Gagal Mengeluarkan BSK';
+                    this.scanError = 'Terjadi kesalahan saat mengeluarkan BSK dari daftar scan.';
+                }
+            },
         };
     }
     </script>
@@ -541,12 +677,16 @@
                     <span>Input Kas Masuk</span>
                 </button>
 
-                <!-- Cara 2: Scan Barcode Setoran Inkaso -->
-                <a href="{{ route('kasir.penerimaan.inkaso') }}"
-                   class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-900 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
+                <!-- Cara 2: Scan Barcode Setoran Inkaso langsung di halaman ini -->
+                <button type="button"
+                        @click="openScanModal()"
+                        class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-900 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
                     <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                     <span>Scan Setoran Inkaso</span>
-                </a>
+                    @if(($pendingInkasoSirkulasiCount ?? 0) > 0)
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-900 leading-none">{{ $pendingInkasoSirkulasiCount }}</span>
+                    @endif
+                </button>
 
                 @if(session('cetak_sirkulasi'))
                     <button type="button" @click="showCetakModal = true" class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer whitespace-nowrap">
@@ -625,13 +765,14 @@
                 </div>
                 <div>
                     <span class="text-sm font-semibold text-slate-900 block">Scan Barcode Inkaso (BSK) / QR Agen Sirkulasi</span>
-                    <span class="text-xs text-slate-500 block">Tembak scanner laser kode BSK dari Inkaso atau kode agen (Enter), lalu verifikasi nominal</span>
+                    <span class="text-xs text-slate-500 block">Tembak semua BSK dari Inkaso terlebih dahulu agar masuk ke tabel hasil scan, lalu cek analisis dan approve sekaligus</span>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
                 <div class="relative flex-1 sm:w-72">
                     <input type="text"
+                           x-ref="mainScanInput"
                            x-model="scanInput"
                            @keydown.enter.prevent="processBarcode(scanInput)"
                            placeholder="Scan BSK-INK-... / kode agen..."
@@ -639,9 +780,9 @@
                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 </div>
 
-                <label class="inline-flex items-center gap-2 h-10 px-3 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-300 text-xs text-slate-700 font-medium cursor-pointer transition select-none" title="Jika dicentang, scan QR agen langsung mencatat lunas penuh tanpa konfirmasi nominal">
+                <label class="inline-flex items-center gap-2 h-10 px-3 bg-slate-50 hover:bg-slate-100 rounded-lg border border-slate-300 text-xs text-slate-700 font-medium cursor-pointer transition select-none" title="Jika dicentang, scan QR kode agen langsung mencatat lunas penuh; untuk BSK Inkaso tetap masuk tabel hasil scan agar bisa dicek dulu">
                     <input type="checkbox" x-model="autoProcess" class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4">
-                    <span>Auto-Proses Lunas</span>
+                    <span>Auto-Proses QR Agen</span>
                 </label>
 
                 <button type="button"
@@ -662,6 +803,17 @@
             </div>
         </div>
 
+        <!-- Inline toast saat hasil scan BSK masuk ke tabel antrean -->
+        <div x-show="scanToast" x-cloak
+             :class="scanToastType === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-kp-blue-50 border-kp-blue-200 text-kp-blue-900'"
+             class="p-3.5 border rounded-lg text-xs flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 font-semibold">
+                <svg class="w-4 h-4 shrink-0" :class="scanToastType === 'success' ? 'text-emerald-600' : 'text-kp-blue-600'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span x-text="scanToast"></span>
+            </div>
+            <button type="button" @click="scanToast = ''" class="font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
         <!-- Inline alert jika scan barcode di bar utama gagal -->
         <div x-show="scanError && !showScanModal" x-cloak class="p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
             <div class="flex items-center gap-2">
@@ -669,6 +821,171 @@
                 <span><strong x-text="scanErrorTitle ? scanErrorTitle + ': ' : ''"></strong><span x-text="scanError"></span></span>
             </div>
             <button type="button" @click="scanError = ''" class="text-amber-700 hover:text-amber-950 font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
+        <!-- 3b. TABEL ANTREAN HASIL SCAN BSK INKASO (SCAN SEMUA DULU -> CEK & ANALISIS -> APPROVE) -->
+        <div id="tabel-antrean-scan-bsk" class="bg-white border-2 border-kp-blue-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
+            <div class="px-4 py-3.5 border-b border-kp-blue-100 bg-kp-blue-50/50 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="w-2.5 h-2.5 rounded-full" :class="scannedQueue.length > 0 ? 'bg-amber-500 animate-pulse' : 'bg-slate-300'"></span>
+                        <h2 class="text-sm font-bold text-slate-900">Antrean Hasil Scan BSK Inkaso (Menunggu Cek &amp; Approve)</h2>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200 num"
+                              x-text="scannedQueue.length + ' BSK Di-scan'"></span>
+                        <span x-show="scannedQueue.length > 0" x-cloak class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-kp-blue-700 border border-kp-blue-200 num">
+                            Total: Rp <span x-text="formatRp(scannedTotalNominalAll)"></span>
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-0.5">
+                        Scan semua barcode BSK dari petugas inkaso terlebih dahulu, cek rincian &amp; kecocokan uang fisik di tabel ini, lalu klik Approve (satuan atau sekaligus).
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    @if(($pendingInkasoSirkulasiCount ?? 0) > 0)
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-amber-200 text-amber-800">
+                            {{ $pendingInkasoSirkulasiCount }} BSK Sirkulasi dari Inkaso siap scan
+                        </span>
+                    @endif
+                    <button type="button" @click="openScanModal()" class="h-9 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
+                        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        <span>Scan BSK Lagi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Analisis & Batch Approve (Tampil saat ada minimal 1 BSK di tabel scan) -->
+            <div x-show="scannedQueue.length > 0" x-cloak class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <div class="px-3 py-1.5 rounded-lg bg-white border border-slate-200">
+                        <span class="text-slate-500">Terpilih:</span>
+                        <strong class="text-slate-900 num ml-1"><span x-text="selectedBskIds.length"></span> / <span x-text="scannedQueue.length"></span> BSK</strong>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-white border border-kp-blue-200">
+                        <span class="text-slate-500">Total Nominal Terpilih:</span>
+                        <strong class="text-kp-blue-700 num ml-1">Rp <span x-text="formatRp(selectedTotalNominal)"></span></strong>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px]">
+                        <span class="text-slate-500">Tunai:</span>
+                        <strong class="text-slate-800 num">Rp <span x-text="formatRp(selectedTunaiNominal)"></span></strong>
+                        <span class="text-slate-300 mx-1.5">|</span>
+                        <span class="text-slate-500">Transfer:</span>
+                        <strong class="text-slate-800 num">Rp <span x-text="formatRp(selectedTransferNominal)"></span></strong>
+                    </div>
+                </div>
+
+                <form id="form-batch-approve" method="POST" action="{{ route('kasir.penerimaan.inkaso.approve-batch') }}" @submit="isSubmitting = true" class="flex flex-wrap items-center gap-2.5">
+                    @csrf
+                    <template x-for="selId in selectedBskIds" :key="selId">
+                        <input type="hidden" name="setoran_ids[]" :value="selId">
+                    </template>
+                    <input type="hidden" name="catatan_kasir" :value="batchCatatanKasir">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800 font-medium cursor-pointer select-none">
+                        <input type="checkbox" x-model="batchConfirmChecked" class="rounded text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4">
+                        <span>Uang fisik &amp; bukti transfer telah dicek cocok</span>
+                    </label>
+                    <button type="submit"
+                            :disabled="selectedBskIds.length === 0 || !batchConfirmChecked || isSubmitting"
+                            class="h-9 px-4 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <span>Approve Terpilih (<span x-text="selectedBskIds.length"></span>)</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                        <tr>
+                            <th class="py-3 px-3 text-center w-10">
+                                <input type="checkbox"
+                                       :checked="isAllScannedSelected"
+                                       :disabled="scannedQueue.length === 0"
+                                       @change="toggleSelectAllScanned()"
+                                       class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4 cursor-pointer"
+                                       title="Pilih semua BSK hasil scan">
+                            </th>
+                            <th class="py-3 px-3 text-center w-10">No</th>
+                            <th class="py-3 px-3.5">No. BSK</th>
+                            <th class="py-3 px-3.5">Waktu Scan</th>
+                            <th class="py-3 px-3.5">Petugas Inkaso</th>
+                            <th class="py-3 px-3.5">Kode Agen</th>
+                            <th class="py-3 px-3.5">Nama Agen / Pelanggan</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5 text-center">Metode</th>
+                            <th class="py-3 px-3.5 text-right w-36">Nominal Setor</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sisa Piutang Faktur</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        <template x-for="(item, idx) in scannedQueue" :key="item.id">
+                            <tr class="hover:bg-kp-blue-50/40 transition"
+                                :class="selectedBskIds.includes(item.id) ? 'bg-kp-blue-50/20' : ''">
+                                <td class="py-3 px-3 text-center">
+                                    <input type="checkbox"
+                                           :value="item.id"
+                                           x-model.number="selectedBskIds"
+                                           class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 w-4 h-4 cursor-pointer">
+                                </td>
+                                <td class="py-3 px-3 text-center text-slate-500 font-normal" x-text="idx + 1"></td>
+                                <td class="py-3 px-3.5 font-mono font-bold text-kp-blue-700 text-xs sm:text-sm">
+                                    <span x-text="item.no_bsk"></span>
+                                    <span x-show="item.kategori && item.kategori !== 'sirkulasi'" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-100 text-amber-800 border border-amber-200" x-text="item.kategori"></span>
+                                </td>
+                                <td class="py-3 px-3.5 font-mono text-xs text-slate-600" x-text="item.scanned_at || item.waktu_terima"></td>
+                                <td class="py-3 px-3.5 text-slate-700 text-xs sm:text-sm" x-text="item.petugas_nama"></td>
+                                <td class="py-3 px-3.5 font-mono font-bold text-xs text-kp-blue-700" x-text="item.kode_agen || '-'"></td>
+                                <td class="py-3 px-3.5 font-semibold text-slate-900" x-text="item.nama_pembayar"></td>
+                                <td class="py-3 px-3.5 font-mono text-xs text-slate-600" x-text="item.no_faktur"></td>
+                                <td class="py-3 px-3.5 text-center">
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold uppercase bg-slate-100 text-slate-700 border border-slate-200 font-mono" x-text="item.metode_bayar"></span>
+                                </td>
+                                <td class="py-3 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-bold text-slate-900 tabular-nums" x-text="formatRp(item.nominal_titipan)"></span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-xs">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-600 tabular-nums" x-text="formatRp(item.sisa_piutang_faktur)"></span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3.5 text-xs text-slate-600 max-w-[200px] truncate" :title="item.keterangan_angsuran" x-text="item.keterangan_angsuran || '-'"></td>
+                                <td class="py-3 px-3.5 text-center">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <button type="button"
+                                                @click="openSingleBskApprove(item)"
+                                                class="px-2.5 py-1 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs cursor-pointer transition">
+                                            Cek &amp; Approve
+                                        </button>
+                                        <button type="button"
+                                                @click="openRejectBskModal(item)"
+                                                class="px-2 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs cursor-pointer transition"
+                                                title="Tolak BSK ini">
+                                            Tolak
+                                        </button>
+                                        <button type="button"
+                                                @click="removeScannedItem(item)"
+                                                class="px-2 py-1 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 font-semibold text-xs cursor-pointer transition"
+                                                title="Keluarkan dari daftar hasil scan (tanpa menolak)">
+                                            Keluarkan
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr x-show="scannedQueue.length === 0">
+                            <td colspan="13" class="py-7 text-center text-slate-400 text-xs">
+                                Belum ada BSK Inkaso yang di-scan ke antrean. Tembak barcode/QR BSK di kolom scan atas &mdash; semua BSK yang di-scan akan terkumpul di sini untuk dicek sebelum di-approve.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <!-- 4. Filter Toolbar Mandiri -->
@@ -744,6 +1061,176 @@
                     </div>
                 </div>
             </form>
+        </div>
+
+        <!-- 4b. Tabel Data Setoran Masuk (Sudah Di-Approve / Input Kasir) -->
+        @php
+            $inkasoSetoranCount = $riwayatPembayaran->filter(fn ($km) => !empty($km->no_kuitansi_sementara) && str_starts_with(strtoupper((string) $km->no_kuitansi_sementara), 'BSK-'))->count();
+            $kasirDirectCount = $riwayatPembayaran->count() - $inkasoSetoranCount;
+            $highlightKasMasukIds = collect(session('highlight_kas_masuk_ids', []))
+                ->when(session('highlight_kas_masuk_id'), fn ($c) => $c->push(session('highlight_kas_masuk_id')))
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->all();
+        @endphp
+        <div id="tabel-setoran-masuk-inkaso" class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
+            <div class="px-4 py-3.5 border-b border-slate-200 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-sm font-bold text-slate-900">Data Setoran Masuk &amp; Hasil Scan Inkaso</h2>
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 num">
+                            {{ $riwayatPembayaran->count() }} Transaksi
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Daftar setoran BSK Inkaso yang sudah disetujui dan kas masuk langsung kasir pada periode {{ $periodeLabel }}.</p>
+                </div>
+
+                <div class="inline-flex flex-wrap rounded-lg p-1 bg-slate-100 border border-slate-200 text-xs self-start lg:self-auto">
+                    <button type="button"
+                            @click="setoranFilter = 'semua'"
+                            :class="setoranFilter === 'semua' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3 py-1 rounded-md font-medium transition cursor-pointer">
+                        Semua ({{ $riwayatPembayaran->count() }})
+                    </button>
+                    <button type="button"
+                            @click="setoranFilter = 'inkaso'"
+                            :class="setoranFilter === 'inkaso' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3 py-1 rounded-md font-medium transition cursor-pointer">
+                        Scan Inkaso ({{ $inkasoSetoranCount }})
+                    </button>
+                    <button type="button"
+                            @click="setoranFilter = 'kasir'"
+                            :class="setoranFilter === 'kasir' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3 py-1 rounded-md font-medium transition cursor-pointer">
+                        Input Kasir ({{ $kasirDirectCount }})
+                    </button>
+                    <button type="button"
+                            @click="setoranFilter = 'belum'"
+                            :class="setoranFilter === 'belum' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'text-slate-600 hover:text-slate-900'"
+                            class="px-3 py-1 rounded-md font-medium transition cursor-pointer">
+                        Belum Ditarik ({{ $totalBelumDitarikCount }})
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                        <tr>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. BKM</th>
+                            <th class="py-3 px-3.5">Sumber / Ref BSK</th>
+                            <th class="py-3 px-3.5">Tanggal &amp; Jam</th>
+                            <th class="py-3 px-3.5">Kode Agen</th>
+                            <th class="py-3 px-3.5">Nama Agen / Pembayar</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Petugas Inkaso</th>
+                            <th class="py-3 px-3.5 text-center">Metode</th>
+                            <th class="py-3 px-3.5 text-right w-36">Nominal</th>
+                            <th class="py-3 px-3.5 text-center">Status Akuntansi</th>
+                            <th class="py-3 px-3.5 text-center">Bukti</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($riwayatPembayaran as $idx => $km)
+                            @php
+                                $nominalSetorRow = (float) ($km->jumlah_dibayar > 0 ? $km->jumlah_dibayar : $km->jumlah_diterima);
+                                $isPulledRow = (bool) $km->is_pulled_accounting;
+                                $refBsk = trim((string) ($km->no_kuitansi_sementara ?? ''));
+                                $isInkasoBsk = $refBsk !== '' && str_starts_with(strtoupper($refBsk), 'BSK-');
+                                $kodeAgenRow = $km->kode_agen_ref ?: ($km->agen?->kode_agen ?: '');
+                                $namaAgenRow = $km->agen?->nama_agen ?: ($km->nama_pembayar ?: ($km->terima_dari ?: '-'));
+                                $tglRow = $km->tanggal_terima ?? $km->tgl_transaksi ?? $km->created_at;
+                                $isHighlighted = in_array((int) $km->id, $highlightKasMasukIds, true);
+                            @endphp
+                            <tr x-show="setoranFilter === 'semua' || (setoranFilter === 'inkaso' && {{ $isInkasoBsk ? 'true' : 'false' }}) || (setoranFilter === 'kasir' && {{ $isInkasoBsk ? 'false' : 'true' }}) || (setoranFilter === 'belum' && {{ $isPulledRow ? 'false' : 'true' }})"
+                                class="{{ $isHighlighted ? 'bg-kp-blue-50/70 ring-1 ring-inset ring-kp-blue-300' : 'hover:bg-slate-50/80' }} transition">
+                                <td class="py-3 px-3.5 text-center text-slate-500 font-normal">
+                                    {{ $idx + 1 }}
+                                </td>
+                                <td class="py-3 px-3.5 font-mono font-bold text-kp-blue-700 text-xs sm:text-sm">
+                                    <div class="flex items-center gap-1.5">
+                                        <span>{{ $km->no_kuitansi ?? $km->no_bkm }}</span>
+                                        @if($isHighlighted)
+                                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-kp-blue-600 text-white">BARU</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3.5">
+                                    @if($isInkasoBsk)
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                            <span>{{ $refBsk }}</span>
+                                        </span>
+                                    @else
+                                        <span class="inline-block px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                            Input Kasir
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3.5 text-slate-600 font-mono text-xs">
+                                    {{ $tglRow ? $tglRow->format('d/m/Y') : '-' }}
+                                    <span class="text-slate-400">{{ $km->created_at ? $km->created_at->format('H:i') : '' }}</span>
+                                </td>
+                                <td class="py-3 px-3.5 font-mono font-bold text-xs sm:text-sm">
+                                    @if($kodeAgenRow !== '')
+                                        <a href="{{ route('kasir.penerimaan.sirkulasi.riwayat', ['kodeAgen' => $kodeAgenRow, 'bulan' => $bulanPilihan]) }}"
+                                           class="text-kp-blue-700 hover:underline">
+                                            {{ $kodeAgenRow }}
+                                        </a>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3.5 font-semibold text-slate-900">
+                                    {{ $namaAgenRow }}
+                                </td>
+                                <td class="py-3 px-3.5 font-mono text-xs text-slate-600">
+                                    {{ $km->no_faktur_ref ?: '-' }}
+                                </td>
+                                <td class="py-3 px-3.5 text-slate-700 text-xs sm:text-sm">
+                                    {{ $km->penagih_inkaso ?: ($km->kasir->name ?? 'Kasir') }}
+                                </td>
+                                <td class="py-3 px-3.5 text-center">
+                                    <span class="inline-block px-2 py-0.5 rounded-md text-xs font-semibold uppercase bg-slate-100 text-slate-700 border border-slate-200 font-mono">
+                                        {{ $km->metode_bayar ?? 'tunai' }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-bold text-slate-900 tabular-nums">{{ number_format($nominalSetorRow, 0, ',', '.') }}</span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-3.5 text-center">
+                                    @if($isPulledRow)
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Sudah Ditarik Akuntansi
+                                        </span>
+                                    @else
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                            Belum Ditarik Akuntansi
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-3.5 text-center">
+                                    <a href="{{ route('kasir.penerimaan.cetak', $km->id) }}"
+                                       target="_blank"
+                                       class="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition">
+                                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                        <span>Cetak</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="12" class="py-8 text-center text-slate-400 text-xs">
+                                    Belum ada data setoran masuk atau hasil scan inkaso pada periode {{ $periodeLabel }}. Scan BSK Inkaso atau klik Input Kas Masuk di atas.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <!-- 5. Tabel Data Piutang Agen Sirkulasi (VIEW-ONLY — 1 Kolom 1 Data Selaras Gaya Iklan) -->
@@ -824,6 +1311,11 @@
                                     <span class="text-slate-400 font-normal select-none">Rp</span>
                                     <span class="font-semibold {{ $agen->total_setoran_bulan > 0 ? 'text-kp-blue-700' : 'text-slate-400' }} tabular-nums">{{ number_format($agen->total_setoran_bulan, 0, ',', '.') }}</span>
                                 </div>
+                                @if(($agen->belum_ditarik_nominal ?? 0) > 0)
+                                    <div class="text-[11px] font-mono font-semibold text-amber-700 text-right mt-0.5">
+                                        + Rp {{ number_format($agen->belum_ditarik_nominal, 0, ',', '.') }} (Belum ditarik)
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-3.5 whitespace-nowrap">
                                 <div class="flex justify-between items-center gap-2 max-w-[140px] ml-auto font-mono text-sm">
@@ -1145,8 +1637,11 @@
                     <button type="button" @click="showBskModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">&times;</button>
                 </div>
 
-                <form :action="'{{ url('kasir/penerimaan/inkaso') }}/' + bskModalData.id + '/approve'" method="POST" @submit="isSubmitting = true" class="space-y-3.5 text-xs">
+                <form id="form-bsk-approve" :action="'{{ url('kasir/penerimaan/inkaso') }}/' + bskModalData.id + '/approve'" method="POST" @submit="isSubmitting = true" class="space-y-3.5 text-xs">
                     @csrf
+                    <div x-show="bskModalData.kategori && bskModalData.kategori !== 'sirkulasi'" x-cloak class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+                        Perhatian: Faktur BSK ini berkategori <strong class="uppercase" x-text="bskModalData.kategori"></strong>. Setelah di-approve, kas masuk tercatat di bagian terkait.
+                    </div>
                     <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2">
                         <div class="flex justify-between">
                             <span class="text-slate-500">No. BSK Koleksi:</span>
@@ -1156,6 +1651,10 @@
                             <span class="text-slate-500">Kolektor Penyetor:</span>
                             <span class="font-semibold text-slate-900" x-text="bskModalData.petugas"></span>
                         </div>
+                        <div class="flex justify-between" x-show="bskModalData.kodeAgen && bskModalData.kodeAgen !== '-'">
+                            <span class="text-slate-500">Kode Agen:</span>
+                            <span class="num font-bold text-kp-blue-700" x-text="bskModalData.kodeAgen"></span>
+                        </div>
                         <div class="flex justify-between">
                             <span class="text-slate-500">Agen / Pelanggan:</span>
                             <span class="font-bold text-slate-900" x-text="bskModalData.customer"></span>
@@ -1163,6 +1662,10 @@
                         <div class="flex justify-between">
                             <span class="text-slate-500">No. Faktur:</span>
                             <span class="num font-semibold text-slate-800" x-text="bskModalData.noFaktur"></span>
+                        </div>
+                        <div class="flex justify-between" x-show="bskModalData.keterangan">
+                            <span class="text-slate-500">Keterangan:</span>
+                            <span class="text-slate-700 text-right max-w-[260px]" x-text="bskModalData.keterangan"></span>
                         </div>
                         <div class="flex justify-between border-t border-slate-200 pt-2">
                             <span class="text-slate-600 font-semibold">Nominal Setoran:</span>
@@ -1185,6 +1688,37 @@
                         <button type="button" @click="showBskModal = false" class="h-9 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Batal</button>
                         <button type="submit" :disabled="isSubmitting" class="h-9 px-4 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold cursor-pointer disabled:opacity-50">
                             Approve &amp; Catat Kas Masuk
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Tolak BSK Inkaso dari Antrean Hasil Scan -->
+        <div x-cloak x-show="showRejectBskModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="showRejectBskModal = false" class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <div>
+                        <h3 class="text-sm font-bold text-rose-900">Tolak Setoran BSK Inkaso</h3>
+                        <p class="text-xs text-slate-500">Kembalikan BSK ke petugas inkaso jika uang fisik tidak sesuai</p>
+                    </div>
+                    <button type="button" @click="showRejectBskModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">&times;</button>
+                </div>
+
+                <form :action="'{{ url('kasir/penerimaan/inkaso') }}/' + rejectBskData.id + '/reject'" method="POST" @submit="isSubmitting = true" class="space-y-3.5 text-xs">
+                    @csrf
+                    <p class="text-slate-600">
+                        Tolak BSK <strong class="num text-slate-900" x-text="rejectBskData.noBsk"></strong> (<strong class="text-slate-900" x-text="rejectBskData.customer"></strong>)?
+                    </p>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Penolakan <span class="text-rose-600">*</span></label>
+                        <textarea name="alasan_penolakan" required rows="3" placeholder="Contoh: Uang fisik kurang / bukti transfer belum masuk..."
+                                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-rose-600"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-1">
+                        <button type="button" @click="showRejectBskModal = false" class="h-9 px-4 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" :disabled="isSubmitting" class="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer disabled:opacity-50">
+                            Konfirmasi Tolak
                         </button>
                     </div>
                 </form>

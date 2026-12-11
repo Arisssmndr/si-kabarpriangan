@@ -69,7 +69,11 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         ]);
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
-            'kode_perkiraan' => '4.00.04.01.01.00.00001',
+            'kode_perkiraan' => '4.00.04.01.01.00',
+        ]);
+        $this->assertDatabaseHas('jurnal_umum_detail', [
+            'jurnal_umum_id' => $jurnal->id,
+            'kode_perkiraan' => '4.00.04.01.01.01',
         ]);
     }
 
@@ -396,6 +400,220 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $coaPage = $this->actingAs($this->user)->get(route('accounting.pengaturan.coa'));
         $coaPage->assertStatus(200);
         $coaPage->assertSee("Semua Bidang ({$jumlahBidangAwal})");
+    }
+
+    public function test_semua_dropdown_coa_akuntansi_mendukung_live_search(): void
+    {
+        KasKeluar::create([
+            'no_bkk'               => 'BKK-SEARCH-001',
+            'tanggal_keluar'       => now()->toDateString(),
+            'diberikan_kepada'     => 'Vendor Kertas',
+            'keterangan'           => 'Pembelian kertas koran',
+            'nominal_keluar'       => 250000,
+            'is_pulled_accounting' => false,
+            'status_void'          => false,
+            'user_id'              => $this->user->id,
+        ]);
+
+        $routes = [
+            'accounting.gl.buku-besar',
+            'accounting.gl.memorial',
+            'accounting.beban.akrual',
+            'accounting.beban.verifikasi',
+            'accounting.beban.hutang-vendor',
+            'accounting.pengaturan.mapping',
+        ];
+
+        foreach ($routes as $routeName) {
+            $res = $this->actingAs($this->user)->get(route($routeName));
+            $res->assertStatus(200);
+            $res->assertSee('initCoaSearchSelects', false);
+            $res->assertSee('js-coa-select', false);
+        }
+
+        $verifikasiRes = $this->actingAs($this->user)->get(route('accounting.beban.verifikasi'));
+        $verifikasiRes->assertStatus(200);
+        $verifikasiRes->assertSee('data-compact="true"', false);
+    }
+
+    public function test_hierarki_level_coa_berdasarkan_titik_dan_guard_posting_akun_header(): void
+    {
+        // Verifikasi rumus segment/titik sesuai standar PDF Jurnal GL Kabar Priangan
+        $this->assertSame(1, AkunPerkiraan::deriveLevelFromKode('1'));
+        $this->assertSame(4, AkunPerkiraan::deriveLevelFromKode('1.00.04.01'));
+        $this->assertSame(5, AkunPerkiraan::deriveLevelFromKode('1.00.00.01.01'));      // 4 titik = LEVEL 5 (Kas SK Priangan)
+        $this->assertSame(6, AkunPerkiraan::deriveLevelFromKode('4.00.01.00.01.00'));   // 5 titik = LEVEL 6 (Pendapatan Langganan)
+        $this->assertSame(7, AkunPerkiraan::deriveLevelFromKode('1.00.04.01.01.00.0002')); // 6 titik = LEVEL 7 (Agen Sirkulasi)
+        $this->assertSame(8, AkunPerkiraan::deriveLevelFromKode('6.00.01.01.01.04.03.03')); // 7 titik = LEVEL 8 (Beban Bidang)
+        $this->assertSame(9, AkunPerkiraan::deriveLevelFromKode('6.00.01.00.01.02.00.02.00')); // 8 titik = LEVEL 9 (Sub-rincian)
+
+        $this->assertTrue(AkunPerkiraan::deriveIsHeaderFromKode('1.00.04.01'));
+        $this->assertFalse(AkunPerkiraan::deriveIsHeaderFromKode('1.00.00.01.01'));
+        $this->assertFalse(AkunPerkiraan::deriveIsHeaderFromKode('99'));
+
+        // Simpan akun Header Level 4 via form COA -> level=4, kode_induk='1.00.04', is_header=true
+        $resHeader = $this->actingAs($this->user)->post(route('accounting.pengaturan.coa.store'), [
+            'kode_bidang'    => '02',
+            'nama_bidang'    => 'SIRKULASI',
+            'kode_perkiraan' => '1.00.04.01',
+            'nama_perkiraan' => 'PIUTANG USAHA SIRKULASI (HEADER)',
+            'saldo_normal'   => 'debet',
+            'saldo_awal'     => 0,
+        ]);
+        $resHeader->assertRedirect();
+        $resHeader->assertSessionHas('success');
+
+        $akunHeader = AkunPerkiraan::where('kode_perkiraan', '1.00.04.01')->firstOrFail();
+        $this->assertSame(4, (int) $akunHeader->level);
+        $this->assertSame('1.00.04', $akunHeader->kode_induk);
+        $this->assertTrue((bool) $akunHeader->is_header);
+
+        // Simpan akun Detail Level 7 -> otomatis postable (is_header=false)
+        $resDetail = $this->actingAs($this->user)->post(route('accounting.pengaturan.coa.store'), [
+            'kode_bidang'    => '02',
+            'nama_bidang'    => 'SIRKULASI',
+            'kode_perkiraan' => '1.00.04.01.01.00.0099',
+            'nama_perkiraan' => 'AGEN UJI HIERARKI',
+            'saldo_normal'   => 'debet',
+            'saldo_awal'     => 0,
+        ]);
+        $resDetail->assertRedirect();
+        $akunDetail = AkunPerkiraan::where('kode_perkiraan', '1.00.04.01.01.00.0099')->firstOrFail();
+        $this->assertSame(7, (int) $akunDetail->level);
+        $this->assertSame('1.00.04.01.01.00', $akunDetail->kode_induk);
+        $this->assertFalse((bool) $akunDetail->is_header);
+
+        // Filter COA berdasarkan level=7
+        $coaFilter = $this->actingAs($this->user)->get(route('accounting.pengaturan.coa', ['level' => '7']));
+        $coaFilter->assertStatus(200);
+        $coaFilter->assertSee('AGEN UJI HIERARKI');
+        $coaFilter->assertDontSee('PIUTANG USAHA SIRKULASI (HEADER)');
+
+        // Filter Neraca Lajur berdasarkan level=header & level=7
+        $nlHeader = $this->actingAs($this->user)->get(route('accounting.gl.neraca-lajur', ['level' => 'header']));
+        $nlHeader->assertStatus(200);
+        $nlHeader->assertSee('PIUTANG USAHA SIRKULASI (HEADER)');
+        $nlHeader->assertDontSee('AGEN UJI HIERARKI');
+
+        // Guard: Posting Memorial GL langsung ke akun Header harus ditolak
+        $akunKas = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '05', 'kode_perkiraan' => '1.00.00.01.01'],
+            ['nama_bidang' => 'KEUANGAN', 'nama_perkiraan' => 'KAS SK PRI', 'kepala' => 1, 'saldo_normal' => 'debet', 'status_aktif' => true]
+        );
+
+        $resPostHeader = $this->actingAs($this->user)->post(route('accounting.gl.memorial.store'), [
+            'tanggal'     => now()->toDateString(),
+            'keterangan'  => 'Uji posting ke akun header harus gagal',
+            'akun_debet'  => '02|1.00.04.01',
+            'akun_kredit' => $akunKas->kode_bidang . '|' . $akunKas->kode_perkiraan,
+            'nominal'     => 100000,
+        ]);
+        $resPostHeader->assertRedirect();
+        $resPostHeader->assertSessionHas('error');
+
+        // Halaman cetak GL Jurnal menampilkan kolom LEVEL
+        $cetakRes = $this->actingAs($this->user)->get(route('accounting.gl.jurnal.cetak'));
+        $cetakRes->assertStatus(200);
+        $cetakRes->assertSee('LEVEL');
+    }
+
+    public function test_jurnal_umum_memisahkan_tgl_entry_tgl_transaksi_gab_dan_relasi_nomor_bukti(): void
+    {
+        $tglTrxIklan = \Carbon\Carbon::today()->subDays(5)->toDateString();
+        $tglBatch = \Carbon\Carbon::parse($tglTrxIklan)->format('d-m');
+        $tglEntryToday = \Carbon\Carbon::today()->toDateString();
+
+        $tkTest = \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'REK-TEST-0716',
+            'tanggal_transaksikoran'      => $tglTrxIklan,
+            'tanggal_muatkoran'           => $tglTrxIklan,
+            'nama_pemasangkoran'          => 'PT Relasi Media',
+            'alamat_pemasangkoran'        => 'Tasikmalaya',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE Test',
+            'totaltagihan_transaksikoran' => 1110000,
+            'ppn_transaksikoran'          => 110000,
+            'piutang_transaksikoran'      => 1110000,
+            'status_order'                => 'Selesai',
+            'is_pulled_akuntansi'         => false,
+        ]);
+        $actualNoFaktur = (string) $tkTest->fresh()->nofakturkoran;
+
+        $service = app(\App\Services\AccountingService::class);
+        $pullIklan = $service->prosesHitungPenjualanIklan($tglTrxIklan, $this->user->id, false, true);
+        $this->assertTrue($pullIklan['success'], $pullIklan['message'] ?? '');
+
+        $jurnalIklan = $pullIklan['jurnal']->fresh(['details.source']);
+        $this->assertSame('JP_I', $jurnalIklan->kode_jurnal_gab);
+        $this->assertSame($tglTrxIklan, $jurnalIklan->tanggal->toDateString());
+        $this->assertSame($tglEntryToday, $jurnalIklan->tanggal_entry->toDateString());
+        $this->assertSame($tglBatch, $jurnalIklan->no_jurnal_batch);
+        $this->assertNotNull($jurnalIklan->no_urut_jurnal);
+        $this->assertSame(4, (int) $jurnalIklan->jurnal_id_kode);
+
+        $relasiDet = $jurnalIklan->details->firstWhere('nomor_bukti', $actualNoFaktur);
+        $this->assertNotNull($relasiDet);
+        $this->assertSame($actualNoFaktur, $relasiDet->nomor_bukti);
+        $this->assertSame($tglTrxIklan, $relasiDet->tanggal_transaksi->toDateString());
+        $this->assertSame('JP_I', $relasiDet->kode_gab_baris);
+        $this->assertStringContainsString('PT Relasi Media', (string) $relasiDet->keterangan_baris);
+        $this->assertSame('PT Relasi Media', $relasiDet->partner_nama);
+        $this->assertSame('PT Relasi Media', $relasiDet->effective_partner);
+        $this->assertNotNull($relasiDet->source);
+
+        // Uji Pembayaran Kasir Iklan (BY_I) terhubung ke KasMasuk & no_bkm asli serta partner_nama
+        $kmIklan = \App\Models\KasMasuk::create([
+            'no_kuitansi'          => 'KI-01-20269991',
+            'no_bkm'               => 'KI-01-20269991',
+            'jenis_dokumen'        => 'BKM',
+            'tanggal_terima'       => $tglTrxIklan,
+            'tgl_transaksi'        => $tglTrxIklan,
+            'kode_bagian'          => '01',
+            'kode_perkiraan'       => '1.00.04.01.01.00',
+            'nama_perkiraan'       => 'Piutang Iklan',
+            'terima_dari'          => 'PT Relasi Media',
+            'no_faktur_ref'        => $actualNoFaktur,
+            'tipe_transaksi'       => 'iklan',
+            'metode_bayar'         => 'tunai',
+            'jumlah_tagihan'       => 500000,
+            'jumlah_diterima'      => 500000,
+            'jumlah_dibayar'       => 500000,
+            'status_bayar'         => 'lunas',
+            'status_pembayaran'    => 'lunas',
+            'is_closed'            => true,
+            'is_pulled_accounting' => false,
+            'kasir_user_id'        => $this->user->id,
+        ]);
+
+        $pullBayar = $service->prosesHitungPembayaranIklan($tglTrxIklan, $this->user->id, false);
+        $this->assertTrue($pullBayar['success'], $pullBayar['message'] ?? '');
+
+        $jurnalBayar = $pullBayar['jurnal']->fresh(['details.source']);
+        $this->assertSame('BY_I', $jurnalBayar->kode_jurnal_gab);
+        $detBayar = $jurnalBayar->details->first();
+        $this->assertSame('KI-01-20269991', $detBayar->nomor_bukti);
+        $this->assertSame('BY_I', $detBayar->kode_gab_baris);
+        $this->assertSame('PT Relasi Media', $detBayar->partner_nama);
+        $this->assertSame(\App\Models\KasMasuk::class, $detBayar->source_type);
+        $this->assertSame($kmIklan->id, (int) $detBayar->source_id);
+
+        // Uji filter GAB, pencarian nama Pemasang/Partner & Cetak Jurnal
+        $jurnalPage = $this->actingAs($this->user)->get(route('accounting.gl.jurnal', ['gab' => 'JP_I', 'q' => 'PT Relasi Media']));
+        $jurnalPage->assertStatus(200);
+        $jurnalPage->assertSee($actualNoFaktur);
+        $jurnalPage->assertSee('PT Relasi Media');
+        $jurnalPage->assertSee('Pemasang / Agen / Pihak');
+        $jurnalPage->assertSee('JP_I');
+
+        $cetakPage = $this->actingAs($this->user)->get(route('accounting.gl.jurnal.cetak', ['gab' => 'JP_I']));
+        $cetakPage->assertStatus(200);
+        $cetakPage->assertSee('TGL ENTRY');
+        $cetakPage->assertSee('NOMOR BUKTI');
+        $cetakPage->assertSee('PEMASANG / AGEN / PIHAK');
+        $cetakPage->assertSee('PT Relasi Media');
+        $cetakPage->assertSee('NOJRL');
+        $cetakPage->assertSee('GAB');
+        $cetakPage->assertSee($actualNoFaktur);
     }
 }
 

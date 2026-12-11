@@ -25,8 +25,9 @@ class PengaturanController extends Controller
     {
         $settings = $this->sirkulasi->getConfig();
         $isPastCutoff = now()->format('H:i') >= $settings['jam_cutoff'];
+        $canManageTarif = $this->sirkulasi->canManageAgen();
 
-        return view('pages.sirkulasi.pengaturan.index', compact('settings', 'isPastCutoff'));
+        return view('pages.sirkulasi.pengaturan.index', compact('settings', 'isPastCutoff', 'canManageTarif'));
     }
 
     /**
@@ -34,6 +35,10 @@ class PengaturanController extends Controller
      */
     public function update(Request $request)
     {
+        if (!$this->sirkulasi->canManageAgen()) {
+            return redirect()->route('sirkulasi.pengaturan.index')
+                ->with('error', 'Mode Baca: Pengaturan tarif harga koran hanya dapat diubah oleh Divisi Akuntansi atau Administrator.');
+        }
         $cleanNumber = fn($val) => (int) preg_replace('/[^0-9]/', '', (string) $val);
 
         $request->merge([
@@ -99,6 +104,11 @@ class PengaturanController extends Controller
      */
     public function updateCutoffTime(Request $request)
     {
+        if (!$this->sirkulasi->canManageAgen()) {
+            return redirect()->route('sirkulasi.pengaturan.index')
+                ->with('error', 'Mode Baca: Pengaturan tarif & kebijakan Sirkulasi hanya dapat diubah oleh Divisi Akuntansi atau Administrator.');
+        }
+
         $validated = $request->validate([
             'sirkulasi_jam_cutoff' => 'required|date_format:H:i',
         ]);

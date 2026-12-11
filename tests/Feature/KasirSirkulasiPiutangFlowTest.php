@@ -495,4 +495,288 @@ class KasirSirkulasiPiutangFlowTest extends TestCase
         $this->assertEquals(2500000.0, (float) $faktur->sisa_piutang);
         $this->assertTrue((bool) $faktur->is_pulled_akuntansi);
     }
+
+    public function test_scan_and_approve_bsk_inkaso_immediately_displays_data_in_kasir_sirkulasi(): void
+    {
+        $prevMonthDate = now()->subMonth()->startOfMonth();
+        $noFaktur = 'FK-SIR-'.$prevMonthDate->format('Ym').'-0555';
+
+        // Customer memakai prefix AGN- seperti yang dibuat saat generate faktur bulanan
+        $customer = Customer::create([
+            'nama_customer' => 'Agen Prior Month Nama Beda',
+            'identitas' => 'AGN-AG-11-555',
+            'no_telepon' => '081200005555',
+            'alamat' => 'Jl. Cihideung No. 55',
+            'kota' => 'Kota Tasikmalaya',
+            'tipe' => 'sirkulasi',
+        ]);
+
+        $agen = Agen::create([
+            'kode_agen' => 'AG-11-555',
+            'nama_agen' => 'Toko Koran Harapan 555',
+            'kategori' => '11',
+            'rute_kode' => 'R-05',
+            'wilayah' => 'Kota Tasikmalaya',
+            'jatah_default' => 250,
+            'plafon_piutang' => 8000000,
+            'saldo_piutang' => 2750000,
+            'status' => 'aktif',
+        ]);
+
+        $faktur = Faktur::create([
+            'no_faktur' => $noFaktur,
+            'customer_id' => $customer->id,
+            'kategori' => 'sirkulasi',
+            'tanggal_faktur' => $prevMonthDate->toDateString(),
+            'jatuh_tempo' => $prevMonthDate->copy()->endOfMonth()->toDateString(),
+            'total_tagihan' => 2750000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 2750000,
+            'status' => 'belum_bayar',
+            'created_by' => $this->accountingUser->id,
+        ]);
+
+        $penugasan = PenugasanInkaso::create([
+            'no_tugas' => 'TGS-TEST-555',
+            'faktur_id' => $faktur->id,
+            'petugas_id' => $this->inkasoUser->id,
+            'nama_petugas' => $this->inkasoUser->name,
+            'tanggal_tugas' => now()->toDateString(),
+            'status_konfirmasi' => 'diterima',
+            'status_tugas' => 'berjalan',
+        ]);
+
+        $setoran = SetoranInkasoLapangan::create([
+            'no_bsk' => 'BSK-INK-20261211-0555',
+            'penugasan_id' => $penugasan->id,
+            'faktur_id' => $faktur->id,
+            'petugas_id' => $this->inkasoUser->id,
+            'nama_pembayar' => $customer->nama_customer,
+            'nominal_titipan' => 1250000,
+            'metode_bayar' => 'tunai',
+            'keterangan_angsuran' => 'Setoran lapangan koran agen 555',
+            'barcode_token' => 'BSK-INK-20261211-0555',
+            'waktu_terima_lapangan' => now(),
+            'status_approval' => 'pending',
+        ]);
+
+        // 1. Scan API BSK (case-insensitive) mengembalikan kode_agen & wilayah meski customer pakai prefix AGN-
+        $scanResponse = $this->actingAs($this->kasirUser)->getJson(
+            route('kasir.api.scan-bsk', 'bsk-ink-20261211-0555')
+        );
+        $scanResponse->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.no_bsk', 'BSK-INK-20261211-0555')
+            ->assertJsonPath('data.kode_agen', 'AG-11-555')
+            ->assertJsonPath('data.nama_pembayar', 'Toko Koran Harapan 555')
+            ->assertJsonPath('data.wilayah', 'Kota Tasikmalaya');
+
+        // 2. Kasir dari halaman Input Setoran Koran Agen menyetujui BSK hasil scan
+        $approveResponse = $this->actingAs($this->kasirUser)
+            ->from(route('kasir.penerimaan.sirkulasi'))
+            ->post(route('kasir.penerimaan.inkaso.approve', $setoran->id), [
+                'catatan_kasir' => 'Uang fisik pas diterima kasir.',
+            ]);
+
+        $approveResponse->assertRedirect(route('kasir.penerimaan.sirkulasi'));
+        $approveResponse->assertSessionHas('cetak_sirkulasi');
+        $approveResponse->assertSessionHas('highlight_kas_masuk_id');
+
+        $setoran->refresh();
+        $kasMasuk = KasMasuk::find($setoran->kas_masuk_id);
+        $this->assertNotNull($kasMasuk);
+        $this->assertEquals($agen->id, (int) $kasMasuk->ref_id);
+        $this->assertEquals('AG-11-555', $kasMasuk->kode_agen_ref);
+
+        // 3. Halaman Input Setoran Koran Agen langsung menampilkan data hasil scan inkaso
+        $indexResponse = $this->actingAs($this->kasirUser)
+            ->get(route('kasir.penerimaan.sirkulasi'));
+
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('Data Setoran Masuk &amp; Hasil Scan Inkaso', false);
+        $indexResponse->assertSee('BSK-INK-20261211-0555');
+        $indexResponse->assertSee($kasMasuk->no_kuitansi);
+        $indexResponse->assertSee('AG-11-555');
+        $indexResponse->assertSee('Toko Koran Harapan 555');
+        $indexResponse->assertSee('1.250.000');
+        $indexResponse->assertSee('Belum ditarik');
+        $indexResponse->assertDontSee('Riwayat Pembayaran (Data Kas Masuk Agen)');
+    }
+
+    public function test_scan_multiple_bsk_into_table_queue_then_batch_approve(): void
+    {
+        $agen1 = Agen::create([
+            'kode_agen' => 'AG-11-601',
+            'nama_agen' => 'Agen Koran Utama Cihideung',
+            'kategori' => '11',
+            'rute_kode' => 'R-01',
+            'wilayah' => 'Kota Tasikmalaya',
+            'jatah_default' => 200,
+            'plafon_piutang' => 5000000,
+            'saldo_piutang' => 1500000,
+            'status' => 'aktif',
+        ]);
+
+        $agen2 = Agen::create([
+            'kode_agen' => 'AG-11-602',
+            'nama_agen' => 'Agen Koran Indihiang',
+            'kategori' => '11',
+            'rute_kode' => 'R-02',
+            'wilayah' => 'Kota Tasikmalaya',
+            'jatah_default' => 150,
+            'plafon_piutang' => 4000000,
+            'saldo_piutang' => 800000,
+            'status' => 'aktif',
+        ]);
+
+        $cust1 = Customer::create([
+            'nama_customer' => $agen1->nama_agen,
+            'identitas' => 'AGN-' . $agen1->kode_agen,
+            'tipe' => 'sirkulasi',
+            'kota' => 'Kota Tasikmalaya',
+        ]);
+        $cust2 = Customer::create([
+            'nama_customer' => $agen2->nama_agen,
+            'identitas' => 'AGN-' . $agen2->kode_agen,
+            'tipe' => 'sirkulasi',
+            'kota' => 'Kota Tasikmalaya',
+        ]);
+
+        $faktur1 = Faktur::create([
+            'no_faktur' => 'INV-SRK-SUS-202610-001',
+            'customer_id' => $cust1->id,
+            'kategori' => 'sirkulasi',
+            'tanggal_faktur' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'total_tagihan' => 1500000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 1500000,
+            'status' => 'belum_bayar',
+            'created_by' => $this->accountingUser->id,
+        ]);
+
+        $faktur2 = Faktur::create([
+            'no_faktur' => 'INV-SRK-SUS-202610-002',
+            'customer_id' => $cust2->id,
+            'kategori' => 'sirkulasi',
+            'tanggal_faktur' => now()->toDateString(),
+            'jatuh_tempo' => now()->addDays(14)->toDateString(),
+            'total_tagihan' => 800000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 800000,
+            'status' => 'belum_bayar',
+            'created_by' => $this->accountingUser->id,
+        ]);
+
+        $setoran1 = SetoranInkasoLapangan::create([
+            'no_bsk' => 'BSK-INK-20261211-0601',
+            'faktur_id' => $faktur1->id,
+            'petugas_id' => $this->inkasoUser->id,
+            'nama_pembayar' => $agen1->nama_agen,
+            'nominal_titipan' => 1000000,
+            'metode_bayar' => 'tunai',
+            'keterangan_angsuran' => 'Pembayaran pertama',
+            'barcode_token' => 'BSK-INK-20261211-0601',
+            'waktu_terima_lapangan' => now(),
+            'status_approval' => 'pending',
+        ]);
+
+        $setoran2 = SetoranInkasoLapangan::create([
+            'no_bsk' => 'BSK-INK-20261211-0602',
+            'faktur_id' => $faktur2->id,
+            'petugas_id' => $this->inkasoUser->id,
+            'nama_pembayar' => $agen2->nama_agen,
+            'nominal_titipan' => 500000,
+            'metode_bayar' => 'transfer',
+            'keterangan_angsuran' => 'Transfer agen indihiang',
+            'barcode_token' => 'BSK-INK-20261211-0602',
+            'waktu_terima_lapangan' => now(),
+            'status_approval' => 'pending',
+        ]);
+
+        // 1. Scan pertama & kedua hanya masuk ke antrean tabel (BELUM approve)
+        $stage1 = $this->actingAs($this->kasirUser)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261211-0601',
+        ]);
+        $stage1->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('already_staged', false)
+            ->assertJsonPath('data.no_bsk', 'BSK-INK-20261211-0601')
+            ->assertJsonPath('data.kode_agen', 'AG-11-601');
+
+        $stage2 = $this->actingAs($this->kasirUser)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261211-0602',
+        ]);
+        $stage2->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('already_staged', false)
+            ->assertJsonPath('data.no_bsk', 'BSK-INK-20261211-0602');
+
+        // Scan ulang BSK yang masih pending terdeteksi already_staged
+        $stageDup = $this->actingAs($this->kasirUser)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261211-0601',
+        ]);
+        $stageDup->assertStatus(200)->assertJsonPath('already_staged', true);
+
+        $setoran1->refresh();
+        $setoran2->refresh();
+        $this->assertEquals('pending', $setoran1->status_approval);
+        $this->assertEquals('pending', $setoran2->status_approval);
+        $this->assertNotNull($setoran1->scanned_at);
+        $this->assertNotNull($setoran2->scanned_at);
+
+        // 2. Kedua BSK muncul di halaman Input Setoran Koran Agen dalam antrean scan sebelum di-approve
+        $pageBeforeApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.sirkulasi'));
+        $pageBeforeApprove->assertStatus(200);
+        $pageBeforeApprove->assertSee('Antrean Hasil Scan BSK Inkaso (Menunggu Cek &amp; Approve)', false);
+        $pageBeforeApprove->assertSee('BSK-INK-20261211-0601');
+        $pageBeforeApprove->assertSee('BSK-INK-20261211-0602');
+
+        // 3. Test unstage (keluarkan tanpa menolak) lalu scan lagi
+        $this->actingAs($this->kasirUser)
+            ->deleteJson(route('kasir.penerimaan.inkaso.unstage', $setoran2->id))
+            ->assertStatus(200)
+            ->assertJsonPath('success', true);
+        $setoran2->refresh();
+        $this->assertNull($setoran2->scanned_at);
+        $this->assertEquals('pending', $setoran2->status_approval);
+
+        $this->actingAs($this->kasirUser)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261211-0602',
+        ])->assertStatus(200);
+
+        // 4. Approve sekaligus setelah cek & analisis
+        $batchApprove = $this->actingAs($this->kasirUser)
+            ->from(route('kasir.penerimaan.sirkulasi'))
+            ->post(route('kasir.penerimaan.inkaso.approve-batch'), [
+                'setoran_ids' => [$setoran1->id, $setoran2->id],
+                'catatan_kasir' => 'Uang fisik dan transfer terverifikasi cocok.',
+            ]);
+
+        $batchApprove->assertRedirect(route('kasir.penerimaan.sirkulasi'));
+        $batchApprove->assertSessionHas('success');
+        $batchApprove->assertSessionHas('highlight_kas_masuk_ids');
+
+        $setoran1->refresh();
+        $setoran2->refresh();
+        $faktur1->refresh();
+        $faktur2->refresh();
+
+        $this->assertEquals('approved', $setoran1->status_approval);
+        $this->assertEquals('approved', $setoran2->status_approval);
+        $this->assertEquals(500000.0, (float) $faktur1->sisa_piutang);
+        $this->assertEquals(300000.0, (float) $faktur2->sisa_piutang);
+
+        $km1 = KasMasuk::find($setoran1->kas_masuk_id);
+        $km2 = KasMasuk::find($setoran2->kas_masuk_id);
+        $this->assertNotNull($km1);
+        $this->assertNotNull($km2);
+
+        $pageAfterApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.sirkulasi'));
+        $pageAfterApprove->assertStatus(200);
+        $pageAfterApprove->assertSee($km1->no_kuitansi);
+        $pageAfterApprove->assertSee($km2->no_kuitansi);
+        $pageAfterApprove->assertSee('1.000.000');
+        $pageAfterApprove->assertSee('500.000');
+    }
 }

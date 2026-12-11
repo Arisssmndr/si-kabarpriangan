@@ -44,21 +44,10 @@ class DailyCutoff extends Model
     {
         $cleanDate = \Carbon\Carbon::parse($date)->toDateString();
 
-        // 1. Cek apakah ada Memo Unlock Digital yang sedang OPEN untuk divisi terkait tanggal ini
+        // 1. Cek apakah ada Memo Unlock Digital yang sudah DISETUJUI Akuntansi & sedang OPEN
         $hasActiveUnlock = MemoUnlock::whereDate('tanggal_target', $cleanDate)
-            ->where('status', 'OPEN')
-            ->where(function ($q) use ($divisi) {
-                $q->where('tujuan_divisi', $divisi);
-                if ($divisi === 'iklan') {
-                    $q->orWhere('tujuan_divisi', 'Divisi Akuntansi')
-                      ->orWhere(function ($sub) {
-                          $sub->whereNull('tujuan_divisi')
-                              ->where('nomor_memo', 'like', 'MEMO/%')
-                              ->where('nomor_memo', 'not like', 'MEMO/SRK/%')
-                              ->where('nomor_memo', 'not like', 'MEMO/KSR/%');
-                      });
-                }
-            })
+            ->approvedOpen()
+            ->forDivision($divisi)
             ->exists();
 
         if ($hasActiveUnlock) {
@@ -78,5 +67,29 @@ class DailyCutoff extends Model
         }
 
         return false;
+    }
+
+    /**
+     * Tandai edisi tertentu sebagai terkunci cut-off secara aman lintas MySQL/SQLite.
+     */
+    public static function markClosed(string $date, ?int $userId = null, ?string $catatan = null): self
+    {
+        $cleanDate = \Carbon\Carbon::parse($date)->toDateString();
+        $cutoff = self::whereDate('tanggal_edisi', $cleanDate)->first();
+
+        $payload = [
+            'jam_cutoff'        => SistemConfig::getJamCutoff(),
+            'is_closed'         => true,
+            'closed_by_user_id' => $userId,
+            'closed_at'         => now(),
+            'catatan'           => $catatan ?? 'Tutup transaksi harian pracetak resmi.',
+        ];
+
+        if ($cutoff) {
+            $cutoff->update($payload);
+            return $cutoff;
+        }
+
+        return self::create(array_merge(['tanggal_edisi' => $cleanDate], $payload));
     }
 }

@@ -91,18 +91,18 @@
             </div>
         </div>
 
-        <!-- Toolbar Filter (1 Baris Penuh) -->
+        <!-- Toolbar Filter (12-Col Responsive Grid) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
             <form method="GET" action="{{ route('accounting.pengaturan.coa') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <div class="sm:col-span-4">
+                <div class="sm:col-span-6 lg:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Perkiraan</label>
-                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari Kode Perkiraan, Nama Akun, Bidang..."
+                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Kode, Nama Akun, Bidang..."
                         class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                 </div>
 
-                <div class="sm:col-span-3">
+                <div class="sm:col-span-6 lg:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Bidang</label>
-                    <select name="bidang" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="bidang" data-placeholder="Cari atau pilih bidang..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('bidang', 'all') === 'all' ? 'selected' : '' }}>Semua Bidang ({{ $stats['total_bidang'] }})</option>
                         @foreach($daftarBidang as $bidang)
                             <option value="{{ $bidang->kode_bidang }}" {{ request('bidang') === $bidang->kode_bidang ? 'selected' : '' }}>
@@ -112,21 +112,37 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-4 lg:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Level Hierarki</label>
+                    <select name="level" data-placeholder="Pilih level COA..." class="js-coa-select w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="all" {{ request('level', 'all') === 'all' ? 'selected' : '' }}>Semua Level</option>
+                        @foreach(($levelMap ?? \App\Models\AkunPerkiraan::levelRoleMap()) as $lvlNum => $lvlLabel)
+                            <option value="{{ $lvlNum }}"
+                                    data-code="Level {{ $lvlNum }}"
+                                    data-name="{{ $lvlLabel }}"
+                                    data-badge="{{ max(0, $lvlNum - 1) }} titik"
+                                    {{ (string) request('level') === (string) $lvlNum ? 'selected' : '' }}>
+                                Level {{ $lvlNum }} ({{ max(0, $lvlNum - 1) }} titik)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-4 lg:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Saldo Normal</label>
-                    <select name="saldo_normal" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="saldo_normal" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('saldo_normal', 'all') === 'all' ? 'selected' : '' }}>Semua</option>
                         <option value="debet" {{ request('saldo_normal') === 'debet' ? 'selected' : '' }}>Debet</option>
                         <option value="kredit" {{ request('saldo_normal') === 'kredit' ? 'selected' : '' }}>Kredit</option>
                     </select>
                 </div>
 
-                <div class="sm:col-span-3 flex items-center gap-2">
-                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-xs cursor-pointer whitespace-nowrap">
+                <div class="sm:col-span-4 lg:col-span-2 flex items-center gap-2">
+                    <button type="submit" class="flex-1 h-11 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         Cari
                     </button>
-                    <a href="{{ route('accounting.pengaturan.coa') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
+                    <a href="{{ route('accounting.pengaturan.coa') }}" class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
                         Reset
                     </a>
                 </div>
@@ -146,7 +162,26 @@
                 bidangOpen: false,
                 kodeBidang: '',
                 namaBidang: '',
+                kodePerkiraan: '',
+                isHeader: false,
                 bidangList: {{ \Illuminate\Support\Js::from($bidangPairs) }},
+                levelRoles: {{ \Illuminate\Support\Js::from($levelMap ?? \App\Models\AkunPerkiraan::levelRoleMap()) }},
+                get computedLevel() {
+                    const clean = this.kodePerkiraan.trim().replace(/^\.+|\.+$/g, '');
+                    if (!clean) return 1;
+                    const segs = clean.split('.').filter(Boolean);
+                    return Math.max(1, Math.min(9, segs.length || 1));
+                },
+                get computedDots() {
+                    return Math.max(0, this.computedLevel - 1);
+                },
+                get computedRoleLabel() {
+                    return this.levelRoles[this.computedLevel] || 'Akun Detail';
+                },
+                syncLevelFromKode() {
+                    const clean = this.kodePerkiraan.trim().replace(/^\.+|\.+$/g, '');
+                    this.isHeader = clean !== '99' && this.computedLevel <= 4;
+                },
                 matchesBidang(kode, nama) {
                     const q = this.kodeBidang.trim().toLowerCase();
                     if (!q) return true;
@@ -216,9 +251,25 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Perkiraan *</label>
-                            <input type="text" name="kode_perkiraan" required placeholder="Contoh: 6.00.01.00.01.02.00.00"
-                                class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:border-kp-blue-600">
+                            <input type="text" name="kode_perkiraan" required x-model="kodePerkiraan" @input="syncLevelFromKode()" placeholder="Contoh: 6.00.01.00.01.02.00.00"
+                                class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                            <div class="mt-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md font-mono font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200" x-text="'Level ' + computedLevel + ' (' + computedDots + ' titik)'"></span>
+                                    <span class="text-slate-600 font-medium" x-text="computedRoleLabel"></span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md font-semibold shrink-0" :class="isHeader ? 'bg-slate-200 text-slate-700' : 'bg-kp-blue-50 text-kp-blue-700'" x-text="isHeader ? 'Header' : 'Detail'"></span>
+                            </div>
                         </div>
+
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                            <input type="hidden" name="is_header" value="0">
+                            <input type="checkbox" name="is_header" value="1" x-model="isHeader" class="mt-0.5 rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-500">
+                            <span class="text-xs text-slate-700 leading-relaxed">
+                                <strong class="block text-slate-900">Tandai sebagai Akun Header (Induk Ringkasan)</strong>
+                                Level 1–4 otomatis bertipe Header (subtotal laporan, tidak menerima posting jurnal langsung).
+                            </span>
+                        </label>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Perkiraan *</label>
@@ -294,8 +345,8 @@
         </div>
 
         <!-- Modal Edit Akun & Saldo Awal COA -->
-        <div x-data="{ open: false, action: '', bidang: '', kode: '', nama: '', normal: 'debet', saldo: 0, tgl: '', aktif: true }"
-            @open-saldo-awal.window="open = true; action = $event.detail.action; bidang = $event.detail.bidang; kode = $event.detail.kode; nama = $event.detail.nama; normal = $event.detail.normal; saldo = $event.detail.saldo; tgl = $event.detail.tgl; aktif = $event.detail.aktif;"
+        <div x-data="{ open: false, action: '', bidang: '', kode: '', nama: '', normal: 'debet', saldo: 0, tgl: '', aktif: true, level: 5, isHeader: false }"
+            @open-saldo-awal.window="open = true; action = $event.detail.action; bidang = $event.detail.bidang; kode = $event.detail.kode; nama = $event.detail.nama; normal = $event.detail.normal; saldo = $event.detail.saldo; tgl = $event.detail.tgl; aktif = $event.detail.aktif; level = $event.detail.level ?? 5; isHeader = Boolean($event.detail.isHeader);"
             x-show="open" x-cloak class="fixed inset-0 z-50 overflow-y-auto">
             <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" @click="open = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
@@ -303,7 +354,12 @@
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Edit Akun &amp; Saldo Awal</h3>
-                            <p class="text-xs text-slate-500 mt-0.5"><span class="font-semibold" x-text="bidang"></span> &middot; <span class="font-mono font-semibold text-kp-blue-700" x-text="kode"></span></p>
+                            <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                <span class="font-semibold" x-text="bidang"></span>
+                                &middot;
+                                <span class="font-mono font-semibold text-kp-blue-700" x-text="kode"></span>
+                                <span class="px-1.5 py-0.5 rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono font-semibold" x-text="'Level ' + level"></span>
+                            </p>
                         </div>
                         <button type="button" @click="open = false" class="text-slate-400 hover:text-slate-600 cursor-pointer">&times;</button>
                     </div>
@@ -348,6 +404,14 @@
                             </div>
                         </div>
 
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                            <input type="hidden" name="is_header" value="0">
+                            <input type="checkbox" name="is_header" value="1" x-model="isHeader" class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-500">
+                            <span class="text-xs text-slate-700">
+                                <strong class="text-slate-900">Akun Header (Induk Ringkasan)</strong> &mdash; tidak menerima posting jurnal langsung
+                            </span>
+                        </label>
+
                         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                             <button type="button" @click="open = false" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl transition cursor-pointer">
                                 Batal
@@ -370,6 +434,7 @@
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">Bidang</th>
                             <th class="py-3 px-3.5">Kode Perkiraan</th>
+                            <th class="py-3 px-3 text-center">Level</th>
                             <th class="py-3 px-3.5">Perkiraan</th>
                             <th class="py-3 px-3.5 text-center">Saldo Normal</th>
                             <th class="py-3 px-3.5 text-right">Saldo Awal (Rp)</th>
@@ -378,7 +443,10 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
                         @forelse($daftarAkun as $index => $akun)
-                            <tr class="hover:bg-slate-50/70 transition {{ $akun->status_aktif ? '' : 'opacity-60' }}">
+                            @php
+                                $lvl = (int) ($akun->level ?: \App\Models\AkunPerkiraan::deriveLevelFromKode((string) $akun->kode_perkiraan));
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 transition {{ $akun->status_aktif ? '' : 'opacity-60' }} {{ $akun->is_header ? 'bg-slate-50/80' : '' }}">
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">
                                     {{ $daftarAkun->firstItem() + $index }}
                                 </td>
@@ -388,6 +456,15 @@
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums text-sm">
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-semibold text-xs" title="{{ $akun->tipe_akun_label }}">
                                         {{ $akun->kode_perkiraan }}
+                                    </span>
+                                </td>
+                                <td class="py-3.5 px-3 text-center">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-mono text-xs font-semibold {{ $akun->is_header ? 'bg-slate-200 text-slate-800 border border-slate-300' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}"
+                                        title="{{ $akun->level_role_label }} ({{ max(0, $lvl - 1) }} titik)">
+                                        {{ $lvl }}
+                                        @if($akun->is_header)
+                                            <span>Header</span>
+                                        @endif
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-900 font-semibold">
@@ -414,7 +491,9 @@
                                             normal: '{{ $akun->saldo_normal ?: 'debet' }}',
                                             saldo: {{ (float)($akun->saldo_awal ?? 0) }},
                                             tgl: '{{ $akun->saldo_awal_tanggal ? $akun->saldo_awal_tanggal->format('Y-m-d') : date('Y-01-01') }}',
-                                            aktif: {{ $akun->status_aktif ? 'true' : 'false' }}
+                                            aktif: {{ $akun->status_aktif ? 'true' : 'false' }},
+                                            level: {{ $lvl }},
+                                            isHeader: {{ $akun->is_header ? 'true' : 'false' }}
                                         })"
                                         class="text-xs font-semibold px-2.5 py-1 rounded-md bg-kp-blue-50 hover:bg-kp-blue-100 text-kp-blue-700 border border-kp-blue-200 transition cursor-pointer">
                                         Edit / Saldo

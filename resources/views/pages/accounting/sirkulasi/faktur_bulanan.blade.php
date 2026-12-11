@@ -356,11 +356,14 @@
                         <input type="hidden" name="periode_bulan" value="{{ $bulanPilihan }}">
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Agen Sirkulasi <span class="text-rose-500">*</span></label>
-                            <select name="agen_id" required class="w-full h-11 px-3.5 text-xs rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Agen Sirkulasi <span class="text-rose-500">*</span></label>
+                            <select name="agen_id" required data-placeholder="Cari kode, nama agen, atau wilayah..." class="js-coa-select w-full h-11 px-3.5 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
                                 <option value="">-- Pilih Agen --</option>
                                 @foreach($daftarAgen as $ag)
-                                    <option value="{{ $ag->id }}">{{ $ag->nama_agen }} ({{ $ag->kode_agen }}) - {{ $ag->wilayah ?? 'Rute' }}</option>
+                                    <option value="{{ $ag->id }}"
+                                            data-code="{{ $ag->kode_agen }}"
+                                            data-name="{{ $ag->nama_agen }}"
+                                            data-badge="{{ $ag->wilayah ?? 'Rute' }}">{{ $ag->kode_agen }} - {{ $ag->nama_agen }} ({{ $ag->wilayah ?? 'Rute' }})</option>
                                 @endforeach
                             </select>
                         </div>

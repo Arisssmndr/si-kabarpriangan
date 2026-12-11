@@ -33,12 +33,40 @@ class KeuanganFakturAnggaranRoutesTest extends TestCase
             route('keuangan.faktur.sirkulasi.insidentil'),
             route('keuangan.faktur.cetak-rekap'),
             route('keuangan.inkaso.index'),
+            route('keuangan.invoice.index'),
+            route('keuangan.invoice.create'),
         ];
 
         foreach ($routes as $url) {
             $response = $this->actingAs($userFaktur)->get($url);
             $response->assertStatus(200);
         }
+
+        // Uji simpan, tampil, edit, dan cetak Invoice & Kwitansi Iklan (modul dev-riki)
+        $resStore = $this->actingAs($userFaktur)->post(route('keuangan.invoice.store'), [
+            'no_invoice'            => '001/INV/KP/XII/2026',
+            'kepada'                => 'PT Uji Coba Iklan',
+            'tanggal_invoice'       => now()->toDateString(),
+            'deskripsi'             => 'Pemasangan Iklan Display Halaman Utama',
+            'qty'                   => 1,
+            'unit_price'            => 1000000,
+            'subtotal'              => 1000000,
+            'dpp'                   => 1000000,
+            'ppn_persen'            => 11,
+            'ppn_nominal'           => 110000,
+            'total_amount'          => 1110000,
+            'kota_terbit'           => 'Tasikmalaya',
+            'nama_penandatangan'    => 'Eli Yulianti',
+            'jabatan_penandatangan' => 'Manager Keuangan',
+            'status_pembayaran'     => 'belum_lunas',
+        ]);
+        $invoice = \App\Models\InvoiceIklan::where('no_invoice', '001/INV/KP/XII/2026')->firstOrFail();
+        $resStore->assertRedirect(route('keuangan.invoice.show', $invoice->id));
+
+        $this->actingAs($userFaktur)->get(route('keuangan.invoice.show', $invoice->id))->assertStatus(200);
+        $this->actingAs($userFaktur)->get(route('keuangan.invoice.edit', $invoice->id))->assertStatus(200);
+        $this->actingAs($userFaktur)->get(route('keuangan.invoice.cetak-invoice', $invoice->id))->assertStatus(200);
+        $this->actingAs($userFaktur)->get(route('keuangan.invoice.cetak-kwitansi', $invoice->id))->assertStatus(200);
     }
 
     public function test_anggaran_routes_accessible_by_anggaran_role(): void

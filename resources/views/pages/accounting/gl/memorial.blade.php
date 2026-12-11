@@ -101,7 +101,7 @@
 
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Akun Debet</label>
-                        <select name="akun_debet" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                        <select name="akun_debet" required data-placeholder="Cari akun debet..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Debet --</option>
                             @foreach($daftarAkun as $akun)
                                 @php $valOpt = $akun->kode_bidang . '|' . $akun->kode_perkiraan; @endphp
@@ -114,7 +114,7 @@
 
                     <div>
                         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Akun Kredit</label>
-                        <select name="akun_kredit" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
+                        <select name="akun_kredit" required data-placeholder="Cari akun kredit..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                             <option value="">-- Pilih Akun Kredit --</option>
                             @foreach($daftarAkun as $akun)
                                 @php $valOpt = $akun->kode_bidang . '|' . $akun->kode_perkiraan; @endphp

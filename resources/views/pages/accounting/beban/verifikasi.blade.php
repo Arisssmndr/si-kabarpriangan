@@ -143,14 +143,16 @@
                                     @if(!$b->is_pulled_accounting)
                                         <form method="POST" action="{{ route('accounting.beban.verifikasi.post', $b->id) }}" class="flex items-center gap-1.5">
                                             @csrf
-                                            <select name="kode_perkiraan" required class="h-9 px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 transition">
-                                                <option value="">Pilih Akun...</option>
-                                                @foreach($daftarAkunBeban as $akun)
-                                                    <option value="{{ $akun->kode_perkiraan }}" {{ (string) $b->kode_perkiraan === (string) $akun->kode_perkiraan ? 'selected' : '' }}>
-                                                        {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
+                                            <div class="w-56 sm:w-64 text-left">
+                                                <select name="kode_perkiraan" required data-compact="true" data-placeholder="Cari kode / nama akun..." class="js-coa-select w-full h-9 px-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600 transition">
+                                                    <option value="">Pilih Akun...</option>
+                                                    @foreach($daftarAkunBeban as $akun)
+                                                        <option value="{{ $akun->kode_perkiraan }}" {{ (string) $b->kode_perkiraan === (string) $akun->kode_perkiraan ? 'selected' : '' }}>
+                                                            {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
+                                                        </option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
                                             <button type="submit" 
                                                     title="Posting ke Buku Besar"
                                                     class="h-9 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap">

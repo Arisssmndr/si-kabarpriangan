@@ -58,6 +58,7 @@ class AgenController extends Controller
         $jurusanList = $this->sirkulasi->getDaftarJurusan();
         $jenisList = $this->sirkulasi->getDaftarJenisAgen();
         $canManageAgen = $this->sirkulasi->canManageAgen();
+        $nextKodeAgen = Agen::generateNextKodeAgen();
 
         return view('pages.sirkulasi.tabel.agen', compact(
             'agenList',
@@ -69,7 +70,8 @@ class AgenController extends Controller
             'statusFilter',
             'wilayahFilter',
             'jurusanFilter',
-            'canManageAgen'
+            'canManageAgen',
+            'nextKodeAgen'
         ));
     }
 
@@ -96,15 +98,7 @@ class AgenController extends Controller
         ]);
 
         $kategori = $request->input('kategori', '11');
-        $kodeInput = trim((string) $request->input('kode_agen', ''));
-        if ($kodeInput === '') {
-            $nextNum = Agen::count() + 1;
-            $kodeInput = sprintf('AG-%s-%03d', $kategori, $nextNum);
-            while (Agen::where('kode_agen', $kodeInput)->exists()) {
-                $nextNum++;
-                $kodeInput = sprintf('AG-%s-%03d', $kategori, $nextNum);
-            }
-        }
+        $kodeInput = Agen::resolveKodeAgen($request->input('kode_agen'));
 
         $wilayahObj = $this->sirkulasi->getDaftarWilayah()->firstWhere('kode', $request->wilayah_kode);
         $jurusanObj = $this->sirkulasi->getDaftarJurusan()->firstWhere('kode', $request->jurusan_kode);

@@ -71,19 +71,19 @@
         <!-- 3. Toolbar Pencarian & Filter Mandiri (12-Col Grid) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
             <form method="GET" action="{{ route('accounting.gl.neraca-lajur') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 items-end">
-                <div class="sm:col-span-12 lg:col-span-3">
+                <div class="sm:col-span-6 lg:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Akun</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </span>
-                        <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Kode atau nama akun perkiraan..." 
+                        <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Kode atau nama akun..." 
                                class="w-full h-11 pl-10 pr-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                     </div>
                 </div>
                 <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Bidang / Unit</label>
-                    <select name="bidang" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <select name="bidang" data-placeholder="Cari atau pilih bidang..." class="js-coa-select w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ ($bidang ?? 'all') === 'all' ? 'selected' : '' }}>Semua Bidang</option>
                         @foreach($daftarBidang ?? [] as $b)
                             <option value="{{ $b->kode_bidang }}" {{ ($bidang ?? 'all') === $b->kode_bidang ? 'selected' : '' }}>
@@ -92,10 +92,10 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="sm:col-span-6 lg:col-span-2">
+                <div class="sm:col-span-4 lg:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kelompok Akun</label>
-                    <select name="kepala" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        <option value="all" {{ ($kepala ?? 'all') === 'all' ? 'selected' : '' }}>Semua Kelompok (1-9)</option>
+                    <select name="kepala" data-placeholder="Pilih kelompok (1-9)..." class="js-coa-select w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="all" {{ ($kepala ?? 'all') === 'all' ? 'selected' : '' }}>Semua (1-9)</option>
                         <option value="1" {{ ($kepala ?? '') == '1' ? 'selected' : '' }}>1 - Aktiva / Aset</option>
                         <option value="2" {{ ($kepala ?? '') == '2' ? 'selected' : '' }}>2 - Kewajiban / Hutang</option>
                         <option value="3" {{ ($kepala ?? '') == '3' ? 'selected' : '' }}>3 - Modal / Ekuitas</option>
@@ -107,25 +107,39 @@
                         <option value="9" {{ ($kepala ?? '') == '9' ? 'selected' : '' }}>9 - Koreksi / Penyesuaian</option>
                     </select>
                 </div>
-                <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode Laporan</label>
-                    <input type="month" name="periode" value="{{ $periode }}" 
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
+                <div class="sm:col-span-4 lg:col-span-2">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Level COA</label>
+                    <select name="level" data-placeholder="Pilih level COA..." class="js-coa-select w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="all" {{ ($level ?? 'all') === 'all' ? 'selected' : '' }}>Semua Level</option>
+                        <option value="detail" {{ ($level ?? '') === 'detail' ? 'selected' : '' }}>Akun Detail (Transaksi)</option>
+                        <option value="header" {{ ($level ?? '') === 'header' ? 'selected' : '' }}>Akun Header (Induk)</option>
+                        @foreach(($levelMap ?? \App\Models\AkunPerkiraan::levelRoleMap()) as $lvlNum => $lvlLabel)
+                            <option value="{{ $lvlNum }}"
+                                    data-code="Level {{ $lvlNum }}"
+                                    data-name="{{ $lvlLabel }}"
+                                    data-badge="{{ max(0, $lvlNum - 1) }} titik"
+                                    {{ (string) ($level ?? 'all') === (string) $lvlNum ? 'selected' : '' }}>
+                                Level {{ $lvlNum }} ({{ max(0, $lvlNum - 1) }} titik)
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
-                <div class="sm:col-span-6 lg:col-span-1">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Saldo Nol</label>
-                    <label class="flex items-center justify-center gap-1.5 h-11 px-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-100 transition shadow-2xs" title="Sembunyikan akun bernilai nol">
+                <div class="sm:col-span-4 lg:col-span-3 flex items-end gap-2">
+                    <div class="flex-1 min-w-0">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode</label>
+                        <input type="month" name="periode" value="{{ $periode }}" 
+                               class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs font-mono tabular-nums" />
+                    </div>
+                    <label class="flex items-center justify-center gap-1.5 h-11 px-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-100 transition shadow-2xs shrink-0" title="Sembunyikan akun bernilai nol">
                         <input type="checkbox" name="hide_zero" value="1" {{ !empty($sembunyikanNol) ? 'checked' : '' }} class="rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-500">
-                        <span>Sembunyi</span>
+                        <span>Nol</span>
                     </label>
-                </div>
-                <div class="sm:col-span-12 lg:col-span-2 flex items-center gap-2">
-                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer" title="Cari Data">
+                    <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0" title="Cari Data">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <span>Cari</span>
                     </button>
-                    @if(request()->hasAny(['q', 'kepala', 'periode', 'hide_zero', 'bidang']))
-                        <a href="{{ route('accounting.gl.neraca-lajur') }}" class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center" title="Reset Filter">
+                    @if(request()->hasAny(['q', 'kepala', 'level', 'periode', 'hide_zero', 'bidang']))
+                        <a href="{{ route('accounting.gl.neraca-lajur') }}" class="h-11 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center shrink-0" title="Reset Filter">
                             <span>Reset</span>
                         </a>
                     @endif
@@ -140,6 +154,7 @@
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 uppercase text-xs font-semibold whitespace-nowrap">
                         <tr>
                             <th rowspan="2" class="py-3 px-3.5 text-center border-r border-slate-200">Kode</th>
+                            <th rowspan="2" class="py-3 px-2.5 text-center border-r border-slate-200">Lvl</th>
                             <th rowspan="2" class="py-3 px-3.5 border-r border-slate-200">Nama Akun Perkiraan</th>
                             <th rowspan="2" class="py-3 px-3 text-right border-r border-slate-200">Saldo Awal</th>
                             <th colspan="2" class="py-2 px-3 text-center border-r border-slate-200">Mutasi Periode Ini</th>
@@ -168,6 +183,8 @@
                         @forelse($neracaLajur as $row)
                             @php
                                 $kepalaRow = (int) ($row['kepala'] ?? \App\Models\AkunPerkiraan::deriveKepalaFromKode($row['kode']));
+                                $lvlRow = (int) ($row['level'] ?? \App\Models\AkunPerkiraan::deriveLevelFromKode($row['kode']));
+                                $isHeaderRow = !empty($row['is_header']);
                                 $isLabaRugi = $kepalaRow >= 4;
                                 $lrB = ($isLabaRugi && $row['debet'] > 0) ? (float) $row['debet'] : 0.0;
                                 $lrP = ($isLabaRugi && $row['kredit'] > 0) ? (float) $row['kredit'] : 0.0;
@@ -178,8 +195,13 @@
                                 $nrAktivaTotal += $nrA;
                                 $nrPasivaTotal += $nrP;
                             @endphp
-                            <tr class="hover:bg-slate-50/70 transition">
+                            <tr class="hover:bg-slate-50/70 transition {{ $isHeaderRow ? 'bg-slate-50 font-semibold' : '' }}">
                                 <td class="py-3.5 px-3.5 text-center font-bold text-kp-blue-700 font-mono tabular-nums border-r border-slate-100 text-sm">{{ $row['kode'] }}</td>
+                                <td class="py-3.5 px-2.5 text-center border-r border-slate-100">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded font-mono text-xs font-semibold {{ $isHeaderRow ? 'bg-slate-200 text-slate-800' : 'bg-kp-blue-50 text-kp-blue-700' }}" title="{{ \App\Models\AkunPerkiraan::levelRoleMap()[$lvlRow] ?? '' }}">
+                                        {{ $lvlRow }}
+                                    </span>
+                                </td>
                                 <td class="py-3.5 px-3.5 border-r border-slate-100">{{ $row['nama'] }}</td>
                                 <td class="py-3 px-3 text-right font-mono tabular-nums border-r border-slate-100 text-slate-600">{{ ($row['saldo_awal'] ?? 0) != 0 ? number_format($row['saldo_awal'], 0, ',', '.') : '-' }}</td>
                                 <td class="py-3 px-3 text-right font-mono tabular-nums border-r border-slate-100">{{ ($row['mutasi_debet'] ?? 0) > 0 ? number_format($row['mutasi_debet'], 0, ',', '.') : '-' }}</td>
@@ -193,7 +215,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="py-12 text-center text-slate-400">
+                                <td colspan="12" class="py-12 text-center text-slate-400">
                                     <svg class="w-10 h-10 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                     <p class="text-sm font-semibold text-slate-600">Tidak ada data neraca lajur</p>
                                     <p class="text-xs text-slate-400 mt-0.5">Tidak ditemukan akun yang sesuai dengan parameter filter pencarian.</p>
@@ -206,7 +228,7 @@
                     @endphp
                     <tfoot>
                         <tr class="bg-slate-50 border-t-2 border-slate-300 font-bold text-sm">
-                            <td colspan="3" class="py-3 px-3.5 text-right uppercase text-xs">SUBTOTAL KOLOM</td>
+                            <td colspan="4" class="py-3 px-3.5 text-right uppercase text-xs">SUBTOTAL KOLOM</td>
                             <td class="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-800">{{ number_format($totalMutasiDebet ?? 0, 0, ',', '.') }}</td>
                             <td class="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-800">{{ number_format($totalMutasiKredit ?? 0, 0, ',', '.') }}</td>
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">{{ number_format($totalDebet, 0, ',', '.') }}</td>
@@ -217,14 +239,14 @@
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">{{ number_format($nrPasivaTotal, 0, ',', '.') }}</td>
                         </tr>
                         <tr class="bg-kp-blue-50/50 border-t border-slate-200 font-bold text-xs text-kp-blue-900">
-                            <td colspan="7" class="py-2.5 px-3.5 text-right uppercase">{{ $labaBersihWorksheet >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
+                            <td colspan="8" class="py-2.5 px-3.5 text-right uppercase">{{ $labaBersihWorksheet >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
                             <td class="py-2.5 px-3.5 text-right font-mono tabular-nums">{{ $labaBersihWorksheet > 0 ? number_format($labaBersihWorksheet, 0, ',', '.') : '-' }}</td>
                             <td class="py-2.5 px-3.5 text-right font-mono tabular-nums">{{ $labaBersihWorksheet < 0 ? number_format(abs($labaBersihWorksheet), 0, ',', '.') : '-' }}</td>
                             <td class="py-2.5 px-3.5 text-right font-mono tabular-nums">{{ $labaBersihWorksheet < 0 ? number_format(abs($labaBersihWorksheet), 0, ',', '.') : '-' }}</td>
                             <td class="py-2.5 px-3.5 text-right font-mono tabular-nums">{{ $labaBersihWorksheet > 0 ? number_format($labaBersihWorksheet, 0, ',', '.') : '-' }}</td>
                         </tr>
                         <tr class="bg-kp-blue-50/80 border-t-2 border-slate-300 font-bold text-sm text-kp-blue-900">
-                            <td colspan="7" class="py-3 px-3.5 text-right uppercase text-xs">TOTAL AKHIR SEIMBANG</td>
+                            <td colspan="8" class="py-3 px-3.5 text-right uppercase text-xs">TOTAL AKHIR SEIMBANG</td>
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums">{{ number_format(max($lrBebanTotal, $lrPendapatanTotal), 0, ',', '.') }}</td>
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums">{{ number_format(max($lrBebanTotal, $lrPendapatanTotal), 0, ',', '.') }}</td>
                             <td class="py-3 px-3.5 text-right font-mono tabular-nums">{{ number_format($nrAktivaTotal + ($labaBersihWorksheet < 0 ? abs($labaBersihWorksheet) : 0), 0, ',', '.') }}</td>

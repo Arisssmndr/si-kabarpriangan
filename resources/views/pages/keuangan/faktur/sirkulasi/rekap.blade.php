@@ -32,6 +32,7 @@
             </div>
         </div>
 
+        @include('pages.keuangan.faktur.partials.accounting_hold_alert')
 
         <!-- KPI Ringkas Periode Terpilih -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

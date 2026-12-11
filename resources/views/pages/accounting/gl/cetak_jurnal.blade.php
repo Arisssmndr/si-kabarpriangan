@@ -53,7 +53,7 @@
         }
         .btn-back:hover { background: #f8fafc; }
         .paper-container {
-            max-width: 1200px;
+            max-width: 1380px;
             margin: 0 auto;
             background: #fff;
             padding: 24px 32px;
@@ -175,13 +175,20 @@
             <table class="dami-table">
                 <thead>
                     <tr>
-                        <th class="text-center" style="width: 4%;">NO</th>
-                        <th style="width: 10%;">TANGGAL</th>
-                        <th style="width: 14%;">NO. JURNAL</th>
-                        <th style="width: 12%;">KODE AKUN</th>
-                        <th style="width: 32%;">KETERANGAN / REKENING</th>
-                        <th class="text-right" style="width: 14%;">DEBET (RP)</th>
-                        <th class="text-right" style="width: 14%;">KREDIT (RP)</th>
+                        <th style="width: 5.5%;">TGL ENTRY</th>
+                        <th style="width: 5.5%;">TGL TRANSAKSI</th>
+                        <th class="text-center" style="width: 5.5%;">NO_JURNAL</th>
+                        <th style="width: 11%;">KODE PERKIRAAN</th>
+                        <th style="width: 10%;">NOMOR BUKTI</th>
+                        <th style="width: 14%;">NAMA PERKIRAAN</th>
+                        <th style="width: 12%;">PEMASANG / AGEN / PIHAK</th>
+                        <th class="text-center" style="width: 3.5%;">LEVEL</th>
+                        <th class="text-right" style="width: 9%;">DEBET</th>
+                        <th class="text-right" style="width: 9%;">KREDIT</th>
+                        <th style="width: 9%;">KETERANGAN</th>
+                        <th class="text-center" style="width: 2.5%;">NOJRL</th>
+                        <th class="text-center" style="width: 2%;">GAB</th>
+                        <th class="text-center" style="width: 1.5%;">JRL ID</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -190,35 +197,30 @@
                         $grandKredit = 0;
                     @endphp
                     @forelse($jurnalList as $idx => $jurnal)
-                        <tr style="border-top: 1px dashed #999; background: #fafafa;">
-                            <td class="text-center font-bold">{{ $idx + 1 }}</td>
-                            <td>{{ \Carbon\Carbon::parse($jurnal->tanggal)->format('d/m/Y') }}</td>
-                            <td class="font-mono font-bold">{{ $jurnal->no_jurnal }}</td>
-                            <td colspan="2">
-                                <strong>{{ $jurnal->keterangan }}</strong>
-                                @if($jurnal->referensi)
-                                    <span style="font-size: 8pt; color: #555;">[Ref: {{ $jurnal->referensi }}]</span>
-                                @endif
-                            </td>
-                            <td class="text-right font-mono font-bold">{{ number_format($jurnal->total_debet, 0, ',', '.') }}</td>
-                            <td class="text-right font-mono font-bold">{{ number_format($jurnal->total_kredit, 0, ',', '.') }}</td>
-                        </tr>
                         @if($jurnal->details && $jurnal->details->count() > 0)
                             @foreach($jurnal->details as $d)
                                 @php
                                     $grandDebet += (float) $d->debet;
                                     $grandKredit += (float) $d->kredit;
+                                    $lvlDet = $d->akunPerkiraan?->level ?? \App\Models\AkunPerkiraan::deriveLevelFromKode((string) $d->kode_perkiraan);
+                                    $tglEntryRow = \Carbon\Carbon::parse($jurnal->effective_tanggal_entry)->format('d/m/y');
+                                    $tglTrxRow = \Carbon\Carbon::parse($d->effective_tanggal_transaksi)->format('d/m/y');
                                 @endphp
-                                <tr>
-                                    <td></td>
-                                    <td></td>
-                                    <td></td>
-                                    <td class="font-mono" style="font-size: 8pt;">{{ $d->kode_perkiraan }}</td>
-                                    <td style="{{ $d->kredit > 0 ? 'padding-left: 20px;' : '' }}">
-                                        {{ $d->nama_perkiraan }}
-                                    </td>
-                                    <td class="text-right font-mono">{{ $d->debet > 0 ? number_format($d->debet, 0, ',', '.') : '-' }}</td>
-                                    <td class="text-right font-mono">{{ $d->kredit > 0 ? number_format($d->kredit, 0, ',', '.') : '-' }}</td>
+                                <tr style="{{ $loop->first ? 'border-top: 1px dashed #999;' : '' }}">
+                                    <td class="font-mono">{{ $tglEntryRow }}</td>
+                                    <td class="font-mono">{{ $tglTrxRow }}</td>
+                                    <td class="text-center font-mono">{{ $d->no_jurnal_batch }}</td>
+                                    <td class="font-mono" style="font-size: 7.5pt;">{{ $d->kode_perkiraan }}</td>
+                                    <td class="font-mono" style="font-size: 7.5pt;">{{ $d->effective_nomor_bukti }}</td>
+                                    <td style="{{ $d->kredit > 0 ? 'padding-left: 10px;' : '' }}">{{ $d->nama_perkiraan }}</td>
+                                    <td style="font-size: 7.5pt;">{{ $d->effective_partner ?: '-' }}</td>
+                                    <td class="text-center font-mono">{{ $lvlDet }}</td>
+                                    <td class="text-right font-mono">{{ $d->debet > 0 ? number_format($d->debet, 2, '.', ',') : '' }}</td>
+                                    <td class="text-right font-mono">{{ $d->kredit > 0 ? number_format($d->kredit, 2, '.', ',') : '' }}</td>
+                                    <td style="font-size: 7.5pt;">{{ $d->effective_keterangan }}</td>
+                                    <td class="text-center font-mono">{{ $d->nojrl_formatted }}</td>
+                                    <td class="text-center font-mono">{{ $d->effective_gab }}</td>
+                                    <td class="text-center font-mono">{{ $jurnal->jurnal_id_kode ?? 4 }}</td>
                                 </tr>
                             @endforeach
                         @else
@@ -226,16 +228,33 @@
                                 $grandDebet += (float) $jurnal->total_debet;
                                 $grandKredit += (float) $jurnal->total_kredit;
                             @endphp
+                            <tr style="border-top: 1px dashed #999;">
+                                <td class="font-mono">{{ \Carbon\Carbon::parse($jurnal->effective_tanggal_entry)->format('d/m/y') }}</td>
+                                <td class="font-mono">{{ \Carbon\Carbon::parse($jurnal->tanggal)->format('d/m/y') }}</td>
+                                <td class="text-center font-mono">{{ $jurnal->no_jurnal_batch }}</td>
+                                <td class="font-mono">{{ $jurnal->no_jurnal }}</td>
+                                <td class="font-mono">{{ $jurnal->referensi ?: '-' }}</td>
+                                <td>{{ $jurnal->keterangan }}</td>
+                                <td>-</td>
+                                <td class="text-center font-mono">-</td>
+                                <td class="text-right font-mono">{{ number_format($jurnal->total_debet, 2, '.', ',') }}</td>
+                                <td class="text-right font-mono">{{ number_format($jurnal->total_kredit, 2, '.', ',') }}</td>
+                                <td>{{ $jurnal->keterangan }}</td>
+                                <td class="text-center font-mono">{{ $jurnal->nojrl_formatted }}</td>
+                                <td class="text-center font-mono">{{ $jurnal->kode_jurnal_gab ?: '-' }}</td>
+                                <td class="text-center font-mono">{{ $jurnal->jurnal_id_kode ?? 4 }}</td>
+                            </tr>
                         @endif
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center" style="padding: 20px;">Tidak ada data jurnal umum.</td>
+                            <td colspan="14" class="text-center" style="padding: 20px;">Tidak ada data jurnal umum.</td>
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">
-                        <td colspan="5" class="text-right">TOTAL JURNAL KESELURUHAN</td>
-                        <td class="text-right font-mono">Rp {{ number_format($grandDebet, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format($grandKredit, 0, ',', '.') }}</td>
+                        <td colspan="8" class="text-right">TOTAL JURNAL KESELURUHAN</td>
+                        <td class="text-right font-mono">Rp {{ number_format($grandDebet, 2, '.', ',') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($grandKredit, 2, '.', ',') }}</td>
+                        <td colspan="4"></td>
                     </tr>
                 </tbody>
             </table>

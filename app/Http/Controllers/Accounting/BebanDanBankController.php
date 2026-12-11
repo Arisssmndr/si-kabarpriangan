@@ -109,7 +109,7 @@ class BebanDanBankController extends Controller
         if ($nominal <= 0) {
             return redirect()->back()->with('error', 'Nominal pengeluaran bernilai Rp 0 atau tidak valid.');
         }
-        $tglPosting = $kasKeluar->tanggal_keluar ?: Carbon::today()->toDateString();
+        $tglPosting = ($kasKeluar->tgl_transaksi ?: $kasKeluar->tanggal_keluar ?: Carbon::today())->toDateString();
         $periodeKey = Carbon::parse($tglPosting)->format('Y-m');
 
         if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
@@ -138,21 +138,31 @@ class BebanDanBankController extends Controller
             }
 
             $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting);
+            $noUrutJurnal = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
+            $noBuktiKk = (string) ($lockedKk->no_bkk ?: "BKK-{$lockedKk->id}");
+            $gabKk = ((string) $lockedKk->kode_bagian === '09') ? 'TR_B' : 'TR_L';
+            $ketKk = trim((string) ($lockedKk->keterangan ?: ($lockedKk->diberikan_kepada ?: 'Beban Operasional')));
 
             $jurnal = JurnalUmum::create([
-                'no_jurnal'    => $noJurnal,
-                'tanggal'      => $tglPosting,
-                'tipe'         => 'auto',
-                'sumber'       => 'kasir',
-                'referensi'    => $lockedKk->no_bkk ?: "BKK-{$lockedKk->id}",
-                'keterangan'   => "Beban: {$lockedKk->keterangan} ({$lockedKk->diberikan_kepada})",
-                'total_debet'  => $nominal,
-                'total_kredit' => $nominal,
-                'is_balanced'  => true,
-                'status'       => 'posted',
-                'user_id'      => auth()->id() ?? 1,
-                'approved_by'  => auth()->id() ?? 1,
-                'approved_at'  => now(),
+                'no_jurnal'       => $noJurnal,
+                'no_urut_jurnal'  => $noUrutJurnal,
+                'tanggal'         => $tglPosting,
+                'tanggal_entry'   => now()->toDateString(),
+                'tipe'            => 'auto',
+                'sumber'          => 'kasir',
+                'kode_jurnal_gab' => $gabKk,
+                'jurnal_id_kode'  => JurnalUmum::resolveJurnalIdFromGab($gabKk),
+                'referensi'       => $noBuktiKk,
+                'source_type'     => KasKeluar::class,
+                'source_id'       => $lockedKk->id,
+                'keterangan'      => "Beban: {$ketKk}" . ($lockedKk->diberikan_kepada ? " ({$lockedKk->diberikan_kepada})" : ''),
+                'total_debet'     => $nominal,
+                'total_kredit'    => $nominal,
+                'is_balanced'     => true,
+                'status'          => 'posted',
+                'user_id'         => auth()->id() ?? 1,
+                'approved_by'     => auth()->id() ?? 1,
+                'approved_at'     => now(),
             ]);
 
             JurnalUmumDetail::create([
@@ -160,10 +170,18 @@ class BebanDanBankController extends Controller
                 'akun_perkiraan_id' => $akunBeban?->id,
                 'kode_bidang'       => $lockedKk->kode_bagian ?: $akunBeban?->kode_bidang,
                 'kode_perkiraan'    => $request->kode_perkiraan,
+                'nomor_bukti'       => $noBuktiKk,
+                'tanggal_transaksi' => $tglPosting,
                 'nama_perkiraan'    => $namaAkunBeban,
+                'partner_nama'      => trim((string) ($lockedKk->diberikan_kepada ?: $lockedKk->nama_penerima)) ?: null,
                 'debet'             => $nominal,
                 'kredit'            => 0,
+                'keterangan_baris'  => $ketKk,
                 'urutan'            => 1,
+                'no_jurnal_baris'   => $noUrutJurnal,
+                'kode_gab_baris'    => $gabKk,
+                'source_type'       => KasKeluar::class,
+                'source_id'         => $lockedKk->id,
             ]);
 
             JurnalUmumDetail::create([
@@ -171,10 +189,18 @@ class BebanDanBankController extends Controller
                 'akun_perkiraan_id' => $akunSumberModel?->id,
                 'kode_bidang'       => $akunSumberModel?->kode_bidang ?? $lockedKk->kode_bagian,
                 'kode_perkiraan'    => $akunSumber['kode'],
+                'nomor_bukti'       => $noBuktiKk,
+                'tanggal_transaksi' => $tglPosting,
                 'nama_perkiraan'    => $akunSumber['nama'],
+                'partner_nama'      => trim((string) ($lockedKk->diberikan_kepada ?: $lockedKk->nama_penerima)) ?: null,
                 'debet'             => 0,
                 'kredit'            => $nominal,
+                'keterangan_baris'  => $ketKk,
                 'urutan'            => 2,
+                'no_jurnal_baris'   => $noUrutJurnal,
+                'kode_gab_baris'    => $gabKk,
+                'source_type'       => KasKeluar::class,
+                'source_id'         => $lockedKk->id,
             ]);
 
             $lockedKk->update([
@@ -574,7 +600,7 @@ class BebanDanBankController extends Controller
     {
         $bulanPilihan = $request->input('bulan', Carbon::now()->format('Y-m'));
         $q = trim((string) $request->input('q', ''));
-        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan')->get();
+        $daftarAkun = AkunPerkiraan::aktif()->detailPostable()->orderBy('kode_perkiraan')->get();
 
         $query = JurnalUmum::with('details')
             ->whereIn('sumber', ['akrual', 'manual'])

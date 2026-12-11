@@ -40,4 +40,46 @@ class Agen extends Model
     {
         return $this->hasMany(KasMasuk::class, 'ref_id')->where('tipe_transaksi', 'sirkulasi');
     }
+
+    /**
+     * Menghasilkan kode agen 4 digit berurutan dimulai dari 0001, 0002, dst.
+     */
+    public static function generateNextKodeAgen(): string
+    {
+        $maxSeq = 0;
+
+        foreach (self::pluck('kode_agen') as $kode) {
+            $clean = trim((string) $kode);
+            if (preg_match('/^\d{4}$/', $clean)) {
+                $num = (int) $clean;
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
+        }
+
+        $next = $maxSeq + 1;
+        do {
+            $candidate = str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $next++;
+        } while (self::where('kode_agen', $candidate)->exists());
+
+        return $candidate;
+    }
+
+    /**
+     * Normalisasi input kode agen: kosong -> generate 4 digit berurutan, angka < 4 digit -> zero-pad 4 digit.
+     */
+    public static function resolveKodeAgen(?string $rawInput): string
+    {
+        $clean = trim((string) $rawInput);
+        if ($clean === '') {
+            return self::generateNextKodeAgen();
+        }
+        if (preg_match('/^\d{1,3}$/', $clean)) {
+            return str_pad($clean, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $clean;
+    }
 }

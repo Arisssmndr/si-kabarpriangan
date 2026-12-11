@@ -65,12 +65,15 @@
                 </div>
 
                 <div class="space-y-2">
-                    @foreach($memoPending as $pm)
+                        @foreach($memoPending as $pm)
+                        @php
+                            $pmTarget = $pm->periode ?: ($pm->tanggal_target ? \Carbon\Carbon::parse($pm->tanggal_target)->format('Y-m-d') : '-');
+                        @endphp
                         <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                             <div class="text-xs space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-mono tabular-nums font-bold text-kp-blue-700">{{ $pm->nomor_memo }}</span>
-                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono tabular-nums font-semibold">Target Edisi: {{ $pm->periode }}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono tabular-nums font-semibold">Target: {{ $pmTarget }}</span>
                                     <span class="text-slate-500">Pemohon: <strong class="text-slate-800">{{ $pm->diketahui_oleh ?? 'Divisi Sirkulasi' }}</strong></span>
                                 </div>
                                 <div class="text-slate-700"><span class="font-semibold text-slate-900">Alasan:</span> {{ $pm->alasan }}</div>
@@ -82,21 +85,16 @@
                                     <span>Cetak Memo</span>
                                 </a>
 
-                                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}"
-                                      onsubmit="const catatan = prompt('Masukkan alasan penolakan memo ini:'); if(!catatan) return false; this.querySelector('input[name=alasan_penolakan]').value = catatan; return true;">
-                                    @csrf
-                                    <input type="hidden" name="memo_id" value="{{ $pm->id }}">
-                                    <input type="hidden" name="action" value="reject">
-                                    <input type="hidden" name="alasan_penolakan" value="">
-                                    <button type="submit" class="h-9 px-3 bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
-                                        Tolak
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        onclick="openModalRejectSirkulasiMemo({{ $pm->id }}, '{{ addslashes($pm->nomor_memo) }}', '{{ addslashes($pmTarget) }}')"
+                                        class="h-9 px-3 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                                    Tolak
+                                </button>
 
                                 <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}"
                                       onsubmit="return confirmSubmit(this, event, {
-                                          title: 'Setujui Buka Kunci Harian?',
-                                          text: 'Setujui permohonan memo <strong>{{ $pm->nomor_memo }}</strong> (Edisi {{ $pm->periode }})? Data oplah sirkulasi akan terbuka untuk diedit.',
+                                          title: 'Setujui Buka Kunci Sirkulasi?',
+                                          text: 'Setujui permohonan memo <strong>{{ $pm->nomor_memo }}</strong> (Target {{ $pmTarget }})? Jika periode sudah ditarik ke GL, jurnal &amp; piutang agen akan otomatis di-reverse.',
                                           theme: 'blue',
                                           icon: 'unlock',
                                           confirmText: 'Ya, Setujui & Buka'
@@ -104,7 +102,7 @@
                                     @csrf
                                     <input type="hidden" name="memo_id" value="{{ $pm->id }}">
                                     <button type="submit" class="h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer">
-                                        Setujui &amp; Buka Harian
+                                        Setujui &amp; Buka
                                     </button>
                                 </form>
                             </div>
@@ -117,7 +115,7 @@
         <!-- ============================================================== -->
         <!-- 1C. KPI RIBBON STATISTIK MEMO UNLOCK                           -->
         <!-- ============================================================== -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Memo</span>
@@ -140,10 +138,20 @@
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
                 <div>
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Disetujui / Terbuka</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Aktif Terbuka</span>
                     <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono tabular-nums">{{ number_format($stats['disetujui'] ?? 0) }}</span>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Ditutup / Ditolak</span>
+                    <span class="text-2xl font-bold text-slate-700 mt-1 block font-mono tabular-nums">{{ number_format(($stats['selesai'] ?? 0) + ($stats['ditolak'] ?? 0)) }}</span>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
             </div>
@@ -172,7 +180,9 @@
                     <select name="status" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('status', 'all') === 'all' ? 'selected' : '' }}>Semua Status</option>
                         <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Menunggu Otorisasi</option>
-                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Disetujui / Terbuka</option>
+                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Terbuka (Aktif)</option>
+                        <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Selesai (Ditutup)</option>
+                        <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                     </select>
                 </div>
 
@@ -228,6 +238,22 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($daftarMemo as $key => $memo)
+                            @php
+                                $targetDisplay = $memo->periode ?: ($memo->tanggal_target ? \Carbon\Carbon::parse($memo->tanggal_target)->format('Y-m-d') : '-');
+                                if ($memo->isOpenActive()) {
+                                    $badgeClass = 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200';
+                                    $labelSt = 'Terbuka (Aktif)';
+                                } elseif ($memo->isClosedCompleted()) {
+                                    $badgeClass = 'bg-slate-100 text-slate-700 border-slate-300';
+                                    $labelSt = 'Selesai (Ditutup)';
+                                } elseif ($memo->isRejected()) {
+                                    $badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                                    $labelSt = 'Ditolak';
+                                } else {
+                                    $badgeClass = 'bg-slate-50 text-slate-700 border-slate-300';
+                                    $labelSt = 'Menunggu';
+                                }
+                            @endphp
                             <tr class="hover:bg-slate-50/80 transition">
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal font-mono tabular-nums">
                                     {{ $daftarMemo->firstItem() + $key }}
@@ -235,29 +261,16 @@
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
                                     {{ $memo->nomor_memo ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
-                                    {{ $memo->periode ?? '-' }}
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900 font-mono tabular-nums">
+                                    {{ $targetDisplay }}
                                 </td>
                                 <td class="py-3.5 px-3.5 max-w-sm truncate text-slate-600 font-normal" title="{{ $memo->alasan }}">
                                     {{ $memo->alasan ?? '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-600 font-normal">
-                                    {{ $memo->user?->name ?? ($memo->diketahui_oleh ?? 'Divisi Sirkulasi') }}
+                                    {{ $memo->dibukaOleh?->name ?? ($memo->diketahui_oleh ?? 'Divisi Sirkulasi') }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
-                                    @php
-                                        $st = strtoupper((string) ($memo->status_akuntansi ?? ''));
-                                        $badgeClass = match($st) {
-                                            'APPROVED', 'OPEN', 'DISETUJUI' => 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200',
-                                            'REJECTED', 'DITOLAK' => 'bg-rose-50 text-rose-700 border-rose-200',
-                                            default => 'bg-slate-100 text-slate-700 border-slate-300',
-                                        };
-                                        $labelSt = match($st) {
-                                            'APPROVED', 'OPEN', 'DISETUJUI' => 'Disetujui',
-                                            'REJECTED', 'DITOLAK' => 'Ditolak',
-                                            default => 'Pending',
-                                        };
-                                    @endphp
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold border {{ $badgeClass }}">
                                         {{ $labelSt }}
                                     </span>
@@ -286,7 +299,7 @@
                                              x-transition:leave="transition ease-in duration-100"
                                              x-transition:leave-start="opacity-100 scale-100"
                                              x-transition:leave-end="opacity-0 scale-95"
-                                             class="absolute right-0 {{ $loop->remaining < 2 && $loop->count > 2 ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 focus:outline-none text-left">
+                                             class="absolute right-0 {{ $loop->remaining < 2 && $loop->count > 2 ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-56 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 focus:outline-none text-left">
                                             
                                             <a href="{{ route('accounting.memo.cetak', $memo->id) }}" target="_blank"
                                                class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition text-left">
@@ -295,12 +308,61 @@
                                             </a>
 
                                             <button type="button" 
-                                                    onclick="showMemoDetail('{{ addslashes($memo->nomor_memo) }}', '{{ $memo->periode ?? '-' }}', '{{ addslashes($memo->alasan ?? '-') }}', '{{ $labelSt }}')"
+                                                    onclick="showMemoDetail('{{ addslashes($memo->nomor_memo) }}', '{{ addslashes($targetDisplay) }}', '{{ addslashes($memo->alasan ?? '-') }}', '{{ $labelSt }}', '{{ addslashes($memo->catatan_akuntansi ?? '') }}')"
                                                     @click="open = false"
                                                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition text-left cursor-pointer">
                                                 <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                                 <span>Detail Memo</span>
                                             </button>
+
+                                            @if($memo->isPending())
+                                                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}"
+                                                      onsubmit="return confirmSubmit(this, event, {
+                                                          title: 'Setujui Buka Kunci Sirkulasi?',
+                                                          text: 'Setujui memo <strong>{{ $memo->nomor_memo }}</strong> ({{ $targetDisplay }})?',
+                                                          theme: 'blue',
+                                                          icon: 'unlock',
+                                                          confirmText: 'Ya, Setujui & Buka'
+                                                      })">
+                                                    @csrf
+                                                    <input type="hidden" name="memo_id" value="{{ $memo->id }}">
+                                                    <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left cursor-pointer">
+                                                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                                                        <span>Setujui &amp; Buka</span>
+                                                    </button>
+                                                </form>
+                                                <button type="button"
+                                                        onclick="openModalRejectSirkulasiMemo({{ $memo->id }}, '{{ addslashes($memo->nomor_memo) }}', '{{ addslashes($targetDisplay) }}')"
+                                                        @click="open = false"
+                                                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 rounded-lg transition text-left cursor-pointer">
+                                                    <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                    <span>Tolak Pengajuan</span>
+                                                </button>
+                                            @elseif($memo->isOpenActive())
+                                                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.tutup') }}"
+                                                      onsubmit="return confirmSubmit(this, event, {
+                                                          title: 'Tutup &amp; Kunci Kembali?',
+                                                          text: 'Kunci kembali akses memo <strong>{{ $memo->nomor_memo }}</strong> ({{ $targetDisplay }})? Setelah ditutup, Anda dapat menarik ulang penjualan ke GL.',
+                                                          theme: 'blue',
+                                                          icon: 'lock',
+                                                          confirmText: 'Ya, Kunci Kembali'
+                                                      })">
+                                                    @csrf
+                                                    <input type="hidden" name="memo_id" value="{{ $memo->id }}">
+                                                    <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left cursor-pointer">
+                                                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                        <span>Kunci Kembali</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            @if($memo->isClosedCompleted())
+                                                <a href="{{ route('accounting.sirkulasi.hitung-penjualan') }}"
+                                                   class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left">
+                                                    <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                                    <span>Tarik Penjualan</span>
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 </td>
@@ -408,6 +470,46 @@
             </div>
         </div>
 
+        <!-- ============================================================== -->
+        <!-- 5. MODAL TOLAK PENGAJUAN MEMO SIRKULASI                        -->
+        <!-- ============================================================== -->
+        <div id="modalRejectSirkulasiMemo" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-slate-900">Tolak Pengajuan Memo Sirkulasi</h3>
+                    <button type="button" onclick="closeModalRejectSirkulasiMemo()"
+                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}" class="p-5 space-y-4">
+                    @csrf
+                    <input type="hidden" name="memo_id" id="rejectSirkulasiMemoId" value="">
+                    <input type="hidden" name="action" value="reject">
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                        <div><span class="text-slate-500">Nomor Memo:</span> <strong id="rejectSirkulasiMemoNomor" class="font-mono text-kp-blue-700">-</strong></div>
+                        <div><span class="text-slate-500">Target Edisi / Periode:</span> <strong id="rejectSirkulasiMemoTarget" class="font-mono text-slate-900">-</strong></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alasan Penolakan <span class="text-rose-500">*</span></label>
+                        <textarea name="alasan_penolakan" id="rejectSirkulasiAlasanInput" rows="3" required minlength="3" maxlength="500"
+                                  placeholder="Jelaskan alasan penolakan agar Divisi Sirkulasi dapat menindaklanjuti..."
+                                  class="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        <button type="button" onclick="closeModalRejectSirkulasiMemo()"
+                                class="h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="h-10 px-5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-2xs">
+                            Tolak Pengajuan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 
     @push('scripts')
@@ -428,13 +530,37 @@
             }
         }
 
-        function showMemoDetail(nomorMemo, periode, alasan, status) {
+        function openModalRejectSirkulasiMemo(memoId, nomorMemo, targetLabel) {
+            const modal = document.getElementById('modalRejectSirkulasiMemo');
+            if (!modal) return;
+            document.getElementById('rejectSirkulasiMemoId').value = memoId;
+            document.getElementById('rejectSirkulasiMemoNomor').textContent = nomorMemo;
+            document.getElementById('rejectSirkulasiMemoTarget').textContent = targetLabel || '-';
+            const textarea = document.getElementById('rejectSirkulasiAlasanInput');
+            if (textarea) textarea.value = '';
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            setTimeout(() => textarea && textarea.focus(), 50);
+        }
+
+        function closeModalRejectSirkulasiMemo() {
+            const modal = document.getElementById('modalRejectSirkulasiMemo');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        function showMemoDetail(nomorMemo, periode, alasan, status, catatanAkuntansi = '') {
+            const catatanHtml = catatanAkuntansi
+                ? `<div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Catatan Akuntansi:</span><span class="font-medium text-slate-800">${catatanAkuntansi}</span></div>`
+                : '';
             Swal.fire({
                 title: `<span class="text-base font-bold text-slate-900">${nomorMemo}</span>`,
                 html: `
                     <div class="text-left text-xs space-y-2 mt-2">
                         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                            <span class="text-slate-500 block">Periode Bulan:</span>
+                            <span class="text-slate-500 block">Target Edisi / Periode:</span>
                             <span class="font-bold text-slate-900 text-sm">${periode}</span>
                         </div>
                         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
@@ -445,6 +571,7 @@
                             <span class="text-slate-500 block">Alasan Pembukaan:</span>
                             <span class="font-medium text-slate-800">${alasan}</span>
                         </div>
+                        ${catatanHtml}
                     </div>
                 `,
                 confirmButtonText: 'Tutup',
@@ -459,6 +586,7 @@
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeModalBukaSirkulasi();
+                closeModalRejectSirkulasiMemo();
             }
         });
     </script>

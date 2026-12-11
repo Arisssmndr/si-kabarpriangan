@@ -56,6 +56,15 @@
                 {{ session('success') }}
             </div>
         @endif
+        @if(!empty($isHeldByAccounting))
+            <div class="p-4 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-slate-800 text-xs flex items-start gap-3 shadow-2xs">
+                <span class="w-2.5 h-2.5 rounded-full bg-kp-blue-600 mt-1 shrink-0 animate-pulse"></span>
+                <div>
+                    <div class="font-bold text-slate-900">Faktur Sedang Ditahan Sementara oleh Accounting</div>
+                    <p class="mt-0.5 text-slate-700">Transaksi / cut-off untuk faktur ini sedang dibuka untuk revisi Kasir/Divisi terkait. Penagihan &amp; pelunasan dinonaktifkan sementara hingga ditutup ulang dan ditarik oleh Accounting.</p>
+                </div>
+            </div>
+        @endif
 
         <!-- Grid Ringkasan Keuangan Faktur -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -289,6 +289,7 @@
                 {{ session('error') }}
             </div>
         @endif
+        @include('pages.keuangan.faktur.partials.accounting_hold_alert')
 
         <!-- Live Synchronized Container (No-Refresh Desktop Sync) -->
         <div id="inkaso-desktop-live-wrapper" class="space-y-6">

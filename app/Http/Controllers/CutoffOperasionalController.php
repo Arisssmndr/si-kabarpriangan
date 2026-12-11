@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLogAkuntansi;
 use App\Models\DailyCutoff;
 use App\Models\MemoUnlock;
+use App\Models\PeriodeAkuntansi;
 use App\Models\SistemConfig;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -22,15 +25,10 @@ class CutoffOperasionalController extends Controller
 
         $tanggal = $request->tanggal_edisi;
 
-        DailyCutoff::updateOrCreate(
-            ['tanggal_edisi' => $tanggal],
-            [
-                'jam_cutoff'        => SistemConfig::getJamCutoff(),
-                'is_closed'         => true,
-                'closed_by_user_id' => Auth::id(),
-                'closed_at'         => now(),
-                'catatan'           => $request->catatan ?? 'Tutup transaksi harian pracetak resmi.',
-            ]
+        DailyCutoff::markClosed(
+            $tanggal,
+            Auth::id(),
+            $request->catatan ?? 'Tutup transaksi harian pracetak resmi.'
         );
 
         // Jika ada memo unlock aktif sebelumnya untuk tanggal ini, tutup juga
@@ -45,7 +43,7 @@ class CutoffOperasionalController extends Controller
     }
 
     /**
-     * Ajukan & Buka Kunci Transaksi dengan Memo Digital (Otomatis Terkirim ke Divisi Akuntansi)
+     * Ajukan Memo Digital Buka Cut-Off (Menunggu Otorisasi Divisi Akuntansi sebelum Cut-Off & GL dibuka)
      */
     public function bukaMemo(Request $request)
     {
@@ -60,6 +58,16 @@ class CutoffOperasionalController extends Controller
             'diketahui_oleh'    => 'nullable|string|max:100',
         ]);
 
+        $targetDate = Carbon::parse($request->tanggal_target)->toDateString();
+        $periodeKey = Carbon::parse($targetDate)->format('Y-m');
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            $msg = "Periode {$periodeKey} sudah Tutup Buku (terkunci). Pengajuan memo buka cut-off untuk tanggal {$targetDate} ditolak.";
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 422);
+            }
+            return back()->withInput()->with('error', $msg);
+        }
+
         $nomorMemo = $request->filled('nomor_memo')
             ? strtoupper(trim($request->nomor_memo))
             : MemoUnlock::generateNomorMemo();
@@ -69,8 +77,9 @@ class CutoffOperasionalController extends Controller
         $spekInput  = trim((string) $request->input('spesifikasi_iklan'));
         $spesifikasiFinal = $spekInput !== '' ? $spekInput : $pengajuStr;
 
+        // Status awal WAJIB PENDING + CLOSED; baru terbuka & unpull GL setelah disetujui Akuntansi
         $memo = MemoUnlock::create([
-            'tanggal_target'      => $request->tanggal_target,
+            'tanggal_target'      => $targetDate,
             'nomor_memo'          => $nomorMemo,
             'kategori_urgensi'    => $request->input('kategori_urgensi', 'Iklan Dukacita'),
             'nama_pemasang'       => $request->input('nama_pemasang'),
@@ -81,46 +90,66 @@ class CutoffOperasionalController extends Controller
             'status_akuntansi'    => 'PENDING',
             'diketahui_oleh'      => $request->input('diketahui_oleh', 'Shinta Dewi, SH., M.H.'),
             'dibuka_oleh_user_id' => Auth::id(),
-            'status'              => 'OPEN',
-            'dibuka_pada'         => now(),
+            'status'              => 'CLOSED',
+            'dibuka_pada'         => null,
         ]);
 
-        // Jika tanggal sudah terlanjur ditarik Accounting, batalkan penarikan tanggal tersebut agar data susulan masuk hitungan ulang
-        app(\App\Services\AccountingService::class)->unpullPenjualanIklanByDate(
-            $request->tanggal_target,
-            "Otorisasi Memo Buka Data #{$memo->nomor_memo}: {$request->alasan}"
+        AuditLogAkuntansi::catat(
+            'AJUKAN_CUTOFF',
+            'IKLAN',
+            "Pengajuan memo buka cut-off #{$memo->nomor_memo} target {$targetDate} oleh {$pengajuStr} (Menunggu Otorisasi Akuntansi)"
         );
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'status'     => 'success',
-                'message'    => "Memo Digital #{$memo->nomor_memo} berhasil dikirim ke Divisi Akuntansi & kunci edisi {$request->tanggal_target} telah dibuka.",
+                'message'    => "Memo Digital #{$memo->nomor_memo} berhasil dikirim ke Divisi Akuntansi. Kunci edisi {$targetDate} akan terbuka setelah disetujui Akuntansi.",
                 'data'       => [
                     'id'               => $memo->id,
                     'nomor_memo'       => $memo->nomor_memo,
-                    'tanggal_target'   => \Carbon\Carbon::parse($memo->tanggal_target)->toDateString(),
+                    'tanggal_target'   => Carbon::parse($memo->tanggal_target)->toDateString(),
                     'kategori_urgensi' => $memo->kategori_urgensi,
+                    'status_akuntansi' => $memo->status_akuntansi,
                     'cetak_url'        => route('iklan.cutoff.memo-unlock.cetak', $memo->id),
                 ],
                 'next_nomor' => MemoUnlock::generateNomorMemo(),
             ]);
         }
 
-        return back()->with('success', "Memo Digital #{$memo->nomor_memo} resmi diterbitkan & dikirim ke Divisi Akuntansi. Kunci edisi {$request->tanggal_target} kini TERBUKA.");
+        return back()->with('success', "Memo Digital #{$memo->nomor_memo} resmi diajukan ke Divisi Akuntansi. Menunggu persetujuan Akuntansi agar kunci edisi {$targetDate} dibuka.");
     }
 
     /**
-     * Tutup Kembali Memo Unlock setelah order darurat selesai diinput
+     * Tutup Kembali Memo Unlock setelah order darurat selesai diinput (siap ditarik ulang Akuntansi)
      */
     public function tutupMemo(string $id)
     {
         $memo = MemoUnlock::findOrFail($id);
+
+        if ($memo->isPending() || $memo->isRejected()) {
+            return back()->with('error', "Memo #{$memo->nomor_memo} belum disetujui atau sudah ditolak, tidak perlu dikunci kembali.");
+        }
+
         $memo->update([
             'status'               => 'CLOSED',
             'ditutup_kembali_pada' => now(),
         ]);
 
-        return back()->with('success', "Memo #{$memo->nomor_memo} resmi DITUTUP KEMBALI. Edisi kembali terkunci Cut-Off.");
+        if ($memo->tanggal_target) {
+            DailyCutoff::markClosed(
+                Carbon::parse($memo->tanggal_target)->toDateString(),
+                Auth::id(),
+                "Dikunci kembali setelah revisi Memo #{$memo->nomor_memo}."
+            );
+        }
+
+        AuditLogAkuntansi::catat(
+            'TUTUP_MEMO_CUTOFF',
+            'IKLAN',
+            "Penutupan kembali Memo #{$memo->nomor_memo} oleh Divisi Iklan (edisi siap ditarik ulang Akuntansi)"
+        );
+
+        return back()->with('success', "Memo #{$memo->nomor_memo} resmi DITUTUP KEMBALI. Edisi kembali terkunci Cut-Off dan siap ditarik ulang Akuntansi.");
     }
 
     /**

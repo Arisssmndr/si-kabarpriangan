@@ -94,17 +94,17 @@
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
             <form method="GET" action="{{ route('accounting.iklan.koreksi') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div class="sm:col-span-12 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Pencarian Dokumen</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Dokumen</label>
                     <input type="text" 
                            name="q" 
                            value="{{ request('q') }}"
                            placeholder="No. Bukti, Faktur, Klien, Keterangan..." 
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Saluran Media</label>
-                    <select name="media" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Saluran Media</label>
+                    <select name="media" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('media', 'all') === 'all' ? 'selected' : '' }}>Semua Media</option>
                         <option value="koran" {{ request('media') === 'koran' ? 'selected' : '' }}>Koran Cetak</option>
                         <option value="online" {{ request('media') === 'online' ? 'selected' : '' }}>Iklan Online</option>
@@ -114,8 +114,8 @@
                 </div>
 
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Alasan</label>
-                    <select name="kategori_alasan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kategori Alasan</label>
+                    <select name="kategori_alasan" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('kategori_alasan', 'all') === 'all' ? 'selected' : '' }}>Semua Alasan</option>
                         <option value="KOMPLAIN_CETAK" {{ request('kategori_alasan') === 'KOMPLAIN_CETAK' ? 'selected' : '' }}>Komplain Cetak / Naskah</option>
                         <option value="GAGAL_TAYANG" {{ request('kategori_alasan') === 'GAGAL_TAYANG' ? 'selected' : '' }}>Gagal Tayang / Batal Sebagian</option>
@@ -126,19 +126,19 @@
                 </div>
 
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" 
                            name="dari" 
                            value="{{ request('dari') }}"
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-6 lg:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
                     <input type="date" 
                            name="sampai" 
                            value="{{ request('sampai') }}"
-                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
 
                 <div class="sm:col-span-12 lg:col-span-2 flex items-center gap-2">
@@ -196,7 +196,7 @@
                                 </td>
 
                                 <!-- No Faktur & Media Badge -->
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5">
                                     <span class="font-mono tabular-nums font-semibold text-slate-800 block">{{ $cn->no_faktur }}</span>
                                     @php
                                         $mediaBadge = match(strtolower((string) ($cn->media_type ?? ''))) {
@@ -213,7 +213,7 @@
                                 </td>
 
                                 <!-- Nama Pemasang / Klien -->
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5">
                                     <div class="min-w-0 max-w-xs">
                                         <p class="font-semibold text-slate-900 truncate" title="{{ $cn->nama_entitas }}">
                                             {{ $cn->nama_entitas ?: '-' }}
@@ -225,7 +225,7 @@
                                 </td>
 
                                 <!-- Kategori Alasan -->
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5">
                                     @php
                                         $alasanBadge = match((string) ($cn->kategori_alasan ?? '')) {
                                             'KOMPLAIN_CETAK' => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Komplain Cetak'],
@@ -242,12 +242,12 @@
                                 </td>
 
                                 <!-- Tanggal Koreksi -->
-                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($cn->tanggal_koreksi)->translatedFormat('d/m/Y') }}
                                 </td>
 
                                 <!-- Nilai Koreksi -->
-                                <td class="py-3 px-3.5 text-right font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">
                                     <span class="font-bold text-slate-900 block">Rp {{ number_format($cn->jumlah_koreksi, 0, ',', '.') }}</span>
                                     @if($cn->ppn_koreksi > 0)
                                         <span class="text-xs text-slate-400 block">PPN: Rp {{ number_format($cn->ppn_koreksi, 0, ',', '.') }}</span>
@@ -255,7 +255,7 @@
                                 </td>
 
                                 <!-- Sisa Piutang Setelah Koreksi -->
-                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-semibold">
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold">
                                     @if($cn->saldo_setelah_koreksi <= 0)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Lunas (Rp 0)
@@ -268,11 +268,11 @@
                                 </td>
 
                                 <!-- Aksi -->
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <x-action-dropdown>
                                         <a href="{{ route('accounting.iklan.cetak-koreksi', $cn->id) }}" 
                                            target="_blank"
-                                           class="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 hover:text-kp-blue-700 transition font-medium text-xs">
+                                           class="flex items-center gap-2 px-3.5 py-2 hover:bg-slate-50 text-slate-700 hover:text-kp-blue-700 transition font-medium text-sm">
                                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                             <span>Cetak Nota Kredit (CN)</span>
                                         </a>
@@ -298,7 +298,7 @@
                                         </p>
                                         <button type="button" 
                                                 onclick="openModalKoreksi()"
-                                                class="mt-4 inline-flex items-center gap-1.5 h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition">
+                                                class="mt-4 inline-flex items-center gap-1.5 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition cursor-pointer">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                                             <span>Terbitkan Nota Kredit Sekarang</span>
                                         </button>
@@ -322,18 +322,18 @@
         <!-- 5. MODAL DIALOG TERBITKAN NOTA KREDIT (ENTERPRISE MULTI-MEDIA) -->
         <!-- ============================================================== -->
         <div id="modalKoreksi" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div class="bg-white rounded-xl max-w-xl w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] overflow-hidden">
+            <div class="bg-white rounded-xl max-w-2xl w-full shadow-xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[92vh] overflow-hidden">
                 
                 <!-- Modal Header -->
-                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/50">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
                     <div>
                         <h3 class="text-base font-bold text-slate-900">Penerbitan Nota Kredit (Credit Note)</h3>
-                        <p class="text-xs text-slate-500">Pemberian potongan resmi atau pembatalan sebagian piutang iklan</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pemberian potongan resmi atau pembatalan sebagian piutang iklan</p>
                     </div>
                     <button type="button" onclick="closeModalKoreksi()" 
-                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer" 
+                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer" 
                             title="Tutup">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
@@ -347,9 +347,9 @@
                     <div class="p-6 space-y-4 text-sm overflow-y-auto flex-1">
 
                         <!-- Baris 1: No Bukti & Tanggal -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block font-semibold text-slate-700 mb-1 text-xs">
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                                     No. Bukti CN (Otomatis)
                                 </label>
                                 <input type="text" 
@@ -357,11 +357,11 @@
                                        id="modal_nomor_bukti"
                                        value="{{ $nextNoBukti }}" 
                                        readonly
-                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
+                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed select-none" />
                             </div>
 
                             <div>
-                                <label class="block font-semibold text-slate-700 mb-1 text-xs">
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                                     Tanggal Koreksi <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="date" 
@@ -369,14 +369,14 @@
                                        id="modal_tanggal"
                                        value="{{ date('Y-m-d') }}" 
                                        required
-                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
                         </div>
 
                         <!-- Baris 2: Pilih / Cari Faktur Iklan Lintas Media -->
                         <div>
-                            <div class="flex items-center justify-between mb-1">
-                                <label class="block font-semibold text-slate-700 text-xs">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-sm font-semibold text-slate-700">
                                     Pilih Faktur Berpiutang <span class="text-rose-500">*</span>
                                 </label>
                                 <span class="text-xs text-slate-400">Koran, Online, TV, Paket</span>
@@ -388,8 +388,8 @@
                                        id="liveSearchFaktur" 
                                        oninput="handleLiveSearchFaktur(this.value)"
                                        placeholder="Ketik untuk mencari faktur / nama klien..." 
-                                       class="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:bg-white transition" />
-                                <span id="searchSpinner" class="hidden absolute right-3 top-2 text-slate-400 text-xs">⏳</span>
+                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 focus:bg-white transition" />
+                                <span id="searchSpinner" class="hidden absolute right-3.5 top-3 text-slate-400 text-xs">⏳</span>
                             </div>
 
                             <!-- Dropdown List Faktur -->
@@ -397,7 +397,8 @@
                                     id="modal_select_faktur"
                                     onchange="handleFakturSelection(this)"
                                     required 
-                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    data-placeholder="Pilih atau cari faktur aktif..."
+                                    class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih dari Faktur Aktif --</option>
                                 @foreach($daftarFaktur as $f)
                                     <option value="{{ $f['no_faktur'] }}" 
@@ -405,7 +406,10 @@
                                             data-penjualan="{{ $f['total_tagihan'] }}"
                                             data-nama="{{ $f['nama'] }}"
                                             data-media="{{ $f['media'] }}"
-                                            data-ppn="{{ $f['ppn_nominal'] }}">
+                                            data-ppn="{{ $f['ppn_nominal'] }}"
+                                            data-code="{{ $f['no_faktur'] }}"
+                                            data-name="{{ $f['nama'] }}"
+                                            data-badge="{{ $f['media'] }} &bull; Rp {{ number_format($f['sisa_piutang'], 0, ',', '.') }}">
                                         [{{ $f['media'] }}] {{ $f['no_faktur'] }} &bull; {{ $f['nama'] }} (Sisa: Rp {{ number_format($f['sisa_piutang'], 0, ',', '.') }})
                                     </option>
                                 @endforeach
@@ -413,9 +417,9 @@
                         </div>
 
                         <!-- Ringkasan Faktur Terpilih (Card Preview) -->
-                        <div id="cardInfoFaktur" class="hidden p-3.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 text-xs space-y-1.5">
+                        <div id="cardInfoFaktur" class="hidden p-3.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 text-sm space-y-1.5">
                             <div class="flex items-center justify-between">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-white text-kp-blue-700 border border-kp-blue-200" id="infoMediaBadge">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-white text-kp-blue-700 border border-kp-blue-200" id="infoMediaBadge">
                                     Media
                                 </span>
                                 <div class="text-right">
@@ -423,21 +427,21 @@
                                     <span class="font-mono tabular-nums font-bold text-slate-900 text-sm" id="infoSisaPiutang">Rp 0</span>
                                 </div>
                             </div>
-                            <div class="pt-1 border-t border-kp-blue-200/40 flex items-center justify-between">
-                                <span class="font-semibold text-slate-900 truncate max-w-[260px]" id="infoNamaPemasang">-</span>
-                                <span class="text-slate-600 text-xs" id="infoTotalTagihan">Tagihan: Rp 0</span>
+                            <div class="pt-1.5 border-t border-kp-blue-200/40 flex items-center justify-between gap-2">
+                                <span class="font-semibold text-slate-900 truncate" id="infoNamaPemasang">-</span>
+                                <span class="text-slate-600 text-xs sm:text-sm font-mono tabular-nums shrink-0" id="infoTotalTagihan">Tagihan: Rp 0</span>
                             </div>
                         </div>
 
                         <!-- Baris 3: Kategori Alasan Koreksi (Reason Code Standar Korporat) -->
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1 text-xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Kategori Alasan Koreksi <span class="text-rose-500">*</span>
                             </label>
                             <select name="kategori_alasan" 
                                     id="modal_kategori_alasan"
                                     required 
-                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                                 <option value="KOMPLAIN_CETAK">1. Komplain Cetak / Salah Naskah / Posisi Halaman</option>
                                 <option value="GAGAL_TAYANG">2. Gagal Tayang / Slot Siaran Batal Sebagian</option>
                                 <option value="DISKON_SUSULAN">3. Diskon Khusus Kebijakan Pimpinan / Direksi</option>
@@ -449,12 +453,12 @@
 
                         <!-- Baris 4: Jumlah Koreksi (Rp) & Kalkulasi Real-time -->
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1 text-xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Jumlah Nilai Koreksi (Bruto / Pengurang Piutang) <span class="text-rose-500">*</span>
                             </label>
                             
-                            <div class="flex rounded-xl border border-slate-300 focus-within:border-kp-blue-600 focus-within:ring-1 focus-within:ring-kp-blue-600 overflow-hidden bg-white shadow-2xs transition h-10">
-                                <span class="inline-flex items-center px-3.5 bg-slate-50 border-r border-slate-200 text-xs text-slate-500 font-semibold select-none pointer-events-none">Rp</span>
+                            <div class="flex rounded-xl border border-slate-300 focus-within:border-kp-blue-600 focus-within:ring-1 focus-within:ring-kp-blue-600 overflow-hidden bg-white shadow-2xs transition h-11">
+                                <span class="inline-flex items-center px-3.5 bg-slate-50 border-r border-slate-200 text-sm text-slate-600 font-semibold select-none pointer-events-none">Rp</span>
                                 <input type="text" 
                                        name="jumlah_koreksi" 
                                        id="modal_jumlah_koreksi" 
@@ -469,7 +473,7 @@
                             </p>
 
                             <!-- Live Split Preview: DPP vs PPN -->
-                            <div id="splitPpnPreview" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between font-mono tabular-nums">
+                            <div id="splitPpnPreview" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600 flex items-center justify-between font-mono tabular-nums">
                                 <span>Alokasi Jurnal:</span>
                                 <div>
                                     <span class="mr-3">DPP (Omset): <strong id="lblDppSplit" class="text-slate-800">Rp 0</strong></span>
@@ -480,7 +484,7 @@
 
                         <!-- Baris 5: Uraian Keterangan Lengkap -->
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1 text-xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                                 Uraian Keterangan / Kronologi <span class="text-rose-500">*</span>
                             </label>
                             <textarea name="keterangan" 
@@ -488,7 +492,7 @@
                                       rows="2" 
                                       required 
                                       placeholder="Penjelasan rinci persetujuan pimpinan / kronologi komplain..." 
-                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
+                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
                         </div>
                     </div>
 
@@ -496,12 +500,12 @@
                     <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
                         <button type="button" 
                                 onclick="closeModalKoreksi()" 
-                                class="h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer">
+                                class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer">
                             Batal
                         </button>
                         <button type="submit" 
                                 id="btnSubmitKoreksi" 
-                                class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed">
+                                class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white rounded-xl text-sm font-bold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed">
                             Simpan & Terbitkan CN
                         </button>
                     </div>
@@ -647,6 +651,9 @@
                                 opt.setAttribute('data-nama', item.nama);
                                 opt.setAttribute('data-media', item.media);
                                 opt.setAttribute('data-ppn', item.ppn_nominal);
+                                opt.setAttribute('data-code', item.no_faktur);
+                                opt.setAttribute('data-name', item.nama);
+                                opt.setAttribute('data-badge', `${item.media} \u2022 Rp ${Number(item.sisa_piutang).toLocaleString('id-ID')}`);
                                 opt.textContent = `[${item.media}] ${item.no_faktur} • ${item.nama} (Sisa: Rp ${Number(item.sisa_piutang).toLocaleString('id-ID')})`;
                                 select.appendChild(opt);
                             });
@@ -655,6 +662,7 @@
                                 select.selectedIndex = 1;
                                 handleFakturSelection(select);
                             }
+                            select.dispatchEvent(new Event('kp-sync'));
                         }
                     })
                     .catch(() => {
