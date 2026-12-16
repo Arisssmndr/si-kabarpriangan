@@ -37,7 +37,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
     {
         $res = $this->actingAs($this->user)->get(route('accounting.pengaturan.mapping'));
         $res->assertStatus(200);
-        $res->assertSee('Mapping Akun COA Otomatis');
+        $res->assertSee('Mapping Akun COA');
 
         $mapping = AccountingAccountMapping::where('mapping_key', 'bank_bjb')->firstOrFail();
         $targetCoa = '1.00.01.01.01.05';
@@ -104,7 +104,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         $this->assertEquals(500000.0, (float) $jurnal->total_debet);
         $this->assertEquals(500000.0, (float) $jurnal->total_kredit);
 
-        // Kas Operasional (tunai) = 200.000, Bank BJB = 300.000, Piutang Sirkulasi kredit = 500.000
+        // Kas Operasional (tunai) = 200.000, Bank BJB = 300.000, Piutang Sirkulasi berpasangan per agen = 200.000 + 300.000
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
             'kode_perkiraan' => '1.00.00.01.01',
@@ -118,7 +118,14 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
             'kode_perkiraan' => '1.00.04.01.01.00',
-            'kredit'         => 500000,
+            'partner_nama'   => 'Agen Tunai',
+            'kredit'         => 200000,
+        ]);
+        $this->assertDatabaseHas('jurnal_umum_detail', [
+            'jurnal_umum_id' => $jurnal->id,
+            'kode_perkiraan' => '1.00.04.01.01.00',
+            'partner_nama'   => 'Agen BJB',
+            'kredit'         => 300000,
         ]);
     }
 

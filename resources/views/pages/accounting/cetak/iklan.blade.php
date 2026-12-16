@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Laporan Sub-Ledger Iklan
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Buku Pembantu
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
                         Rekapitulasi mutasi kartu piutang iklan resmi per periode pembukuan.
@@ -27,7 +24,7 @@
                     <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
-                    <span>Cetak Dokumen Resmi</span>
+                    <span>Cetak Dokumen</span>
                 </a>
             </div>
         </div>
@@ -37,17 +34,14 @@
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Jumlah Baris Data</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($data->count()) }} Data</div>
-                <span class="text-xs text-slate-400 mt-0.5 block">Sub-Ledger {{ ucwords(str_replace('_', ' ', $tab)) }} &middot; {{ ($statusCutoff ?? 'cutoff') === 'all' ? 'Semua Status' : 'Sudah Cut-Off (GL)' }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Rentang Periode</span>
                 <div class="text-sm font-bold text-slate-800 mt-2 font-mono">{{ \Carbon\Carbon::parse($tglMulai)->format('d/m/Y') }} s/d {{ \Carbon\Carbon::parse($tglSelesai)->format('d/m/Y') }}</div>
-                <span class="text-xs text-slate-400 mt-1 block">Mode: {{ ucfirst($periodeType ?? 'bulanan') }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Nilai</span>
                 <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalNominal, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-400 mt-0.5 block">Total rekap mutasi</span>
             </div>
         </div>
 

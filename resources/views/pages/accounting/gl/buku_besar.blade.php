@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Buku Besar Per Akun (General Ledger)
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Kartu Perkiraan
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Mutasi debet, kredit, dan saldo berjalan per pos akun buku besar.
@@ -22,7 +19,7 @@
 
             <!-- Pilih Akun & Cetak -->
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('accounting.gl.buku-besar.cetak', ['kode_perkiraan' => $akunPilihan, 'dari' => $dari, 'sampai' => $sampai]) }}" target="_blank"
+                <a href="{{ route('accounting.gl.buku-besar.cetak', ['kode_perkiraan' => $akunPilihan, 'bidang' => $bidangPilihan ?? 'all', 'dari' => $dari, 'sampai' => $sampai]) }}" target="_blank"
                    class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Cetak Buku Besar</span>
@@ -35,27 +32,22 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Akun Terpilih</span>
                 <span class="text-lg font-bold text-slate-900 tracking-tight truncate block">{{ $akun ? $akun->nama_perkiraan : 'Kas Operasional' }}</span>
-                <span class="text-xs text-slate-500 font-mono tabular-nums block mt-1">{{ $akunPilihan }} ({{ strtoupper($akun?->saldo_normal ?? 'Debet') }})</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Saldo Awal Akumulatif</span>
                 <span class="text-2xl font-bold text-slate-900 tracking-tight font-mono tabular-nums">Rp {{ number_format($saldoAwal ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Master COA + Mutasi Lampau</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Mutasi Debet</span>
                 <span class="text-2xl font-bold text-slate-900 tracking-tight font-mono tabular-nums">Rp {{ number_format($totalDebet, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Arus debet periode filter</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Mutasi Kredit</span>
                 <span class="text-2xl font-bold text-slate-900 tracking-tight font-mono tabular-nums">Rp {{ number_format($totalKredit, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Arus kredit periode filter</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Saldo Akhir Berjalan</span>
                 <span class="text-2xl font-bold text-kp-blue-700 tracking-tight font-mono tabular-nums">Rp {{ number_format($saldoAkhir ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Saldo awal + mutasi bersih</span>
             </div>
         </div>
 

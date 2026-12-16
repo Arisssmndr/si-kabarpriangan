@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Verifikasi Beban & Kas Kecil
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            BKK Kasir
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Pemeriksaan bukti kas keluar dari kasir dan pembebanan ke pos bagan akun GL.
@@ -43,22 +40,18 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Beban Belum Posting</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalBelumPosting, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Antrean verifikasi kasir</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Jumlah Bukti Pending</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($countBelumPosting ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Voucher BKK menunggu posting</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Beban Sudah Posting</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalSudahPosting, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Terkonfirmasi &amp; tercatat GL</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Jumlah Bukti Posted</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format($countSudahPosting ?? 0, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Voucher BKK terverifikasi</span>
             </div>
         </div>
 

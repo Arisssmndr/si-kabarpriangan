@@ -100,6 +100,11 @@ class KartuSirkulasiController extends Controller
             'saldo_piutang' => 'required|numeric|min:0',
         ]);
 
+        $periodeCurr = Carbon::now()->format('Y-m');
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeCurr)) {
+            return redirect()->back()->with('error', "Periode {$periodeCurr} sudah terkunci. Perubahan saldo piutang agen ditolak.");
+        }
+
         $agen = Agen::findOrFail($request->agen_id);
         $saldoLama = $agen->saldo_piutang;
         $agen->update(['saldo_piutang' => $request->saldo_piutang]);
@@ -225,8 +230,7 @@ class KartuSirkulasiController extends Controller
             $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting);
             $noUrutJurnal = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
             $periodeKodeBukti = Carbon::parse($bulan . '-01')->format('mY');
-            $bulanLabel = JurnalUmum::formatBulanTahunId($bulan);
-            $ketPeriodeSirk = "SIRK {$bulanLabel}";
+            $ketPeriodeSirk = JurnalUmum::formatKeteranganStandar('JP_S', ['periode' => $bulan, 'tanggal' => $tglPosting]);
 
             $jurnal = JurnalUmum::create([
                 'no_jurnal'       => $noJurnal,
@@ -281,18 +285,20 @@ class KartuSirkulasiController extends Controller
                 $noBuktiAgen = $fakturAgen?->no_faktur ?: "{$kodeAgenPad}/SIRK/{$periodeKodeBukti}";
                 $srcType = $fakturAgen ? \App\Models\SirkulasiFakturBulanan::class : \App\Models\Agen::class;
                 $srcId = $fakturAgen ? $fakturAgen->id : $agen->id;
+                $akunPiutangAgen = $this->accountingService->resolveAccountByCodeOrFallback($agen->kode_coa_piutang ?? null, $akunPiutangSirk);
+                $akunPiutangAgenModel = AkunPerkiraan::where('kode_perkiraan', $akunPiutangAgen['kode'])->first() ?? $akunPiutangModel;
 
                 // Pasangan Jurnal 1: Langganan (Kode Perkiraan berujung .00)
                 if ($nomL > 0) {
                     $noJrlL = $pairSeq++;
                     JurnalUmumDetail::create([
                         'jurnal_umum_id'    => $jurnal->id,
-                        'akun_perkiraan_id' => $akunPiutangModel?->id,
-                        'kode_bidang'       => $akunPiutangModel?->kode_bidang ?? '02',
-                        'kode_perkiraan'    => $akunPiutangSirk['kode'],
+                        'akun_perkiraan_id' => $akunPiutangAgenModel?->id,
+                        'kode_bidang'       => $akunPiutangAgenModel?->kode_bidang ?? '02',
+                        'kode_perkiraan'    => $akunPiutangAgen['kode'],
                         'nomor_bukti'       => $noBuktiAgen,
                         'tanggal_transaksi' => $tglPosting,
-                        'nama_perkiraan'    => $akunPiutangSirk['nama'],
+                        'nama_perkiraan'    => $akunPiutangAgen['nama'],
                         'partner_nama'      => $agen->nama_agen,
                         'debet'             => $nomL,
                         'kredit'            => 0,
@@ -329,12 +335,12 @@ class KartuSirkulasiController extends Controller
                     $noJrlE = $pairSeq++;
                     JurnalUmumDetail::create([
                         'jurnal_umum_id'    => $jurnal->id,
-                        'akun_perkiraan_id' => $akunPiutangModel?->id,
-                        'kode_bidang'       => $akunPiutangModel?->kode_bidang ?? '02',
-                        'kode_perkiraan'    => $akunPiutangSirk['kode'],
+                        'akun_perkiraan_id' => $akunPiutangAgenModel?->id,
+                        'kode_bidang'       => $akunPiutangAgenModel?->kode_bidang ?? '02',
+                        'kode_perkiraan'    => $akunPiutangAgen['kode'],
                         'nomor_bukti'       => $noBuktiAgen,
                         'tanggal_transaksi' => $tglPosting,
-                        'nama_perkiraan'    => $akunPiutangSirk['nama'],
+                        'nama_perkiraan'    => $akunPiutangAgen['nama'],
                         'partner_nama'      => $agen->nama_agen,
                         'debet'             => $nomE,
                         'kredit'            => 0,
@@ -535,6 +541,9 @@ class KartuSirkulasiController extends Controller
         }
 
         $daftarSetoran = $query->latest('id')->get();
+        $installmentMap = $this->accountingService->buildFakturInstallmentMap(
+            $daftarSetoran->pluck('no_faktur_ref')->filter()->unique()->values()->all()
+        );
 
         $totalCount = $daftarSetoran->count();
         $totalSetoran = (float) $daftarSetoran->sum('jumlah_dibayar');
@@ -552,7 +561,8 @@ class KartuSirkulasiController extends Controller
             'totalSetoran',
             'unpulledCount',
             'q',
-            'metode'
+            'metode',
+            'installmentMap'
         ));
     }
 
@@ -985,6 +995,9 @@ class KartuSirkulasiController extends Controller
         }
 
         $fakturList = $query->orderBy('no_faktur')->paginate(20)->withQueryString();
+        $installmentMap = $this->accountingService->buildFakturInstallmentMap(
+            $fakturList->pluck('no_faktur')->all()
+        );
 
         $baseQuery = SirkulasiFakturBulanan::where('periode_bulan', $bulanPilihan);
         $totalFakturCount = $baseQuery->count();
@@ -1015,7 +1028,8 @@ class KartuSirkulasiController extends Controller
             'totalTerbayar',
             'totalSisaPiutang',
             'daftarAgen',
-            'returList'
+            'returList',
+            'installmentMap'
         ));
     }
 
@@ -1219,8 +1233,9 @@ class KartuSirkulasiController extends Controller
         $agen = Agen::findOrFail($request->agen_id);
         $periodeBulan = $request->periode_bulan;
 
-        if (PeriodeAkuntansi::isPeriodeLocked($periodeBulan)) {
-            return redirect()->back()->with('error', "Periode {$periodeBulan} sudah ditutup (terkunci). Verifikasi retur BAPR ditolak.");
+        $periodeReturKey = Carbon::parse($request->tanggal_retur)->format('Y-m');
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeBulan) || PeriodeAkuntansi::isPeriodeLocked($periodeReturKey)) {
+            return redirect()->back()->with('error', "Periode {$periodeBulan} / {$periodeReturKey} sudah ditutup (terkunci). Verifikasi retur BAPR ditolak.");
         }
 
         $noBapr = SirkulasiRetur::generateNoBapr($periodeBulan);
@@ -1261,8 +1276,14 @@ class KartuSirkulasiController extends Controller
                 $potonganRetur = $totalRetur * $faktur->tarif_per_eks;
                 $cnSirPotongan = (float) KoreksiPiutang::where('jenis', 'sirkulasi')
                     ->where('faktur_id', $agen->id)
-                    ->whereDate('tanggal_koreksi', '>=', $periodeBulan . '-01')
-                    ->whereDate('tanggal_koreksi', '<=', Carbon::parse($periodeBulan . '-01')->endOfMonth()->toDateString())
+                    ->where(function ($q) use ($periodeBulan) {
+                        $q->where('periode_tagihan', $periodeBulan)
+                          ->orWhere(function ($sub) use ($periodeBulan) {
+                              $sub->whereNull('periode_tagihan')
+                                  ->whereDate('tanggal_koreksi', '>=', $periodeBulan . '-01')
+                                  ->whereDate('tanggal_koreksi', '<=', Carbon::parse($periodeBulan . '-01')->endOfMonth()->toDateString());
+                          });
+                    })
                     ->sum('jumlah_koreksi');
                 $totalPotonganGabungan = $potonganRetur + $cnSirPotongan;
                 $tagihanBersih = max(0, (float) $faktur->total_tagihan_kotor - $totalPotonganGabungan);
@@ -1293,47 +1314,70 @@ class KartuSirkulasiController extends Controller
 
             if ($potonganJurnal > 0) {
                 $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_retur);
+                $noUrutBapr = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
                 $akunRetur = $this->accountingService->getMappedAccount('retur_sirkulasi');
                 $akunPiutang = $this->accountingService->getMappedAccount('piutang_sirkulasi');
+                $akunReturRef = AkunPerkiraan::where('kode_perkiraan', $akunRetur['kode'])->first();
+                $akunPiutangRef = AkunPerkiraan::where('kode_perkiraan', $akunPiutang['kode'])->first();
 
                 $jurnal = JurnalUmum::create([
-                    'no_jurnal'    => $noJurnal,
-                    'tanggal'      => $request->tanggal_retur,
-                    'tipe'         => 'auto',
-                    'sumber'       => 'sirkulasi',
-                    'referensi'    => $noBapr,
-                    'keterangan'   => "BAPR Retur Koran {$agen->nama_agen} ({$request->jumlah_retur_disetujui} eks, {$periodeBulan})",
-                    'total_debet'  => $potonganJurnal,
-                    'total_kredit' => $potonganJurnal,
-                    'is_balanced'  => true,
-                    'status'       => 'posted',
-                    'user_id'      => auth()->id() ?? 1,
+                    'no_jurnal'       => $noJurnal,
+                    'no_urut_jurnal'  => $noUrutBapr,
+                    'tanggal'         => $request->tanggal_retur,
+                    'tanggal_entry'   => now()->toDateString(),
+                    'tipe'            => 'auto',
+                    'sumber'          => 'sirkulasi',
+                    'kode_jurnal_gab' => 'CN_S',
+                    'jurnal_id_kode'  => JurnalUmum::resolveJurnalIdFromGab('CN_S'),
+                    'referensi'       => $noBapr,
+                    'source_type'     => Agen::class,
+                    'source_id'       => $agen->id,
+                    'keterangan'      => "BAPR Retur Koran {$agen->nama_agen} ({$request->jumlah_retur_disetujui} eks, {$periodeBulan})",
+                    'total_debet'     => $potonganJurnal,
+                    'total_kredit'    => $potonganJurnal,
+                    'is_balanced'     => true,
+                    'status'          => 'posted',
+                    'user_id'         => auth()->id() ?? 1,
+                    'approved_by'     => auth()->id() ?? 1,
+                    'approved_at'     => now(),
                 ]);
 
                 JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunRetur['kode'],
-                    'nomor_bukti'    => $noBapr,
-                    'nama_perkiraan' => $akunRetur['nama'],
-                    'partner_nama'   => $agen->nama_agen,
-                    'source_type'    => Agen::class,
-                    'source_id'      => $agen->id,
-                    'debet'          => $potonganJurnal,
-                    'kredit'         => 0,
-                    'urutan'         => 1,
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunReturRef?->id,
+                    'kode_bidang'       => $akunReturRef?->kode_bidang ?? '02',
+                    'kode_perkiraan'    => $akunRetur['kode'],
+                    'nomor_bukti'       => $noBapr,
+                    'tanggal_transaksi' => $request->tanggal_retur,
+                    'nama_perkiraan'    => $akunRetur['nama'],
+                    'partner_nama'      => $agen->nama_agen,
+                    'keterangan_baris'  => "BAPR {$noBapr} ({$request->jumlah_retur_disetujui} eks, {$periodeBulan})",
+                    'source_type'       => Agen::class,
+                    'source_id'         => $agen->id,
+                    'debet'             => $potonganJurnal,
+                    'kredit'            => 0,
+                    'urutan'            => 1,
+                    'no_jurnal_baris'   => 1,
+                    'kode_gab_baris'    => 'CN_S',
                 ]);
 
                 JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunPiutang['kode'],
-                    'nomor_bukti'    => $noBapr,
-                    'nama_perkiraan' => $akunPiutang['nama'],
-                    'partner_nama'   => $agen->nama_agen,
-                    'source_type'    => Agen::class,
-                    'source_id'      => $agen->id,
-                    'debet'          => 0,
-                    'kredit'         => $potonganJurnal,
-                    'urutan'         => 2,
+                    'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunPiutangRef?->id,
+                    'kode_bidang'       => $akunPiutangRef?->kode_bidang ?? '02',
+                    'kode_perkiraan'    => $akunPiutang['kode'],
+                    'nomor_bukti'       => $noBapr,
+                    'tanggal_transaksi' => $request->tanggal_retur,
+                    'nama_perkiraan'    => $akunPiutang['nama'],
+                    'partner_nama'      => $agen->nama_agen,
+                    'keterangan_baris'  => "BAPR {$noBapr} ({$request->jumlah_retur_disetujui} eks, {$periodeBulan})",
+                    'source_type'       => Agen::class,
+                    'source_id'         => $agen->id,
+                    'debet'             => 0,
+                    'kredit'            => $potonganJurnal,
+                    'urutan'            => 2,
+                    'no_jurnal_baris'   => 1,
+                    'kode_gab_baris'    => 'CN_S',
                 ]);
 
                 // Kurangi saldo piutang master Agen agar konsisten dengan GL & Faktur Bulanan
@@ -1441,16 +1485,57 @@ class KartuSirkulasiController extends Controller
         }
 
         if ($jurnal) {
-            $calc = $this->accountingService->hitungOmsetSirkulasiRange($startMonth, $endMonth);
-            $daftarAgen = $calc['daftar_agen'];
-            $perAgenCalc = $calc['per_agen'];
+            $jurnal->loadMissing('details');
+            $kodePiutangSirk = $this->accountingService->getMappedAccount('piutang_sirkulasi')['kode'];
+            $rollbackByAgenId = [];
+            $fakturAgenMap = [];
+            $fakturIdsFromDetails = $jurnal->details
+                ->where('source_type', \App\Models\SirkulasiFakturBulanan::class)
+                ->pluck('source_id')
+                ->filter()
+                ->unique()
+                ->all();
+            if (!empty($fakturIdsFromDetails)) {
+                $fakturAgenMap = SirkulasiFakturBulanan::whereIn('id', $fakturIdsFromDetails)
+                    ->pluck('agen_id', 'id')
+                    ->all();
+            }
+
+            foreach ($jurnal->details as $det) {
+                if ((float) $det->debet <= 0 || $det->kode_perkiraan !== $kodePiutangSirk) {
+                    continue;
+                }
+                $agenIdRow = null;
+                if ($det->source_type === Agen::class && $det->source_id) {
+                    $agenIdRow = (int) $det->source_id;
+                } elseif ($det->source_type === SirkulasiFakturBulanan::class && $det->source_id) {
+                    $agenIdRow = isset($fakturAgenMap[$det->source_id]) ? (int) $fakturAgenMap[$det->source_id] : null;
+                } elseif (!empty($det->partner_nama)) {
+                    $agenIdRow = Agen::where('nama_agen', $det->partner_nama)->value('id');
+                }
+                if ($agenIdRow) {
+                    $rollbackByAgenId[$agenIdRow] = ($rollbackByAgenId[$agenIdRow] ?? 0.0) + (float) $det->debet;
+                }
+            }
 
             $this->accountingService->reverseJurnal($jurnal, "Buka kunci sirkulasi {$bulan} (Memo: {$memoNomor} - {$alasan})");
 
-            foreach ($daftarAgen as $agen) {
-                $omsetAgen = (float) ($perAgenCalc[$agen->id]['nominal'] ?? 0);
-                if ($omsetAgen > 0) {
-                    $agen->update(['saldo_piutang' => max(0, (float) $agen->saldo_piutang - $omsetAgen)]);
+            if (!empty($rollbackByAgenId)) {
+                foreach ($rollbackByAgenId as $agId => $amtRollback) {
+                    $agModel = Agen::find($agId);
+                    if ($agModel && $amtRollback > 0) {
+                        $agModel->update(['saldo_piutang' => max(0, (float) $agModel->saldo_piutang - $amtRollback)]);
+                    }
+                }
+            } else {
+                $calc = $this->accountingService->hitungOmsetSirkulasiRange($startMonth, $endMonth);
+                $daftarAgen = $calc['daftar_agen'];
+                $perAgenCalc = $calc['per_agen'];
+                foreach ($daftarAgen as $agen) {
+                    $omsetAgen = (float) ($perAgenCalc[$agen->id]['nominal'] ?? 0);
+                    if ($omsetAgen > 0) {
+                        $agen->update(['saldo_piutang' => max(0, (float) $agen->saldo_piutang - $omsetAgen)]);
+                    }
                 }
             }
         }
@@ -1835,6 +1920,7 @@ class KartuSirkulasiController extends Controller
         ];
 
         $nextKodeAgen = Agen::generateNextKodeAgen();
+        $pricing = $this->accountingService->getSirkulasiPricing();
 
         return view('pages.accounting.sirkulasi.agen', compact(
             'agenList',
@@ -1847,7 +1933,8 @@ class KartuSirkulasiController extends Controller
             'wilayahFilter',
             'jurusanFilter',
             'stats',
-            'nextKodeAgen'
+            'nextKodeAgen',
+            'pricing'
         ));
     }
 

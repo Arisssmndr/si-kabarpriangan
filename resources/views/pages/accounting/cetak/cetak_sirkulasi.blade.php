@@ -254,7 +254,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center" style="padding: 20px;">Tidak ada catatan data sirkulasi pada periode ini.</td>
+                            <td colspan="{{ ($tab === 'penjualan' || $tab === 'peredaran' || $tab === 'pembayaran') ? 7 : 6 }}" class="text-center" style="padding: 20px;">Tidak ada catatan data sirkulasi pada periode ini.</td>
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">

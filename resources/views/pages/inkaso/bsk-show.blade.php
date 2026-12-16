@@ -43,12 +43,12 @@
                 </h2>
             </div>
 
-            <!-- AREA UTAMA BARCODE & QR CODE UNTUK KASIR -->
+            <!-- AREA UTAMA QR CODE UNTUK KASIR -->
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
                 @if($setoran->status_approval === 'approved')
                     <div class="p-3 rounded-xl bg-[#0E527B] text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs">
                         <svg class="w-4 h-4 text-[#FFB900] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>SUDAH DISETUJUI KASIR ({{ $setoran->no_kuitansi_kasir ?? 'SAH' }}) &mdash; JANGAN SCAN ULANG</span>
+                        <span>SUDAH DISETUJUI KASIR ({{ $setoran->no_kuitansi_kasir ?? 'SAH' }}) &mdash; TIDAK PERLU SCAN ULANG</span>
                     </div>
                 @elseif($setoran->status_approval === 'rejected')
                     <div class="p-3 rounded-xl bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs">
@@ -57,21 +57,16 @@
                     </div>
                 @else
                     <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">
-                        Arahkan Barcode Scanner Kasir ke Sini:
+                        Tunjukkan QR Code BSK ini ke Kasir untuk di-scan:
                     </span>
                 @endif
 
-                <!-- 1. Barcode Code 128 Bersih SVG -->
-                <div class="overflow-x-auto py-1">
-                    {!! \App\Services\Barcode128Service::getBarcodeSvg($setoran->no_bsk, 60, 2) !!}
-                </div>
-
-                <!-- 2. QR Code Cadangan -->
-                <div class="pt-2 border-t border-slate-200/60 flex flex-col items-center justify-center">
-                    <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-2xs">
-                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(140)->margin(1)->generate($setoran->barcode_token) !!}
+                <!-- QR Code Tunggal untuk Scan Kasir -->
+                <div class="pt-1 flex flex-col items-center justify-center">
+                    <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
+                        {!! \SimpleSoftwareIO\QrCode\Facades\QrCode::size(170)->margin(1)->generate($setoran->barcode_token) !!}
                     </div>
-                    <span class="text-[10px] font-mono font-bold text-slate-600 mt-1">
+                    <span class="text-[11px] font-mono font-bold text-slate-700 mt-2">
                         {{ $setoran->no_bsk }}
                     </span>
                 </div>

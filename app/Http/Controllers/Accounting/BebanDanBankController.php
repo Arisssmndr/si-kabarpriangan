@@ -451,6 +451,27 @@ class BebanDanBankController extends Controller
                     ]);
                     $alreadyMatchedKm[] = $km->id;
                     $matchedCount++;
+                } else {
+                    // Cocokkan juga dengan Setoran Kas ke Bank (KO-09) pada KasKeluar
+                    $kkSetor = KasKeluar::where(fn ($q) => $q->where('status_void', false)->orWhereNull('status_void'))
+                        ->when(!empty($alreadyMatchedKk), fn ($q) => $q->whereNotIn('id', $alreadyMatchedKk))
+                        ->where('kategori_beban', 'setor_bank')
+                        ->where(fn ($q) => $q->where('keterangan', 'like', "%{$rek->rekening_bank}%")->orWhere('nama_perkiraan', 'like', "%{$rek->rekening_bank}%"))
+                        ->whereBetween('tanggal_keluar', [$start, $end])
+                        ->where(function ($q) use ($nominal) {
+                            $q->where('nominal_keluar', $nominal)->orWhere('jumlah_keluar', $nominal);
+                        })
+                        ->first();
+
+                    if ($kkSetor) {
+                        $rek->update([
+                            'status_match'  => 'matched',
+                            'matched_model' => 'KasKeluar',
+                            'matched_id'    => $kkSetor->id,
+                        ]);
+                        $alreadyMatchedKk[] = $kkSetor->id;
+                        $matchedCount++;
+                    }
                 }
             } else {
                 $bankKeyword = $rek->rekening_bank;
@@ -518,69 +539,65 @@ class BebanDanBankController extends Controller
         $akunBank = $this->accountingService->getMappedAccount($mapKeyBank);
 
         DB::transaction(function () use ($rek, $tgl, $nominal, $akunBank) {
-            $noJurnal = JurnalUmum::generateNomorJurnal($tgl);
             $isCreditBank = $rek->tipe_mutasi === 'kredit_masuk'; // Bunga / Jasa Giro masuk bank
-
-            $jurnal = JurnalUmum::create([
-                'no_jurnal'    => $noJurnal,
-                'tanggal'      => $tgl,
-                'tipe'         => 'auto',
-                'sumber'       => 'akrual',
-                'referensi'    => "REKON-{$rek->rekening_bank}-{$rek->id}",
-                'keterangan'   => "Penyesuaian Rekonsiliasi {$rek->rekening_bank}: {$rek->uraian_bank}",
-                'total_debet'  => $nominal,
-                'total_kredit' => $nominal,
-                'is_balanced'  => true,
-                'status'       => 'posted',
-                'user_id'      => auth()->id() ?? 1,
-                'approved_by'  => auth()->id() ?? 1,
-                'approved_at'  => now(),
-            ]);
+            $refRekon = "REKON-{$rek->rekening_bank}-{$rek->id}";
 
             if ($isCreditBank) {
                 $akunBunga = $this->accountingService->getMappedAccount('pendapatan_bunga_bank');
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunBank['kode'],
-                    'nama_perkiraan' => $akunBank['nama'],
-                    'debet'          => $nominal,
-                    'kredit'         => 0,
-                    'urutan'         => 1,
-                ]);
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunBunga['kode'],
-                    'nama_perkiraan' => $akunBunga['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $nominal,
-                    'urutan'         => 2,
-                ]);
+                $lines = [
+                    [
+                        'kode_perkiraan' => $akunBank['kode'],
+                        'nama_perkiraan' => $akunBank['nama'],
+                        'nomor_bukti'    => $refRekon,
+                        'debet'          => $nominal,
+                        'kredit'         => 0,
+                    ],
+                    [
+                        'kode_perkiraan' => $akunBunga['kode'],
+                        'nama_perkiraan' => $akunBunga['nama'],
+                        'nomor_bukti'    => $refRekon,
+                        'debet'          => 0,
+                        'kredit'         => $nominal,
+                    ],
+                ];
             } else {
                 $akunAdmin = $this->accountingService->getMappedAccount('beban_admin_bank');
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunAdmin['kode'],
-                    'nama_perkiraan' => $akunAdmin['nama'],
-                    'debet'          => $nominal,
-                    'kredit'         => 0,
-                    'urutan'         => 1,
-                ]);
-                JurnalUmumDetail::create([
-                    'jurnal_umum_id' => $jurnal->id,
-                    'kode_perkiraan' => $akunBank['kode'],
-                    'nama_perkiraan' => $akunBank['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $nominal,
-                    'urutan'         => 2,
-                ]);
+                $lines = [
+                    [
+                        'kode_perkiraan' => $akunAdmin['kode'],
+                        'nama_perkiraan' => $akunAdmin['nama'],
+                        'nomor_bukti'    => $refRekon,
+                        'debet'          => $nominal,
+                        'kredit'         => 0,
+                    ],
+                    [
+                        'kode_perkiraan' => $akunBank['kode'],
+                        'nama_perkiraan' => $akunBank['nama'],
+                        'nomor_bukti'    => $refRekon,
+                        'debet'          => 0,
+                        'kredit'         => $nominal,
+                    ],
+                ];
             }
+
+            $jurnal = $this->accountingService->postJurnalUmum([
+                'tanggal'     => $tgl,
+                'tipe'        => 'auto',
+                'sumber'      => 'akrual',
+                'referensi'   => $refRekon,
+                'keterangan'  => "Penyesuaian Rekonsiliasi {$rek->rekening_bank}: {$rek->uraian_bank}",
+                'status'      => 'posted',
+                'user_id'     => auth()->id() ?? 1,
+                'approved_by' => auth()->id() ?? 1,
+                'approved_at' => now(),
+            ], $lines, true);
 
             $rek->update([
                 'status_match'   => 'adjusted',
                 'jurnal_umum_id' => $jurnal->id,
             ]);
 
-            AuditLogAkuntansi::catat('REKON_ADJUST', 'BANK', "Jurnal penyesuaian rekonsiliasi bank {$noJurnal}: {$rek->uraian_bank} (Rp " . number_format($nominal, 0, ',', '.') . ")");
+            AuditLogAkuntansi::catat('REKON_ADJUST', 'BANK', "Jurnal penyesuaian rekonsiliasi bank {$jurnal->no_jurnal}: {$rek->uraian_bank} (Rp " . number_format($nominal, 0, ',', '.') . ")");
         });
 
         return redirect()->back()->with('success', 'Selisih rekening koran berhasil dijurnal ke GL (Jasa Giro / Biaya Admin Bank).');
@@ -589,6 +606,10 @@ class BebanDanBankController extends Controller
     public function destroyRekonBank(int $id)
     {
         $rek = RekonsiliasiBank::findOrFail($id);
+        $periodeKey = $rek->periode ?: ($rek->tanggal_transaksi ? Carbon::parse($rek->tanggal_transaksi)->format('Y-m') : null);
+        if ($periodeKey && PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return redirect()->back()->with('error', "Periode {$periodeKey} sudah terkunci.");
+        }
         if ($rek->status_match === 'adjusted') {
             return redirect()->back()->with('error', 'Baris yang sudah dijurnal tidak boleh dihapus; gunakan Jurnal Pembalik.');
         }
@@ -951,7 +972,7 @@ class BebanDanBankController extends Controller
             }
             $hargaBeli = (float) ($asset['harga_beli'] ?? 0);
             $susutBulanan = (float) ($asset['susut_bulanan'] ?? 0);
-            $akumPrev = $this->accountingService->hitungAkumulasiSusutHingga($asset, $prevMonthEnd);
+            $akumPrev = $this->accountingService->hitungAkumulasiSusutHingga([$asset], $prevMonthEnd);
             $sisaSusut = max(0.0, $hargaBeli - $akumPrev);
             $nominal += min($susutBulanan, $sisaSusut);
         }

@@ -7,12 +7,12 @@
     <style>
         @page {
             size: auto;
-            margin: 8mm 10mm;
+            margin: 6mm 8mm;
         }
         body {
             font-family: 'Courier New', Courier, monospace, 'Lucida Console';
             font-size: 9.5pt;
-            line-height: 1.3;
+            line-height: 1.28;
             color: #000;
             background: #e2e8f0;
             margin: 0;
@@ -25,6 +25,7 @@
             justify-content: space-between;
             align-items: center;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            flex-wrap: wrap;
             gap: 10px;
         }
         .btn-action {
@@ -41,7 +42,7 @@
         }
         .btn-print {
             background: #0A72AC;
-            color: white;
+            color: #fff;
             border: none;
             box-shadow: 0 2px 4px rgba(0,0,0,0.12);
         }
@@ -81,7 +82,7 @@
             opacity: 0.35;
         }
         .paper-inner { margin: 0 16px; }
-        .header-kop { margin-bottom: 12px; }
+        .header-kop { margin-bottom: 10px; }
         .header-kop .pt-name { font-size: 11.5pt; font-weight: bold; letter-spacing: 0.5px; margin: 0; }
         .header-kop .sub-name { font-size: 9.5pt; margin: 1px 0 6px 0; }
         .header-title {
@@ -92,9 +93,12 @@
             border-bottom: 1px dashed #000;
             padding: 6px 0;
             margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .header-title .title { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; }
-        .header-title .meta { font-size: 9.5pt; font-weight: bold; }
+        .header-title .title { font-size: 12pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; }
+        .header-title .meta { font-size: 9.5pt; font-weight: bold; text-transform: uppercase; }
+        .section-block { break-inside: avoid; page-break-inside: avoid; }
         .section-title {
             font-size: 10pt;
             font-weight: bold;
@@ -113,6 +117,8 @@
             padding: 3px 4px;
             vertical-align: top;
         }
+        .sub-group td { font-weight: bold; padding-top: 5px; }
+        .indent td:first-child { padding-left: 20px; }
         .subtotal-row td {
             border-top: 1px dashed #000;
             border-bottom: 1px dashed #000;
@@ -127,146 +133,150 @@
             padding-bottom: 5px;
         }
         .text-right { text-align: right; }
-        .text-center { text-align: center; }
-        .font-mono { font-family: 'Courier New', Courier, monospace; }
+        .font-mono { font-family: 'Courier New', Courier, monospace; font-variant-numeric: tabular-nums; }
         .signature-grid {
             display: flex;
             justify-content: space-between;
-            margin-top: 32px;
+            margin-top: 28px;
             text-align: center;
             font-size: 9.5pt;
+            gap: 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-        .sig-box { width: 220px; }
-        .sig-space { height: 50px; }
-        .sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 4px; display: inline-block; min-width: 180px; }
+        .sig-box { flex: 1; min-width: 150px; }
+        .sig-space { height: 48px; }
+        .sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 4px; display: inline-block; min-width: 160px; }
         .sig-title { font-size: 8.5pt; margin-top: 2px; }
         @media print {
             body { background: #fff; padding: 0; margin: 0; font-size: 8.5pt; }
             .screen-actions { display: none !important; }
-            .paper-container { max-width: 100%; border: none; box-shadow: none; padding: 0; }
-            .paper-container::before, .paper-container::after { display: none; }
+            .paper-container { max-width: 100%; width: 100%; border: none; box-shadow: none; padding: 0; margin: 0; }
+            .paper-container::before, .paper-container::after { display: none !important; }
             .paper-inner { margin: 0; }
+            table.fin-table { font-size: 8.5pt; }
         }
     </style>
 </head>
 <body>
+    @php
+        $fmtCetak = fn (float $val): string => abs($val) < 0.01
+            ? 'Rp 0'
+            : ($val < 0 ? '(Rp ' . number_format(abs($val), 0, ',', '.') . ')' : 'Rp ' . number_format($val, 0, ',', '.'));
+    @endphp
 
-    <!-- Tombol Aksi Layar -->
     <div class="screen-actions">
-        <a href="{{ route('accounting.laporan.laba-rugi') }}" class="btn-action btn-back">
-            &larr; Kembali ke Dashboard
+        <a href="{{ route('accounting.laporan.laba-rugi', ['periode' => $periode]) }}" class="btn-action btn-back">
+            &larr; Kembali ke Laporan Laba Rugi
         </a>
-        <button onclick="window.print()" class="btn-action btn-print">
-            🖨️ Cetak Dokumen Resmi
+        <button type="button" onclick="window.print()" class="btn-action btn-print">
+            Cetak Dokumen Resmi
         </button>
     </div>
 
-    <!-- Halaman Dokumen Cetak -->
     <div class="paper-container">
         <div class="paper-inner">
-            
-            <!-- Kop Kabar Priangan -->
+
             <div class="header-kop">
                 <div class="pt-name">PT. BERKAH PIKIRAN RAKYAT</div>
-                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - DEPARTEMEN AKUNTANSI & KEUANGAN</div>
+                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - DEPARTEMEN AKUNTANSI &amp; KEUANGAN</div>
             </div>
 
-            <!-- Judul Laporan -->
             <div class="header-title">
-                <span class="title">LAPORAN LABA / RUGI KOMPREHENSIF</span>
-                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse(($periode ?? date('Y-m')) . '-01')->translatedFormat('F Y') }}</span>
+                <span class="title">LAPORAN LABA RUGI</span>
+                <span class="meta">PERIODE: {{ strtoupper($bulanLaporanLabel ?? '') }} {{ $tahunLaporan ?? '' }}</span>
             </div>
 
-            <!-- I. PENDAPATAN USAHA -->
-            <div class="section-title">I. PENDAPATAN USAHA</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Pendapatan Penjualan Iklan (Koran &amp; Digital)</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($pendapatanIklan, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Pendapatan Sirkulasi Koran Harian</td>
-                        <td class="text-right font-mono">Rp {{ number_format($pendapatanSirkulasi, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>TOTAL PENDAPATAN KOTOR</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalPendapatanKotor, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Dikurangi: Retur Koran Sirkulasi &amp; Koreksi Nota Kredit (CN)</td>
-                        <td class="text-right font-mono">(Rp {{ number_format($totalRetur, 0, ',', '.') }})</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>PENDAPATAN USAHA BERSIH (NET REVENUE)</td>
-                        <td class="text-right font-mono">Rp {{ number_format($pendapatanBersih, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <!-- I. PENGHASILAN USAHA -->
+            <div class="section-block">
+                <div class="section-title">I. PENGHASILAN USAHA</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Penjualan Koran KP</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($penjualanKoranNet) }}</td></tr>
+                        <tr><td>Penjualan Iklan KP</td><td class="text-right font-mono">{{ $fmtCetak($penjualanIklanNet) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH PENGHASILAN</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanBersih) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
 
-            <!-- II. BEBAN POKOK PENDAPATAN -->
-            <div class="section-title">II. BEBAN POKOK PENDAPATAN (HPP CETAK)</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Biaya Kertas Koran, Tinta, Plat &amp; Listrik Mesin Web Offset</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($hppCetak, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>LABA KOTOR USAHA (GROSS PROFIT)</td>
-                        <td class="text-right font-mono">Rp {{ number_format($labaKotor, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <!-- II. BEBAN POKOK PENJUALAN -->
+            <div class="section-block">
+                <div class="section-title">II. BEBAN POKOK PENJUALAN</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Biaya Cetak</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($biayaCetak) }}</td></tr>
+                        <tr><td>Biaya Redaksi</td><td class="text-right font-mono">{{ $fmtCetak($biayaRedaksi) }}</td></tr>
+                        <tr><td>Biaya Teknik Redaksi</td><td class="text-right font-mono">{{ $fmtCetak($biayaTeknikRedaksi) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH BEBAN POKOK</td><td class="text-right font-mono">{{ $fmtCetak($hppCetak) }}</td></tr>
+                        <tr class="subtotal-row"><td>LABA (RUGI) KOTOR</td><td class="text-right font-mono">{{ $fmtCetak($labaKotor) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
 
-            <!-- III. BEBAN OPERASIONAL -->
-            <div class="section-title">III. BEBAN OPERASIONAL &amp; UMUM</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Realisasi Beban Kas Keluar &amp; Operasional Redaksi</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($bebanKasKeluar, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Beban Penyusutan Mesin Cetak &amp; Aktiva Tetap</td>
-                        <td class="text-right font-mono">Rp {{ number_format($bebanPenyusutan, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>TOTAL BEBAN OPERASIONAL</td>
-                        <td class="text-right font-mono">(Rp {{ number_format($totalBebanOperasional, 0, ',', '.') }})</td>
-                    </tr>
-                </tbody>
-            </table>
+            <!-- III. BEBAN USAHA -->
+            <div class="section-block">
+                <div class="section-title">III. BEBAN USAHA</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr class="sub-group"><td colspan="2">Beban Pemasaran :</td></tr>
+                        <tr class="indent"><td style="width: 65%;">Beban Promosi</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($bebanPromosi) }}</td></tr>
+                        <tr class="indent"><td>Beban Sirkulasi</td><td class="text-right font-mono">{{ $fmtCetak($bebanSirkulasi) }}</td></tr>
+                        <tr class="indent"><td>Beban Iklan</td><td class="text-right font-mono">{{ $fmtCetak($bebanIklan) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH BEBAN PEMASARAN</td><td class="text-right font-mono">{{ $fmtCetak($totalBebanPemasaran) }}</td></tr>
+
+                        <tr class="sub-group"><td colspan="2">Beban Administrasi :</td></tr>
+                        <tr class="indent"><td>Beban Pimpinan</td><td class="text-right font-mono">{{ $fmtCetak($bebanPimpinan) }}</td></tr>
+                        <tr class="indent"><td>Beban Keuangan</td><td class="text-right font-mono">{{ $fmtCetak($bebanKeuangan) }}</td></tr>
+                        <tr class="indent"><td>Beban Akuntansi</td><td class="text-right font-mono">{{ $fmtCetak($bebanAkuntansi) }}</td></tr>
+                        <tr class="indent"><td>Beban SDM dan Sekretariat Umum</td><td class="text-right font-mono">{{ $fmtCetak($bebanSdmSekretariat) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH BEBAN ADMINISTRASI</td><td class="text-right font-mono">{{ $fmtCetak($totalBebanAdministrasi) }}</td></tr>
+
+                        <tr class="subtotal-row"><td>JUMLAH BEBAN USAHA KP</td><td class="text-right font-mono">{{ $fmtCetak($totalBebanOperasional) }}</td></tr>
+                        <tr class="subtotal-row"><td>LABA (RUGI) USAHA</td><td class="text-right font-mono">{{ $fmtCetak($labaOperasional) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
 
             <!-- IV. PENDAPATAN & BEBAN LAIN-LAIN -->
-            @if(($pendapatanLain ?? 0) != 0 || ($bebanLain ?? 0) != 0)
-            <div class="section-title">IV. PENDAPATAN &amp; BEBAN LAIN-LAIN (NON-OPERASIONAL)</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Pendapatan Lain-lain (Jasa Giro / Non-Operasional)</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($pendapatanLain ?? 0, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Beban Lain-lain &amp; Penyesuaian Non-Operasional</td>
-                        <td class="text-right font-mono">(Rp {{ number_format($bebanLain ?? 0, 0, ',', '.') }})</td>
-                    </tr>
-                </tbody>
-            </table>
-            @endif
+            <div class="section-block">
+                <div class="section-title">IV. PENDAPATAN DAN BEBAN LAIN-LAIN</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr class="sub-group"><td colspan="2">Pendapatan Lain-lain :</td></tr>
+                        <tr class="indent"><td style="width: 65%;">Penjualan Koran Sisa</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($pendapatanKoranSisa) }}</td></tr>
+                        <tr class="indent"><td>Karyawan</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanKaryawan) }}</td></tr>
+                        <tr class="indent"><td>Jasa Iklan</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanJasaIklan) }}</td></tr>
+                        <tr class="indent"><td>Kabar Priangan Online</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanOnlineLain) }}</td></tr>
+                        <tr class="indent"><td>Pendapatan Portal Kabar Priangan Grup</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanPortalGrup) }}</td></tr>
+                        @if(abs($pendapatanLainLainnya ?? 0) >= 0.01)
+                            <tr class="indent"><td>Pendapatan Lain-lain Lainnya</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanLainLainnya) }}</td></tr>
+                        @endif
+                        <tr class="subtotal-row"><td>JUMLAH PENDAPATAN LAIN-LAIN</td><td class="text-right font-mono">{{ $fmtCetak($pendapatanLain) }}</td></tr>
 
-            <!-- HASIL USAHA BERSIH -->
-            <div class="section-title">HASIL USAHA BERSIH</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr class="grandtotal-row">
-                        <td style="width: 65%;">LABA / (RUGI) BERSIH TAHUN BERJALAN</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($labaBersih, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
+                        <tr class="sub-group"><td colspan="2">Beban Lain-lain :</td></tr>
+                        <tr class="indent"><td>Biaya Management PT. Berkah Pikiran Rakyat</td><td class="text-right font-mono">{{ $fmtCetak($bebanManajemenBpr) }}</td></tr>
+                        <tr class="indent"><td>Pengeluaran Lain-lain</td><td class="text-right font-mono">{{ $fmtCetak($bebanPengeluaranLain) }}</td></tr>
+                        <tr class="indent"><td>Setoran Pendapatan PT. BPR</td><td class="text-right font-mono">{{ $fmtCetak($bebanSetoranBpr) }}</td></tr>
+                        <tr class="indent"><td>Pengeluaran Kabar Priangan Online</td><td class="text-right font-mono">{{ $fmtCetak($bebanPengeluaranOnline) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH BEBAN LAIN-LAIN</td><td class="text-right font-mono">{{ $fmtCetak($bebanLain) }}</td></tr>
 
-            <!-- Lembar Tanda Tangan Resmi 3 Kolom -->
+                        <tr class="subtotal-row"><td>JUMLAH PENDAPATAN (BEBAN) LAIN-LAIN</td><td class="text-right font-mono">{{ $fmtCetak($jumlahPendapatanBebanLain) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- V. HASIL USAHA -->
+            <div class="section-block">
+                <table class="fin-table" style="margin-top: 10px;">
+                    <tbody>
+                        <tr class="grandtotal-row">
+                            <td style="width: 65%;">LABA (RUGI)</td>
+                            <td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($labaBersih) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <div class="signature-grid">
                 <div class="sig-box">
                     <div>Disusun Oleh,</div>
@@ -288,7 +298,7 @@
                 </div>
             </div>
 
-            <div style="margin-top: 16px; font-size: 7.5pt; color: #555; text-align: right;">
+            <div style="margin-top: 14px; font-size: 7.5pt; color: #555; text-align: right;">
                 Dicetak pada: {{ now()->translatedFormat('d F Y, H:i') }} WIB | Sistem Informasi SIKAPRI
             </div>
 
@@ -296,9 +306,7 @@
     </div>
 
     <script>
-        window.onload = function() {
-            window.print();
-        };
+        window.onload = function() { window.print(); };
     </script>
 </body>
 </html>

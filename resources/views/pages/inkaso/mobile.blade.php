@@ -1,5 +1,5 @@
 <x-mobile-inkaso-layout>
-    <div x-data="{ 
+    <div id="inkasoMobileRoot" x-data="{ 
             mobileTab: '{{ in_array(request('tab'), ['tagihan', 'surat_tugas', 'setoran_bsk', 'penagihan']) ? 'penagihan' : request('tab', 'beranda') }}', 
             subFilter: '{{ request('sub') ?: (request('tab') === 'surat_tugas' ? 'surat_penugasan' : (request('tab') === 'setoran_bsk' ? 'setor_kasir' : 'semua_faktur')) }}',
             riwayatTab: 'surat',
@@ -222,12 +222,12 @@
                 </div>
                 <div class="min-w-0 flex-1">
                     <h4 class="text-xs font-bold text-slate-900 tracking-tight">SOP Serah Terima Kasir</h4>
-                    <p class="text-[11px] text-slate-500 truncate">Tunjukkan barcode BSK & uang fisik ke kasir loket</p>
+                    <p class="text-[11px] text-slate-500 truncate">Tunjukkan QR Code BSK & uang fisik ke kasir loket</p>
                 </div>
                 <button type="button" 
                         @click="mobileTab = 'penagihan'; subFilter = 'setor_kasir'; window.scrollTo({top: 0, behavior: 'smooth'})"
                         class="w-11 h-11 rounded-full bg-slate-900 hover:bg-[#0E527B] active:scale-95 text-white flex items-center justify-center shadow-md transition cursor-pointer shrink-0"
-                        title="Buka Barcode Kasir">
+                        title="Buka QR Code Kasir">
                     <svg class="w-5 h-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7V17"/>
                     </svg>
@@ -769,7 +769,7 @@
                 @if($setoranPending->count() > 0)
                     <div class="p-3.5 rounded-2xl bg-[#0E527B]/5 border border-[#0E527B]/15 text-xs sm:text-sm text-slate-700 flex items-center gap-2.5">
                         <svg class="w-5 h-5 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <span>Tunjukkan QR/Barcode BSK beserta fisik uang ke Kasir untuk mengesahkan setoran.</span>
+                        <span>Tunjukkan QR Code BSK beserta uang fisik ke Kasir untuk mengesahkan setoran.</span>
                     </div>
 
                     @foreach($setoranPending as $setoran)
@@ -799,7 +799,7 @@
                                 <a href="{{ route('keuangan.inkaso.bsk.show', [$setoran->no_bsk, 'from' => 'penagihan']) }}"
                                    class="flex-1 h-11 px-4 rounded-xl bg-[#0E527B] hover:bg-[#07334F] text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer">
                                     <svg class="w-5 h-5 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                                    <span>Tampilkan Barcode ke Kasir</span>
+                                    <span>Tampilkan QR Code ke Kasir</span>
                                 </a>
                                 @if(!$tugasLocked)
                                     <button type="button"
@@ -1020,7 +1020,7 @@
                             $rCustomerPreview = $rCustomerNames->take(2)->implode(', ') . ($rCustomerNames->count() > 2 ? ' +' . ($rCustomerNames->count() - 2) . ' lainnya' : '');
                             $rSearchText = trim($noSurat . ' ' . $suratItems->map(fn($t) => ($t->faktur->no_faktur ?? '') . ' ' . ($t->faktur->customer->nama_customer ?? ''))->implode(' '));
                         @endphp
-                        <div x-data="{ isOpening: false }">
+                        <div id="inkasoMobileRoot" x-data="{ isOpening: false }">
                             <a href="{{ route('keuangan.inkaso.surat-penugasan.show', [$noSurat, 'from' => 'riwayat']) }}"
                                @click="isOpening = true"
                                x-show="window.matchesRiwayatItem('{{ $rTanggal }}', '{{ addslashes($rSearchText) }}', riwayatQuery, riwayatPeriod, riwayatDateFrom, riwayatDateTo)"
@@ -1822,7 +1822,7 @@
             if (file) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    const el = document.querySelector('[x-data]');
+                    const el = document.getElementById('inkasoMobileRoot');
                     if (el && window.Alpine) {
                         window.Alpine.$data(el).photoPreview = e.target.result;
                     }

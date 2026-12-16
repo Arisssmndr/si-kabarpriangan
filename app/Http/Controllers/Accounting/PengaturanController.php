@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountingAccountMapping;
+use App\Models\Agen;
 use App\Models\AkunPerkiraan;
 use App\Models\AuditLogAkuntansi;
 use App\Models\BuktiPengeluaran;
+use App\Models\Customer;
+use App\Models\JenisIklan;
+use App\Models\JurnalGabMaster;
 use App\Models\JurnalUmum;
 use App\Models\JurnalUmumDetail;
+use App\Models\KasBagianMaster;
 use App\Models\MasterPerkiraan;
 use App\Models\PeriodeAkuntansi;
 use App\Models\SistemConfig;
@@ -509,19 +514,22 @@ class PengaturanController extends Controller
                         $sumSide = array_sum(array_column($closingLines, 'debet')) + ($netIncome < 0 ? abs($netIncome) : 0);
 
                         $jurnal = JurnalUmum::create([
-                            'no_jurnal'    => $noJurnal,
-                            'tanggal'      => $tglTutup,
-                            'tipe'         => 'auto',
-                            'sumber'       => 'manual',
-                            'referensi'    => "CLOSE-{$periodeKey}",
-                            'keterangan'   => "Jurnal Penutup (Closing Entry) Periode {$periodeKey}",
-                            'total_debet'  => $sumSide,
-                            'total_kredit' => $sumSide,
-                            'is_balanced'  => true,
-                            'status'       => 'posted',
-                            'user_id'      => auth()->id() ?? 1,
-                            'approved_by'  => auth()->id() ?? 1,
-                            'approved_at'  => now(),
+                            'no_jurnal'       => $noJurnal,
+                            'tanggal'         => $tglTutup,
+                            'tanggal_entry'   => now()->toDateString(),
+                            'tipe'            => 'auto',
+                            'sumber'          => 'manual',
+                            'kode_jurnal_gab' => 'CLS',
+                            'jurnal_id_kode'  => JurnalUmum::resolveJurnalIdFromGab('CLS'),
+                            'referensi'       => "CLOSE-{$periodeKey}",
+                            'keterangan'      => JurnalUmum::formatKeteranganStandar('CLS', ['periode' => $periodeKey, 'tanggal' => $tglTutup], false),
+                            'total_debet'     => $sumSide,
+                            'total_kredit'    => $sumSide,
+                            'is_balanced'     => true,
+                            'status'          => 'posted',
+                            'user_id'         => auth()->id() ?? 1,
+                            'approved_by'     => auth()->id() ?? 1,
+                            'approved_at'     => now(),
                         ]);
 
                         $urutan = 1;
@@ -578,15 +586,17 @@ class PengaturanController extends Controller
 
                         if (abs($saldoLabaBerjalan) >= 0.01) {
                             $this->accountingService->postJurnalUmum([
-                                'tanggal'     => $yearEndDate,
-                                'tipe'        => 'auto',
-                                'sumber'      => 'manual',
-                                'referensi'   => "CLOSE-YEAR-{$thClosing}",
-                                'keterangan'  => "Jurnal Penutup Akhir Tahun {$thClosing}: Reklasifikasi Laba Tahun Berjalan ke Laba Ditahan",
-                                'status'      => 'posted',
-                                'user_id'     => auth()->id() ?? 1,
-                                'approved_by' => auth()->id() ?? 1,
-                                'approved_at' => now(),
+                                'tanggal'         => $yearEndDate,
+                                'tanggal_entry'   => now()->toDateString(),
+                                'tipe'            => 'auto',
+                                'sumber'          => 'manual',
+                                'kode_jurnal_gab' => 'CLS',
+                                'referensi'       => "CLOSE-YEAR-{$thClosing}",
+                                'keterangan'      => JurnalUmum::formatKeteranganStandar('CLS', ['tahun' => $thClosing, 'tanggal' => $yearEndDate], true),
+                                'status'          => 'posted',
+                                'user_id'         => auth()->id() ?? 1,
+                                'approved_by'     => auth()->id() ?? 1,
+                                'approved_at'     => now(),
                             ], [
                                 [
                                     'kode_perkiraan' => $akunLabaBerjalan['kode'],
@@ -662,11 +672,15 @@ class PengaturanController extends Controller
 
             // Jika sebelumnya periode ditutup dengan Closing Entry (bulanan maupun akhir tahun), buat jurnal pembalik agar bisa closing ulang
             $thReopen = (int) substr($request->periode_key, 0, 4);
-            $closingJournals = JurnalUmum::where(function ($q) use ($request, $thReopen) {
-                    $q->where('referensi', "CLOSE-{$request->periode_key}");
-                    if ((int) substr($request->periode_key, 5, 2) === 12) {
-                        $q->orWhere('referensi', "CLOSE-YEAR-{$thReopen}");
-                    }
+            $startPeriode = Carbon::parse($request->periode_key . '-01')->startOfMonth()->toDateString();
+            $endPeriode   = Carbon::parse($request->periode_key . '-01')->endOfMonth()->toDateString();
+            $closingJournals = JurnalUmum::where(function ($q) use ($request, $thReopen, $startPeriode, $endPeriode) {
+                    $q->where('referensi', "CLOSE-{$request->periode_key}")
+                      ->orWhere(function ($sub) use ($thReopen, $startPeriode, $endPeriode) {
+                          $sub->where('referensi', "CLOSE-YEAR-{$thReopen}")
+                              ->whereDate('tanggal', '>=', $startPeriode)
+                              ->whereDate('tanggal', '<=', $endPeriode);
+                      });
                 })
                 ->where('status', 'posted')
                 ->whereNull('reversed_by_jurnal_id')
@@ -807,5 +821,152 @@ class PengaturanController extends Controller
 
         return redirect()->route('accounting.pengaturan.tarif-sirkulasi')
             ->with('success', 'Tarif harga per eksemplar & pengaturan Sirkulasi berhasil disimpan dan otomatis berlaku ke Hitung Penjualan, Faktur, & Credit Note.');
+    }
+
+    /**
+     * Halaman Master Kode Jurnal (GAB), Kode Bagian Kas (KI/KO), Template Keterangan, & Sub-Akun COA.
+     */
+    public function masterGl()
+    {
+        $this->accountingService->ensureSystemAccountsExist();
+        JurnalGabMaster::ensureSeeded();
+        KasBagianMaster::ensureSeeded();
+
+        $gabMasters = JurnalGabMaster::orderBy('id')->get();
+        $bagianMasters = KasBagianMaster::orderBy('kode_bagian')->get();
+        $daftarAkun = AkunPerkiraan::aktif()->detailPostable()->orderBy('kode_perkiraan')->orderBy('kode_bidang')->get();
+        $jenisIklanList = Schema::hasTable('jenis_iklan')
+            ? JenisIklan::with('kategoriMedia')->where('is_active', true)->orderBy('kategori_media_id')->orderBy('nama_jenis')->get()
+            : collect();
+        $agenList = Schema::hasTable('agens') ? Agen::orderBy('kode_agen')->get() : collect();
+        $customerList = Schema::hasTable('customers') ? Customer::where('tipe', 'iklan')->orderBy('nama_customer')->limit(150)->get() : collect();
+
+        return view('pages.accounting.pengaturan.master_gl', compact(
+            'gabMasters',
+            'bagianMasters',
+            'daftarAkun',
+            'jenisIklanList',
+            'agenList',
+            'customerList'
+        ));
+    }
+
+    public function storeGabMaster(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_gab'                  => 'required|string|max:20|unique:jurnal_gab_masters,kode_gab',
+            'nama_gab'                  => 'required|string|max:120',
+            'jurnal_id_kode'            => 'required|integer|min:1|max:99',
+            'buku_nama'                 => 'nullable|string|max:120',
+            'referensi_prefixes'        => 'nullable|string|max:255',
+            'sumber_default'            => 'nullable|string|max:40',
+            'format_keterangan'         => 'nullable|string|max:180',
+            'format_keterangan_tahunan' => 'nullable|string|max:180',
+        ]);
+
+        $validated['kode_gab'] = strtoupper(trim($validated['kode_gab']));
+        $validated['is_active'] = true;
+
+        $gab = JurnalGabMaster::create($validated);
+        AuditLogAkuntansi::catat('CREATE_GAB_MASTER', 'MASTER', "Menambah Master GAB {$gab->kode_gab} ({$gab->nama_gab})");
+
+        return back()->with('success', "Master Tipe Jurnal GAB {$gab->kode_gab} berhasil ditambahkan.");
+    }
+
+    public function updateGabMaster(Request $request, int $id)
+    {
+        $gab = JurnalGabMaster::findOrFail($id);
+        $validated = $request->validate([
+            'nama_gab'                  => 'required|string|max:120',
+            'jurnal_id_kode'            => 'required|integer|min:1|max:99',
+            'buku_nama'                 => 'nullable|string|max:120',
+            'referensi_prefixes'        => 'nullable|string|max:255',
+            'sumber_default'            => 'nullable|string|max:40',
+            'format_keterangan'         => 'nullable|string|max:180',
+            'format_keterangan_tahunan' => 'nullable|string|max:180',
+            'is_active'                 => 'nullable|boolean',
+        ]);
+        $validated['is_active'] = $request->boolean('is_active', true);
+
+        $gab->update($validated);
+        AuditLogAkuntansi::catat('UPDATE_GAB_MASTER', 'MASTER', "Memperbarui Master GAB {$gab->kode_gab}");
+
+        return back()->with('success', "Master GAB {$gab->kode_gab} berhasil diperbarui.");
+    }
+
+    public function storeBagianMaster(Request $request)
+    {
+        $validated = $request->validate([
+            'kode_bagian'      => 'required|string|max:10|unique:kas_bagian_masters,kode_bagian',
+            'nama_bagian'      => 'required|string|max:120',
+            'nama_divisi'      => 'required|string|max:120',
+            'divisi_aliases'   => 'nullable|string|max:255',
+            'arah'             => 'required|in:KI,KO,BOTH',
+            'kode_gab_ki'      => 'nullable|string|max:20',
+            'kode_gab_ko'      => 'nullable|string|max:20',
+            'default_coa_kode' => 'nullable|string|max:60',
+        ]);
+
+        $validated['kode_bagian'] = str_pad(trim($validated['kode_bagian']), 2, '0', STR_PAD_LEFT);
+        $validated['is_active'] = true;
+
+        $bagian = KasBagianMaster::create($validated);
+        AuditLogAkuntansi::catat('CREATE_BAGIAN_MASTER', 'MASTER', "Menambah Master Kode Bagian {$bagian->kode_bagian} ({$bagian->nama_bagian})");
+
+        return back()->with('success', "Master Kode Bagian {$bagian->kode_bagian} berhasil ditambahkan.");
+    }
+
+    public function updateBagianMaster(Request $request, int $id)
+    {
+        $bagian = KasBagianMaster::findOrFail($id);
+        $validated = $request->validate([
+            'nama_bagian'      => 'required|string|max:120',
+            'nama_divisi'      => 'required|string|max:120',
+            'divisi_aliases'   => 'nullable|string|max:255',
+            'arah'             => 'required|in:KI,KO,BOTH',
+            'kode_gab_ki'      => 'nullable|string|max:20',
+            'kode_gab_ko'      => 'nullable|string|max:20',
+            'default_coa_kode' => 'nullable|string|max:60',
+            'is_active'        => 'nullable|boolean',
+        ]);
+        $validated['is_active'] = $request->boolean('is_active', true);
+
+        $bagian->update($validated);
+        AuditLogAkuntansi::catat('UPDATE_BAGIAN_MASTER', 'MASTER', "Memperbarui Master Kode Bagian {$bagian->kode_bagian}");
+
+        return back()->with('success', "Master Kode Bagian {$bagian->kode_bagian} berhasil diperbarui.");
+    }
+
+    public function updateSubAkunConfig(Request $request)
+    {
+        $request->validate([
+            'jenis_iklan_coa'     => 'nullable|array',
+            'agen_coa_piutang'    => 'nullable|array',
+            'customer_coa_piutang'=> 'nullable|array',
+        ]);
+
+        $updatedCount = 0;
+        foreach ((array) $request->input('jenis_iklan_coa', []) as $id => $kode) {
+            if ($row = JenisIklan::find((int) $id)) {
+                $row->update(['kode_coa_pendapatan' => trim((string) $kode) ?: null]);
+                $updatedCount++;
+            }
+        }
+        foreach ((array) $request->input('agen_coa_piutang', []) as $id => $kode) {
+            if ($row = Agen::find((int) $id)) {
+                $row->update(['kode_coa_piutang' => trim((string) $kode) ?: null]);
+                $updatedCount++;
+            }
+        }
+        foreach ((array) $request->input('customer_coa_piutang', []) as $id => $kode) {
+            if ($row = Customer::find((int) $id)) {
+                $row->update(['kode_coa_piutang' => trim((string) $kode) ?: null]);
+                $updatedCount++;
+            }
+        }
+
+        AuditLogAkuntansi::catat('UPDATE_SUBAKUN_COA', 'MASTER', "Memperbarui pemetaan sub-akun COA ({$updatedCount} entri).");
+
+        return back()->with('success', 'Pemetaan sub-akun COA per Jenis Iklan / Agen / Pemasang berhasil disimpan.');
     }
 }

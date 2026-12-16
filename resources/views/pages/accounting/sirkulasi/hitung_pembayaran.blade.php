@@ -145,6 +145,7 @@
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Bukti Kas Masuk</th>
+                            <th class="py-3 px-3.5">No. Faktur &amp; Riwayat</th>
                             <th class="py-3 px-3.5">Nama Agen</th>
                             <th class="py-3 px-3.5">Metode Bayar</th>
                             <th class="py-3 px-3.5">Keterangan</th>
@@ -157,13 +158,39 @@
                         @forelse($daftarSetoran as $key => $s)
                             @php
                                 $noBukti = $s->no_kuitansi ?? $s->no_bkm ?? ('BKM-' . $s->id);
+                                $noFakturRef = trim((string) ($s->no_faktur_ref ?? ''));
                                 $namaAgen = $s->agen?->nama_agen ?? $s->nama_pembayar ?? $s->terima_dari ?? 'Agen Sirkulasi';
                                 $metode = $s->metode_bayar ?? 'tunai';
                                 $nominal = (float) ($s->jumlah_dibayar ?? $s->jumlah_diterima ?? 0);
+                                $fakturStats = $noFakturRef !== '' ? ($installmentMap[$noFakturRef] ?? null) : null;
+                                $itemOrder = $fakturStats['by_kas_masuk_id'][$s->id]['pembayaran_ke'] ?? null;
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
-                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">{{ $noBukti }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">
+                                    <div>{{ $noBukti }}</div>
+                                    @if(!empty($s->no_kuitansi_sementara))
+                                        <span class="text-[11px] font-normal text-slate-500">Ref: {{ $s->no_kuitansi_sementara }}</span>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-3.5 text-sm">
+                                    @if($noFakturRef !== '')
+                                        <div class="font-mono font-semibold text-slate-800">{{ $noFakturRef }}</div>
+                                        @if($fakturStats)
+                                            <button type="button"
+                                                    onclick="bukaModalRiwayatFaktur({{ json_encode($noFakturRef) }}, {{ json_encode($namaAgen) }})"
+                                                    class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-kp-blue-700 hover:underline cursor-pointer">
+                                                @if($itemOrder)
+                                                    <span>Bayar ke-{{ $itemOrder }}</span>
+                                                    <span>&bull;</span>
+                                                @endif
+                                                <span>Lihat {{ $fakturStats['total_count'] }} Riwayat</span>
+                                            </button>
+                                        @endif
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
                                 <td class="py-3.5 px-3.5 text-slate-900 font-semibold">{{ $namaAgen }}</td>
                                 <td class="py-3.5 px-3.5">
                                     <span class="px-2.5 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
@@ -200,7 +227,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
+                                <td colspan="9" class="py-8 text-center text-slate-400 text-sm">
                                     Tidak ada data setoran sirkulasi pada filter ini.
                                 </td>
                             </tr>
@@ -210,5 +237,6 @@
             </div>
         </div>
 
+        @include('pages.accounting.partials.faktur_installment_modal')
     </div>
 </x-app-layout>

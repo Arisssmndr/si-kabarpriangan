@@ -90,34 +90,15 @@ class JurnalUmum extends Model
 
     public static function deriveKodeGab(?string $sumber, ?string $tipe, ?string $referensi, ?string $kodeBagian = null): string
     {
-        $refUpper = strtoupper((string) $referensi);
-        if ($tipe === 'pembalik' || str_starts_with($refUpper, 'REV-')) {
+        if ($tipe === 'pembalik') {
             return 'REV';
         }
-        if (str_starts_with($refUpper, 'CLOSE-')) {
-            return 'CLS';
+
+        $fromMaster = JurnalGabMaster::resolveFromReferensi($referensi, $kodeBagian);
+        if ($fromMaster !== null) {
+            return $fromMaster;
         }
-        if (str_starts_with($refUpper, 'CN-IKL')) {
-            return 'CN_I';
-        }
-        if (str_starts_with($refUpper, 'CN-SIR') || str_starts_with($refUpper, 'BAPR-')) {
-            return 'CN_S';
-        }
-        if (str_starts_with($refUpper, 'MUAT/')) {
-            return 'JP_I';
-        }
-        if (str_starts_with($refUpper, 'SIRK-')) {
-            return 'JP_S';
-        }
-        if (str_starts_with($refUpper, 'KAS-IKL') || str_starts_with($refUpper, 'KI-01') || $kodeBagian === '01') {
-            return 'BY_I';
-        }
-        if (str_starts_with($refUpper, 'SETOR-SIRK') || str_starts_with($refUpper, 'KI-02') || $kodeBagian === '02') {
-            return 'BY_S';
-        }
-        if (str_starts_with($refUpper, 'REKON-') || str_starts_with($refUpper, 'KI-09') || str_starts_with($refUpper, 'KO-09') || $kodeBagian === '09') {
-            return 'TR_B';
-        }
+
         if ($sumber === 'iklan') {
             return 'JP_I';
         }
@@ -132,19 +113,18 @@ class JurnalUmum extends Model
 
     public static function gabCatalog(): array
     {
-        return [
-            'JP_I' => ['label' => 'Jurnal Penjualan Iklan', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Penjualan'],
-            'JP_S' => ['label' => 'Jurnal Penjualan Sirkulasi', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Penjualan'],
-            'BY_I' => ['label' => 'Penerimaan Kas Iklan', 'jurnal_id' => 1, 'buku' => 'Buku Kas Masuk'],
-            'BY_S' => ['label' => 'Penerimaan Kas Sirkulasi', 'jurnal_id' => 1, 'buku' => 'Buku Kas Masuk'],
-            'TR_B' => ['label' => 'Mutasi Kas & Bank', 'jurnal_id' => 3, 'buku' => 'Buku Bank'],
-            'TR_L' => ['label' => 'Transaksi Kas & Beban', 'jurnal_id' => 2, 'buku' => 'Buku Kas Keluar'],
-            'CN_I' => ['label' => 'Nota Kredit Iklan', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Penyesuaian'],
-            'CN_S' => ['label' => 'Retur / CN Sirkulasi', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Penyesuaian'],
-            'MEM'  => ['label' => 'Jurnal Memorial', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Memorial'],
-            'CLS'  => ['label' => 'Jurnal Penutup', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Penutup'],
-            'REV'  => ['label' => 'Jurnal Pembalik', 'jurnal_id' => 4, 'buku' => 'Jurnal Umum Pembalik'],
-        ];
+        $result = [];
+        foreach (JurnalGabMaster::cachedAll() as $kode => $row) {
+            $result[$kode] = [
+                'label'                     => $row['nama_gab'] ?? $kode,
+                'jurnal_id'                 => (int) ($row['jurnal_id_kode'] ?? 4),
+                'buku'                      => $row['buku_nama'] ?: 'Jurnal Umum',
+                'referensi_prefixes'        => $row['referensi_prefixes'] ?? '',
+                'format_keterangan'         => $row['format_keterangan'] ?? '',
+                'format_keterangan_tahunan' => $row['format_keterangan_tahunan'] ?? '',
+            ];
+        }
+        return $result;
     }
 
     public static function gabLabelMap(): array
@@ -154,9 +134,52 @@ class JurnalUmum extends Model
 
     public static function resolveJurnalIdFromGab(?string $gab): int
     {
-        $catalog = static::gabCatalog();
-        $code = strtoupper((string) $gab);
-        return (int) ($catalog[$code]['jurnal_id'] ?? 4);
+        $row = JurnalGabMaster::resolveByKode($gab);
+        return (int) ($row['jurnal_id_kode'] ?? 4);
+    }
+
+    /**
+     * Format keterangan ringkas jurnal berdasarkan template di Master GAB (tanpa hardcode kalimat panjang).
+     */
+    public static function formatKeteranganStandar(string $kodeGab, array $vars = [], bool $isTahunan = false): string
+    {
+        $row = JurnalGabMaster::resolveByKode($kodeGab);
+        $template = $isTahunan
+            ? ($row['format_keterangan_tahunan'] ?? $row['format_keterangan'] ?? '')
+            : ($row['format_keterangan'] ?? '');
+
+        if (trim((string) $template) === '') {
+            $template = strtoupper($kodeGab) . ' {dd-mm-yyyy}';
+        }
+
+        $tgl = !empty($vars['tanggal']) ? \Carbon\Carbon::parse($vars['tanggal']) : now();
+        $periodeYm = (string) ($vars['periode'] ?? $tgl->format('Y-m'));
+        $bulanSingkatMap = [
+            1 => 'JAN', 2 => 'FEB', 3 => 'MAR', 4 => 'APR',
+            5 => 'MEI', 6 => 'JUN', 7 => 'JUL', 8 => 'AGU',
+            9 => 'SEP', 10 => 'OKT', 11 => 'NOV', 12 => 'DES',
+        ];
+        try {
+            $dtPeriode = preg_match('/^\d{4}-\d{2}$/', $periodeYm)
+                ? \Carbon\Carbon::parse($periodeYm . '-01')
+                : $tgl;
+        } catch (\Throwable) {
+            $dtPeriode = $tgl;
+        }
+
+        $replacements = [
+            '{dd-mm-yyyy}' => $tgl->format('d-m-Y'),
+            '{dd/mm/yy}'   => $tgl->format('d/m/y'),
+            '{YYYY}'       => (string) ($vars['tahun'] ?? $dtPeriode->format('Y')),
+            '{PERIODE}'    => $periodeYm,
+            '{BULAN_TAHUN}' => static::formatBulanTahunId($dtPeriode->format('Y-m')),
+            '{MMM_YYYY}'   => ($bulanSingkatMap[(int) $dtPeriode->month] ?? strtoupper($dtPeriode->format('M'))) . ' ' . $dtPeriode->format('Y'),
+            '{no_jurnal}'  => (string) ($vars['no_jurnal'] ?? ''),
+            '{ref}'        => (string) ($vars['ref'] ?? ''),
+            '{pihak}'      => (string) ($vars['pihak'] ?? ''),
+        ];
+
+        return trim((string) preg_replace('/\s+/', ' ', strtr($template, $replacements)));
     }
 
     public static function formatBulanTahunId(string $periodeYm): string

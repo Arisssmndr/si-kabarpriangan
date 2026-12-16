@@ -131,12 +131,22 @@ class KoreksiPiutang extends Model
 
     public function getKodeAkunDebetAttribute(): string
     {
-        return ($this->jenis === 'sirkulasi') ? '4.00.05.01.02.00.00001' : '4.00.05.01.01.00.00001';
+        $acct = app(\App\Services\AccountingService::class);
+        $key = ($this->jenis === 'sirkulasi') ? 'retur_sirkulasi' : 'retur_iklan';
+
+        return $acct->getMappedAccount($key)['kode'];
     }
 
     public function getKodeAkunKreditAttribute(): string
     {
-        return $this->kode_perkiraan ?: (($this->jenis === 'sirkulasi') ? '1.00.04.01.01.00.00002' : '1.00.04.01.01.01.00001');
+        if (!empty($this->kode_perkiraan)) {
+            return $this->kode_perkiraan;
+        }
+
+        $acct = app(\App\Services\AccountingService::class);
+        $key = ($this->jenis === 'sirkulasi') ? 'piutang_sirkulasi' : 'piutang_iklan';
+
+        return $acct->getMappedAccount($key)['kode'];
     }
 
     public function fakturIklan()

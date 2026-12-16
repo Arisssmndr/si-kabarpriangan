@@ -343,6 +343,7 @@ class LaporanController extends Controller
         $onlineList = collect();
         if (in_array($media, ['all', 'online'])) {
             $qOnl = TransaksiOnline::with(['salesAe', 'iklanonline', 'pelanggan'])
+                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
                 ->whereBetween('tanggal_transaksionline', [$startDate, $endDate]);
             if ($selectedAe) {
                 $qOnl->where('sales_ae_id', $selectedAe->id);
@@ -353,6 +354,7 @@ class LaporanController extends Controller
         $tvList = collect();
         if (in_array($media, ['all', 'tv'])) {
             $qTv = TransaksiPriangan::with(['salesAe', 'iklanpriangan', 'pelanggan'])
+                ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
                 ->whereBetween('tanggal_transaksipriangan', [$startDate, $endDate]);
             if ($selectedAe) {
                 $qTv->where('sales_ae_id', $selectedAe->id);
@@ -777,6 +779,7 @@ class LaporanController extends Controller
             if (in_array($media, ['all', 'online'])) {
                 $qOnl = TransaksiOnline::with('iklanonline')
                     ->where('sales_ae_id', $ae->id)
+                    ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
                     ->whereBetween('tanggal_transaksionline', [$startDate, $endDate]);
                 if ($status === 'lunas') {
                     $qOnl->where('piutang_transaksionline', '<=', 0);
@@ -791,6 +794,7 @@ class LaporanController extends Controller
             if (in_array($media, ['all', 'tv'])) {
                 $qTv = TransaksiPriangan::with('iklanpriangan')
                     ->where('sales_ae_id', $ae->id)
+                    ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
                     ->whereBetween('tanggal_transaksipriangan', [$startDate, $endDate]);
                 if ($status === 'lunas') {
                     $qTv->where('piutang_transaksipriangan', '<=', 0);
@@ -882,9 +886,9 @@ class LaporanController extends Controller
         $rekapKlasifikasi = [];
         $totalSemua = 0;
 
-        // 1. Klasifikasi Koran Cetak (BARIS, KOLOM, DISPLAY, ADVERTORIAL, BONUS)
+        // 1. Klasifikasi Koran Cetak (BARIS, KOLOM, DISPLAY, ADVERTORIAL, KHUSUS, BONUS)
         if (in_array($media, ['all', 'koran'])) {
-            $kategoriList = ['BARIS', 'KOLOM', 'DISPLAY', 'ADVERTORIAL', 'BONUS'];
+            $kategoriList = ['BARIS', 'KOLOM', 'DISPLAY', 'ADVERTORIAL', 'KHUSUS', 'BONUS'];
             foreach ($kategoriList as $kat) {
                 $qKoran = TransaksiKoran::with('iklankoran')
                     ->where('kategori_form', $kat)
@@ -934,7 +938,8 @@ class LaporanController extends Controller
 
         // 2. Klasifikasi Media Online
         if (in_array($media, ['all', 'online'])) {
-            $qOnline = TransaksiOnline::with('iklanonline');
+            $qOnline = TransaksiOnline::with('iklanonline')
+                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'));
             if ($basisTanggal === 'muat') {
                 $qOnline->whereBetween(DB::raw('COALESCE(tanggal_muatiklanonline, tanggal_transaksionline)'), [
                     $startDate->toDateString(),
@@ -1225,6 +1230,7 @@ class LaporanController extends Controller
 
         // 2. Piutang Online
         $piutangOnline = TransaksiOnline::with(['pelanggan', 'salesAe', 'iklanonline'])
+            ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
             ->where('piutang_transaksionline', '>', 0)
             ->get();
 
@@ -1478,7 +1484,8 @@ class LaporanController extends Controller
 
         // 2. Ambil Transaksi Online
         if (in_array($media, ['all', 'online'])) {
-            $qOnline = TransaksiOnline::with(['iklanonline', 'pelanggan', 'salesAe']);
+            $qOnline = TransaksiOnline::with(['iklanonline', 'pelanggan', 'salesAe'])
+                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'));
 
             if ($basisTanggal === 'muat') {
                 $qOnline->whereBetween(DB::raw('COALESCE(tanggal_muatiklanonline, tanggal_transaksionline)'), [
@@ -1648,14 +1655,15 @@ class LaporanController extends Controller
         $rasioLunas     = $totalOmset > 0 ? round(($totalKasMasuk / $totalOmset) * 100, 1) : 0.0;
 
         // Breakdown per Media
+        $koranItems = $sortedItems->whereIn('media_type', ['koran', 'cetak']);
         $breakdown = [
             'koran'  => [
                 'nama'   => 'Koran Cetak',
                 'kode'   => 'KRN',
-                'count'  => $sortedItems->where('media_type', 'koran')->count(),
-                'total'  => $sortedItems->where('media_type', 'koran')->sum('total'),
-                'bayar'  => $sortedItems->where('media_type', 'koran')->sum('bayar'),
-                'piutang'=> $sortedItems->where('media_type', 'koran')->sum('piutang'),
+                'count'  => $koranItems->count(),
+                'total'  => $koranItems->sum('total'),
+                'bayar'  => $koranItems->sum('bayar'),
+                'piutang'=> $koranItems->sum('piutang'),
             ],
             'online' => [
                 'nama'   => 'Media Online',

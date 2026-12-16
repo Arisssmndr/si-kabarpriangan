@@ -29,12 +29,9 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Hutang Vendor & Supplier (AP)
                         </h1>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Accounts Payable
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
-                        Pencatatan tagihan supplier (kertas koran, tinta, percetakan, langganan) beserta PPN, PPh 23, dan pelunasan bertahap ke General Ledger.
+                        Pencatatan tagihan supplier (barang & jasa), PPN, PPh 23.
                     </p>
                 </div>
             </div>
@@ -73,7 +70,6 @@
                 <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($stats['total_utang_aktif'], 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Belum lunas ke supplier</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -81,7 +77,6 @@
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     {{ number_format($stats['count_tercatat']) }} Invoice
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Status tercatat / parsial</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -89,7 +84,6 @@
                 <p class="text-2xl font-bold {{ $stats['jatuh_tempo_dekat'] > 0 ? 'text-rose-700' : 'text-slate-900' }} mt-1 font-mono tabular-nums">
                     {{ number_format($stats['jatuh_tempo_dekat']) }} Invoice
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Prioritas pembayaran segera</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -97,7 +91,6 @@
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($stats['total_terbayar'], 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Akumulasi pelunasan vendor</span>
             </div>
         </div>
 
@@ -217,7 +210,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="py-10 text-center text-sm text-slate-500">
-                                    Belum ada tagihan pemasok tercatat. Klik <span class="font-semibold text-kp-blue-700">Tambah Tagihan</span> untuk memulai.
+                                    Belum ada tagihan pemasok tercatat. Klik <span class="font-semibold">Tambah Tagihan</span> untuk memulai.
                                 </td>
                             </tr>
                         @endforelse

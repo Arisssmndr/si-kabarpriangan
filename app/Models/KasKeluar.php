@@ -137,44 +137,45 @@ class KasKeluar extends Model
      * Format: KO-[TahunBulan][NoUrut]
      * Contoh: KO-2026100001 / KO-2026091551
      */
-    public static function generateNoBkk(): string
+    public static function generateNoBkk(?string $kodeBagian = null, ?string $tanggal = null): string
     {
-        $ym = Carbon::today()->format('Ym');
-        $prefix = "KO-{$ym}";
-        
-        $latest = self::where(function ($q) use ($prefix) {
-                $q->where('no_bkk', 'like', "{$prefix}%")
+        $date = $tanggal ? Carbon::parse($tanggal) : Carbon::today();
+        $year = $date->format('Y');
+        $ym = $date->format('Ym');
+        $cleanBagian = $kodeBagian !== null && trim($kodeBagian) !== ''
+            ? str_pad(trim($kodeBagian), 2, '0', STR_PAD_LEFT)
+            : null;
+        $prefix = $cleanBagian ? "KO-{$cleanBagian}-{$ym}" : "KO-{$ym}";
+
+        $existing = self::where(function ($q) use ($year, $prefix) {
+                $q->where('no_bkk', 'like', "KO-%-{$year}%")
+                  ->orWhere('no_bkk', 'like', "{$prefix}%")
                   ->orWhere('no_bkk', 'like', "BKK-{$prefix}%");
             })
-            ->orderBy('id', 'desc')
-            ->value('no_bkk');
+            ->pluck('no_bkk');
 
-        $nextSeq = 1;
-        if ($latest && str_starts_with($latest, $prefix)) {
-            $lastSeq = substr($latest, strlen($prefix));
-            $nextSeq = intval($lastSeq) + 1;
+        $maxSeq = 0;
+        foreach ($existing as $no) {
+            if (!$no) {
+                continue;
+            }
+            if (preg_match('/^KO-(?:[0-9A-Z]+-)?' . $year . '\d{2}(\d{4,})$/', (string) $no, $m)) {
+                $seq = (int) $m[1];
+                if ($seq > $maxSeq) {
+                    $maxSeq = $seq;
+                }
+            }
         }
 
-        return $prefix . sprintf('%04d', $nextSeq);
+        return $prefix . sprintf('%04d', $maxSeq + 1);
     }
 
     /**
-     * Get nama divisi resmi (tanpa format angka / kode bagian)
+     * Get nama divisi resmi secara dinamis dari Master Kode Bagian Kas.
      */
     public function getNamaDivisiAttribute(): string
     {
-        return match ($this->kode_bagian) {
-            '01' => 'Divisi Iklan',
-            '02' => 'Divisi Sirkulasi',
-            '03' => 'Divisi Umum',
-            '04' => 'Divisi Akuntansi',
-            '05' => 'Bidang Keuangan',
-            '06' => 'Divisi Redaksi',
-            '07' => 'Divisi Pimpinan',
-            '09' => 'Bidang Keuangan',
-            '14' => 'Divisi Sirkulasi',
-            default => (!empty($this->kode_bagian) && !is_numeric($this->kode_bagian)) ? 'Divisi ' . $this->kode_bagian : 'Bidang Keuangan',
-        };
+        return KasBagianMaster::resolveNamaDivisi($this->kode_bagian);
     }
 }
 

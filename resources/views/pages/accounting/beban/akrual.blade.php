@@ -195,7 +195,12 @@
                             <select name="akun_debet" required data-placeholder="Cari akun debet..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                 <option value="">-- Pilih Akun Debet --</option>
                                 @foreach($daftarAkun as $akun)
-                                    <option value="{{ $akun->kode_perkiraan }}" {{ old('akun_debet') === $akun->kode_perkiraan ? 'selected' : '' }}>
+                                    @php $optVal = $akun->kode_bidang . '|' . $akun->kode_perkiraan; @endphp
+                                    <option value="{{ $optVal }}"
+                                            data-code="{{ $akun->kode_perkiraan }}"
+                                            data-name="{{ $akun->nama_perkiraan }}"
+                                            data-bidang="{{ $akun->nama_bidang ?: ('Bidang ' . $akun->kode_bidang) }}"
+                                            {{ old('akun_debet') === $optVal ? 'selected' : '' }}>
                                         {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
                                     </option>
                                 @endforeach
@@ -207,7 +212,12 @@
                             <select name="akun_kredit" required data-placeholder="Cari akun kredit..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                 <option value="">-- Pilih Akun Kredit --</option>
                                 @foreach($daftarAkun as $akun)
-                                    <option value="{{ $akun->kode_perkiraan }}" {{ old('akun_kredit') === $akun->kode_perkiraan ? 'selected' : '' }}>
+                                    @php $optVal = $akun->kode_bidang . '|' . $akun->kode_perkiraan; @endphp
+                                    <option value="{{ $optVal }}"
+                                            data-code="{{ $akun->kode_perkiraan }}"
+                                            data-name="{{ $akun->nama_perkiraan }}"
+                                            data-bidang="{{ $akun->nama_bidang ?: ('Bidang ' . $akun->kode_bidang) }}"
+                                            {{ old('akun_kredit') === $optVal ? 'selected' : '' }}>
                                         {{ $akun->kode_perkiraan }} - {{ $akun->nama_perkiraan }}
                                     </option>
                                 @endforeach

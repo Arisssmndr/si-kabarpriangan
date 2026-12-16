@@ -296,12 +296,12 @@
                                                 Seluruh faktur iklan aktif masih memiliki saldo piutang normal tanpa penyesuaian CN.
                                             @endif
                                         </p>
-                                        <button type="button" 
+                                        <!-- <button type="button" 
                                                 onclick="openModalKoreksi()"
                                                 class="mt-4 inline-flex items-center gap-1.5 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition cursor-pointer">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.5v15m7.5-7.5h-15" /></svg>
                                             <span>Terbitkan Nota Kredit Sekarang</span>
-                                        </button>
+                                        </button> -->
                                     </div>
                                 </td>
                             </tr>
@@ -326,10 +326,7 @@
                 
                 <!-- Modal Header -->
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">Penerbitan Nota Kredit (Credit Note)</h3>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pemberian potongan resmi atau pembatalan sebagian piutang iklan</p>
-                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Input Nota Kredit Iklan</h3>
                     <button type="button" onclick="closeModalKoreksi()" 
                             class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer" 
                             title="Tutup">
@@ -350,7 +347,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                    No. Bukti CN (Otomatis)
+                                    No. Bukti
                                 </label>
                                 <input type="text" 
                                        name="nomor_bukti" 
@@ -362,44 +359,29 @@
 
                             <div>
                                 <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                    Tanggal Koreksi <span class="text-rose-500">*</span>
+                                    Tanggal <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="date" 
                                        name="tanggal" 
                                        id="modal_tanggal"
                                        value="{{ date('Y-m-d') }}" 
                                        required
-                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition" />
                             </div>
                         </div>
 
-                        <!-- Baris 2: Pilih / Cari Faktur Iklan Lintas Media -->
+                        <!-- Baris 2: Faktur Iklan (Single Searchable Dropdown) -->
                         <div>
-                            <div class="flex items-center justify-between mb-1.5">
-                                <label class="block text-sm font-semibold text-slate-700">
-                                    Pilih Faktur Berpiutang <span class="text-rose-500">*</span>
-                                </label>
-                                <span class="text-xs text-slate-400">Koran, Online, TV, Paket</span>
-                            </div>
-
-                            <!-- Live Search Input -->
-                            <div class="relative mb-2">
-                                <input type="text" 
-                                       id="liveSearchFaktur" 
-                                       oninput="handleLiveSearchFaktur(this.value)"
-                                       placeholder="Ketik untuk mencari faktur / nama klien..." 
-                                       class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 focus:bg-white transition" />
-                                <span id="searchSpinner" class="hidden absolute right-3.5 top-3 text-slate-400 text-xs">⏳</span>
-                            </div>
-
-                            <!-- Dropdown List Faktur -->
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                Faktur Iklan <span class="text-rose-500">*</span>
+                            </label>
                             <select name="no_faktur" 
                                     id="modal_select_faktur"
                                     onchange="handleFakturSelection(this)"
                                     required 
-                                    data-placeholder="Pilih atau cari faktur aktif..."
+                                    data-placeholder="Cari no faktur atau nama pemasang..."
                                     class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
-                                <option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih dari Faktur Aktif --</option>
+                                <option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih Faktur --</option>
                                 @foreach($daftarFaktur as $f)
                                     <option value="{{ $f['no_faktur'] }}" 
                                             data-piutang="{{ $f['sisa_piutang'] }}"
@@ -416,45 +398,45 @@
                             </select>
                         </div>
 
-                        <!-- Ringkasan Faktur Terpilih (Card Preview) -->
+                        <!-- Ringkasan Faktur Terpilih -->
                         <div id="cardInfoFaktur" class="hidden p-3.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 text-sm space-y-1.5">
                             <div class="flex items-center justify-between">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-white text-kp-blue-700 border border-kp-blue-200" id="infoMediaBadge">
                                     Media
                                 </span>
                                 <div class="text-right">
-                                    <span class="text-slate-500 text-xs block">Sisa Piutang Berjalan:</span>
+                                    <span class="text-slate-500 text-xs block">Sisa Piutang:</span>
                                     <span class="font-mono tabular-nums font-bold text-slate-900 text-sm" id="infoSisaPiutang">Rp 0</span>
                                 </div>
                             </div>
                             <div class="pt-1.5 border-t border-kp-blue-200/40 flex items-center justify-between gap-2">
                                 <span class="font-semibold text-slate-900 truncate" id="infoNamaPemasang">-</span>
-                                <span class="text-slate-600 text-xs sm:text-sm font-mono tabular-nums shrink-0" id="infoTotalTagihan">Tagihan: Rp 0</span>
+                                <span class="text-slate-600 text-xs sm:text-sm font-mono tabular-nums shrink-0" id="infoTotalTagihan">Total: Rp 0</span>
                             </div>
                         </div>
 
-                        <!-- Baris 3: Kategori Alasan Koreksi (Reason Code Standar Korporat) -->
+                        <!-- Baris 3: Alasan -->
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Kategori Alasan Koreksi <span class="text-rose-500">*</span>
+                                Alasan <span class="text-rose-500">*</span>
                             </label>
                             <select name="kategori_alasan" 
                                     id="modal_kategori_alasan"
                                     required 
                                     class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
-                                <option value="KOMPLAIN_CETAK">1. Komplain Cetak / Salah Naskah / Posisi Halaman</option>
-                                <option value="GAGAL_TAYANG">2. Gagal Tayang / Slot Siaran Batal Sebagian</option>
-                                <option value="DISKON_SUSULAN">3. Diskon Khusus Kebijakan Pimpinan / Direksi</option>
-                                <option value="REVISI_TARIF">4. Koreksi Kesalahan Perhitungan Tarif</option>
-                                <option value="HAPUS_PIUTANG">5. Pemutihan Piutang Macet (Bad Debt Write-off)</option>
-                                <option value="LAINNYA">6. Alasan Operasional Lainnya</option>
+                                <option value="KOMPLAIN_CETAK">Komplain Cetak / Salah Naskah</option>
+                                <option value="GAGAL_TAYANG">Gagal Tayang / Batal Sebagian</option>
+                                <option value="DISKON_SUSULAN">Diskon Khusus Pimpinan</option>
+                                <option value="REVISI_TARIF">Koreksi Tarif</option>
+                                <option value="HAPUS_PIUTANG">Pemutihan Piutang</option>
+                                <option value="LAINNYA">Alasan Lainnya</option>
                             </select>
                         </div>
 
-                        <!-- Baris 4: Jumlah Koreksi (Rp) & Kalkulasi Real-time -->
+                        <!-- Baris 4: Nilai Potongan -->
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Jumlah Nilai Koreksi (Bruto / Pengurang Piutang) <span class="text-rose-500">*</span>
+                                Nilai Potongan <span class="text-rose-500">*</span>
                             </label>
                             
                             <div class="flex rounded-xl border border-slate-300 focus-within:border-kp-blue-600 focus-within:ring-1 focus-within:ring-kp-blue-600 overflow-hidden bg-white shadow-2xs transition h-11">
@@ -469,30 +451,30 @@
                             </div>
 
                             <p id="alertMelebihiPiutang" class="hidden mt-1.5 text-xs text-rose-600 font-medium">
-                                ⚠️ Nilai koreksi melebihi sisa piutang faktur!
+                                Nilai potongan melebihi sisa piutang faktur.
                             </p>
 
                             <!-- Live Split Preview: DPP vs PPN -->
                             <div id="splitPpnPreview" class="hidden mt-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-600 flex items-center justify-between font-mono tabular-nums">
-                                <span>Alokasi Jurnal:</span>
+                                <span>Rincian:</span>
                                 <div>
-                                    <span class="mr-3">DPP (Omset): <strong id="lblDppSplit" class="text-slate-800">Rp 0</strong></span>
+                                    <span class="mr-3">DPP: <strong id="lblDppSplit" class="text-slate-800">Rp 0</strong></span>
                                     <span>PPN: <strong id="lblPpnSplit" class="text-slate-800">Rp 0</strong></span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Baris 5: Uraian Keterangan Lengkap -->
+                        <!-- Baris 5: Keterangan -->
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Uraian Keterangan / Kronologi <span class="text-rose-500">*</span>
+                                Keterangan <span class="text-rose-500">*</span>
                             </label>
                             <textarea name="keterangan" 
                                       id="modal_keterangan" 
                                       rows="2" 
                                       required 
-                                      placeholder="Penjelasan rinci persetujuan pimpinan / kronologi komplain..." 
-                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
+                                      placeholder="Catatan atau alasan nota kredit..." 
+                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
                         </div>
                     </div>
 
@@ -506,7 +488,7 @@
                         <button type="submit" 
                                 id="btnSubmitKoreksi" 
                                 class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white rounded-xl text-sm font-bold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed">
-                            Simpan & Terbitkan CN
+                            Simpan
                         </button>
                     </div>
                 </form>
@@ -520,7 +502,6 @@
         let currentSisaPiutang = 0;
         let currentTotalTagihan = 0;
         let currentPpnNominal = 0;
-        let searchTimeout = null;
 
         function openModalKoreksi() {
             const modal = document.getElementById('modalKoreksi');
@@ -528,7 +509,7 @@
                 modal.classList.remove('hidden');
                 document.body.classList.add('overflow-hidden');
                 setTimeout(() => {
-                    document.getElementById('liveSearchFaktur')?.focus();
+                    modal.querySelector('.kp-coa-input')?.focus();
                 }, 100);
             }
         }
@@ -620,55 +601,6 @@
             } else {
                 previewBox?.classList.add('hidden');
             }
-        }
-
-        function handleLiveSearchFaktur(keyword) {
-            clearTimeout(searchTimeout);
-            const term = (keyword || '').trim();
-            const select = document.getElementById('modal_select_faktur');
-            if (!select) return;
-
-            if (term.length < 2) {
-                return;
-            }
-
-            const spinner = document.getElementById('searchSpinner');
-            if (spinner) spinner.classList.remove('hidden');
-
-            searchTimeout = setTimeout(() => {
-                fetch(`{{ route('accounting.iklan.koreksi.cari-faktur') }}?q=${encodeURIComponent(term)}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (spinner) spinner.classList.add('hidden');
-                        if (Array.isArray(data) && data.length > 0) {
-                            // Hapus opsi kecuali opsi pertama
-                            select.innerHTML = '<option value="" data-piutang="0" data-penjualan="0" data-nama="-" data-media="-">-- Pilih dari Hasil Pencarian --</option>';
-                            data.forEach(item => {
-                                const opt = document.createElement('option');
-                                opt.value = item.no_faktur;
-                                opt.setAttribute('data-piutang', item.sisa_piutang);
-                                opt.setAttribute('data-penjualan', item.total_tagihan);
-                                opt.setAttribute('data-nama', item.nama);
-                                opt.setAttribute('data-media', item.media);
-                                opt.setAttribute('data-ppn', item.ppn_nominal);
-                                opt.setAttribute('data-code', item.no_faktur);
-                                opt.setAttribute('data-name', item.nama);
-                                opt.setAttribute('data-badge', `${item.media} \u2022 Rp ${Number(item.sisa_piutang).toLocaleString('id-ID')}`);
-                                opt.textContent = `[${item.media}] ${item.no_faktur} • ${item.nama} (Sisa: Rp ${Number(item.sisa_piutang).toLocaleString('id-ID')})`;
-                                select.appendChild(opt);
-                            });
-                            // Auto select yang pertama
-                            if (select.options.length > 1) {
-                                select.selectedIndex = 1;
-                                handleFakturSelection(select);
-                            }
-                            select.dispatchEvent(new Event('kp-sync'));
-                        }
-                    })
-                    .catch(() => {
-                        if (spinner) spinner.classList.add('hidden');
-                    });
-            }, 300);
         }
     </script>
     @endpush

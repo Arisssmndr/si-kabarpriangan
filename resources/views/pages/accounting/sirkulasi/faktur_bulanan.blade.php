@@ -38,7 +38,7 @@
                     <button type="submit"
                             class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
                         <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                        <span>Generate Faktur Bulanan</span>
+                        <span>Generate Faktur</span>
                     </button>
                 </form>
             </div>
@@ -67,7 +67,7 @@
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     {{ number_format($totalOplahGross, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-500">eks</span>
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block">Akumulasi seluruh agen sebulan</span>
+                <!-- <span class="text-xs text-slate-500 mt-1 block">Akumulasi seluruh agen sebulan</span> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -75,7 +75,7 @@
                 <p class="text-2xl font-bold text-rose-700 mt-1 font-mono tabular-nums">
                     {{ number_format($totalReturEks, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-500">eks</span>
                 </p>
-                <span class="text-xs text-rose-600 mt-1 block font-mono tabular-nums">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span>
+                <!-- <span class="text-xs text-rose-600 mt-1 block font-mono tabular-nums">Potongan: Rp {{ number_format($totalPotonganRetur, 0, ',', '.') }}</span> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -83,7 +83,7 @@
                 <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalTagihanBersih, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">{{ number_format($totalOplahNetto, 0, ',', '.') }} eks terjual bersih</span>
+                <!-- <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">{{ number_format($totalOplahNetto, 0, ',', '.') }} eks terjual bersih</span> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -91,7 +91,7 @@
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($totalSisaPiutang, 0, ',', '.') }}
                 </p>
-                <span class="text-xs text-kp-blue-700 mt-1 block font-mono tabular-nums">Terbayar: Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</span>
+                <!-- <span class="text-xs text-kp-blue-700 mt-1 block font-mono tabular-nums">Terbayar: Rp {{ number_format($totalTerbayar, 0, ',', '.') }}</span> -->
             </div>
         </div>
 
@@ -144,8 +144,8 @@
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="p-4 sm:px-5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Daftar Faktur Bulanan Agen (Periode {{ $bulanPilihan }})</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Tepat 1 nomor faktur per agen untuk seluruh distribusi koran selama 1 bulan kalender.</p>
+                    <h2 class="text-sm font-bold text-slate-900">Daftar Faktur Bulanan Agen (Periode {{ $bulanPilihan }})</h2>
+                    <!-- <p class="text-xs text-slate-500 mt-0.5">Tepat 1 nomor faktur per agen untuk seluruh distribusi koran selama 1 bulan kalender.</p> -->
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="px-2.5 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-700">
@@ -200,7 +200,18 @@
                                     Rp {{ number_format($f->total_tagihan_bersih, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-700 tabular-nums">
-                                    Rp {{ number_format($f->sisa_piutang, 0, ',', '.') }}
+                                    <div>Rp {{ number_format($f->sisa_piutang, 0, ',', '.') }}</div>
+                                    @php $fStats = $installmentMap[$f->no_faktur] ?? null; @endphp
+                                    @if($fStats && ($fStats['total_count'] > 0 || $fStats['pending_bsk_count'] > 0))
+                                        <button type="button"
+                                                onclick="bukaModalRiwayatFaktur({{ json_encode($f->no_faktur) }}, {{ json_encode($f->nama_agen) }})"
+                                                class="mt-0.5 inline-block text-[10px] font-sans font-semibold text-kp-blue-700 hover:underline cursor-pointer">
+                                            {{ $fStats['total_count'] }}x Bayar
+                                            @if($fStats['unpulled_count'] > 0)
+                                                ({{ $fStats['unpulled_count'] }} menunggu tarik)
+                                            @endif
+                                        </button>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
                                     @if($f->status_pembayaran === 'lunas')
@@ -227,9 +238,9 @@
                         @empty
                             <tr>
                                 <td colspan="11" class="py-12 text-center text-slate-500">
-                                    <div class="max-w-sm mx-auto">
-                                        <p class="font-bold text-slate-900 text-sm">Faktur Bulanan Belum Diterbitkan</p>
-                                        <p class="text-xs mt-1 text-slate-500">Klik tombol <strong>Generate Faktur Bulanan</strong> di atas untuk menarik data jatah koran dan menerbitkan faktur periode {{ $bulanPilihan }}.</p>
+                                    <div class="max-w-sm mx-auto text-center">
+                                        <p class="text-slate-900 text-sm">Faktur Bulanan Belum Diterbitkan</p>
+                                        <p class="text-xs mt-1 text-slate-500">Klik tombol <strong>Generate Faktur</strong> untuk menarik data jatah koran dan menerbitkan faktur</p>
                                     </div>
                                 </td>
                             </tr>
@@ -250,7 +261,7 @@
             <div class="p-4 sm:px-5 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-white">
                 <div>
                     <h3 class="text-sm font-bold text-slate-900">Riwayat Verifikasi Fisik Retur Koran (BAPR)</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Berita Acara Pengembalian Retur fisik yang disetujui Akuntansi sebagai pengurang tagihan.</p>
+                    <!-- <p class="text-xs text-slate-500 mt-0.5">Berita Acara Pengembalian Retur fisik yang disetujui Akuntansi sebagai pengurang tagihan.</p> -->
                 </div>
                 <span class="px-2 py-0.5 rounded text-xs font-mono tabular-nums font-bold bg-slate-100 text-slate-700">
                     {{ $returList->count() }} BAPR
@@ -399,5 +410,7 @@
                 </div>
             </div>
         </div>
+
+        @include('pages.accounting.partials.faktur_installment_modal')
     </div>
 </x-app-layout>

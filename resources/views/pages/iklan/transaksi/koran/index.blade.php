@@ -212,7 +212,7 @@
                                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200">
                                             Batal
                                         </span>
-                                    @elseif($t->cbp_approved)
+                                    @elseif(!$t->isCbpLocked())
                                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Siap Terbit
                                         </span>

@@ -463,12 +463,12 @@ class KasirSirkulasiPiutangFlowTest extends TestCase
         $this->assertEquals($agen->id, (int) $kasMasuk->ref_id);
         $this->assertEquals('AG-11-999', $kasMasuk->kode_agen_ref);
         $this->assertFalse((bool) $kasMasuk->is_pulled_accounting);
-        $this->assertTrue(PembayaranFaktur::where('no_kwitansi', $kasMasuk->no_kuitansi)->exists());
+        $this->assertFalse(PembayaranFaktur::where('no_kwitansi', $kasMasuk->no_kuitansi)->exists());
 
-        // Saat BSK baru disetujui Kasir: master Agen & SirkulasiFakturBulanan BELUM berkurang
+        // Saat BSK baru disetujui Kasir: master Agen, SirkulasiFakturBulanan, dan Faktur BELUM berkurang
         $this->assertEquals(4000000.0, (float) $agen->saldo_piutang);
         $this->assertEquals(4000000.0, (float) $fakturBulanan->sisa_piutang);
-        $this->assertEquals(2500000.0, (float) $faktur->sisa_piutang);
+        $this->assertEquals(4000000.0, (float) $faktur->sisa_piutang);
 
         // 2. Tutup shift & Akuntansi menarik data kas masuk sirkulasi
         ShiftKasir::query()->update(['status' => 'closed']);
@@ -588,19 +588,27 @@ class KasirSirkulasiPiutangFlowTest extends TestCase
         $this->assertEquals($agen->id, (int) $kasMasuk->ref_id);
         $this->assertEquals('AG-11-555', $kasMasuk->kode_agen_ref);
 
-        // 3. Halaman Input Setoran Koran Agen langsung menampilkan data hasil scan inkaso
+        // 3. Halaman Input Setoran Koran Agen ringkas tanpa menu sidebar tambahan & menyediakan 1 tombol notif Approve Inkaso
         $indexResponse = $this->actingAs($this->kasirUser)
             ->get(route('kasir.penerimaan.sirkulasi'));
 
-        $indexResponse->assertStatus(200);
-        $indexResponse->assertSee('Data Setoran Masuk &amp; Hasil Scan Inkaso', false);
-        $indexResponse->assertSee('BSK-INK-20261211-0555');
-        $indexResponse->assertSee($kasMasuk->no_kuitansi);
-        $indexResponse->assertSee('AG-11-555');
-        $indexResponse->assertSee('Toko Koran Harapan 555');
-        $indexResponse->assertSee('1.250.000');
-        $indexResponse->assertSee('Belum ditarik');
-        $indexResponse->assertDontSee('Riwayat Pembayaran (Data Kas Masuk Agen)');
+        $indexResponse->assertStatus(200)
+            ->assertDontSee('Setoran Inkaso (Scan BSK)')
+            ->assertSee('Approve Inkaso')
+            ->assertSee(route('kasir.penerimaan.sirkulasi.approve-inkaso'))
+            ->assertDontSee('Riwayat Pembayaran (Data Kas Masuk Agen)');
+
+        // Tunggu Approve dan Riwayat Approve tampil dalam 1 halaman di /kasir/penerimaan/sirkulasi/approve-inkaso
+        $riwayatPage = $this->actingAs($this->kasirUser)
+            ->get(route('kasir.penerimaan.sirkulasi.approve-inkaso'));
+        $riwayatPage->assertStatus(200)
+            ->assertSee('Tunggu Approve')
+            ->assertSee('Riwayat Approve')
+            ->assertSee('BSK-INK-20261211-0555')
+            ->assertSee($kasMasuk->no_kuitansi)
+            ->assertSee('Toko Koran Harapan 555')
+            ->assertSee('1.250.000')
+            ->assertSee('Menunggu Tarik Akuntansi');
     }
 
     public function test_scan_multiple_bsk_into_table_queue_then_batch_approve(): void
@@ -725,10 +733,10 @@ class KasirSirkulasiPiutangFlowTest extends TestCase
         $this->assertNotNull($setoran1->scanned_at);
         $this->assertNotNull($setoran2->scanned_at);
 
-        // 2. Kedua BSK muncul di halaman Input Setoran Koran Agen dalam antrean scan sebelum di-approve
-        $pageBeforeApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.sirkulasi'));
+        // 2. Kedua BSK muncul di halaman khusus Tunggu Approve Inkaso sebelum di-approve (tidak memenuhi halaman utama)
+        $pageBeforeApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.inkaso', ['tab' => 'antrean']));
         $pageBeforeApprove->assertStatus(200);
-        $pageBeforeApprove->assertSee('Antrean Hasil Scan BSK Inkaso (Menunggu Cek &amp; Approve)', false);
+        $pageBeforeApprove->assertSee('Tunggu Approve');
         $pageBeforeApprove->assertSee('BSK-INK-20261211-0601');
         $pageBeforeApprove->assertSee('BSK-INK-20261211-0602');
 
@@ -764,19 +772,20 @@ class KasirSirkulasiPiutangFlowTest extends TestCase
 
         $this->assertEquals('approved', $setoran1->status_approval);
         $this->assertEquals('approved', $setoran2->status_approval);
-        $this->assertEquals(500000.0, (float) $faktur1->sisa_piutang);
-        $this->assertEquals(300000.0, (float) $faktur2->sisa_piutang);
+        // Sebelum Tutup Kasir & Tarik Akuntansi, piutang Faktur BELUM berkurang
+        $this->assertEquals(1500000.0, (float) $faktur1->sisa_piutang);
+        $this->assertEquals(800000.0, (float) $faktur2->sisa_piutang);
 
         $km1 = KasMasuk::find($setoran1->kas_masuk_id);
         $km2 = KasMasuk::find($setoran2->kas_masuk_id);
         $this->assertNotNull($km1);
         $this->assertNotNull($km2);
 
-        $pageAfterApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.sirkulasi'));
-        $pageAfterApprove->assertStatus(200);
-        $pageAfterApprove->assertSee($km1->no_kuitansi);
-        $pageAfterApprove->assertSee($km2->no_kuitansi);
-        $pageAfterApprove->assertSee('1.000.000');
-        $pageAfterApprove->assertSee('500.000');
+        $riwayatApprove = $this->actingAs($this->kasirUser)->get(route('kasir.penerimaan.inkaso', ['tab' => 'riwayat']));
+        $riwayatApprove->assertStatus(200);
+        $riwayatApprove->assertSee($km1->no_kuitansi);
+        $riwayatApprove->assertSee($km2->no_kuitansi);
+        $riwayatApprove->assertSee('1.000.000');
+        $riwayatApprove->assertSee('500.000');
     }
 }

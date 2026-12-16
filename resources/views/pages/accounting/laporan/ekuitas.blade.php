@@ -15,7 +15,7 @@
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
-                        Mutasi modal saham, akumulasi laba ditahan, dan ekuitas akhir pers.
+                        Mutasi modal saham, akumulasi laba ditahan, dan ekuitas akhir periode.
                     </p>
                 </div>
             </div>
@@ -57,18 +57,18 @@
         <!-- 3. Filter Periode Mandiri -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <form method="GET" action="{{ route('accounting.laporan.ekuitas') }}" class="flex flex-col sm:flex-row sm:items-end gap-3 w-full sm:w-auto">
-                <div class="w-full sm:w-auto">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode Laporan</label>
+                <div class="w-full sm:w-52">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Periode</label>
                     <input type="month" 
                            name="periode" 
                            value="{{ $periode }}" 
-                           class="w-full sm:w-64 h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
+                    <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
                         Terapkan
                     </button>
-                    <a href="{{ route('accounting.laporan.ekuitas') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
+                    <a href="{{ route('accounting.laporan.ekuitas') }}" class="h-10 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
                         Reset
                     </a>
                 </div>

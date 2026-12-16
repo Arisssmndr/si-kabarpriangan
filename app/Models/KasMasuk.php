@@ -230,22 +230,11 @@ class KasMasuk extends Model
     }
 
     /**
-     * Get nama divisi resmi (tanpa format angka / kode bagian)
+     * Get nama divisi resmi secara dinamis dari Master Kode Bagian Kas.
      */
     public function getNamaDivisiAttribute(): string
     {
-        return match ($this->kode_bagian) {
-            '01' => 'Divisi Iklan',
-            '02' => 'Divisi Sirkulasi',
-            '03' => 'Divisi Umum',
-            '04' => 'Divisi Akuntansi',
-            '05' => 'Bidang Keuangan',
-            '06' => 'Divisi Redaksi',
-            '07' => 'Divisi Pimpinan',
-            '09' => 'Bidang Keuangan',
-            '14' => 'Divisi Sirkulasi',
-            default => (!empty($this->kode_bagian) && !is_numeric($this->kode_bagian)) ? 'Divisi ' . $this->kode_bagian : 'Divisi Iklan',
-        };
+        return KasBagianMaster::resolveNamaDivisi($this->kode_bagian);
     }
 }
 

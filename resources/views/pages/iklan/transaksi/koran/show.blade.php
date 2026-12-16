@@ -18,10 +18,11 @@
                 $statusBayarClass = 'bg-slate-100 text-slate-700 border-slate-200';
             }
 
+            $isCbpSiapTerbit = $transaksi->status_order !== 'Batal' && !$transaksi->isCbpLocked();
             $pracetakLabel = $transaksi->status_order === 'Batal'
                 ? 'Batal'
-                : ($transaksi->cbp_approved ? 'Siap Terbit' : 'Tahan CBP');
-            $pracetakClass = $transaksi->cbp_approved && $transaksi->status_order !== 'Batal'
+                : ($isCbpSiapTerbit ? 'Siap Terbit' : 'Tahan CBP');
+            $pracetakClass = $isCbpSiapTerbit
                 ? 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200'
                 : 'bg-slate-100 text-slate-700 border-slate-300';
         @endphp

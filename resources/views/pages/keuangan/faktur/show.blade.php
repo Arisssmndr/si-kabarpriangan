@@ -188,12 +188,12 @@
                                 @endif
                             </thead>
                             <tbody class="divide-y divide-slate-100 font-medium">
+                                @php
+                                    $totLangganan = 0;
+                                    $totEceran = 0;
+                                    $totJumlah = 0;
+                                @endphp
                                 @if(is_array($faktur->rincian_biaya))
-                                    @php
-                                        $totLangganan = 0;
-                                        $totEceran = 0;
-                                        $totJumlah = 0;
-                                    @endphp
                                     @foreach($faktur->rincian_biaya as $idx => $item)
                                         @php
                                             $qty = (int) ($item['qty'] ?? 1);
@@ -290,28 +290,51 @@
             <!-- Kolom Kanan: Riwayat Pembayaran & Status Inkaso -->
             <div class="lg:col-span-4 space-y-6">
 
-                <!-- Riwayat Kwitansi & Pembayaran Masuk -->
+                <!-- Riwayat Kwitansi & Pembayaran Masuk (Resmi & Antrean Kasir) -->
+                @php
+                    $riwayatItems = $installmentSummary['items'] ?? [];
+                    $pendingBskItems = $installmentSummary['pending_bsk_items'] ?? [];
+                    $totalFreqBayar = (int) ($installmentSummary['total_count'] ?? $faktur->pembayaran->count());
+                    $unpulledCountShow = (int) ($installmentSummary['unpulled_count'] ?? 0);
+                    $unpulledNominalShow = (float) ($installmentSummary['unpulled_nominal'] ?? 0);
+                @endphp
                 <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono mb-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono mb-3 pb-2 border-b border-slate-100 flex items-center justify-between">
                         <span>Riwayat Pembayaran Kas</span>
-                        <span class="text-emerald-600 font-bold">{{ $faktur->pembayaran->count() }} Setoran</span>
+                        <span class="text-kp-blue-700 font-bold">{{ $totalFreqBayar }}x Pembayaran</span>
                     </h2>
 
+                    @if($unpulledCountShow > 0)
+                        <div class="mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium">
+                            Terdapat <strong>{{ $unpulledCountShow }} setoran</strong> (<strong>Rp {{ number_format($unpulledNominalShow, 0, ',', '.') }}</strong>) yang sudah diterima Kasir dan sedang menunggu Tutup Kasir / Tarik Akuntansi sebelum mengurangi sisa piutang faktur ini.
+                        </div>
+                    @endif
+
                     <div class="space-y-3">
-                        @forelse($faktur->pembayaran as $bayar)
-                            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs space-y-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="font-mono font-bold text-blue-700">{{ $bayar->no_kwitansi }}</span>
-                                    <span class="text-[10px] uppercase font-bold px-1.5 py-0.2 rounded {{ $bayar->tipe_bayar === 'lunas_langsung' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                        {{ $bayar->tipe_bayar === 'lunas_langsung' ? 'Lunas Langsung' : 'Setoran Inkaso / DP' }}
+                        @forelse($riwayatItems as $item)
+                            <div class="p-3.5 rounded-xl border {{ $item['pulled'] ? 'border-slate-200 bg-slate-50/70' : 'border-amber-200 bg-amber-50/40' }} text-xs space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="px-1.5 py-0.5 rounded bg-kp-blue-600 text-white font-bold text-[10px] font-mono">
+                                            Bayar ke-{{ $item['pembayaran_ke'] }}
+                                        </span>
+                                        <span class="font-mono font-bold text-kp-blue-700">{{ $item['no_bkm'] }}</span>
+                                    </div>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded {{ $item['pulled'] ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-amber-100 text-amber-900 border border-amber-300' }}">
+                                        {{ $item['pulled'] ? 'Sudah Ditarik Akuntansi' : 'Menunggu Tarik Akuntansi' }}
                                     </span>
                                 </div>
-                                <div class="text-base font-black text-emerald-700 font-mono">
-                                    Rp {{ number_format($bayar->nominal_bayar, 0, ',', '.') }}
+                                <div class="text-base font-black {{ $item['pulled'] ? 'text-slate-900' : 'text-amber-900' }} font-mono tabular-nums">
+                                    {{ $item['nominal_rp'] }}
                                 </div>
+                                @if($item['no_bsk'] !== '-')
+                                    <div class="text-[11px] text-slate-600 font-mono">
+                                        Ref BSK Inkaso: <strong>{{ $item['no_bsk'] }}</strong>
+                                    </div>
+                                @endif
                                 <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-200/60">
-                                    <span>Tgl: {{ $bayar->tanggal_bayar->format('d/m/Y') }} ({{ ucfirst($bayar->metode_bayar) }})</span>
-                                    <span class="text-slate-400">Kasir: {{ $bayar->penerima->name ?? 'Kasir' }}</span>
+                                    <span>Tgl: {{ $item['tanggal'] }} ({{ $item['metode'] }})</span>
+                                    <span class="text-slate-500">Kasir: {{ $item['kasir'] }}</span>
                                 </div>
                             </div>
                         @empty
@@ -319,6 +342,22 @@
                                 Belum ada pembayaran yang masuk.
                             </div>
                         @endforelse
+
+                        @foreach($pendingBskItems as $pbsk)
+                            <div class="p-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/30 text-xs space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold text-amber-900">{{ $pbsk['no_bsk'] }}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                        Menunggu Scan/Approve Kasir
+                                    </span>
+                                </div>
+                                <div class="text-sm font-bold text-amber-950 font-mono">{{ $pbsk['nominal_rp'] }}</div>
+                                <div class="text-[11px] text-slate-500 flex justify-between">
+                                    <span>Kolektor: {{ $pbsk['kolektor'] }}</span>
+                                    <span>{{ $pbsk['tanggal'] }}</span>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
 

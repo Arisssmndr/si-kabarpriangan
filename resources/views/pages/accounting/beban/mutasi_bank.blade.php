@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Mutasi &amp; Rekonsiliasi Bank
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Bank &amp; Kas
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Monitoring arus kas bank dan pencocokan rekening koran (Bank Reconciliation) ke General Ledger.
@@ -62,17 +59,14 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mutasi Masuk</span>
                 <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Penerimaan transfer &amp; kasir</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mutasi Keluar</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalKeluar, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Pengeluaran &amp; beban bank</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Arus Kas Bersih Bank</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($saldoMutasi, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Surplus / defisit kas bank</p>
             </div>
         </div>
 

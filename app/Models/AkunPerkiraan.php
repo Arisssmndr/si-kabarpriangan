@@ -133,8 +133,8 @@ class AkunPerkiraan extends Model
     public static function deriveSaldoNormalFromKode(string $kode): string
     {
         $clean = trim($kode);
-        if (str_starts_with($clean, '1.00.11')) {
-            return 'kredit'; // Kontra-aset (Akumulasi Penyusutan)
+        if (str_starts_with($clean, '1.00.11') || str_starts_with($clean, '1.00.04.09')) {
+            return 'kredit'; // Kontra-aset (Akumulasi Penyusutan & Penyisihan Piutang)
         }
         if (str_starts_with($clean, '4.00.05')) {
             return 'debet'; // Kontra-pendapatan (Retur / Diskon Penjualan)

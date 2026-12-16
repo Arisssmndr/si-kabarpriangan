@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Log Aktivitas Akuntansi (Audit Trail)
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Keamanan &amp; Audit
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Rekam jejak setiap aksi krusial, pembentukan jurnal, dan koreksi piutang.
@@ -26,22 +23,18 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Log Tercatat</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_log'] ?? 0) }} Aktivitas</div>
-                <p class="text-xs text-slate-500 mt-1">Sejak sistem aktif</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Aktivitas Hari Ini</span>
                 <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($stats['hari_ini'] ?? 0) }} Aksi</div>
-                <p class="text-xs text-slate-500 mt-1">{{ date('d M Y') }}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Modul Terlindungi</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['total_modul'] ?? 0) }} Modul</div>
-                <p class="text-xs text-slate-500 mt-1">Cakupan audit trail</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Operator Tercatat</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($stats['user_tercatat'] ?? 0) }} User</div>
-                <p class="text-xs text-slate-500 mt-1">Otentikasi tercatat</p>
             </div>
         </div>
 

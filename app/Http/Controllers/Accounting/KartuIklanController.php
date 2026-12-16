@@ -289,6 +289,12 @@ class KartuIklanController extends Controller
         }
 
         $daftarBayar = $query->latest('id')->get();
+        $fakturRefs = $daftarBayar->map(fn ($b) => $b->no_faktur_ref ?: $b->transaksiKoran?->nofakturkoran)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $installmentMap = $this->accountingService->buildFakturInstallmentMap($fakturRefs);
 
         $totalCount = $daftarBayar->count();
         $totalBayar = (float) $daftarBayar->sum('jumlah_dibayar');
@@ -305,7 +311,8 @@ class KartuIklanController extends Controller
             'totalPPh',
             'totalNettoKas',
             'q',
-            'metode'
+            'metode',
+            'installmentMap'
         ));
     }
 
@@ -387,7 +394,8 @@ class KartuIklanController extends Controller
             ]);
         $daftarFaktur = $daftarFaktur->concat($fakturKoran);
 
-        $fakturOnline = TransaksiOnline::where('status_produksi', '!=', 'batal')
+        $fakturOnline = TransaksiOnline::where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+            ->whereNull('paket_id')
             ->where('piutang_transaksionline', '>', 0)
             ->latest('id')
             ->take(30)
@@ -404,7 +412,8 @@ class KartuIklanController extends Controller
             ]);
         $daftarFaktur = $daftarFaktur->concat($fakturOnline);
 
-        $fakturTv = TransaksiPriangan::where('status_tayang', '!=', 'batal')
+        $fakturTv = TransaksiPriangan::where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+            ->whereNull('paket_id')
             ->where('piutang_transaksipriangan', '>', 0)
             ->latest('id')
             ->take(30)
@@ -700,7 +709,8 @@ class KartuIklanController extends Controller
 
         $koreksiPpn = 0.0;
         if ($kategoriAlasan !== 'HAPUS_PIUTANG' && $ppnNominal > 0 && $totalPenjualan > 0) {
-            $ppnRatio = min(0.20, max(0.0, $ppnNominal / $totalPenjualan));
+            $maxPpnRatio = min(0.30, max(0.20, (\App\Models\SistemConfig::getPpnPersen() / 100) + 0.05));
+            $ppnRatio = min($maxPpnRatio, max(0.0, $ppnNominal / $totalPenjualan));
             $koreksiPpn = round($jumlahKoreksi * $ppnRatio, 2);
         }
         $koreksiDpp = round($jumlahKoreksi - $koreksiPpn, 2);
@@ -742,9 +752,14 @@ class KartuIklanController extends Controller
             ]);
 
             $urutan = 1;
+            $akunReturModel = \App\Models\AkunPerkiraan::where('kode_perkiraan', $akunRetur['kode'])->first();
+            $akunPpnModel = \App\Models\AkunPerkiraan::where('kode_perkiraan', $akunPpn['kode'])->first();
+            $akunPiutangIklanModel = \App\Models\AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)->first();
 
             JurnalUmumDetail::create([
                 'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunReturModel?->id,
+                'kode_bidang'       => $akunReturModel?->kode_bidang ?? '01',
                 'kode_perkiraan'    => $akunRetur['kode'],
                 'nomor_bukti'       => $noBukti,
                 'tanggal_transaksi' => $request->tanggal,
@@ -763,6 +778,8 @@ class KartuIklanController extends Controller
             if ($koreksiPpn > 0) {
                 JurnalUmumDetail::create([
                     'jurnal_umum_id'    => $jurnal->id,
+                    'akun_perkiraan_id' => $akunPpnModel?->id,
+                    'kode_bidang'       => $akunPpnModel?->kode_bidang ?? '05',
                     'kode_perkiraan'    => $akunPpn['kode'],
                     'nomor_bukti'       => $noBukti,
                     'tanggal_transaksi' => $request->tanggal,
@@ -781,6 +798,8 @@ class KartuIklanController extends Controller
 
             JurnalUmumDetail::create([
                 'jurnal_umum_id'    => $jurnal->id,
+                'akun_perkiraan_id' => $akunPiutangIklanModel?->id,
+                'kode_bidang'       => $akunPiutangIklanModel?->kode_bidang ?? '01',
                 'kode_perkiraan'    => $kodePerkiraan,
                 'nomor_bukti'       => $noBukti,
                 'tanggal_transaksi' => $request->tanggal,
@@ -1054,6 +1073,10 @@ class KartuIklanController extends Controller
                               ->orWhereDate('tgl_shift', $targetDate);
                         })->whereIn('status', ['closed', 'ditutup'])->get();
 
+                        // Jalankan unpullPembayaranByDate TERLEBIH DAHULU sebelum mereset is_pulled_accounting
+                        // agar rollback Sirkulasi (Agen), BSK Iklan, dan BKK berjalan dengan flag $wasPulled = true.
+                        $this->accountingService->unpullPembayaranByDate($targetDate, null, "Persetujuan Buka Kasir {$memo->nomor_memo}: {$catatanAcc}");
+
                         foreach ($shifts as $sh) {
                             $sh->update([
                                 'status'             => 'open',
@@ -1076,8 +1099,6 @@ class KartuIklanController extends Controller
                                 'status_tarik_akunting' => false,
                             ]);
                         }
-
-                        $this->accountingService->unpullPembayaranByDate($targetDate, null, "Persetujuan Buka Kasir {$memo->nomor_memo}: {$catatanAcc}");
                     } else {
                         $hasActiveJurnal = LogHitungAkuntansi::sudahDihitung('penjualan_iklan', $targetDate)
                             || JurnalUmum::where('sumber', 'iklan')
@@ -1108,23 +1129,39 @@ class KartuIklanController extends Controller
             'kategori_urgensi' => 'nullable|string',
         ]);
 
-        $faktur = TransaksiKoran::where('nofakturkoran', $request->no_faktur)->first();
+        $fakturKoran = TransaksiKoran::where('nofakturkoran', $request->no_faktur)->first();
+        $fakturOnl   = !$fakturKoran ? TransaksiOnline::where('nofakturonline', $request->no_faktur)->first() : null;
+        $fakturTv    = (!$fakturKoran && !$fakturOnl) ? TransaksiPriangan::where('nofakturpriangan', $request->no_faktur)->first() : null;
+        $fakturPkt   = (!$fakturKoran && !$fakturOnl && !$fakturTv) ? \App\Models\PaketIklan::where('nofaktur_paket', $request->no_faktur)->first() : null;
+
         $nomorMemo = $request->no_memo ?: MemoUnlock::generateNomorMemo();
-        $targetDate = Carbon::parse($request->tanggal_target ?: ($faktur?->tanggal_muatkoran ?: now()->toDateString()))->toDateString();
+        $inferredTgl = $fakturKoran?->tanggal_muatkoran
+            ?: ($fakturOnl?->tanggal_muatiklanonline ?: ($fakturTv?->tanggal_muatiklanpriangan ?: $fakturPkt?->tanggal_transaksi));
+        $targetDate = Carbon::parse($request->tanggal_target ?: ($inferredTgl ?: now()->toDateString()))->toDateString();
         $periodeKey = Carbon::parse($targetDate)->format('Y-m');
 
         if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
             return redirect()->back()->with('error', "Periode {$periodeKey} sudah ditutup buku (terkunci). Otorisasi buka kunci ditolak.");
         }
 
-        DB::transaction(function () use ($request, $faktur, $nomorMemo, $targetDate) {
+        $namaPemasangOto = $fakturKoran?->nama_pemasangkoran
+            ?: ($fakturOnl?->nama_pemasangonline
+            ?: ($fakturTv?->nama_pemasangpriangan
+            ?: ($fakturPkt?->nama_pemasang ?: ($request->nama_pemasang ?: "Faktur: {$request->no_faktur}"))));
+        $estimasiOto = (int) ($fakturKoran?->totaltagihan_transaksikoran
+            ?? $fakturOnl?->totaltagihan_transaksionline
+            ?? $fakturTv?->totaltagihan_transaksipriangan
+            ?? $fakturPkt?->total_tagihan
+            ?? 0);
+
+        DB::transaction(function () use ($request, $namaPemasangOto, $estimasiOto, $nomorMemo, $targetDate) {
             $memo = MemoUnlock::create([
                 'tanggal_target'          => $targetDate,
                 'nomor_memo'              => $nomorMemo,
                 'kategori_urgensi'        => $request->kategori_urgensi ?: 'SEDANG',
-                'nama_pemasang'           => $faktur?->nama_pemasangkoran ?: ($request->nama_pemasang ?: "Faktur: {$request->no_faktur}"),
+                'nama_pemasang'           => $namaPemasangOto,
                 'spesifikasi_iklan'       => "Otorisasi Faktur {$request->no_faktur}",
-                'estimasi_nominal'        => $faktur ? (int) $faktur->totaltagihan_transaksikoran : 0,
+                'estimasi_nominal'        => $estimasiOto,
                 'alasan'                  => $request->alasan,
                 'tujuan_divisi'           => 'Divisi Akuntansi',
                 'status_akuntansi'        => 'APPROVED',

@@ -294,7 +294,17 @@
                                     {{ number_format($item->total_tagihan, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-4 text-right font-bold text-blue-700 font-mono">
-                                    {{ number_format($item->total_terbayar, 0, ',', '.') }}
+                                    <div>{{ number_format($item->total_terbayar, 0, ',', '.') }}</div>
+                                    @php $instStat = $installmentMap[$item->no_faktur] ?? null; @endphp
+                                    @if($instStat && $instStat['total_count'] > 0)
+                                        <a href="{{ route('keuangan.faktur.show', $item->id) }}"
+                                           class="inline-block mt-0.5 text-[10px] font-sans font-semibold text-kp-blue-700 hover:underline">
+                                            {{ $instStat['total_count'] }}x Bayar
+                                            @if($instStat['unpulled_count'] > 0)
+                                                ({{ $instStat['unpulled_count'] }} menunggu Akuntansi)
+                                            @endif
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-4 text-right font-bold font-mono {{ $item->sisa_piutang > 0 ? 'text-amber-600' : 'text-slate-400' }}">
                                     {{ number_format($item->sisa_piutang, 0, ',', '.') }}

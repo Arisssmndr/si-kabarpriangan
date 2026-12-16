@@ -336,8 +336,8 @@
         $diskon = (int) ($transaksi->diskon_transaksipriangan ?? 0);
         $persenDiskon = (float) ($transaksi->diskon_persen ?? ($brutto > 0 && $diskon > 0 ? round(($diskon / $brutto) * 100, 2) : 0));
         $netto = max(0, $brutto - $diskon);
-        $ppnPersen = \App\Models\SistemConfig::getPpnPersen();
-        $ppn = (int) round($netto * ($ppnPersen / 100));
+        $ppnPersen = (float) ($transaksi->ppn_persen ?? \App\Models\SistemConfig::getPpnPersen());
+        $ppn = (int) ($transaksi->ppn_transaksipriangan ?? round($netto * ($ppnPersen / 100)));
         $totalTagihan = (int) ($transaksi->totaltagihan_transaksipriangan ?: ($netto + $ppn));
         $bayar = (int) ($transaksi->jumlahbayar_transaksipriangan ?? 0);
         $piutang = max(0, $totalTagihan - $bayar);

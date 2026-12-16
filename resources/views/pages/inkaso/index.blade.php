@@ -730,7 +730,7 @@
                                                         Tugas
                                                     </a>
                                                     <button type="button" 
-                                                            @click.stop="openAssign({{ (int)$faktur->id }}, '{{ addslashes($faktur->no_faktur ?? '') }}', '{{ addslashes($faktur->customer->nama_customer ?? '') }}', {{ (float)($faktur->sisa_piutang ?? 0) }}, '{{ addslashes($faktur->penugasanAktif->petugas_nama ?? '') }}')"
+                                                            @click.stop="openAssign({{ (int)$faktur->id }}, '{{ addslashes($faktur->no_faktur ?? '') }}', '{{ addslashes($faktur->customer->nama_customer ?? '') }}', {{ (float)($faktur->sisa_piutang ?? 0) }}, '{{ (int)($faktur->penugasanAktif->petugas_id ?? 0) ?: '' }}')"
                                                             class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
                                                             title="Ubah Petugas Penagihan">
                                                         Ubah
@@ -1439,7 +1439,7 @@
                     </button>
                 </div>
 
-                <form action="{{ route('keuangan.inkaso.assign') }}" method="POST" class="mt-4 space-y-4" target="_blank" @submit="setTimeout(() => { showAssignModal = false; location.reload(); }, 600)">
+                <form action="{{ route('keuangan.inkaso.assign') }}" method="POST" class="mt-4 space-y-4">
                     @csrf
                     <input type="hidden" name="faktur_id" :value="assignFakturId">
                     <input type="hidden" name="faktur_ids" :value="assignSelectedIds.join(',')">

@@ -597,13 +597,35 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $this->assertSame(\App\Models\KasMasuk::class, $detBayar->source_type);
         $this->assertSame($kmIklan->id, (int) $detBayar->source_id);
 
-        // Uji filter GAB, pencarian nama Pemasang/Partner & Cetak Jurnal
-        $jurnalPage = $this->actingAs($this->user)->get(route('accounting.gl.jurnal', ['gab' => 'JP_I', 'q' => 'PT Relasi Media']));
+        // Uji filter lengkap: q, gab, sumber, status, dari/sampai & Cetak Jurnal
+        $jurnalPage = $this->actingAs($this->user)->get(route('accounting.gl.jurnal', [
+            'q'      => 'PT Relasi Media',
+            'gab'    => 'JP_I',
+            'sumber' => 'iklan',
+            'status' => 'posted',
+            'dari'   => $tglTrxIklan,
+            'sampai' => $tglTrxIklan,
+        ]));
         $jurnalPage->assertStatus(200);
         $jurnalPage->assertSee($actualNoFaktur);
         $jurnalPage->assertSee('PT Relasi Media');
         $jurnalPage->assertSee('Pemasang / Agen / Pihak');
         $jurnalPage->assertSee('JP_I');
+
+        // Filter sumber/tanggal tidak cocok harus menyembunyikan hasil
+        $this->actingAs($this->user)->get(route('accounting.gl.jurnal', [
+            'sumber' => 'sirkulasi',
+            'gab'    => 'JP_I',
+        ]))->assertStatus(200)->assertDontSee($actualNoFaktur);
+
+        // Filter status draft & reversed berjalan tanpa error
+        $this->actingAs($this->user)->get(route('accounting.gl.jurnal', [
+            'status' => 'draft',
+        ]))->assertStatus(200)->assertDontSee($actualNoFaktur);
+
+        $this->actingAs($this->user)->get(route('accounting.gl.jurnal', [
+            'status' => 'reversed',
+        ]))->assertStatus(200)->assertDontSee($actualNoFaktur);
 
         $cetakPage = $this->actingAs($this->user)->get(route('accounting.gl.jurnal.cetak', ['gab' => 'JP_I']));
         $cetakPage->assertStatus(200);
@@ -614,6 +636,239 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $cetakPage->assertSee('NOJRL');
         $cetakPage->assertSee('GAB');
         $cetakPage->assertSee($actualNoFaktur);
+
+        // Default /accounting/gl/jurnal wajib mengarah ke filter Harian (Hari Ini) dan menyembunyikan data 5 hari lalu
+        $this->actingAs($this->user)->get(route('accounting.gl.jurnal'))
+            ->assertStatus(200)
+            ->assertViewHas('range', 'today')
+            ->assertSee('Hari Ini')
+            ->assertDontSee($actualNoFaktur);
+
+        // Saat memilih preset 7days / all, data 5 hari lalu muncul kembali sesuai database
+        $this->actingAs($this->user)->get(route('accounting.gl.jurnal', ['range' => '7days']))
+            ->assertStatus(200)
+            ->assertViewHas('range', '7days')
+            ->assertSee($actualNoFaktur);
+    }
+
+    public function test_dynamic_gab_bagian_masters_nojrl_pairs_and_concise_descriptions(): void
+    {
+        $this->actingAs($this->user)->get(route('accounting.pengaturan.master-gl'))->assertOk();
+
+        // CRUD Master GAB & Bagian Kas
+        $this->actingAs($this->user)->post(route('accounting.pengaturan.master-gl.gab.store'), [
+            'kode_gab'          => 'EV_I',
+            'nama_gab'          => 'Jurnal Event & Sponsorship',
+            'jurnal_id_kode'    => 4,
+            'referensi_prefixes'=> 'EVT-',
+            'format_keterangan' => 'EVT {dd-mm-yyyy}',
+        ])->assertSessionHas('success');
+
+        $this->assertSame('EV_I', \App\Models\JurnalUmum::deriveKodeGab('manual', 'auto', 'EVT-2026-01'));
+        $this->assertSame('EVT 15-07-2026', \App\Models\JurnalUmum::formatKeteranganStandar('EV_I', ['tanggal' => '2026-07-15']));
+        $this->assertSame('TUTUP BLN DES 2026', \App\Models\JurnalUmum::formatKeteranganStandar('CLS', ['periode' => '2026-12'], false));
+        $this->assertSame('TUTUP THN 2026', \App\Models\JurnalUmum::formatKeteranganStandar('CLS', ['tahun' => 2026], true));
+
+        $this->actingAs($this->user)->post(route('accounting.pengaturan.master-gl.bagian.store'), [
+            'kode_bagian' => '19',
+            'nama_bagian' => 'Event Off-Air',
+            'nama_divisi' => 'Divisi Event Off-Air',
+            'arah'        => 'BOTH',
+            'kode_gab_ki' => 'EV_I',
+            'kode_gab_ko' => 'TR_L',
+        ])->assertSessionHas('success');
+
+        $noBkkBank = \App\Models\KasKeluar::generateNoBkk('09', '2026-07-08');
+        $this->assertMatchesRegularExpression('/^KO-09-202607\d{4,}$/', $noBkkBank);
+        $this->assertSame('Divisi Event Off-Air', \App\Models\KasBagianMaster::resolveNamaDivisi('19'));
+
+        // Uji multi-faktur JP_I menghasilkan NOJRL berurutan berbeda tiap pasangan transaksi
+        $tglMulti = \Carbon\Carbon::today()->subDays(4)->toDateString();
+        \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'REK-PAIR-0001',
+            'tanggal_transaksikoran'      => $tglMulti,
+            'tanggal_muatkoran'           => $tglMulti,
+            'nama_pemasangkoran'          => 'PT Pair Satu',
+            'alamat_pemasangkoran'        => 'Tasikmalaya',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE 1',
+            'totaltagihan_transaksikoran' => 500000,
+            'ppn_transaksikoran'          => 0,
+            'piutang_transaksikoran'      => 500000,
+            'status_order'                => 'Selesai',
+            'is_pulled_akuntansi'         => false,
+        ]);
+        \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'REK-PAIR-0002',
+            'tanggal_transaksikoran'      => $tglMulti,
+            'tanggal_muatkoran'           => $tglMulti,
+            'nama_pemasangkoran'          => 'PT Pair Dua',
+            'alamat_pemasangkoran'        => 'Ciamis',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE 2',
+            'totaltagihan_transaksikoran' => 750000,
+            'ppn_transaksikoran'          => 0,
+            'piutang_transaksikoran'      => 750000,
+            'status_order'                => 'Selesai',
+            'is_pulled_akuntansi'         => false,
+        ]);
+
+        $resMulti = app(\App\Services\AccountingService::class)->prosesHitungPenjualanIklan($tglMulti, $this->user->id, false, true);
+        $this->assertTrue($resMulti['success'], $resMulti['message'] ?? '');
+        $jMulti = $resMulti['jurnal']->fresh('details');
+        $this->assertSame('IKL ' . \Carbon\Carbon::parse($tglMulti)->format('d-m-Y'), $jMulti->keterangan);
+        $det1 = $jMulti->details->firstWhere('partner_nama', 'PT Pair Satu');
+        $det2 = $jMulti->details->firstWhere('partner_nama', 'PT Pair Dua');
+        $this->assertNotNull($det1);
+        $this->assertNotNull($det2);
+        $this->assertNotEquals($det1->no_jurnal_baris, $det2->no_jurnal_baris);
+    }
+
+    public function test_memorial_page_full_width_and_multiline_compound_journal_psak(): void
+    {
+        $page = $this->actingAs($this->user)->get(route('accounting.gl.memorial'));
+        $page->assertStatus(200);
+        $page->assertDontSee('max-w-3xl', false);
+        $page->assertSee('Total Jurnal');
+        $page->assertSee('Daftar Akun');
+        $page->assertSee('Daftar Saldo Uang Muka');
+
+        $akunKas = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '05', 'kode_perkiraan' => '1.00.00.01.01'],
+            ['nama_bidang' => 'KEUANGAN', 'nama_perkiraan' => 'KAS SK PRI', 'kepala' => 1, 'saldo_normal' => 'debet', 'status_aktif' => true]
+        );
+        $akunBebanA = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '01', 'kode_perkiraan' => '6.00.01.01.01.00.00001'],
+            ['nama_bidang' => 'IKLAN', 'nama_perkiraan' => 'Beban Operasional Iklan', 'kepala' => 6, 'saldo_normal' => 'debet', 'status_aktif' => true]
+        );
+        $akunBebanB = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '02', 'kode_perkiraan' => '6.00.01.01.02.00.00001'],
+            ['nama_bidang' => 'SIRKULASI', 'nama_perkiraan' => 'Beban Operasional Sirkulasi', 'kepala' => 6, 'saldo_normal' => 'debet', 'status_aktif' => true]
+        );
+
+        // Guard: multi-baris tidak seimbang harus ditolak
+        $badRes = $this->actingAs($this->user)->post(route('accounting.gl.memorial.store'), [
+            'tanggal'    => now()->toDateString(),
+            'keterangan' => 'Uji Memorial Tidak Seimbang',
+            'lines'      => [
+                ['akun' => $akunBebanA->kode_bidang . '|' . $akunBebanA->kode_perkiraan, 'debet' => 300000, 'kredit' => 0],
+                ['akun' => $akunKas->kode_bidang . '|' . $akunKas->kode_perkiraan, 'debet' => 0, 'kredit' => 250000],
+            ],
+        ]);
+        $badRes->assertRedirect();
+        $badRes->assertSessionHas('error');
+
+        // Compound / majemuk 3 baris (2 Debet = 1 Kredit) sukses diposting dengan GAB MEM & partner_nama
+        $goodRes = $this->actingAs($this->user)->post(route('accounting.gl.memorial.store'), [
+            'tanggal'      => now()->toDateString(),
+            'partner_nama' => 'PT Mitra Listrik',
+            'keterangan'   => 'Alokasi Beban Listrik Lintas Bidang',
+            'action_mode'  => 'posted',
+            'lines'        => [
+                ['akun' => $akunBebanA->kode_bidang . '|' . $akunBebanA->kode_perkiraan, 'debet' => 300000, 'kredit' => 0, 'keterangan_baris' => 'Porsi Iklan'],
+                ['akun' => $akunBebanB->kode_bidang . '|' . $akunBebanB->kode_perkiraan, 'debet' => 200000, 'kredit' => 0, 'keterangan_baris' => 'Porsi Sirkulasi'],
+                ['akun' => $akunKas->kode_bidang . '|' . $akunKas->kode_perkiraan, 'debet' => 0, 'kredit' => 500000, 'keterangan_baris' => 'Kas Operasional'],
+            ],
+        ]);
+        $goodRes->assertRedirect(route('accounting.gl.jurnal'));
+        $goodRes->assertSessionHas('success');
+
+        $jurnal = \App\Models\JurnalUmum::with('details')->where('keterangan', 'Alokasi Beban Listrik Lintas Bidang')->firstOrFail();
+        $this->assertSame('MEM', $jurnal->kode_jurnal_gab);
+        $this->assertStringStartsWith('MEM-', (string) $jurnal->referensi);
+        $this->assertCount(3, $jurnal->details);
+        $this->assertSame(500000.0, (float) $jurnal->total_debet);
+        $this->assertSame(500000.0, (float) $jurnal->total_kredit);
+        $this->assertSame('PT Mitra Listrik', $jurnal->details->first()->partner_nama);
+    }
+
+    public function test_official_neraca_kabar_priangan_odoo_format_dynamic_gl(): void
+    {
+        $service = app(\App\Services\AccountingService::class);
+        $service->ensureSystemAccountsExist();
+        $tgl = now()->toDateString();
+        $periode = now()->format('Y-m');
+
+        // Post sample dynamic GL entries across official lines: Kas, Bank, Piutang PRMN, Hutang Konsumen, Hutang Afiliasi, Kendaraan, Akum Susut, Modal
+        $service->postJurnalUmum([
+            'tanggal'    => $tgl,
+            'referensi'  => 'MEM-NERACA-01',
+            'keterangan' => 'Uji pos resmi neraca',
+            'status'     => 'posted',
+        ], [
+            ['kode_perkiraan' => '1.00.00.01.01', 'nama_perkiraan' => 'KAS SK PRI', 'debet' => 1000000, 'kredit' => 0],
+            ['kode_perkiraan' => '1.00.01.01.01.05', 'nama_perkiraan' => 'BANK BCA', 'debet' => 2500000, 'kredit' => 0],
+            ['kode_perkiraan' => '1.00.04.01.01.02', 'nama_perkiraan' => 'IKLAN ONLINE', 'debet' => 750000, 'kredit' => 0],
+            ['kode_perkiraan' => '1.00.10.01.01.02.00001', 'nama_perkiraan' => 'Kendaraan', 'debet' => 5000000, 'kredit' => 0],
+            ['kode_perkiraan' => '1.00.11.01.01.02.00001', 'nama_perkiraan' => 'Akumulasi Penyusutan Kendaraan', 'debet' => 0, 'kredit' => 500000],
+            ['kode_perkiraan' => '2.00.01.01.01.01', 'nama_perkiraan' => 'HUTANG IKLAN', 'debet' => 0, 'kredit' => 1250000],
+            ['kode_perkiraan' => '2.04.00.01.01', 'nama_perkiraan' => 'Hutang Afiliasi SK PRI', 'debet' => 0, 'kredit' => 2500000],
+            ['kode_perkiraan' => '3.00.01.01.01.00.00001', 'nama_perkiraan' => 'Modal Disetor', 'debet' => 0, 'kredit' => 5000000],
+        ], true);
+
+        $res = $this->actingAs($this->user)->get(route('accounting.laporan.neraca', ['periode' => $periode]));
+        $res->assertStatus(200);
+        $res->assertSee('Piutang Iklan Online PRMN');
+        $res->assertSee('Hutang Kepada Konsumen');
+        $res->assertSee('Hutang Usaha Afiliasi PRB');
+        $res->assertSee('Kendaraan Leasing');
+        $res->assertSee('Aset Pajak Tangguhan');
+        $res->assertSee('Buka Rincian Akun');
+
+        $this->assertEquals(1000000.0, (float) $res->viewData('kas'));
+        $this->assertEquals(2500000.0, (float) $res->viewData('bank'));
+        $this->assertEquals(750000.0, (float) $res->viewData('piutangIklanOnline'));
+        $this->assertEquals(5000000.0, (float) $res->viewData('kendaraan'));
+        $this->assertEquals(500000.0, (float) $res->viewData('akumKendaraan'));
+        $this->assertEquals(1250000.0, (float) $res->viewData('hutangKonsumen'));
+        $this->assertEquals(2500000.0, (float) $res->viewData('hutangAfiliasi'));
+        $this->assertEquals(8750000.0, (float) $res->viewData('totalAset'));
+        $this->assertTrue((bool) $res->viewData('isSeimbang'));
+    }
+
+    public function test_official_laba_rugi_kabar_priangan_odoo_format_dynamic_by_bidang(): void
+    {
+        $service = app(\App\Services\AccountingService::class);
+        $service->ensureSystemAccountsExist();
+        $tgl = now()->toDateString();
+        $periode = now()->format('Y-m');
+
+        $service->postJurnalUmum([
+            'tanggal'    => $tgl,
+            'referensi'  => 'MEM-LR-01',
+            'keterangan' => 'Uji pos resmi laba rugi per bidang',
+            'status'     => 'posted',
+        ], [
+            ['kode_perkiraan' => '1.00.00.01.01', 'kode_bidang' => '05', 'nama_perkiraan' => 'KAS SK PRI', 'debet' => 3000000, 'kredit' => 0],
+            ['kode_perkiraan' => '4.00.04.01.01.00', 'kode_bidang' => '02', 'nama_perkiraan' => 'Pendapatan Sirkulasi Langganan', 'debet' => 0, 'kredit' => 2000000],
+            ['kode_perkiraan' => '4.00.01.01.01.00.00001', 'kode_bidang' => '01', 'nama_perkiraan' => 'Pendapatan Iklan Kolom Koran', 'debet' => 0, 'kredit' => 2500000],
+            ['kode_perkiraan' => '7.00.01.01.07', 'kode_bidang' => '05', 'nama_perkiraan' => 'PENERIMAAN IKLAN ONLINE', 'debet' => 0, 'kredit' => 500000],
+            ['kode_perkiraan' => '5.00.01.01.01', 'kode_bidang' => '06', 'nama_perkiraan' => 'Biaya Redaksi Harian', 'debet' => 800000, 'kredit' => 0],
+            ['kode_perkiraan' => '6.00.01.00.01.02.00.00', 'kode_bidang' => '10', 'nama_perkiraan' => 'Gaji Promosi Pemasaran', 'debet' => 400000, 'kredit' => 0],
+            ['kode_perkiraan' => '6.00.01.00.01.02.00.00', 'kode_bidang' => '04', 'nama_perkiraan' => 'Gaji Akuntansi', 'debet' => 300000, 'kredit' => 0],
+            ['kode_perkiraan' => '8.00.01.01.02', 'kode_bidang' => '14', 'nama_perkiraan' => 'BY.MANAGEMENT PT.BERKAH PIKIRAN RAKYAT', 'debet' => 500000, 'kredit' => 0],
+        ], true);
+
+        $res = $this->actingAs($this->user)->get(route('accounting.laporan.laba-rugi', ['periode' => $periode]));
+        $res->assertStatus(200);
+        $res->assertSee('Penjualan Koran KP');
+        $res->assertSee('Penjualan Iklan KP');
+        $res->assertSee('Biaya Teknik Redaksi');
+        $res->assertSee('Beban Promosi');
+        $res->assertSee('Beban Akuntansi');
+        $res->assertSee('Beban SDM dan Sekretariat Umum');
+        $res->assertSee('Pendapatan Portal Kabar Priangan Grup');
+        $res->assertSee('Biaya Management PT. Berkah Pikiran Rakyat');
+
+        $this->assertEquals(2000000.0, (float) $res->viewData('penjualanKoranNet'));
+        $this->assertEquals(2500000.0, (float) $res->viewData('penjualanIklanNet'));
+        $this->assertEquals(800000.0, (float) $res->viewData('biayaRedaksi'));
+        $this->assertEquals(400000.0, (float) $res->viewData('bebanPromosi'));
+        $this->assertEquals(300000.0, (float) $res->viewData('bebanAkuntansi'));
+        $this->assertEquals(500000.0, (float) $res->viewData('pendapatanOnlineLain'));
+        $this->assertEquals(500000.0, (float) $res->viewData('bebanManajemenBpr'));
+        // Net profit: (2.0M + 2.5M) - 0.8M - (0.4M + 0.3M) + (0.5M - 0.5M) = 3.0M
+        $this->assertEquals(3000000.0, (float) $res->viewData('labaBersih'));
     }
 }
 

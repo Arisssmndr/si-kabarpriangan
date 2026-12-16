@@ -494,6 +494,31 @@ class FakturQrService
     }
 
     /**
+     * Parse payload QR Faktur (KP1|KODE|NO_FAKTUR|KODE_PENGAMAN) sekaligus memverifikasi integritasnya.
+     */
+    public static function parseQrPayload(string $rawInput): array
+    {
+        $verified = self::verifikasi($rawInput);
+        if (!empty($verified['valid']) && !empty($verified['data'])) {
+            return [
+                'valid'     => true,
+                'no_faktur' => $verified['data']['no_faktur'] ?? null,
+                'kategori'  => $verified['data']['kategori'] ?? null,
+                'qr_id'     => $verified['data']['qr_id'] ?? null,
+                'message'   => $verified['message'] ?? 'OK',
+            ];
+        }
+
+        return [
+            'valid'     => false,
+            'no_faktur' => null,
+            'kategori'  => null,
+            'qr_id'     => null,
+            'message'   => $verified['message'] ?? 'Format QR Faktur tidak valid.',
+        ];
+    }
+
+    /**
      * Verifikasi hasil scan QR (atau input Kode Manual) untuk modul Kasir nanti.
      * Mendukung:
      *  1) Payload QR penuh : KP1|KRN|FK/2026/11/0004|A1B2C3D4E5F6

@@ -337,6 +337,7 @@ class AccountingAuditFixesTest extends TestCase
             'nomor_memo'          => 'MEMO/SRK/2026/12/001',
             'tujuan_divisi'       => 'sirkulasi',
             'alasan'              => 'Susulan Sirkulasi',
+            'status_akuntansi'    => 'APPROVED',
             'status'              => 'OPEN',
             'dibuka_oleh_user_id' => $this->accountingUser->id,
             'dibuka_pada'         => now(),

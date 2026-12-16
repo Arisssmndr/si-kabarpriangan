@@ -139,7 +139,7 @@ class PembayaranIklanController extends Controller
     {
         $request->validate([
             'transaksi_id'   => 'required|integer',
-            'media_type'     => 'required|in:koran,online,priangan',
+            'media_type'     => 'required|in:koran,online,priangan,paket',
             'nominal_bayar'  => 'required',
             'potongan_pph23' => 'nullable',
             'metode_bayar'   => 'required|in:Tunai_Kasir,Transfer_Bank,Giro,Cek',
@@ -213,6 +213,58 @@ class PembayaranIklanController extends Controller
 
                 return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
                     ->with('success', "Pembayaran berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
+            } elseif ($request->media_type === 'paket') {
+                $transaksi = \App\Models\PaketIklan::findOrFail($request->transaksi_id);
+                $nofaktur  = $transaksi->nofaktur_paket;
+                $nokwitansi = PembayaranIklan::createCode('PKT');
+
+                $pembayaran = PembayaranIklan::create([
+                    'nokwitansi'     => $nokwitansi,
+                    'media_type'     => 'paket',
+                    'transaksi_id'   => $transaksi->id,
+                    'nofaktur'       => $nofaktur,
+                    'tanggal_bayar'  => now()->toDateString(),
+                    'nominal_bayar'  => $nominal,
+                    'potongan_pph23' => $pph23,
+                    'metode_bayar'   => $request->metode_bayar,
+                    'nama_penyetor'  => $request->nama_penyetor ?? $transaksi->nama_pemasang,
+                    'catatan'        => $request->catatan,
+                    'kasir_user_id'  => Auth::id(),
+                ]);
+
+                $totalBayarBaru = $transaksi->jumlah_bayar + $nominal + $pph23;
+                $piutangBaru    = max(0, $transaksi->total_tagihan - $totalBayarBaru);
+
+                $transaksi->update([
+                    'jumlah_bayar' => $totalBayarBaru,
+                    'piutang'      => $piutangBaru,
+                    'status_order' => $piutangBaru <= 0 ? 'Lunas' : 'Proses',
+                ]);
+
+                $this->syncToKasMasukAndTreasury(
+                    $pembayaran,
+                    $transaksi,
+                    'paket',
+                    (string) $nofaktur,
+                    (string) $transaksi->nama_pemasang,
+                    (float) $nominal,
+                    (float) $pph23,
+                    (string) $request->metode_bayar,
+                    (string) ($request->nama_penyetor ?? $transaksi->nama_pemasang),
+                    $request->catatan,
+                    (float) $transaksi->total_tagihan,
+                    (float) $piutangBaru
+                );
+
+                $fakturPkt = \App\Services\FakturSyncService::syncFromPaketIklan($transaksi->fresh());
+                if ($fakturPkt) {
+                    \App\Services\FakturSyncService::syncPaymentBackToSource($fakturPkt);
+                }
+
+                DB::commit();
+
+                return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
+                    ->with('success', "Pembayaran Paket Iklan berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
             } elseif ($request->media_type === 'online') {
                 $transaksi = \App\Models\TransaksiOnline::findOrFail($request->transaksi_id);
                 $nofaktur  = $transaksi->nofakturonline;
@@ -259,6 +311,58 @@ class PembayaranIklanController extends Controller
 
                 return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
                     ->with('success', "Pembayaran berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
+            } elseif ($request->media_type === 'paket') {
+                $transaksi = \App\Models\PaketIklan::findOrFail($request->transaksi_id);
+                $nofaktur  = $transaksi->nofaktur_paket;
+                $nokwitansi = PembayaranIklan::createCode('PKT');
+
+                $pembayaran = PembayaranIklan::create([
+                    'nokwitansi'     => $nokwitansi,
+                    'media_type'     => 'paket',
+                    'transaksi_id'   => $transaksi->id,
+                    'nofaktur'       => $nofaktur,
+                    'tanggal_bayar'  => now()->toDateString(),
+                    'nominal_bayar'  => $nominal,
+                    'potongan_pph23' => $pph23,
+                    'metode_bayar'   => $request->metode_bayar,
+                    'nama_penyetor'  => $request->nama_penyetor ?? $transaksi->nama_pemasang,
+                    'catatan'        => $request->catatan,
+                    'kasir_user_id'  => Auth::id(),
+                ]);
+
+                $totalBayarBaru = $transaksi->jumlah_bayar + $nominal + $pph23;
+                $piutangBaru    = max(0, $transaksi->total_tagihan - $totalBayarBaru);
+
+                $transaksi->update([
+                    'jumlah_bayar' => $totalBayarBaru,
+                    'piutang'      => $piutangBaru,
+                    'status_order' => $piutangBaru <= 0 ? 'Lunas' : 'Proses',
+                ]);
+
+                $this->syncToKasMasukAndTreasury(
+                    $pembayaran,
+                    $transaksi,
+                    'paket',
+                    (string) $nofaktur,
+                    (string) $transaksi->nama_pemasang,
+                    (float) $nominal,
+                    (float) $pph23,
+                    (string) $request->metode_bayar,
+                    (string) ($request->nama_penyetor ?? $transaksi->nama_pemasang),
+                    $request->catatan,
+                    (float) $transaksi->total_tagihan,
+                    (float) $piutangBaru
+                );
+
+                $fakturPkt = \App\Services\FakturSyncService::syncFromPaketIklan($transaksi->fresh());
+                if ($fakturPkt) {
+                    \App\Services\FakturSyncService::syncPaymentBackToSource($fakturPkt);
+                }
+
+                DB::commit();
+
+                return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
+                    ->with('success', "Pembayaran Paket Iklan berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
             } elseif ($request->media_type === 'priangan') {
                 $transaksi = \App\Models\TransaksiPriangan::findOrFail($request->transaksi_id);
                 $nofaktur  = $transaksi->nofakturpriangan;
@@ -305,6 +409,58 @@ class PembayaranIklanController extends Controller
 
                 return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
                     ->with('success', "Pembayaran berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
+            } elseif ($request->media_type === 'paket') {
+                $transaksi = \App\Models\PaketIklan::findOrFail($request->transaksi_id);
+                $nofaktur  = $transaksi->nofaktur_paket;
+                $nokwitansi = PembayaranIklan::createCode('PKT');
+
+                $pembayaran = PembayaranIklan::create([
+                    'nokwitansi'     => $nokwitansi,
+                    'media_type'     => 'paket',
+                    'transaksi_id'   => $transaksi->id,
+                    'nofaktur'       => $nofaktur,
+                    'tanggal_bayar'  => now()->toDateString(),
+                    'nominal_bayar'  => $nominal,
+                    'potongan_pph23' => $pph23,
+                    'metode_bayar'   => $request->metode_bayar,
+                    'nama_penyetor'  => $request->nama_penyetor ?? $transaksi->nama_pemasang,
+                    'catatan'        => $request->catatan,
+                    'kasir_user_id'  => Auth::id(),
+                ]);
+
+                $totalBayarBaru = $transaksi->jumlah_bayar + $nominal + $pph23;
+                $piutangBaru    = max(0, $transaksi->total_tagihan - $totalBayarBaru);
+
+                $transaksi->update([
+                    'jumlah_bayar' => $totalBayarBaru,
+                    'piutang'      => $piutangBaru,
+                    'status_order' => $piutangBaru <= 0 ? 'Lunas' : 'Proses',
+                ]);
+
+                $this->syncToKasMasukAndTreasury(
+                    $pembayaran,
+                    $transaksi,
+                    'paket',
+                    (string) $nofaktur,
+                    (string) $transaksi->nama_pemasang,
+                    (float) $nominal,
+                    (float) $pph23,
+                    (string) $request->metode_bayar,
+                    (string) ($request->nama_penyetor ?? $transaksi->nama_pemasang),
+                    $request->catatan,
+                    (float) $transaksi->total_tagihan,
+                    (float) $piutangBaru
+                );
+
+                $fakturPkt = \App\Services\FakturSyncService::syncFromPaketIklan($transaksi->fresh());
+                if ($fakturPkt) {
+                    \App\Services\FakturSyncService::syncPaymentBackToSource($fakturPkt);
+                }
+
+                DB::commit();
+
+                return redirect()->route('pembayaran-iklan.kwitansi', $pembayaran->id)
+                    ->with('success', "Pembayaran Paket Iklan berhasil dicatat dengan No. Kwitansi {$nokwitansi}!");
             }
 
             DB::commit();
@@ -326,6 +482,7 @@ class PembayaranIklanController extends Controller
             'transaksiKoran.iklankoran',
             'transaksiOnline.iklanonline',
             'transaksiPriangan.iklanpriangan',
+            'paketIklan.pelanggan',
         ])->findOrFail($id);
 
         $transaksi = $pembayaran->transaksi;

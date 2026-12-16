@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Bagan Akun (Kode Perkiraan)
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 whitespace-nowrap">
-                            PT. Berkah Pikiran Rakyat
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Master Kode Perkiraan per Bidang — Standar Chart of Accounts Akuntansi Kabar Priangan.
@@ -63,17 +60,14 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Kode Perkiraan</span>
                 <div class="mt-2 text-2xl font-bold text-kp-blue-600 font-mono tabular-nums">{{ number_format($stats['total_akun']) }}</div>
-                <span class="text-xs text-slate-500 mt-1 block">Tersebar di {{ number_format($stats['total_bidang']) }} Bidang aktif</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akun Neraca</span>
                 <div class="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">{{ number_format($stats['total_neraca']) }}</div>
-                <span class="text-xs text-slate-500 mt-1 block">Kas, Bank, Piutang &amp; Kewajiban</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akun Laba Rugi</span>
                 <div class="mt-2 text-2xl font-bold text-slate-900 font-mono tabular-nums">{{ number_format($stats['total_laba_rugi']) }}</div>
-                <span class="text-xs text-slate-500 mt-1 block">Pendapatan, HPP &amp; Beban Operasional</span>
             </div>
             <div class="bg-white border {{ ($stats['is_saldo_awal_balanced'] ?? true) ? 'border-slate-200' : 'border-rose-300' }} rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Keseimbangan Saldo Awal</span>
@@ -502,7 +496,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-12 text-center text-sm text-slate-500">
+                                <td colspan="8" class="py-12 text-center text-sm text-slate-500">
                                     Belum ada Kode Perkiraan yang sesuai filter.
                                 </td>
                             </tr>

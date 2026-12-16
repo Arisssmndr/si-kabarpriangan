@@ -19,6 +19,8 @@ class Customer extends Model
         'alamat',
         'kota',
         'tipe',
+        'kode_coa_piutang',
+        'kode_coa_uang_muka',
     ];
 
     /**

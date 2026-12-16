@@ -60,12 +60,14 @@
             'koran'    => 'Koran Cetak',
             'online'   => 'Media Online',
             'priangan' => 'Priangan TV',
+            'paket'    => 'Paket Iklan Multi-Kanal',
             default    => 'Koran Cetak',
         };
 
         $backRoute = match($mediaType) {
             'online'   => route('transaksionline.index'),
             'priangan' => route('transaksipriangan.index'),
+            'paket'    => route('transaksipaket.index'),
             default    => route('transaksikoran.index'),
         };
 
@@ -91,6 +93,11 @@
                 $totalBayar   = (int) $tx->jumlahbayar_transaksipriangan;
                 $sisaPiutang  = (int) $tx->piutang_transaksipriangan;
                 $namaJenis    = $tx->iklanpriangan->nama_jenis ?? 'Spot TV / Running Text';
+            } elseif ($mediaType === 'paket') {
+                $totalTagihan = (int) $tx->total_tagihan;
+                $totalBayar   = (int) $tx->jumlah_bayar;
+                $sisaPiutang  = (int) $tx->piutang;
+                $namaJenis    = $tx->nama_paket ?? 'Paket Lintas Media';
             }
         }
 

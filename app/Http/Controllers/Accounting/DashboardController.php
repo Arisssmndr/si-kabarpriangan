@@ -178,7 +178,13 @@ class DashboardController extends Controller
             ->sum('nominal_keluar');
 
         $glBebanPosted = (float) JurnalUmumDetail::whereHas('jurnal', function ($q) use ($startDate, $endDate) {
-                $q->where('status', 'posted')->whereBetween('tanggal', [$startDate, $endDate]);
+                $q->where('status', 'posted')
+                    ->whereNull('reversed_by_jurnal_id')
+                    ->whereBetween('tanggal', [$startDate, $endDate])
+                    ->where(function ($r) {
+                        $r->whereNull('referensi')
+                          ->orWhere(fn ($x) => $x->where('referensi', 'not like', 'CLOSE-%')->where('referensi', 'not like', 'REV-CLOSE-%'));
+                    });
             })
             ->where(function ($q) {
                 $q->where('kode_perkiraan', 'like', '5.%')
@@ -260,8 +266,8 @@ class DashboardController extends Controller
         $bebanBelumPostingNominal = (float) $this->accountingService->kasKeluarBebanAktif()
             ->where(fn ($q) => $q->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting'))
             ->sum('nominal_keluar');
-        $jurnalPeriodeCount = JurnalUmum::where('status', 'posted')->where('tipe', '!=', 'pembalik')->whereBetween('tanggal', [$startDate, $endDate])->count();
-        $jurnalPeriodeNominal = (float) JurnalUmum::where('status', 'posted')->where('tipe', '!=', 'pembalik')->whereBetween('tanggal', [$startDate, $endDate])->sum('total_debet');
+        $jurnalPeriodeCount = JurnalUmum::where('status', 'posted')->whereNull('reversed_by_jurnal_id')->where('tipe', '!=', 'pembalik')->whereBetween('tanggal', [$startDate, $endDate])->count();
+        $jurnalPeriodeNominal = (float) JurnalUmum::where('status', 'posted')->whereNull('reversed_by_jurnal_id')->where('tipe', '!=', 'pembalik')->whereBetween('tanggal', [$startDate, $endDate])->sum('total_debet');
         $memoPendingCount = MemoUnlock::where('status_akuntansi', 'PENDING')->count();
 
         // 5. Data Grafik Tren Arus Keuangan 7 Hari Terakhir (Bar Chart Chart.js)
@@ -321,7 +327,13 @@ class DashboardController extends Controller
 
         if (empty($bebanChartLabels)) {
             $glBebanRows = JurnalUmumDetail::whereHas('jurnal', function ($q) use ($startDate, $endDate) {
-                    $q->where('status', 'posted')->whereBetween('tanggal', [$startDate, $endDate]);
+                    $q->where('status', 'posted')
+                        ->whereNull('reversed_by_jurnal_id')
+                        ->whereBetween('tanggal', [$startDate, $endDate])
+                        ->where(function ($r) {
+                            $r->whereNull('referensi')
+                              ->orWhere(fn ($x) => $x->where('referensi', 'not like', 'CLOSE-%')->where('referensi', 'not like', 'REV-CLOSE-%'));
+                        });
                 })
                 ->where(function ($q) {
                     $q->where('kode_perkiraan', 'like', '5.%')->orWhere('kode_perkiraan', 'like', '6.%');

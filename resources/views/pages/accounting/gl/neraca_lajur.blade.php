@@ -11,9 +11,6 @@
                             Neraca Lajur (10 Kolom)
                         </h1>
                         @php $isTbBalanced = abs($totalDebet - $totalKredit) < 0.01; @endphp
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md {{ $isTbBalanced ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
-                            {{ $isTbBalanced ? 'Balanced' : 'Selisih / Terfilter' }}
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Kertas kerja penyusunan laporan keuangan dan verifikasi keseimbangan saldo.
@@ -22,7 +19,7 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('accounting.gl.neraca-lajur.cetak', array_filter(['periode' => $periode, 'q' => $q ?? null, 'kepala' => ($kepala ?? 'all') !== 'all' ? $kepala : null, 'hide_zero' => !empty($sembunyikanNol) ? 1 : null])) }}" target="_blank" 
+                <a href="{{ route('accounting.gl.neraca-lajur.cetak', array_filter(['periode' => $periode, 'q' => $q ?? null, 'bidang' => ($bidang ?? 'all') !== 'all' ? $bidang : null, 'kepala' => ($kepala ?? 'all') !== 'all' ? $kepala : null, 'level' => ($level ?? 'all') !== 'all' ? $level : null, 'hide_zero' => !empty($sembunyikanNol) ? 1 : null])) }}" target="_blank" 
                    class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>Cetak Lembar Kerja</span>
@@ -35,17 +32,14 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Akun Tampil</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">{{ number_format(count($neracaLajur), 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Akun perkiraan aktif</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Saldo Debet</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalDebet, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Keseimbangan debet neraca</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Total Saldo Kredit</span>
                 <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 tracking-tight">Rp {{ number_format($totalKredit, 0, ',', '.') }}</span>
-                <span class="text-xs text-slate-500 block mt-1">Keseimbangan kredit neraca</span>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Status Keseimbangan</span>
@@ -54,7 +48,7 @@
                         <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                             Seimbang (Balanced)
                         </span>
-                    @elseif(!empty($q) || (($kepala ?? 'all') !== 'all'))
+                    @elseif(!empty($q) || (($kepala ?? 'all') !== 'all') || (($bidang ?? 'all') !== 'all') || (($level ?? 'all') !== 'all'))
                         <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
                             Terfilter ({{ number_format(count($neracaLajur)) }} Akun)
                         </span>
@@ -196,7 +190,7 @@
                                 $nrPasivaTotal += $nrP;
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition {{ $isHeaderRow ? 'bg-slate-50 font-semibold' : '' }}">
-                                <td class="py-3.5 px-3.5 text-center font-bold text-kp-blue-700 font-mono tabular-nums border-r border-slate-100 text-sm">{{ $row['kode'] }}</td>
+                                <td class="py-3.5 px-3.5 text-left font-bold text-kp-blue-700 font-mono tabular-nums border-r border-slate-100 text-sm">{{ $row['kode'] }}</td>
                                 <td class="py-3.5 px-2.5 text-center border-r border-slate-100">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded font-mono text-xs font-semibold {{ $isHeaderRow ? 'bg-slate-200 text-slate-800' : 'bg-kp-blue-50 text-kp-blue-700' }}" title="{{ \App\Models\AkunPerkiraan::levelRoleMap()[$lvlRow] ?? '' }}">
                                         {{ $lvlRow }}

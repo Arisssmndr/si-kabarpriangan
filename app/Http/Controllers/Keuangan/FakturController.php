@@ -95,156 +95,52 @@ class FakturController extends Controller
     {
         $existingNos = Faktur::pluck('no_faktur')->toArray();
 
-        // 1. Sinkronisasi Iklan Koran
-        $korans = TransaksiKoran::whereNotNull('nofakturkoran')
+        // 1. Sinkronisasi Paket Iklan Multi-Kanal terlebih dahulu (1 Induk Faktur Paket)
+        if (\Illuminate\Support\Facades\Schema::hasTable('paket_iklan')) {
+            $pakets = \App\Models\PaketIklan::whereNotNull('nofaktur_paket')
+                ->where('nofaktur_paket', '!=', '')
+                ->whereNotIn('nofaktur_paket', $existingNos)
+                ->get();
+            foreach ($pakets as $pk) {
+                \App\Services\FakturSyncService::syncFromPaketIklan($pk);
+                $existingNos[] = $pk->nofaktur_paket;
+            }
+        }
+
+        // 2. Sinkronisasi Iklan Koran mandiri (kecualikan anak paket)
+        $korans = TransaksiKoran::with('pelanggan')
+            ->whereNull('paket_id')
+            ->whereNotNull('nofakturkoran')
             ->where('nofakturkoran', '!=', '')
             ->whereNotIn('nofakturkoran', $existingNos)
             ->get();
 
         foreach ($korans as $k) {
-            $customer = Customer::firstOrCreate(
-                ['nama_customer' => $k->nama_pemasangkoran ?: 'Customer Iklan Koran'],
-                [
-                    'identitas' => $k->identitas,
-                    'alamat'    => $k->alamat_pemasangkoran,
-                    'kota'      => $k->kota ?: 'SUMEDANG',
-                    'tipe'      => 'iklan',
-                ]
-            );
-
-            $tagihan = (float) ($k->totaltagihan_transaksikoran ?: $k->harga_transaksikoran);
-            $terbayar = (float) ($k->jumlahbayar_transaksikoran ?? 0);
-            $piutang = (float) ($k->piutang_transaksikoran ?? max(0, $tagihan - $terbayar));
-            $status = $piutang <= 0 ? 'lunas' : ($terbayar > 0 ? 'cicilan' : 'belum_bayar');
-
-            $brutto = (float) ($k->brutto_transaksikoran ?: ($k->harga_transaksikoran * ($k->total_muatkoran ?: 1)));
-            $diskonNominal = (float) ($k->diskon_transaksikoran ?? 0);
-            $diskonPersen = (float) ($k->diskon_persen ?: ($brutto > 0 ? round(($diskonNominal / $brutto) * 100, 2) : 0));
-            $netto = (float) ($k->netto_transaksikoran ?: max(0, $brutto - $diskonNominal));
-            $ppn = (float) ($k->ppn_transaksikoran ?? 0);
-            $materai = (float) ($k->materai_transaksikoran ?? 0);
-
-            Faktur::create([
-                'no_faktur'      => $k->nofakturkoran,
-                'no_order'       => $k->no_order,
-                'customer_id'    => $customer->id,
-                'sales_nama'     => $k->sales_iklankoran,
-                'kategori'       => 'iklan',
-                'tipe_faktur'    => 'reguler',
-                'tanggal_faktur' => $k->tanggal_transaksikoran ?? Carbon::today(),
-                'jatuh_tempo'    => Carbon::parse($k->tanggal_transaksikoran ?? Carbon::today())->addDays(14),
-                'materi_iklan'   => $k->materi_iklan,
-                'brutto'         => $brutto,
-                'diskon_persen'  => $diskonPersen,
-                'diskon_nominal' => $diskonNominal,
-                'netto'          => $netto,
-                'ppn_nominal'    => $ppn,
-                'materai'        => $materai,
-                'rincian_biaya'  => [
-                    [
-                        'item'     => ($k->materi_iklan ? $k->materi_iklan . ' - ' : '') . 'Iklan Koran ' . ($k->halaman_iklan ?? '') . ' (' . ($k->ukuran_iklan ?? 'Standar') . ') - Tgl Muat: ' . ($k->tanggal_muatkoran ?? '-'),
-                        'qty'      => $k->total_muatkoran ?: 1,
-                        'harga'    => (float) $k->harga_transaksikoran,
-                        'subtotal' => $tagihan,
-                    ]
-                ],
-                'total_tagihan'  => $tagihan,
-                'total_terbayar' => $terbayar,
-                'sisa_piutang'   => $piutang,
-                'status'         => $status,
-                'created_by'     => 1,
-                'catatan'        => 'Sinkronisasi otomatis Front Office Iklan Koran (HU. Priangan)',
-            ]);
+            \App\Services\FakturSyncService::syncFromTransaksi($k, 'koran');
         }
 
-        // 2. Sinkronisasi Iklan Online
-        $onlines = TransaksiOnline::whereNotNull('nofakturonline')
+        // 3. Sinkronisasi Iklan Online mandiri (kecualikan anak paket)
+        $onlines = TransaksiOnline::with('pelanggan')
+            ->whereNull('paket_id')
+            ->whereNotNull('nofakturonline')
             ->where('nofakturonline', '!=', '')
             ->whereNotIn('nofakturonline', $existingNos)
             ->get();
 
         foreach ($onlines as $o) {
-            $customer = Customer::firstOrCreate(
-                ['nama_customer' => $o->nama_pemasangonline ?: 'Customer Iklan Online'],
-                [
-                    'alamat' => $o->alamat_pemasangonline,
-                    'tipe'   => 'iklan',
-                ]
-            );
-
-            $tagihan = (float) ($o->totaltagihan_transaksionline ?: $o->harga_transaksionline);
-            $terbayar = (float) ($o->jumlahbayar_transaksionline ?? 0);
-            $piutang = (float) ($o->piutang_transaksionline ?? max(0, $tagihan - $terbayar));
-            $status = $piutang <= 0 ? 'lunas' : ($terbayar > 0 ? 'cicilan' : 'belum_bayar');
-
-            Faktur::create([
-                'no_faktur'      => $o->nofakturonline,
-                'customer_id'    => $customer->id,
-                'sales_nama'     => $o->sales_iklanonline,
-                'kategori'       => 'iklan',
-                'tipe_faktur'    => 'reguler',
-                'tanggal_faktur' => $o->tanggal_transaksionline ?? Carbon::today(),
-                'jatuh_tempo'    => Carbon::parse($o->tanggal_transaksionline ?? Carbon::today())->addDays(14),
-                'rincian_biaya'  => [
-                    [
-                        'item'     => 'Iklan Portal Online (' . ($o->portal_iklanonline ?? 'Portal Web') . ')',
-                        'qty'      => $o->total_muatiklanonline ?: 1,
-                        'harga'    => (float) $o->harga_transaksionline,
-                        'subtotal' => $tagihan,
-                    ]
-                ],
-                'total_tagihan'  => $tagihan,
-                'total_terbayar' => $terbayar,
-                'sisa_piutang'   => $piutang,
-                'status'         => $status,
-                'created_by'     => 1,
-                'catatan'        => 'Sinkronisasi otomatis Front Office Iklan Online',
-            ]);
+            \App\Services\FakturSyncService::syncFromTransaksi($o, 'online');
         }
 
-        // 3. Sinkronisasi Priangan TV
-        $priangans = TransaksiPriangan::whereNotNull('nofakturpriangan')
+        // 4. Sinkronisasi Priangan TV mandiri (kecualikan anak paket)
+        $priangans = TransaksiPriangan::with('pelanggan')
+            ->whereNull('paket_id')
+            ->whereNotNull('nofakturpriangan')
             ->where('nofakturpriangan', '!=', '')
             ->whereNotIn('nofakturpriangan', $existingNos)
             ->get();
 
         foreach ($priangans as $p) {
-            $customer = Customer::firstOrCreate(
-                ['nama_customer' => $p->nama_pemasangpriangan ?: 'Customer Priangan TV'],
-                [
-                    'alamat' => $p->alamat_pemasangpriangan,
-                    'tipe'   => 'iklan',
-                ]
-            );
-
-            $tagihan = (float) ($p->totaltagihan_transaksipriangan ?: $p->harga_transaksipriangan);
-            $terbayar = (float) ($p->jumlahbayar_transaksipriangan ?? 0);
-            $piutang = (float) ($p->piutang_transaksipriangan ?? max(0, $tagihan - $terbayar));
-            $status = $piutang <= 0 ? 'lunas' : ($terbayar > 0 ? 'cicilan' : 'belum_bayar');
-
-            Faktur::create([
-                'no_faktur'      => $p->nofakturpriangan,
-                'customer_id'    => $customer->id,
-                'sales_nama'     => $p->sales_iklanpriangan,
-                'kategori'       => 'iklan',
-                'tipe_faktur'    => 'reguler',
-                'tanggal_faktur' => $p->tanggal_transaksipriangan ?? Carbon::today(),
-                'jatuh_tempo'    => Carbon::parse($p->tanggal_transaksipriangan ?? Carbon::today())->addDays(14),
-                'rincian_biaya'  => [
-                    [
-                        'item'     => 'Iklan Siaran Priangan TV',
-                        'qty'      => $p->total_muatiklanpriangan ?: 1,
-                        'harga'    => (float) $p->harga_transaksipriangan,
-                        'subtotal' => $tagihan,
-                    ]
-                ],
-                'total_tagihan'  => $tagihan,
-                'total_terbayar' => $terbayar,
-                'sisa_piutang'   => $piutang,
-                'status'         => $status,
-                'created_by'     => 1,
-                'catatan'        => 'Sinkronisasi otomatis Front Office Priangan TV',
-            ]);
+            \App\Services\FakturSyncService::syncFromTransaksi($p, 'tv');
         }
     }
 
@@ -425,6 +321,9 @@ class FakturController extends Controller
 
         // Eksekusi data faktur
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(15)->withQueryString();
+        $installmentMap = app(AccountingService::class)->buildFakturInstallmentMap(
+            $fakturs->pluck('no_faktur')->all()
+        );
 
         // Metrik Ringkas KPI Iklan
         $baseIklan = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'iklan'), $holdContext);
@@ -460,7 +359,8 @@ class FakturController extends Controller
             'statusSubmenu',
             'dariTanggal',
             'sampaiTanggal',
-            'heldOpenDates'
+            'heldOpenDates',
+            'installmentMap'
         ));
     }
 
@@ -796,10 +696,27 @@ class FakturController extends Controller
         ])->findOrFail($id);
 
         $holdContext = $this->getAccountingHoldContext();
-        $isHeldByAccounting = app(AccountingService::class)->isFakturHeldByAccounting($faktur, $holdContext);
+        $accountingService = app(AccountingService::class);
+        $isHeldByAccounting = $accountingService->isFakturHeldByAccounting($faktur, $holdContext);
         $heldOpenDates = $holdContext['held_dates'];
+        $installmentSummary = $accountingService->buildFakturInstallmentMap([$faktur->no_faktur])[$faktur->no_faktur] ?? [
+            'total_count'         => 0,
+            'pulled_count'        => 0,
+            'unpulled_count'      => 0,
+            'pulled_nominal'      => 0,
+            'unpulled_nominal'    => 0,
+            'pending_bsk_count'   => 0,
+            'pending_bsk_nominal' => 0,
+            'items'               => [],
+            'pending_bsk_items'   => [],
+        ];
 
-        return view('pages.keuangan.faktur.show', compact('faktur', 'isHeldByAccounting', 'heldOpenDates'));
+        return view('pages.keuangan.faktur.show', compact(
+            'faktur',
+            'isHeldByAccounting',
+            'heldOpenDates',
+            'installmentSummary'
+        ));
     }
 
     /**
@@ -1195,6 +1112,9 @@ class FakturController extends Controller
         }
 
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(12)->withQueryString();
+        $installmentMap = app(AccountingService::class)->buildFakturInstallmentMap(
+            $fakturs->pluck('no_faktur')->all()
+        );
 
         $baseSirkulasi = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'sirkulasi'), $holdContext);
         $totalSirkulasiCount    = (clone $baseSirkulasi)->count();
@@ -1218,7 +1138,8 @@ class FakturController extends Controller
             'piutangCount',
             'susulanCount',
             'insidentilCount',
-            'heldOpenDates'
+            'heldOpenDates',
+            'installmentMap'
         ));
     }
 
@@ -1257,6 +1178,9 @@ class FakturController extends Controller
         }
 
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(12)->withQueryString();
+        $installmentMap = app(AccountingService::class)->buildFakturInstallmentMap(
+            $fakturs->pluck('no_faktur')->all()
+        );
 
         $baseSusulan = $this->applyAccountingHoldGuard(
             Faktur::where('kategori', 'sirkulasi')->where('tipe_faktur', 'susulan'),
@@ -1270,6 +1194,7 @@ class FakturController extends Controller
 
         return view('pages.keuangan.faktur.sirkulasi.susulan', compact(
             'fakturs',
+            'installmentMap',
             'totalSusulanCount',
             'totalSusulanTagihan',
             'totalSusulanTerbayar',
@@ -1713,6 +1638,9 @@ class FakturController extends Controller
         }
 
         $fakturs = $query->latest('tanggal_faktur')->latest('id')->paginate(12)->withQueryString();
+        $installmentMap = app(AccountingService::class)->buildFakturInstallmentMap(
+            $fakturs->pluck('no_faktur')->all()
+        );
 
         $baseInsidentil = $this->applyAccountingHoldGuard(
             Faktur::where('kategori', 'sirkulasi')->where('tipe_faktur', 'insidentil'),

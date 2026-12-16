@@ -491,8 +491,19 @@ class InkasoController extends Controller
             }
 
             $nominal = (float) $request->nominal_setoran;
-            if ($nominal > (float) $faktur->sisa_piutang) {
-                return back()->with('error', 'Nominal setoran (Rp ' . number_format($nominal, 0, ',', '.') . ') melebihi sisa piutang faktur (Rp ' . number_format($faktur->sisa_piutang, 0, ',', '.') . ').');
+            $pendingApprovedBsk = (float) SetoranInkasoLapangan::where('faktur_id', $faktur->id)
+                ->where('status_approval', 'approved')
+                ->whereHas('kasMasuk', function ($km) {
+                    $km->where(function ($q) {
+                        $q->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting');
+                    })->where(function ($q) {
+                        $q->where('status_void', false)->orWhereNull('status_void');
+                    });
+                })
+                ->sum('nominal_titipan');
+            $availableSisaPiutang = max(0, (float) $faktur->sisa_piutang - $pendingApprovedBsk);
+            if ($nominal > $availableSisaPiutang) {
+                return back()->with('error', 'Nominal setoran (Rp ' . number_format($nominal, 0, ',', '.') . ') melebihi sisa piutang efektif faktur (Rp ' . number_format($availableSisaPiutang, 0, ',', '.') . ').');
             }
 
             $userId = Auth::id() ?? 1;
@@ -537,7 +548,7 @@ class InkasoController extends Controller
                 $faktur->status = 'lunas';
                 $statusSelesai = true;
             } else {
-                $faktur->status = 'belum_bayar';
+                $faktur->status = 'cicilan';
             }
             $faktur->save();
             \App\Services\FakturSyncService::syncPaymentBackToSource($faktur);
@@ -949,7 +960,23 @@ class InkasoController extends Controller
 
         // Ringkasan KPI Mobile Hari Ini
         $allTugasBelumSelesai = $tagihanAktif->concat($suratTugasMenunggu);
-        $totalTargetPiutang = (float) $allTugasBelumSelesai->sum(fn ($t) => $t->faktur->sisa_piutang ?? 0);
+        $approvedUnpulledByFaktur = SetoranInkasoLapangan::where('status_approval', 'approved')
+            ->whereHas('kasMasuk', function ($km) {
+                $km->where(function ($q) {
+                    $q->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting');
+                })->where(function ($q) {
+                    $q->where('status_void', false)->orWhereNull('status_void');
+                });
+            })
+            ->get()
+            ->groupBy('faktur_id')
+            ->map(fn ($items) => (float) $items->sum('nominal_titipan'));
+
+        $totalTargetPiutang = (float) $allTugasBelumSelesai->sum(function ($t) use ($approvedUnpulledByFaktur) {
+            $sisaDb = (float) ($t->faktur->sisa_piutang ?? 0);
+            $unpulled = (float) ($approvedUnpulledByFaktur->get($t->faktur_id) ?? 0);
+            return max(0, $sisaDb - $unpulled);
+        });
         $totalFakturDitugaskan = $allTugasBelumSelesai->count();
         $totalTerkumpulHariIni = (float) $setoranHariIni->where('status_approval', 'approved')->sum('nominal_titipan');
         $totalPendingKasirHariIni = (float) $setoranHariIni->where('status_approval', 'pending')->sum('nominal_titipan');
@@ -1094,8 +1121,20 @@ class InkasoController extends Controller
                 return back()->with('error', "Faktur {$faktur->no_faktur} sudah memiliki bukti setoran pending ({$existingPendingBsk->no_bsk}) sebesar Rp " . number_format($existingPendingBsk->nominal_titipan, 0, ',', '.') . " yang sedang menunggu approval kasir. Harap setorkan ke kasir terlebih dahulu.");
             }
 
-            if ($nominalBayar > (float) $faktur->sisa_piutang) {
-                return back()->with('error', "Nominal pembayaran (Rp " . number_format($nominalBayar, 0, ',', '.') . ") melebihi sisa piutang faktur (Rp " . number_format($faktur->sisa_piutang, 0, ',', '.') . ").");
+            $pendingApprovedBsk = (float) SetoranInkasoLapangan::where('faktur_id', $faktur->id)
+                ->where('status_approval', 'approved')
+                ->whereHas('kasMasuk', function ($km) {
+                    $km->where(function ($q) {
+                        $q->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting');
+                    })->where(function ($q) {
+                        $q->where('status_void', false)->orWhereNull('status_void');
+                    });
+                })
+                ->sum('nominal_titipan');
+            $availableSisaPiutang = max(0, (float) $faktur->sisa_piutang - $pendingApprovedBsk);
+
+            if ($nominalBayar > $availableSisaPiutang) {
+                return back()->with('error', "Nominal pembayaran (Rp " . number_format($nominalBayar, 0, ',', '.') . ") melebihi sisa piutang efektif faktur (Rp " . number_format($availableSisaPiutang, 0, ',', '.') . ").");
             }
 
             $noBsk = SetoranInkasoLapangan::generateNoBsk();
@@ -1179,8 +1218,20 @@ class InkasoController extends Controller
             $nominalBaru = (float) $request->nominal_bayar;
             $nominalLama = (float) $setoran->nominal_titipan;
 
-            if ($nominalBaru > (float) $faktur->sisa_piutang) {
-                return back()->with('error', "Nominal pembayaran (Rp " . number_format($nominalBaru, 0, ',', '.') . ") melebihi sisa piutang faktur (Rp " . number_format($faktur->sisa_piutang, 0, ',', '.') . ").");
+            $pendingApprovedBsk = (float) SetoranInkasoLapangan::where('faktur_id', $faktur->id)
+                ->where('status_approval', 'approved')
+                ->whereHas('kasMasuk', function ($km) {
+                    $km->where(function ($q) {
+                        $q->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting');
+                    })->where(function ($q) {
+                        $q->where('status_void', false)->orWhereNull('status_void');
+                    });
+                })
+                ->sum('nominal_titipan');
+            $availableSisaPiutang = max(0, (float) $faktur->sisa_piutang - $pendingApprovedBsk);
+
+            if ($nominalBaru > $availableSisaPiutang) {
+                return back()->with('error', "Nominal pembayaran (Rp " . number_format($nominalBaru, 0, ',', '.') . ") melebihi sisa piutang efektif faktur (Rp " . number_format($availableSisaPiutang, 0, ',', '.') . ").");
             }
 
             $setoran->update([
@@ -1211,7 +1262,7 @@ class InkasoController extends Controller
     public function showSuratPenugasan(Request $request, string $noSuratGrup)
     {
         $user = Auth::user();
-        $isAdminOrFaktur = $user && $user->hasRole('faktur', 'keuangan', 'admin_keuangan', 'administrator');
+        $isAdminOrFaktur = $user && $user->hasRole('faktur', 'keuangan', 'admin_keuangan', 'administrator', 'kepala_divisi', 'kasir');
 
         $query = PenugasanInkaso::with(['faktur.customer', 'petugas', 'setoranLapangan']);
 
@@ -1368,7 +1419,7 @@ class InkasoController extends Controller
                     'status_tugas'     => 'selesai',
                     'hasil_kunjungan'  => $tugas->hasil_kunjungan ?? $hasilKunjungan,
                     'keterangan_hasil' => $tugas->keterangan_hasil
-                        ?? "Surat penugasan {$noSuratGrup} disimpan oleh petugas. Terkumpul/BSK: Rp " . number_format($totalTerkumpul, 0, ',', '.'),
+                        ?? "Surat penugasan {$noSuratGrup} disimpan oleh petugas. Terkumpul/BSK: Rp " . number_format((float) $tugas->nominal_terkumpul, 0, ',', '.'),
                     'tanggal_lapor'    => now()->toDateString(),
                 ]);
             }

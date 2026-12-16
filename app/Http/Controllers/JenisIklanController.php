@@ -36,9 +36,9 @@ class JenisIklanController extends Controller
 
         $stats = [
             'total'  => JenisIklan::count(),
-            'koran'  => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->where('kode', 'like', '%KORAN%'))->count(),
-            'online' => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->where('kode', 'like', '%ONLINE%'))->count(),
-            'tv'     => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->where('kode', 'like', '%TV%'))->count(),
+            'koran'  => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->whereIn('kode', ['KRN', 'KORAN'])->orWhere('kode', 'like', '%KORAN%'))->count(),
+            'online' => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->whereIn('kode', ['ONL', 'ONLINE'])->orWhere('kode', 'like', '%ONLINE%'))->count(),
+            'tv'     => JenisIklan::whereHas('kategoriMedia', fn ($q) => $q->whereIn('kode', ['PTV', 'TV'])->orWhere('kode', 'like', '%TV%'))->count(),
         ];
 
         return view('pages.iklan.master.jenis_iklan.index', compact('jenisList', 'kategoriList', 'stats'));
@@ -95,7 +95,8 @@ class JenisIklanController extends Controller
             $tarifClean = 0;
         }
 
-        $modeWarna = $request->mode_warna ?? (str_contains(strtoupper($kategori->kode), 'KORAN') ? 'BW' : 'FC');
+        $kodeCatUpper = strtoupper((string) $kategori->kode);
+        $modeWarna = $request->mode_warna ?? (in_array($kodeCatUpper, ['KRN', 'KORAN'], true) || str_contains($kodeCatUpper, 'KORAN') ? 'BW' : 'FC');
 
         JenisIklan::create([
             'kategori_media_id' => $kategori->id,

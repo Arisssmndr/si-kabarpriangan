@@ -817,13 +817,6 @@
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Rekap</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('sirkulasi.jatah.tutup*'); @endphp
-                    <a href="{{ route('sirkulasi.jatah.tutup') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Tutup Data Sirkulasi</span>
-                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Cut-Off</span>
-                    </a>
-
                     @php
                         $isSub = request()->routeIs('accounting.sirkulasi.buka-data*');
                         $pendingSirkulasiCount = \Illuminate\Support\Facades\Schema::hasTable('memo_unlocks')
@@ -1210,13 +1203,6 @@
                     <a href="{{ route('kasir.penerimaan.sirkulasi') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Input Setoran Koran Agen</span>
-                    </a>
-
-                    @php $isInkasoSub = request()->routeIs('kasir.penerimaan.inkaso*'); @endphp
-                    <a href="{{ route('kasir.penerimaan.inkaso') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isInkasoSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Setoran Inkaso (Scan BSK)</span>
-                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">Scan</span>
                     </a>
 
                     @php $isSub = request()->routeIs('kasir.penerimaan.tunai*') || request()->routeIs('kasir.penerimaan.koran-sisa*'); @endphp
@@ -2425,20 +2411,6 @@
                         <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Rekap</span>
                     </a>
 
-                    @php $isSub = request()->routeIs('sirkulasi.jatah.tutup*'); @endphp
-                    <a href="{{ route('sirkulasi.jatah.tutup') }}" 
-                       :title="sidebarCollapsed ? 'Tutup Data Sirkulasi' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Tutup Data Sirkulasi</span>
-                        </div>
-                        <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full {{ $isSub ? 'bg-sky-100 text-[#0E527B]' : 'bg-white/15 text-white' }}">Cut-Off</span>
-                    </a>
-
                     @php
                         $isSub = request()->routeIs('accounting.sirkulasi.buka-data*');
                         $pendingSirkulasiCount = \Illuminate\Support\Facades\Schema::hasTable('memo_unlocks')
@@ -3152,20 +3124,6 @@
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Input Setoran Koran Agen</span>
                         </div>
-                    </a>
-
-                    @php $isSub = request()->routeIs('kasir.penerimaan.inkaso*'); @endphp
-                    <a href="{{ route('kasir.penerimaan.inkaso') }}" 
-                       :title="sidebarCollapsed ? 'Setoran Inkaso (Scan BSK)' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.5h16.5v15H3.75z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Setoran Inkaso (Scan BSK)</span>
-                        </div>
-                        <span x-show="!sidebarCollapsed" class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-amber-400 text-slate-900">Scan</span>
                     </a>
 
                     @php $isSub = request()->routeIs('kasir.penerimaan.tunai*') || request()->routeIs('kasir.penerimaan.koran-sisa*'); @endphp

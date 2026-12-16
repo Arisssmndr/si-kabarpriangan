@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Kontrol Anggaran &amp; Realisasi
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Budgeting
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Monitoring serapan pagu anggaran belanja terhadap realisasi pengeluaran kasir.
@@ -26,22 +23,18 @@
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Plafon RAB Resmi</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPlafonRab ?? 0, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Pagu bulanan {{ $bulanPilihan }}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pengajuan BP Disetujui</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalPagu, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Komitmen pengajuan &bull; Kas Keluar: Rp {{ number_format($totalRealisasi, 0, ',', '.') }}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Realisasi Beban GL Aktual</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($totalRealisasiGl ?? 0, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Jurnal Umum posted (Kasir + AP + LPJ + Penyusutan)</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Pagu RAB vs GL</span>
                 <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($sisaAnggaran, 0, ',', '.') }}</div>
-                <p class="text-xs text-slate-500 mt-1">Saldo tersedia setelah serapan GL</p>
             </div>
         </div>
 
@@ -97,10 +90,6 @@
         <!-- 4. Tabel Perbandingan Budget vs Actual per Bidang -->
         @if(!empty($rekapBidangBudget))
             <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <h2 class="text-base font-bold text-slate-900">Perbandingan RAB vs Realisasi Aktual GL per Bidang ({{ $bulanPilihan }})</h2>
-                    <span class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-2.5 py-0.5 rounded-md border border-kp-blue-200">Anggaran vs Realisasi</span>
-                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider">

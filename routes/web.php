@@ -108,7 +108,7 @@ Route::middleware(['auth', 'role:administrator'])->group(function () {
 // 2. DIVISI IKLAN (Koran, Online, Priangan TV)
 // Akses: Role Iklan, Kasir & Administrator
 // ==========================================
-Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
+Route::middleware(['auth', 'role:iklan,admin_iklan,kasir'])->group(function () {
     Route::get('/iklan/dashboard', [DashboardController::class, 'iklan'])->name('iklan.dashboard');
 
     // Master Data Terpadu Iklan
@@ -136,12 +136,12 @@ Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
 });
 
 // Detail Faktur Koran (Read-Only) dapat diakses oleh Role Iklan, Kasir, dan Accounting
-Route::middleware(['auth', 'role:iklan,kasir,accounting'])
+Route::middleware(['auth', 'role:iklan,admin_iklan,kasir,accounting'])
     ->get('/transaksikoran/{transaksikoran}', [TransaksiKoranController::class, 'show'])
     ->whereNumber('transaksikoran')
     ->name('transaksikoran.show');
 
-Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
+Route::middleware(['auth', 'role:iklan,admin_iklan,kasir'])->group(function () {
 
     // Modul Rekap Pracetak (Dummy Layout Sheet Harian per Tanggal Terbit)
     Route::get('/iklan/rekap-pracetak', [RekapPracetakController::class, 'index'])->name('iklan.rekap-pracetak.index');
@@ -160,9 +160,9 @@ Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
     Route::get('/pembayaran-iklan/{id}/kwitansi', [PembayaranIklanController::class, 'kwitansi'])->name('pembayaran-iklan.kwitansi');
 
     // Master Data Sales / Account Executive
+    Route::get('/master/sales-ae/generate-kode', [SalesAeController::class, 'generateKode'])->name('sales-ae.generate-kode');
     Route::resource('master/sales-ae', SalesAeController::class)->names('sales-ae');
     Route::patch('/master/sales-ae/{salesAe}/toggle-status', [SalesAeController::class, 'toggleStatus'])->name('sales-ae.toggle-status');
-    Route::get('/master/sales-ae/generate-kode', [SalesAeController::class, 'generateKode'])->name('sales-ae.generate-kode');
 
     // Master Data Kop Kota (Penempatan Halaman Koran & Wilayah Biro)
     Route::resource('master/kop-kota', KopKotaController::class)->names('kop-kota');
@@ -213,7 +213,7 @@ Route::middleware(['auth', 'role:iklan,kasir'])->group(function () {
 });
 
 // Laporan Umur Piutang (Aging Piutang) — Divisi Faktur, Keuangan, Iklan & Administrator
-Route::middleware(['auth', 'role:faktur,keuangan,iklan,kasir,administrator'])->group(function () {
+Route::middleware(['auth', 'role:faktur,keuangan,iklan,admin_iklan,kasir,administrator'])->group(function () {
     Route::get('/laporan/aging-piutang', [LaporanController::class, 'agingPiutang'])->name('laporan.aging-piutang');
     Route::get('/laporan/aging-piutang/cetak', [LaporanController::class, 'cetakAgingPiutang'])->name('laporan.aging-piutang.cetak');
 });
@@ -277,6 +277,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
 
         Route::get('/{id}', [FakturController::class, 'show'])->where('id', '[0-9]+')->name('show');
         Route::post('/{id}/bayar', [FakturController::class, 'catatPembayaran'])->where('id', '[0-9]+')->name('bayar');
+        Route::post('/{id}/update-oplah', [FakturController::class, 'updateOplah'])->where('id', '[0-9]+')->name('update-oplah');
         Route::get('/{id}/cetak', [FakturController::class, 'cetak'])->where('id', '[0-9]+')->name('cetak');
         Route::get('/{id}/surat-tugas', [FakturController::class, 'cetakSuratTugas'])->where('id', '[0-9]+')->name('surat-tugas');
     });
@@ -296,8 +297,8 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
     });
 
     // B. Modul Penagihan Lapangan (Inkaso)
-    // 1. Khusus Admin Faktur & Keuangan: Atur Penugasan & Daftar Faktur Lapangan Desktop
-    Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
+    // 1. Khusus Admin Faktur, Keuangan & Kasir: Atur Penugasan & Daftar Faktur Lapangan Desktop
+    Route::middleware('role:faktur,keuangan,admin_keuangan,kepala_divisi,kasir,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
         Route::get('/', [InkasoController::class, 'index'])->name('index');
         Route::post('/assign', [InkasoController::class, 'assign'])->name('assign');
         Route::post('/setoran', [InkasoController::class, 'storeSetoran'])->name('setoran.store');
@@ -309,7 +310,7 @@ Route::middleware(['auth', 'role:keuangan,admin_keuangan,faktur,anggaran,kasir,p
     });
 
     // 2. Khusus Petugas Inkaso (Mobile-First Lapangan): Terima Tugas, Tagihan Aktif & Setoran BSK
-    Route::middleware('role:petugas_inkaso,inkaso,faktur,keuangan,admin_keuangan,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
+    Route::middleware('role:petugas_inkaso,inkaso,faktur,keuangan,admin_keuangan,kepala_divisi,kasir,administrator')->prefix('inkaso')->name('inkaso.')->group(function () {
         Route::get('/live-sync', [InkasoController::class, 'liveSync'])->name('live-sync');
         Route::get('/mobile', [InkasoController::class, 'mobileIndex'])->name('mobile');
         Route::post('/penugasan/{id}/konfirmasi', [InkasoController::class, 'konfirmasiPenugasan'])->name('penugasan.konfirmasi');
@@ -521,6 +522,12 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::patch('/coa/{id}/saldo-awal', [AccountingPengaturanController::class, 'updateSaldoAwalCoa'])->name('coa.saldo-awal');
         Route::get('/mapping', [AccountingPengaturanController::class, 'accountMapping'])->name('mapping');
         Route::post('/mapping', [AccountingPengaturanController::class, 'updateAccountMapping'])->name('mapping.update');
+        Route::get('/master-gl', [AccountingPengaturanController::class, 'masterGl'])->name('master-gl');
+        Route::post('/master-gl/gab', [AccountingPengaturanController::class, 'storeGabMaster'])->name('master-gl.gab.store');
+        Route::put('/master-gl/gab/{id}', [AccountingPengaturanController::class, 'updateGabMaster'])->name('master-gl.gab.update');
+        Route::post('/master-gl/bagian', [AccountingPengaturanController::class, 'storeBagianMaster'])->name('master-gl.bagian.store');
+        Route::put('/master-gl/bagian/{id}', [AccountingPengaturanController::class, 'updateBagianMaster'])->name('master-gl.bagian.update');
+        Route::post('/master-gl/sub-akun', [AccountingPengaturanController::class, 'updateSubAkunConfig'])->name('master-gl.sub-akun.update');
         Route::get('/tarif-sirkulasi', [AccountingPengaturanController::class, 'tarifSirkulasi'])->name('tarif-sirkulasi');
         Route::post('/tarif-sirkulasi', [AccountingPengaturanController::class, 'updateTarifSirkulasi'])->name('tarif-sirkulasi.update');
         Route::get('/tutup-buku', [AccountingPengaturanController::class, 'tutupBuku'])->name('tutup-buku');
@@ -636,14 +643,17 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,admin_keuang
     Route::middleware(['kasir.shift'])->group(function () {
         // 2. Transaksi Kas Masuk (KI - Cash In)
         Route::get('/kasir/penerimaan/iklan', [KasirController::class, 'penerimaanIklan'])->name('kasir.penerimaan.iklan');
+        Route::get('/kasir/penerimaan/iklan/approve-inkaso', [KasirController::class, 'penerimaanIklanApproveInkaso'])->name('kasir.penerimaan.iklan.approve-inkaso');
         Route::post('/kasir/penerimaan/iklan', [KasirController::class, 'storePenerimaanIklan'])->name('kasir.penerimaan.iklan.store');
 
         Route::get('/kasir/penerimaan/sirkulasi', [KasirController::class, 'penerimaanSirkulasi'])->name('kasir.penerimaan.sirkulasi');
+        Route::get('/kasir/penerimaan/sirkulasi/approve-inkaso', [KasirController::class, 'penerimaanSirkulasiApproveInkaso'])->name('kasir.penerimaan.sirkulasi.approve-inkaso');
         Route::get('/kasir/penerimaan/sirkulasi/agen/{kodeAgen}', [KasirController::class, 'riwayatSirkulasiAgen'])->name('kasir.penerimaan.sirkulasi.riwayat');
         Route::post('/kasir/penerimaan/sirkulasi', [KasirController::class, 'storePenerimaanSirkulasi'])->name('kasir.penerimaan.sirkulasi.store');
 
-        // Verifikasi & Otorisasi Setoran Inkaso Lapangan (Scan Barcode BSK)
+        // Verifikasi & Otorisasi Setoran Inkaso Lapangan (Scan Barcode BSK - diakses dari Setoran Iklan / Sirkulasi)
         Route::get('/kasir/penerimaan/inkaso', [KasirController::class, 'penerimaanInkaso'])->name('kasir.penerimaan.inkaso');
+        Route::get('/kasir/penerimaan/inkaso/badge-counts', [KasirController::class, 'badgeCountsInkaso'])->name('kasir.penerimaan.inkaso.badge-counts');
         Route::post('/kasir/penerimaan/inkaso/scan-queue', [KasirController::class, 'stageBskScan'])->name('kasir.penerimaan.inkaso.scan-queue');
         Route::delete('/kasir/penerimaan/inkaso/{id}/scan-queue', [KasirController::class, 'unstageBskScan'])->name('kasir.penerimaan.inkaso.unstage');
         Route::post('/kasir/penerimaan/inkaso/approve-batch', [KasirController::class, 'approveSetoranInkasoBatch'])->name('kasir.penerimaan.inkaso.approve-batch');

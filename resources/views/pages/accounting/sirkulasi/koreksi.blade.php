@@ -58,11 +58,11 @@
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Nota CN</span>
                     <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">{{ number_format($stats['total_nota'] ?? 0, 0, ',', '.') }}</span>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+                <!-- <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
-                </div>
+                </div> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
@@ -70,11 +70,11 @@
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Akumulasi Nilai CN</span>
                     <span class="text-2xl font-bold text-kp-blue-700 mt-1 block font-mono tabular-nums">Rp {{ number_format($stats['total_nominal'] ?? 0, 0, ',', '.') }}</span>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
+                <!-- <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                </div>
+                </div> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
@@ -82,11 +82,11 @@
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">CN Langganan</span>
                     <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">Rp {{ number_format($stats['total_nominal_langganan'] ?? 0, 0, ',', '.') }}</span>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
+                <!-- <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-kp-blue-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
                     </svg>
-                </div>
+                </div> -->
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex items-center justify-between">
@@ -94,11 +94,11 @@
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">CN Eceran</span>
                     <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tabular-nums">Rp {{ number_format($stats['total_nominal_eceran'] ?? 0, 0, ',', '.') }}</span>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                <!-- <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
-                </div>
+                </div> -->
             </div>
         </div>
 
@@ -401,10 +401,7 @@
                 
                 <!-- Modal Header -->
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">Terbitkan Credit Note Retur Sirkulasi (CN-SIR)</h3>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Hitung terpisah sisa belum terbayar / retur Langganan dan Eceran sebelum masuk ke CN &amp; Jurnal Umum.</p>
-                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">Input Retur Sirkulasi</h3>
                     <button type="button" onclick="closeModalKoreksiSirkulasi()" 
                             class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer" 
                             title="Tutup">
@@ -419,11 +416,11 @@
                     @csrf
 
                     <div class="p-6 space-y-4 text-sm overflow-y-auto flex-1">
-                        <!-- Baris 1: No Bukti, Tgl Penerbitan CN, Periode Tagihan Bulan Lewat -->
+                        <!-- Baris 1: No Bukti, Tanggal, Periode -->
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
-                                    No. Bukti CN-SIR
+                                    No. Bukti
                                 </label>
                                 <input type="text" 
                                        name="nomor_bukti" 
@@ -434,7 +431,7 @@
 
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
-                                    Tanggal Jurnal / CN <span class="text-rose-500">*</span>
+                                    Tanggal <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="date" 
                                        name="tanggal" 
@@ -445,7 +442,7 @@
 
                             <div>
                                 <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
-                                    Periode Tagihan (Bulan Lalu)
+                                    Periode Tagihan
                                 </label>
                                 <input type="month" 
                                        name="periode_tagihan" 
@@ -455,10 +452,10 @@
                             </div>
                         </div>
 
-                        <!-- Baris 2: Pilih Agen (Searchable) -->
+                        <!-- Baris 2: Agen Sirkulasi -->
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
-                                Pilih Agen Sirkulasi <span class="text-rose-500">*</span>
+                                Agen Sirkulasi <span class="text-rose-500">*</span>
                             </label>
                             <select name="agen_id" 
                                     required 
@@ -475,44 +472,37 @@
                             </select>
                         </div>
 
-                        <!-- Info Saldo Piutang & Faktur Periode -->
-                        <div x-show="agenId" x-cloak class="px-4 py-3 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                        <!-- Info Saldo Piutang -->
+                        <div x-show="agenId" x-cloak class="px-4 py-2.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
                             <div>
-                                <span class="text-slate-600">Saldo Piutang Agen Saat Ini:</span>
+                                <span class="text-slate-600">Piutang:</span>
                                 <span class="font-mono tabular-nums font-bold text-kp-blue-700 ml-1" x-text="formatRp(saldoPiutang)">Rp 0</span>
                             </div>
                             <template x-if="fakturInfo">
                                 <div class="text-slate-700 font-mono tabular-nums">
                                     <span>Faktur: <strong x-text="fakturInfo.no_faktur"></strong></span>
                                     <span class="mx-1.5 text-slate-300">|</span>
-                                    <span>Terbayar Inkaso: <strong class="text-kp-blue-700" x-text="formatRp(fakturInfo.total_terbayar)"></strong></span>
+                                    <span>Terbayar: <strong class="text-kp-blue-700" x-text="formatRp(fakturInfo.total_terbayar)"></strong></span>
                                 </div>
                             </template>
                         </div>
 
-                        <!-- Info Kebijakan Nilai Langganan & Eceran -->
-                        <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                            <span>Cukup input jumlah <strong>Retur Langganan</strong> dan <strong>Retur Eceran</strong> (Insidentil, Perkenalan &amp; Gratis = <strong>Rp 0</strong>). Pos Jurnal dipisah terpisah.</span>
-                            <a href="{{ route('accounting.pengaturan.tarif-sirkulasi') }}" target="_blank" class="font-semibold text-kp-blue-700 hover:underline whitespace-nowrap">Atur Tarif Eksemplar &rarr;</a>
-                        </div>
-
-                        <!-- Kalkulator Terpisah: 1. LANGGANAN & 2. ECERAN (Tidak Disatukan) -->
+                        <!-- Input Retur Langganan & Eceran -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- Kartu 1: LANGGANAN -->
+                            <!-- Retur Langganan -->
                             <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3">
-                                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span class="text-sm font-bold text-slate-900">1. Retur Langganan</span>
-                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">Pos Jurnal Langganan</span>
+                                <div class="border-b border-slate-200 pb-2">
+                                    <span class="text-sm font-bold text-slate-900">Retur Langganan</span>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Retur (Eks) *</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah (Eks) <span class="text-rose-500">*</span></label>
                                         <input type="number" name="eksemplar_langganan" :value="returEksL" @input="setReturL($event.target.value)" min="0" placeholder="0"
                                                class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-rose-700 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600" />
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif / Eks (Config)</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif / Eks</label>
                                         <input type="number" name="harga_langganan" x-model.number="hargaL" readonly
                                                class="w-full h-11 px-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-700 cursor-not-allowed" />
                                     </div>
@@ -520,7 +510,7 @@
 
                                 <div>
                                     <button type="button" @click="baprL = !baprL" class="text-xs font-semibold text-kp-blue-700 hover:underline cursor-pointer">
-                                        <span x-text="baprL ? '− Sembunyikan hitung Kirim & Terjual' : '+ Hitung dari Kirim − Terjual (BAPR)'"></span>
+                                        <span x-text="baprL ? '− Tutup hitung selisih' : '+ Hitung selisih kirim & terjual'"></span>
                                     </button>
                                     <div x-show="baprL" x-cloak class="grid grid-cols-2 gap-2.5 mt-2 pt-2 border-t border-slate-200">
                                         <div>
@@ -542,33 +532,26 @@
                                     </template>
                                 </div>
 
-                                <div class="pt-2 border-t border-slate-200 space-y-1 text-xs">
-                                    <div class="flex justify-between text-slate-600">
-                                        <span>Perhitungan (<span class="font-mono" x-text="returEksL"></span> eks &times; <span class="font-mono" x-text="formatRp(hargaL)"></span>)</span>
-                                        <strong class="font-mono tabular-nums text-slate-800" x-text="formatRp(sisaRpL)"></strong>
-                                    </div>
-                                    <div class="flex justify-between text-sm font-bold text-kp-blue-700 pt-0.5">
-                                        <span>Nilai CN Langganan</span>
-                                        <span class="font-mono tabular-nums" x-text="formatRp(sisaRpL)"></span>
-                                    </div>
+                                <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-sm font-bold text-kp-blue-700">
+                                    <span>Subtotal</span>
+                                    <span class="font-mono tabular-nums" x-text="formatRp(sisaRpL)"></span>
                                 </div>
                             </div>
 
-                            <!-- Kartu 2: ECERAN -->
+                            <!-- Retur Eceran -->
                             <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-3">
-                                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
-                                    <span class="text-sm font-bold text-slate-900">2. Retur Eceran</span>
-                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-300">Pos Jurnal Eceran</span>
+                                <div class="border-b border-slate-200 pb-2">
+                                    <span class="text-sm font-bold text-slate-900">Retur Eceran</span>
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Retur (Eks) *</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah (Eks) <span class="text-rose-500">*</span></label>
                                         <input type="number" name="eksemplar_eceran" :value="returEksE" @input="setReturE($event.target.value)" min="0" placeholder="0"
                                                class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-rose-700 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600" />
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif / Eks (Config)</label>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif / Eks</label>
                                         <input type="number" name="harga_eceran" x-model.number="hargaE" readonly
                                                class="w-full h-11 px-3 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-700 cursor-not-allowed" />
                                     </div>
@@ -576,7 +559,7 @@
 
                                 <div>
                                     <button type="button" @click="baprE = !baprE" class="text-xs font-semibold text-kp-blue-700 hover:underline cursor-pointer">
-                                        <span x-text="baprE ? '− Sembunyikan hitung Kirim & Terjual' : '+ Hitung dari Kirim − Terjual (BAPR)'"></span>
+                                        <span x-text="baprE ? '− Tutup hitung selisih' : '+ Hitung selisih kirim & terjual'"></span>
                                     </button>
                                     <div x-show="baprE" x-cloak class="grid grid-cols-2 gap-2.5 mt-2 pt-2 border-t border-slate-200">
                                         <div>
@@ -598,66 +581,57 @@
                                     </template>
                                 </div>
 
-                                <div class="pt-2 border-t border-slate-200 space-y-1 text-xs">
-                                    <div class="flex justify-between text-slate-600">
-                                        <span>Perhitungan (<span class="font-mono" x-text="returEksE"></span> eks &times; <span class="font-mono" x-text="formatRp(hargaE)"></span>)</span>
-                                        <strong class="font-mono tabular-nums text-slate-800" x-text="formatRp(sisaRpE)"></strong>
-                                    </div>
-                                    <div class="flex justify-between text-sm font-bold text-kp-blue-700 pt-0.5">
-                                        <span>Nilai CN Eceran</span>
-                                        <span class="font-mono tabular-nums" x-text="formatRp(sisaRpE)"></span>
-                                    </div>
+                                <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-sm font-bold text-kp-blue-700">
+                                    <span>Subtotal</span>
+                                    <span class="font-mono tabular-nums" x-text="formatRp(sisaRpE)"></span>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Ringkasan Jurnal Terpisah Sebelum Disimpan ke CN -->
-                        <div class="p-4 bg-white border border-kp-blue-200 rounded-xl space-y-2">
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                                <div>
-                                    <span class="text-slate-500 block">Jurnal Retur Langganan</span>
-                                    <strong class="text-sm font-mono tabular-nums text-slate-900" x-text="formatRp(sisaRpL)">Rp 0</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">Jurnal Retur Eceran</span>
-                                    <strong class="text-sm font-mono tabular-nums text-slate-900" x-text="formatRp(sisaRpE)">Rp 0</strong>
-                                </div>
-                                <div>
-                                    <span class="text-slate-500 block">Total Retur (Eks)</span>
-                                    <strong class="text-sm font-mono tabular-nums text-slate-900"><span x-text="returEksL"></span> + <span x-text="returEksE"></span> = <span x-text="totalReturEks"></span> Eks</strong>
-                                </div>
-                                <div class="sm:text-right">
-                                    <span class="text-kp-blue-700 font-semibold block">Total Pengurang Piutang (CN)</span>
-                                    <strong class="text-base font-bold font-mono tabular-nums text-kp-blue-700" x-text="formatRp(totalRetur)">Rp 0</strong>
-                                </div>
+                        <!-- Ringkasan Total -->
+                        <div class="px-4 py-3 bg-white border border-kp-blue-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm">
+                            <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+                                <span>Langganan: <strong class="font-mono tabular-nums text-slate-900" x-text="formatRp(sisaRpL)">Rp 0</strong></span>
+                                <span class="text-slate-300">|</span>
+                                <span>Eceran: <strong class="font-mono tabular-nums text-slate-900" x-text="formatRp(sisaRpE)">Rp 0</strong></span>
+                                <span class="text-slate-300">|</span>
+                                <span>Total: <strong class="font-mono tabular-nums text-slate-900"><span x-text="totalReturEks"></span> Eks</strong></span>
+                            </div>
+                            <div class="font-bold font-mono tabular-nums text-base text-kp-blue-700">
+                                Total: <span x-text="formatRp(totalRetur)">Rp 0</span>
                             </div>
                         </div>
 
-                        <!-- Baris 4: Keterangan / No. BAPR -->
+                        <!-- Keterangan -->
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1.5 text-sm">
-                                Alasan / No. Berita Acara (BAPR) <span class="text-rose-500">*</span>
+                                Keterangan <span class="text-rose-500">*</span>
                             </label>
                             <textarea name="alasan" 
                                       rows="2" 
                                       required 
-                                      placeholder="Berita acara retur koran sisa edisi, selisih setoran inkaso bulan lalu..." 
-                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
+                                      placeholder="Catatan retur atau nomor berita acara..." 
+                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition resize-none"></textarea>
                         </div>
                     </div>
 
                     <!-- Modal Footer -->
-                    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
-                        <button type="button" 
-                                onclick="closeModalKoreksiSirkulasi()" 
-                                class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer">
-                            Batal
-                        </button>
-                        <button type="submit" 
-                                :disabled="totalRetur <= 0"
-                                class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition cursor-pointer shadow-xs">
-                            Simpan Retur (CN-SIR)
-                        </button>
+                    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                        <a href="{{ route('accounting.pengaturan.tarif-sirkulasi') }}" target="_blank" class="text-xs font-semibold text-kp-blue-700 hover:underline whitespace-nowrap">
+                            Atur Tarif &rarr;
+                        </a>
+                        <div class="flex items-center gap-2.5">
+                            <button type="button" 
+                                    onclick="closeModalKoreksiSirkulasi()" 
+                                    class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="submit" 
+                                    :disabled="totalRetur <= 0"
+                                    class="h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition cursor-pointer shadow-xs">
+                                Simpan Retur
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>

@@ -404,6 +404,25 @@ class PaketIklanController extends Controller
             ? ($salesAe->kode_ae === 'FO' ? 'Front Office (Loket Langsung)' : ($salesAe->kode_ae . ' - ' . $salesAe->nama_ae))
             : 'Front Office';
 
+        $komisiPersenReq   = (float) $request->input('komisi_persen', 0);
+        $komisiNomReq      = $cleanNum($request->input('komisi_nominal', 0));
+        if ($komisiNomReq <= 0 && $komisiPersenReq > 0 && $totalNetto > 0) {
+            $komisiNomReq = (int) round(($totalNetto * $komisiPersenReq) / 100);
+        } elseif ($komisiNomReq > 0 && $komisiPersenReq <= 0 && $totalNetto > 0) {
+            $komisiNomReq = min($totalNetto, $komisiNomReq);
+            $komisiPersenReq = round(($komisiNomReq / $totalNetto) * 100, 2);
+        }
+
+        $sisaDppInsentif  = max(0, $totalNetto - $komisiNomReq);
+        $insentifPersenReq = (float) $request->input('insentif_persen', 0);
+        $insentifNomReq    = $cleanNum($request->input('insentif_nominal', 0));
+        if ($insentifNomReq <= 0 && $insentifPersenReq > 0 && $sisaDppInsentif > 0) {
+            $insentifNomReq = (int) round(($sisaDppInsentif * $insentifPersenReq) / 100);
+        } elseif ($insentifNomReq > 0 && $insentifPersenReq <= 0 && $sisaDppInsentif > 0) {
+            $insentifNomReq = min($sisaDppInsentif, $insentifNomReq);
+            $insentifPersenReq = round(($insentifNomReq / $sisaDppInsentif) * 100, 2);
+        }
+
         $tglTransaksi = $request->input('tanggal_transaksi', now('Asia/Jakarta')->toDateString());
         $templateKode = $request->input('kode_template', 'CUSTOM');
         $namaPaket    = $request->input('nama_paket') ?: ('Paket Lintas Media (' . implode(' + ', $mediaTerpilih) . ')');
@@ -425,10 +444,10 @@ class PaketIklanController extends Controller
                 'sales_ae_id'       => $salesAe?->id,
                 'sales_nama'        => $salesNama,
                 'komisioner'        => $request->input('komisioner'),
-                'komisi_persen'     => (float) $request->input('komisi_persen', 0),
-                'komisi_nominal'    => $cleanNum($request->input('komisi_nominal', 0)),
-                'insentif_persen'   => (float) $request->input('insentif_persen', 0),
-                'insentif_nominal'  => $cleanNum($request->input('insentif_nominal', 0)),
+                'komisi_persen'     => $komisiPersenReq,
+                'komisi_nominal'    => $komisiNomReq,
+                'insentif_persen'   => $insentifPersenReq,
+                'insentif_nominal'  => $insentifNomReq,
                 'media_terpilih'    => $mediaTerpilih,
                 'nilai_brutto'      => $totalBrutto,
                 'diskon_persen'     => $diskonPersen,
@@ -471,7 +490,7 @@ class PaketIklanController extends Controller
                     'pelanggan_id'                => $pelangganId,
                     'nama_pemasangkoran'          => trim($request->nama_pemasang),
                     'nama_pic'                    => $request->input('nama_pic'),
-                    'alamat_pemasangkoran'        => $request->input('alamat_pemasang'),
+                    'alamat_pemasangkoran'        => $request->input('alamat_pemasang') ?: '-',
                     'id_iklankoran'               => $idIklanCtk,
                     'kategori_form'               => $katCtk,
                     'warna_iklan'                 => $request->input('ctk_warna', 'BW'),
@@ -559,7 +578,7 @@ class PaketIklanController extends Controller
                     'nama_pemasangonline'          => trim($request->nama_pemasang),
                     'nama_pic'                     => $request->input('nama_pic'),
                     'no_kontak_pemasang'           => $request->input('telepon_pemasang'),
-                    'alamat_pemasangonline'        => $request->input('alamat_pemasang'),
+                    'alamat_pemasangonline'        => $request->input('alamat_pemasang') ?: '-',
                     'id_iklanonline'               => $idIklanOnl,
                     'produk_jasa'                  => $request->input('onl_produk_jasa') ?: $namaPaket,
                     'sales_ae_id'                  => $salesAe?->id,
@@ -576,7 +595,7 @@ class PaketIklanController extends Controller
                     'file_materi'                  => $fileOnlPath,
                     'url_materi_iklan'             => $request->input('onl_url_materi'),
                     'catatan_redaksi'              => ($request->input('onl_catatan') ? $request->input('onl_catatan') . ' • ' : '') . "Bagian dari Paket {$noFakturPaket}",
-                    'harga_transaksionline'        => $oCalc['brutto'],
+                    'harga_transaksionline'        => $hargaSatuanOnl,
                     'diskon_transaksionline'       => $oCalc['diskon'],
                     'ppn_persen'                   => $ppnPersen,
                     'ppn_transaksionline'          => $oCalc['ppn'],
@@ -629,7 +648,7 @@ class PaketIklanController extends Controller
                     'nama_pemasangpriangan'          => trim($request->nama_pemasang),
                     'nama_pic'                       => $request->input('nama_pic'),
                     'no_telp'                        => $request->input('telepon_pemasang'),
-                    'alamat_pemasangpriangan'        => $request->input('alamat_pemasang'),
+                    'alamat_pemasangpriangan'        => $request->input('alamat_pemasang') ?: '-',
                     'id_iklanpriangan'               => $idIklanPtv,
                     'produk_jasa'                    => $request->input('ptv_produk_jasa') ?: $namaPaket,
                     'platforms_publikasi'            => $platformsPtv,
@@ -741,7 +760,15 @@ class PaketIklanController extends Controller
         $paket = PaketIklan::with(['transaksiCetak', 'transaksiOnline', 'transaksiTv'])->findOrFail($id);
 
         if ($paket->is_pulled_akuntansi) {
-            $msg = "Faktur Paket {$paket->no_faktur_paket} sudah dibukukan di Divisi Akuntansi (GL) dan tidak dapat dihapus. Gunakan prosedur Nota Kredit (Credit Note) Akuntansi.";
+            $msg = "Faktur Paket {$paket->nofaktur_paket} sudah dibukukan di Divisi Akuntansi (GL) dan tidak dapat dihapus. Gunakan prosedur Nota Kredit (Credit Note) Akuntansi.";
+            if (request()->wantsJson()) {
+                return response()->json(['status' => 'error', 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
+        }
+
+        if ((float) $paket->jumlah_bayar > 0) {
+            $msg = "Faktur Paket {$paket->nofaktur_paket} sudah memiliki pembayaran masuk (Rp " . number_format($paket->jumlah_bayar, 0, ',', '.') . ") dan tidak dapat dihapus langsung.";
             if (request()->wantsJson()) {
                 return response()->json(['status' => 'error', 'message' => $msg], 422);
             }
@@ -751,15 +778,18 @@ class PaketIklanController extends Controller
         DB::transaction(function () use ($paket) {
             if ($paket->transaksiCetak) {
                 $paket->transaksiCetak->jadwalMuat()->delete();
+                Sppi::where('media_type', 'koran')->where('transaksi_id', $paket->transaksiCetak->id)->delete();
                 $paket->transaksiCetak->delete();
             }
             if ($paket->transaksiOnline) {
+                Sppi::where('media_type', 'online')->where('transaksi_id', $paket->transaksiOnline->id)->delete();
                 $paket->transaksiOnline->delete();
             }
             if ($paket->transaksiTv) {
+                Sppi::where('media_type', 'priangan')->where('transaksi_id', $paket->transaksiTv->id)->delete();
                 $paket->transaksiTv->delete();
             }
-            FakturQrService::batalkanByNoFaktur($paket->nofaktur_paket, 'Paket dihapus');
+            FakturSyncService::deleteFaktur((string) $paket->nofaktur_paket);
             $paket->delete();
         });
 

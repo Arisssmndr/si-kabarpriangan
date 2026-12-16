@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Laporan Arus Kas (Cash Flow)
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Metode Langsung
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Penerimaan dan pengeluaran kas riil aktivitas operasi, investasi, dan pendanaan.
@@ -41,64 +38,60 @@
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Penerimaan Kas</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($penerimaanPelanggan, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">Bulan lalu: Rp {{ number_format($prevTotalKasMasuk, 0, ',', '.') }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pengeluaran Kas</span>
                 <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($pembayaranOperasional, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">Bulan lalu: Rp {{ number_format($prevTotalKasKeluar, 0, ',', '.') }}</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Kas Bersih Operasi</span>
                 <div class="text-2xl font-bold {{ $arusKasOperasi >= 0 ? 'text-kp-blue-700' : 'text-rose-700' }} mt-1 font-mono tabular-nums">Rp {{ number_format($arusKasOperasi, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-500 mt-1 block">Arus kas operasi bersih</span>
             </div>
             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Akhir Kas &amp; Bank</span>
                 <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</div>
-                <span class="text-xs text-slate-500 mt-1 block font-mono tabular-nums">Awal: Rp {{ number_format($saldoAwalKas, 0, ',', '.') }}</span>
             </div>
         </div>
 
         <!-- 3. Filter Periode Mandiri (Palet 60-30-10) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <form method="GET" action="{{ route('accounting.laporan.arus-kas') }}" id="filterForm" class="flex flex-col sm:flex-row sm:items-end gap-3 w-full sm:w-auto">
-                <div class="w-full sm:w-auto">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode Laporan</label>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col xl:flex-row xl:items-end justify-between gap-3">
+            <form method="GET" action="{{ route('accounting.laporan.arus-kas') }}" id="filterForm" class="flex flex-col sm:flex-row sm:items-end gap-3">
+                <div class="w-full sm:w-48">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Periode</label>
                     <input type="month" 
                            name="periode" 
                            id="inputPeriode"
                            value="{{ $periode }}" 
-                           class="w-full sm:w-56 h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
+                           class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs" />
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
-                    <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
+                    <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
                         Terapkan
                     </button>
                     <button type="button" onclick="setBulan('{{ date('Y-m') }}')"
-                            class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer {{ $periode === date('Y-m') ? 'font-bold bg-slate-200' : '' }}">
+                            class="h-10 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer whitespace-nowrap {{ $periode === date('Y-m') ? 'font-bold bg-slate-200' : '' }}">
                         Bulan Ini
                     </button>
                     <button type="button" onclick="setBulan('{{ date('Y-m', strtotime('-1 month')) }}')"
-                            class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer {{ $periode === date('Y-m', strtotime('-1 month')) ? 'font-bold bg-slate-200' : '' }}">
+                            class="h-10 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer whitespace-nowrap {{ $periode === date('Y-m', strtotime('-1 month')) ? 'font-bold bg-slate-200' : '' }}">
                         Bulan Lalu
                     </button>
-                    <a href="{{ route('accounting.laporan.arus-kas') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
+                    <a href="{{ route('accounting.laporan.arus-kas') }}" class="h-10 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
                         Reset
                     </a>
                 </div>
             </form>
 
             <!-- Navigasi Tab Sederhana -->
-            <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+            <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl shrink-0 self-start xl:self-auto">
                 <button type="button" @click="tab = 'laporan'" 
                         :class="tab === 'laporan' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                        class="px-3.5 py-2 text-xs sm:text-sm rounded-lg transition cursor-pointer">
+                        class="px-3.5 py-2 text-xs sm:text-sm rounded-lg transition cursor-pointer whitespace-nowrap">
                     Laporan Komparatif
                 </button>
                 <button type="button" @click="tab = 'transaksi'" 
                         :class="tab === 'transaksi' ? 'bg-white text-slate-900 font-bold shadow-2xs' : 'text-slate-600 hover:text-slate-900 font-semibold'"
-                        class="px-3.5 py-2 text-xs sm:text-sm rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                        class="px-3.5 py-2 text-xs sm:text-sm rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
                     <span>Rincian Mutasi</span>
                     <span class="px-1.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">
                         {{ count($transaksiMasuk) + count($transaksiKeluar) }}
@@ -437,8 +430,9 @@
                 [''],
                 ['II. ARUS KAS DARI AKTIVITAS INVESTASI & PENDANAAN', '', '', ''],
                 ['Pembelian Aset Tetap & Mesin Cetak', '-{{ $pembelianAsetTetap }}', '-{{ $prevPembelianAset }}', '{{ (-$pembelianAsetTetap) - (-$prevPembelianAset) }}'],
-                ['Aktivitas Modal Saham & Pendanaan', '{{ $aktivitasPendanaan ?? 0 }}', '{{ $prevAktivitasPendanaan ?? 0 }}', '{{ ($aktivitasPendanaan ?? 0) - ($prevAktivitasPendanaan ?? 0) }}'],
-                ['Arus Kas Bersih Investasi & Pendanaan', '{{ $arusKasInvestasi }}', '{{ $prevArusKasInvestasi }}', '{{ $arusKasInvestasi - $prevArusKasInvestasi }}'],
+                ['Aktivitas Modal Saham & Pendanaan', '{{ $arusKasPendanaan ?? 0 }}', '{{ $prevArusKasPendanaan ?? 0 }}', '{{ ($arusKasPendanaan ?? 0) - ($prevArusKasPendanaan ?? 0) }}'],
+                ['Pelepasan Aset Tetap', '{{ $pelepasanAsetTetap ?? 0 }}', '{{ $prevPelepasanAset ?? 0 }}', '{{ ($pelepasanAsetTetap ?? 0) - ($prevPelepasanAset ?? 0) }}'],
+                ['Arus Kas Bersih Investasi & Pendanaan', '{{ ($arusKasInvestasi ?? 0) + ($arusKasPendanaan ?? 0) }}', '{{ ($prevArusKasInvestasi ?? 0) + ($prevArusKasPendanaan ?? 0) }}', '{{ (($arusKasInvestasi ?? 0) + ($arusKasPendanaan ?? 0)) - (($prevArusKasInvestasi ?? 0) + ($prevArusKasPendanaan ?? 0)) }}'],
                 [''],
                 ['III. REKONSILIASI KAS & BANK', '', '', ''],
                 ['Saldo Kas Awal Periode', '{{ $saldoAwalKas }}', '{{ $prevSaldoAwalKas }}', '{{ $saldoAwalKas - $prevSaldoAwalKas }}'],

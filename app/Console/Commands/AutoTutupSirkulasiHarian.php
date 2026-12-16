@@ -35,16 +35,17 @@ class AutoTutupSirkulasiHarian extends Command
      */
     public function handle(): int
     {
-        $targetDate = $this->option('date') ?: Carbon::today()->toDateString();
+        $tz = config('app.timezone', 'Asia/Jakarta');
+        $targetDate = $this->option('date') ?: Carbon::today($tz)->toDateString();
         $force = (bool) $this->option('force');
         $jamCutoff = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
-        $currentTime = Carbon::now()->format('H:i');
+        $currentTime = Carbon::now($tz)->format('H:i');
 
         $this->info("Menjalankan tugas auto-cutoff penjualan sirkulasi harian untuk edisi {$targetDate}...");
         $this->info("Batas jam cutoff sirkulasi: {$jamCutoff} WIB (Waktu server saat ini: {$currentTime} WIB)");
 
         // Jika hari ini dan tidak ada flag force, cek apakah sudah mencapai jam cutoff
-        if (!$force && $targetDate === Carbon::today()->toDateString() && $currentTime < $jamCutoff) {
+        if (!$force && $targetDate === Carbon::today($tz)->toDateString() && $currentTime < $jamCutoff) {
             $this->warn("Belum mencapai jam cutoff sirkulasi ({$jamCutoff} WIB). Proses dibatalkan. Gunakan --force jika ingin menutup paksa.");
             return Command::SUCCESS;
         }
@@ -52,9 +53,9 @@ class AutoTutupSirkulasiHarian extends Command
         // Cek apakah ada Memo Unlock yang sedang OPEN dan APPROVED oleh Akuntansi
         if (Schema::hasTable('memo_unlocks')) {
             $hasApprovedMemo = MemoUnlock::whereDate('tanggal_target', $targetDate)
-                ->where('tujuan_divisi', 'sirkulasi')
+                ->forDivision('sirkulasi')
                 ->where('status', 'OPEN')
-                ->whereIn('status_akuntansi', ['APPROVED', 'DISETUJUI', 'TERKIRIM'])
+                ->whereIn('status_akuntansi', array_merge(MemoUnlock::approvedAccountingStatuses(), ['TERKIRIM']))
                 ->exists();
 
             if ($hasApprovedMemo) {

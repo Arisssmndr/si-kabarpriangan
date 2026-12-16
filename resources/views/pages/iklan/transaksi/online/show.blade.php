@@ -5,8 +5,8 @@
             $tot = (float) ($transaksi->totaltagihan_transaksionline ?? $transaksi->jumlah_yang_dibayar);
             $byr = (float) ($transaksi->jumlahbayar_transaksionline ?? 0);
             $isBatal = str_contains((string) $transaksi->catatan_redaksi, '[DIBATALKAN:');
-            $isTunai = ($transaksi->jenis_pembayaran === 'Tunai' || ($tot > 0 && $byr >= $tot));
-            $noPerkiraan = \App\Http\Controllers\LaporanController::resolveNoPerkiraan('online', $tot, $byr, (int) ($transaksi->pelanggan_id ?? $transaksi->id), $transaksi->jenis_pembayaran ?? null);
+            $isTunai = ($transaksi->skema_pembayaran === 'sekali_tayang' || $transaksi->skema_pembayaran === 'Tunai' || ($tot > 0 && $byr >= $tot));
+            $noPerkiraan = \App\Http\Controllers\LaporanController::resolveNoPerkiraan('online', $tot, $byr, (int) ($transaksi->pelanggan_id ?? $transaksi->id), $isTunai ? 'Tunai' : 'Kredit');
 
             if ($isBatal) {
                 $statusBayarLabel = 'Dibatalkan';

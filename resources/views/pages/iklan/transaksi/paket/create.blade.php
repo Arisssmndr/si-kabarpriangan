@@ -3639,11 +3639,12 @@
             .then(data => {
                 btn.disabled = false;
                 btn.innerText = 'Simpan & Pilih';
-                if (data.success && data.salesAe) {
+                const aeItem = data.salesAe || data.data;
+                if (data.success && aeItem) {
                     const sel = document.getElementById('sales_ae_id');
                     const opt = document.createElement('option');
-                    opt.value = data.salesAe.id;
-                    opt.text = `${data.salesAe.kode_ae} - ${data.salesAe.nama_ae}`;
+                    opt.value = aeItem.id;
+                    opt.text = `${aeItem.kode_ae} - ${aeItem.nama_ae}`;
                     opt.selected = true;
                     sel.appendChild(opt);
                     closeModalSalesAeBaru();

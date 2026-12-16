@@ -68,35 +68,25 @@
         @endif
 
         <!-- Ringkasan KPI Keagenan (60-30-10) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Mitra Agen</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ $stats['total_agen'] }}</p>
-                <span class="text-xs text-slate-500 mt-1 block">Terdaftar di sistem</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Agen Besar (11)</span>
                 <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ $stats['agen_besar'] }}</p>
-                <span class="text-xs text-slate-500 mt-1 block">Tarif Rp 2.800</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sub Agen / Kios (99)</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ $stats['sub_agen'] }}</p>
-                <span class="text-xs text-slate-500 mt-1 block">Tarif Konsinyasi Rp 3.000</span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Non-Aktif (00)</span>
                 <p class="text-2xl font-bold text-slate-500 mt-1 font-mono tabular-nums">{{ $stats['nonaktif'] }}</p>
-                <span class="text-xs text-slate-500 mt-1 block">Terkunci jatah</span>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Piutang</span>
-                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">Rp {{ number_format($stats['total_piutang'], 0, ',', '.') }}</p>
-                <span class="text-xs text-slate-500 mt-1 block">Piutang berjalan koran</span>
             </div>
         </div>
 

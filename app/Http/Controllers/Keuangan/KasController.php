@@ -233,12 +233,13 @@ class KasController extends Controller
 
         $penugasanInkasoList = $inkasoQuery->latest('tanggal_tugas')->get();
 
-        $totalTargetInkaso = (float) $penugasanInkasoList->sum(fn($p) => $p->faktur ? (float) $p->faktur->total_tagihan : 0);
+        $uniqueFakturs = $penugasanInkasoList->pluck('faktur')->filter()->unique('id');
+        $totalTargetInkaso = (float) $uniqueFakturs->sum('total_tagihan');
         $totalTertagihInkaso = (float) $penugasanInkasoList->sum(fn($p) => (float) $p->pembayaran->sum('nominal_bayar'));
-        $totalSisaPiutangInkaso = (float) $penugasanInkasoList->sum(fn($p) => $p->faktur ? (float) $p->faktur->sisa_piutang : 0);
+        $totalSisaPiutangInkaso = (float) $uniqueFakturs->sum('sisa_piutang');
         $persenTertagih = $totalTargetInkaso > 0 ? round(($totalTertagihInkaso / $totalTargetInkaso) * 100, 1) : 0;
 
-        $daftarPetugas = User::where('role', 'petugas_inkaso')->orWhere('role', 'administrator')->orderBy('name')->get();
+        $daftarPetugas = User::whereIn('role', ['petugas_inkaso', 'inkaso', 'administrator'])->orderBy('name')->get();
 
         return view('pages.keuangan.kas.laporan-terpadu', compact(
             'tab',

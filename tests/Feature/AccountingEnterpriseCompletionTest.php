@@ -602,7 +602,7 @@ class AccountingEnterpriseCompletionTest extends TestCase
 
         $resBudget = $this->actingAs($this->accountingUser)->get(route('accounting.beban.anggaran', ['bulan' => $bulan, 'divisi' => 'sekum']));
         $resBudget->assertStatus(200);
-        $resBudget->assertSee('Perbandingan RAB vs Realisasi Aktual GL per Bidang');
+        $resBudget->assertSee('Bidang / Cost Center');
     }
 
     public function test_cn_sirkulasi_splits_langganan_and_eceran_and_posts_to_gl_with_cross_month_billing(): void
