@@ -137,10 +137,10 @@ class BebanDanBankController extends Controller
                 return false;
             }
 
-            $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting);
-            $noUrutJurnal = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
             $noBuktiKk = (string) ($lockedKk->no_bkk ?: "BKK-{$lockedKk->id}");
-            $gabKk = ((string) $lockedKk->kode_bagian === '09') ? 'TR_B' : 'TR_L';
+            $gabKk = JurnalUmum::deriveKodeGab('kasir', 'auto', $noBuktiKk, (string) $lockedKk->kode_bagian);
+            $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting, $gabKk);
+            $noUrutJurnal = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
             $ketKk = trim((string) ($lockedKk->keterangan ?: ($lockedKk->diberikan_kepada ?: 'Beban Operasional')));
 
             $jurnal = JurnalUmum::create([

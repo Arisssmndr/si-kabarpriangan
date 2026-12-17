@@ -712,7 +712,7 @@ class PaketIklanController extends Controller
             DB::commit();
 
             return redirect()->route('transaksipaket.show', $paket->id)
-                ->with('success', "Paket Iklan {$paket->nofaktur_paket} berhasil disimpan dan terjadwal lintas media!");
+                ->with('success', "Paket Iklan {$paket->nofaktur_paket} berhasil disimpan.");
         } catch (\Throwable $e) {
             DB::rollBack();
             return back()->withInput()->withErrors(['error' => 'Gagal menyimpan paket iklan: ' . $e->getMessage()]);

@@ -97,23 +97,12 @@
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Batas Waktu Cetak <span class="text-rose-500">*</span>
+                                    Jam Cut-Off Iklan (WIB) <span class="text-rose-500">*</span>
                                 </label>
                                 <input type="time" name="jam_cutoff_iklan"
                                        value="{{ old('jam_cutoff_iklan', $settings['jam_cutoff_iklan']) }}" required
                                        class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Diskon Default Agensi <span class="text-rose-500">*</span>
-                                </label>
-                                <div class="relative flex items-center">
-                                    <input type="number" step="0.5" min="0" max="100" name="diskon_agensi_default"
-                                           value="{{ old('diskon_agensi_default', $settings['diskon_agensi_default']) }}" required
-                                           class="w-full h-10 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                    <span class="absolute right-3.5 text-xs text-slate-400 font-semibold pointer-events-none">%</span>
-                                </div>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Batas jam harian penerimaan order &amp; penarikan Akuntansi.</p>
                             </div>
                         </div>
                     </div>
@@ -224,17 +213,6 @@
                     </div>
                 </div>
 
-            </div>
-
-            <!-- Footer Simpan Pengaturan -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
-                <button type="submit"
-                        class="inline-flex items-center justify-center gap-2 h-10 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
-                    <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Simpan Pengaturan</span>
-                </button>
             </div>
 
         </form>

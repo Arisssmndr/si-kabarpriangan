@@ -290,7 +290,7 @@ class TransaksiOnlineController extends Controller
         foreach ($rawDates as $tgl) {
             if (DailyCutoff::isDateLocked($tgl)) {
                 return back()->withInput()->withErrors([
-                    'tanggal_muat_list' => "Jadwal tanggal {$tgl} sudah ditutup (Cut-Off). Pemasangan iklan hari ini minimal untuk terbit/tayang besok, atau gunakan Memo Unlock Supervisor."
+                    'tanggal_muat_list' => "Tanggal {$tgl} sudah tutup (Cut-Off). Pilih tanggal berikutnya."
                 ]);
             }
         }
@@ -436,7 +436,7 @@ class TransaksiOnlineController extends Controller
             DB::commit();
 
             return redirect()->route('transaksionline.index')
-                ->with('success', 'Order Publikasi Online & Multimedia Berhasil Disimpan!');
+                ->with('success', 'Iklan Online berhasil disimpan.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal menyimpan transaksi: ' . $e->getMessage()])->withInput();
@@ -811,7 +811,7 @@ class TransaksiOnlineController extends Controller
             DB::commit();
 
             return redirect()->route('transaksionline.index')
-                ->with('success', 'Order Publikasi Online & Multimedia Berhasil Diperbarui!');
+                ->with('success', 'Iklan Online berhasil diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal memperbarui transaksi: ' . $e->getMessage()])->withInput();
@@ -892,7 +892,7 @@ class TransaksiOnlineController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Laporan Bukti Tayang (Digital Tearsheet) Berhasil Disimpan!');
+        return back()->with('success', 'Bukti tayang berhasil disimpan.');
     }
 
     /**
@@ -903,7 +903,7 @@ class TransaksiOnlineController extends Controller
         $transaksi = TransaksiOnline::findOrFail($id);
 
         if ($transaksi->is_pulled_akuntansi) {
-            return back()->with('error', "Penolakan: Order {$transaksi->nofakturonline} sudah dibukukan di Divisi Akuntansi (GL). Pembatalan atau koreksi piutang wajib melalui penerbitan Nota Kredit (Credit Note) di Divisi Akuntansi.");
+            return back()->with('error', "Order {$transaksi->nofakturonline} sudah masuk Akuntansi. Gunakan Nota Kredit (CN) untuk pembatalan.");
         }
 
         $request->validate([
@@ -924,7 +924,7 @@ class TransaksiOnlineController extends Controller
         FakturQrService::batalkan($transaksi->id, 'online', "Transaksi dibatalkan: {$request->alasan_batal}");
 
         return redirect()->route('transaksionline.index')
-            ->with('success', "Order Publikasi Online {$transaksi->nofakturonline} resmi DIBATALKAN.");
+            ->with('success', "Order {$transaksi->nofakturonline} berhasil dibatalkan.");
     }
 
     /**

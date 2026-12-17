@@ -579,17 +579,28 @@
 
                             <!-- Form Iklan Baris -->
                             <div id="sectionIklanBarisCtk" class="space-y-3 pt-2 border-t border-slate-100 {{ ($initProdCtk && $initProdCtk->tipe_dasar === 'BARIS') ? '' : 'hidden' }}">
-                                <div class="flex items-center justify-between">
-                                    <label class="text-sm font-semibold text-slate-800">Naskah Iklan Baris</label>
-                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <label class="text-sm font-semibold text-slate-800">Naskah Iklan Baris <span class="text-rose-500">*</span></label>
+                                        <span class="text-xs font-medium text-slate-500">Maks. {{ (int) ($configs['maks_karakter'] ?? 32) }} karakter/baris</span>
+                                    </div>
+                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200 shrink-0">
                                         <span id="labelJumlahBarisCtk">2</span> Baris
                                     </span>
                                 </div>
                                 <div id="containerBarisRowsCtk" class="space-y-2"></div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <button type="button" onclick="tambahBarisCtk()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                                    <button type="button" id="btnTambahBarisCtk" onclick="tambahBarisCtk()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
                                         + Tambah Baris
                                     </button>
+                                    <span id="labelTarifBarisCtk" class="text-xs font-mono font-semibold text-kp-blue-700"></span>
+                                </div>
+                                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-semibold text-slate-600">Pratinjau Baris</span>
+                                        <span id="previewBarisCharTotalCtk" class="font-mono text-slate-500">0 Karakter Total</span>
+                                    </div>
+                                    <div id="previewBoxBarisCtk" class="divide-y divide-slate-200/70 text-xs"></div>
                                 </div>
                             </div>
 
@@ -1853,18 +1864,18 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'toastContainer';
-                container.className = 'fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full';
+                container.className = 'fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full';
                 document.body.appendChild(container);
             }
 
             const toast = document.createElement('div');
-            toast.className = "pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_12px_36px_rgba(15,23,42,0.12)] rounded-2xl p-4 flex items-start gap-3.5 transition-all transform duration-300 translate-y-3 opacity-0";
+            toast.className = "pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl p-4 flex items-start gap-3.5 transition-all transform duration-300 -translate-y-2 opacity-0";
 
             let iconHtml = '';
             let defaultTitle = '';
             if (type === 'warning') {
                 defaultTitle = title || 'Perhatian';
-                iconHtml = `<div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/60"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></div>`;
+                iconHtml = `<div class="w-8 h-8 rounded-xl bg-kp-blue-50 text-kp-blue-600 flex items-center justify-center shrink-0 border border-kp-blue-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>`;
             } else if (type === 'error') {
                 defaultTitle = title || 'Kesalahan';
                 iconHtml = `<div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200/60"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg></div>`;
@@ -1884,7 +1895,7 @@
 
             container.appendChild(toast);
             requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-3', 'opacity-0');
+                toast.classList.remove('-translate-y-2', 'opacity-0');
             });
 
             setTimeout(() => {
@@ -1994,6 +2005,21 @@
         let ctkTarifDasar = {{ $initProdCtk ? (int) $initProdCtk->tarif_dasar : 0 }};
         let ctkCaraHitung = '{{ $initProdCtk ? $initProdCtk->cara_hitung : "PER_MMK" }}';
         let ctkSelectedId = {{ $initProdCtk ? $initProdCtk->id : "null" }};
+        let selectedCtkProducts = {};
+        @if($initProdCtk)
+            selectedCtkProducts[{{ $initProdCtk->id }}] = {
+                id: {{ $initProdCtk->id }},
+                kode: '{{ $initProdCtk->kode_jenis }}',
+                tipe: '{{ $initProdCtk->tipe_dasar }}',
+                warna: '{{ $initProdCtk->mode_warna }}',
+                hitung: '{{ $initProdCtk->cara_hitung }}',
+                tarif: {{ (int) $initProdCtk->tarif_dasar }},
+                isFixed: {{ $initProdCtk->is_fixed_size ? 'true' : 'false' }},
+                defKol: {{ $initProdCtk->default_kolom ?? 2 }},
+                defMm: {{ $initProdCtk->default_tinggi_mm ?? 100 }},
+                minOrder: {{ $initProdCtk->min_order ?? 2 }}
+            };
+        @endif
 
         // State Online
         let onlSelectedDates = ['{{ $defaultFirstDate }}'];
@@ -2003,6 +2029,7 @@
         let onlSelectedPortals = {!! json_encode(array_values((array) old('onl_portals', []))) !!};
         let onlTarifPortal = configs.tarif_portal || 750000;
         let onlSelectedMedsosTarif = 0;
+        let selectedOnlProducts = {};
         let onlActiveTab = 'PORTAL_BERITA';
 
         // State TV
@@ -2239,42 +2266,220 @@
         }
 
         function pilihProdukIklanCtk(id, kode, tipe, warna, hitung, tarif, isFixed, defKol, defMm, minOrder) {
-            ctkSelectedId = id;
-            ctkTarifDasar = tarif;
-            ctkCaraHitung = hitung;
-            document.getElementById('ctk_id_iklan').value = id;
+            const isAlreadySelected = !!selectedCtkProducts[id];
+            const cardEl = document.getElementById(`cardProdukCtk_${id}`);
+            const hadDisplayBefore = Object.values(selectedCtkProducts).some(p => p.tipe !== 'BARIS');
 
-            const ph = document.getElementById('placeholderPilihProdukCtk');
-            if (ph) ph.classList.add('hidden');
+            if (isAlreadySelected) {
+                delete selectedCtkProducts[id];
+                if (cardEl) {
+                    cardEl.className = 'produk-card-ctk text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2';
+                    cardEl.querySelector('.badge-corner-check-ctk')?.classList.add('hidden');
+                }
+            } else {
+                selectedCtkProducts[id] = {
+                    id: id,
+                    kode: kode,
+                    tipe: tipe,
+                    warna: warna,
+                    hitung: hitung,
+                    tarif: Number(tarif) || 0,
+                    isFixed: isFixed,
+                    defKol: defKol,
+                    defMm: defMm,
+                    minOrder: minOrder
+                };
+                if (cardEl) {
+                    cardEl.className = 'produk-card-ctk text-left p-3 rounded-xl border-2 border-kp-blue-600 bg-kp-blue-50/40 ring-1 ring-kp-blue-500/20 shadow-xs font-bold transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2';
+                    cardEl.querySelector('.badge-corner-check-ctk')?.classList.remove('hidden');
+                }
 
-            const isBaris = (tipe === 'BARIS');
-            document.getElementById('sectionIklanBarisCtk').classList.toggle('hidden', !isBaris);
-            document.getElementById('sectionIklanDisplayCtk').classList.toggle('hidden', isBaris);
-            const secMateri = document.getElementById('sectionMateriCtk');
-            if (secMateri) secMateri.classList.remove('hidden');
-
-            document.querySelectorAll('.produk-card-ctk').forEach(c => {
-                c.className = 'produk-card-ctk text-left p-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2';
-                c.querySelector('.badge-corner-check-ctk')?.classList.add('hidden');
-            });
-            const activeCard = document.getElementById(`cardProdukCtk_${id}`);
-            if (activeCard) {
-                activeCard.className = 'produk-card-ctk text-left p-3 rounded-xl border-2 border-kp-blue-600 bg-kp-blue-50/40 ring-1 ring-kp-blue-500/20 shadow-xs font-bold transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2';
-                activeCard.querySelector('.badge-corner-check-ctk')?.classList.remove('hidden');
+                if (tipe !== 'BARIS' && !hadDisplayBefore) {
+                    document.getElementById('in_ctk_kolom').value = defKol || 2;
+                    document.getElementById('in_ctk_tinggi').value = defMm || 100;
+                    document.getElementById('in_ctk_warna').value = warna || 'BW';
+                    document.getElementById('ctk_warna').value = warna || 'BW';
+                }
             }
 
-            if (!isBaris) {
-                document.getElementById('in_ctk_kolom').value = defKol || 2;
-                document.getElementById('in_ctk_tinggi').value = defMm || 100;
-                document.getElementById('in_ctk_warna').value = warna || 'BW';
-                document.getElementById('ctk_warna').value = warna || 'BW';
+            const selectedItems = Object.values(selectedCtkProducts);
+            ctkSelectedId = selectedItems.length > 0 ? selectedItems[0].id : null;
+            ctkTarifDasar = selectedItems.length > 0 ? selectedItems[0].tarif : 0;
+            ctkCaraHitung = selectedItems.length > 0 ? selectedItems[0].hitung : 'PER_MMK';
+            document.getElementById('ctk_id_iklan').value = ctkSelectedId || '';
+
+            const ph = document.getElementById('placeholderPilihProdukCtk');
+            const secMateri = document.getElementById('sectionMateriCtk');
+            const hasAny = selectedItems.length > 0;
+            const hasBaris = selectedItems.some(p => p.tipe === 'BARIS');
+            const hasDisplay = selectedItems.some(p => p.tipe !== 'BARIS');
+
+            const katEl = document.getElementById('ctk_kategori_form');
+            if (katEl && hasAny) {
+                katEl.value = hasBaris && !hasDisplay ? 'BARIS' : (hasBaris ? 'BARIS' : (selectedItems[0].tipe || 'DISPLAY'));
+            }
+
+            if (ph) ph.classList.toggle('hidden', hasAny);
+            if (secMateri) secMateri.classList.toggle('hidden', !hasAny);
+            document.getElementById('sectionIklanBarisCtk').classList.toggle('hidden', !hasBaris);
+            document.getElementById('sectionIklanDisplayCtk').classList.toggle('hidden', !hasDisplay);
+
+            if (hasBaris) {
+                initBarisInputsCtk();
             }
 
             handleDimensiCtkChange();
         }
 
+        const configMinBarisCtk = {{ (int) ($configs['minimal_baris'] ?? 2) }};
+        const configMaksKarakterCtk = {{ (int) ($configs['maks_karakter'] ?? 32) }};
+        let barisLinesCtk = {!! json_encode(array_values(array_pad(array_filter(explode("\n", (string) old('ctk_naskah_baris', ''))), (int) ($configs['minimal_baris'] ?? 2), ''))) !!};
+
+        function getMinBarisOrderCtk() {
+            const barisProd = Object.values(selectedCtkProducts || {}).find(p => p.tipe === 'BARIS');
+            return Math.max(1, parseInt(barisProd?.minOrder, 10) || configMinBarisCtk || 2);
+        }
+
+        function initBarisInputsCtk() {
+            const minB = getMinBarisOrderCtk();
+            while (barisLinesCtk.length < minB) {
+                barisLinesCtk.push('');
+            }
+            renderBarisRowsCtk();
+            const barisProd = Object.values(selectedCtkProducts || {}).find(p => p.tipe === 'BARIS');
+            const lblTarif = document.getElementById('labelTarifBarisCtk');
+            if (lblTarif) {
+                lblTarif.textContent = barisProd ? `Tarif: Rp ${(Number(barisProd.tarif) || 0).toLocaleString('id-ID')}/baris` : '';
+            }
+            syncBarisNaskahCtk(false);
+        }
+
+        function renderBarisRowsCtk() {
+            const container = document.getElementById('containerBarisRowsCtk');
+            if (!container) return;
+            container.innerHTML = '';
+            const minBaris = getMinBarisOrderCtk();
+
+            barisLinesCtk.forEach((text, index) => {
+                const rowNum = index + 1;
+                const rowDiv = document.createElement('div');
+                rowDiv.className = "flex items-center gap-2 p-2 bg-slate-50 border border-slate-200 rounded-xl transition-all focus-within:bg-white focus-within:border-kp-blue-500 focus-within:ring-2 focus-within:ring-kp-blue-500/10";
+
+                const numBadge = document.createElement('span');
+                numBadge.className = "w-16 text-center py-1 rounded-lg bg-slate-200/80 text-slate-700 font-mono text-xs font-bold shrink-0";
+                numBadge.textContent = `Baris ${rowNum}`;
+                rowDiv.appendChild(numBadge);
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = configMaksKarakterCtk;
+                input.value = text;
+                input.placeholder = `Tulis naskah baris ${rowNum} (maks. ${configMaksKarakterCtk} karakter)...`;
+                input.className = "flex-1 h-9 px-2 bg-transparent text-sm font-mono font-medium text-slate-900 focus:outline-none";
+                input.oninput = (e) => handleSingleBarisInputCtk(index, e.target.value);
+                rowDiv.appendChild(input);
+
+                const counter = document.createElement('span');
+                counter.id = `barisCounterCtk_${index}`;
+                const len = text.length;
+                counter.className = `w-14 text-right font-mono text-xs font-bold shrink-0 ${len >= configMaksKarakterCtk ? 'text-amber-600' : (len > 0 ? 'text-kp-blue-700' : 'text-slate-400')}`;
+                counter.textContent = `${len}/${configMaksKarakterCtk}`;
+                rowDiv.appendChild(counter);
+
+                if (barisLinesCtk.length > minBaris) {
+                    const btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.title = 'Hapus baris ini';
+                    btnDel.className = "w-7 h-7 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg text-sm cursor-pointer transition shrink-0";
+                    btnDel.innerHTML = '&times;';
+                    btnDel.onclick = () => hapusBarisInputCtk(index);
+                    rowDiv.appendChild(btnDel);
+                }
+
+                container.appendChild(rowDiv);
+            });
+
+            const btnTambah = document.getElementById('btnTambahBarisCtk');
+            if (btnTambah) {
+                btnTambah.disabled = barisLinesCtk.length >= 7;
+                btnTambah.classList.toggle('opacity-40', barisLinesCtk.length >= 7);
+                btnTambah.classList.toggle('cursor-not-allowed', barisLinesCtk.length >= 7);
+            }
+        }
+
+        function handleSingleBarisInputCtk(index, val) {
+            barisLinesCtk[index] = val;
+            const counter = document.getElementById(`barisCounterCtk_${index}`);
+            if (counter) {
+                const len = val.length;
+                counter.textContent = `${len}/${configMaksKarakterCtk}`;
+                counter.className = `w-14 text-right font-mono text-xs font-bold shrink-0 ${len >= configMaksKarakterCtk ? 'text-amber-600' : (len > 0 ? 'text-kp-blue-700' : 'text-slate-400')}`;
+            }
+            syncBarisNaskahCtk(true);
+        }
+
+        function tambahBarisCtk() {
+            if (barisLinesCtk.length < 7) {
+                barisLinesCtk.push('');
+                renderBarisRowsCtk();
+                syncBarisNaskahCtk(true);
+            }
+        }
+
+        function hapusBarisInputCtk(index) {
+            if (barisLinesCtk.length > getMinBarisOrderCtk()) {
+                barisLinesCtk.splice(index, 1);
+                renderBarisRowsCtk();
+                syncBarisNaskahCtk(true);
+            }
+        }
+
+        function syncBarisNaskahCtk(recalc = true) {
+            const fullNaskah = barisLinesCtk.join('\n');
+            const hidNaskah = document.getElementById('ctk_naskah_baris');
+            if (hidNaskah) hidNaskah.value = fullNaskah;
+
+            const minBaris = getMinBarisOrderCtk();
+            const countFilled = Math.max(minBaris, barisLinesCtk.length);
+
+            const hidJml = document.getElementById('ctk_jumlah_baris');
+            if (hidJml) hidJml.value = countFilled;
+            const lblJml = document.getElementById('labelJumlahBarisCtk');
+            if (lblJml) lblJml.textContent = countFilled;
+
+            renderBarisLivePreviewCtk();
+            if (recalc) handleDimensiCtkChange();
+        }
+
+        function renderBarisLivePreviewCtk() {
+            const previewBox = document.getElementById('previewBoxBarisCtk');
+            const totalCharSpan = document.getElementById('previewBarisCharTotalCtk');
+            if (!previewBox) return;
+            previewBox.innerHTML = '';
+
+            let totalChars = 0;
+            const filledLines = barisLinesCtk.map(l => l.trim()).filter(l => l.length > 0);
+
+            if (filledLines.length === 0) {
+                previewBox.innerHTML = '<div class="text-slate-400 italic py-1 text-center">(Ketik naskah baris di atas...)</div>';
+                if (totalCharSpan) totalCharSpan.textContent = '0 Karakter Total';
+                return;
+            }
+
+            filledLines.forEach((line) => {
+                totalChars += line.length;
+                const lineDiv = document.createElement('div');
+                lineDiv.className = "py-1 flex items-baseline justify-between gap-2";
+                lineDiv.innerHTML = `<span class="font-bold text-slate-800 tracking-wider uppercase">${line}</span><span class="text-slate-400 font-mono shrink-0">${line.length} ch</span>`;
+                previewBox.appendChild(lineDiv);
+            });
+
+            if (totalCharSpan) totalCharSpan.textContent = `${totalChars} Karakter Total`;
+        }
+
         function handleDimensiCtkChange() {
-            if (!ctkSelectedId) {
+            const selectedItems = Object.values(selectedCtkProducts);
+            if (selectedItems.length === 0) {
                 document.getElementById('ctk_harga_satuan').value = 0;
                 document.getElementById('labelTarifDasarCtk').innerText = 'Rp 0';
                 document.getElementById('labelTotalMmkCtk').innerText = '-';
@@ -2289,12 +2494,20 @@
             document.getElementById('ctk_tinggi_mm').value = mm;
             document.getElementById('labelTotalMmkCtk').innerText = `${mmk} mmk`;
 
-            let tarif = ctkTarifDasar;
-            if (ctkCaraHitung === 'PER_MMK') {
-                tarif = ctkTarifDasar * mmk;
-            }
-            document.getElementById('ctk_harga_satuan').value = tarif;
-            document.getElementById('labelTarifDasarCtk').innerText = formatRupiah(tarif);
+            const jmlBaris = parseInt(document.getElementById('ctk_jumlah_baris')?.value, 10) || getMinBarisOrderCtk();
+            let totalTarif = 0;
+            selectedItems.forEach(item => {
+                if (item.hitung === 'PER_BARIS' || item.tipe === 'BARIS') {
+                    totalTarif += item.tarif * jmlBaris;
+                } else if (item.hitung === 'PER_MMK') {
+                    totalTarif += item.tarif * mmk;
+                } else {
+                    totalTarif += item.tarif;
+                }
+            });
+
+            document.getElementById('ctk_harga_satuan').value = totalTarif;
+            document.getElementById('labelTarifDasarCtk').innerText = formatRupiah(totalTarif);
 
             hitungKalkulasiPaket();
         }
@@ -2445,7 +2658,7 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Edisi ${formatIndoDate(dateStr, false)} telah melewati batas Cut-Off (${configJamCutoff} WIB).`, 'warning', 'Terkunci Cut-Off');
+                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
                 renderCalendarCtk();
                 return;
             }
@@ -2647,31 +2860,43 @@
         }
 
         function toggleProdukIklanOnl(id, kode, nama, tarif, tab) {
-            document.getElementById('onl_id_iklan').value = id;
-            document.getElementById('onl_produk_jasa').value = nama;
-            onlSelectedMedsosTarif = tarif;
+            const isAlreadySelected = !!selectedOnlProducts[id];
+            const cardEl = document.getElementById(`cardProdukOnl_${id}`);
 
-            document.querySelectorAll('.produk-card-onl').forEach(c => {
-                c.className = 'produk-card-onl text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2.5 min-h-[92px]';
-                c.querySelector('.badge-corner-check-onl-card')?.classList.add('hidden');
-            });
-            const activeCard = document.getElementById(`cardProdukOnl_${id}`);
-            if (activeCard) {
-                activeCard.className = 'produk-card-onl text-left p-3.5 rounded-xl border-2 border-kp-blue-600 bg-sky-50 shadow-2xs font-bold transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2.5 min-h-[92px]';
-                activeCard.querySelector('.badge-corner-check-onl-card')?.classList.remove('hidden');
+            if (isAlreadySelected) {
+                delete selectedOnlProducts[id];
+                if (cardEl) {
+                    cardEl.className = 'produk-card-onl text-left p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2.5 min-h-[92px]';
+                    cardEl.querySelector('.badge-corner-check-onl-card')?.classList.add('hidden');
+                }
+            } else {
+                selectedOnlProducts[id] = { id: id, kode: kode, nama: nama, tarif: Number(tarif) || 0, tab: tab };
+                if (cardEl) {
+                    cardEl.className = 'produk-card-onl text-left p-3.5 rounded-xl border-2 border-kp-blue-600 bg-sky-50 shadow-2xs font-bold transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2.5 min-h-[92px]';
+                    cardEl.querySelector('.badge-corner-check-onl-card')?.classList.remove('hidden');
+                }
             }
 
             hitungTarifOnline();
         }
 
         function hitungTarifOnline() {
-            let totalOnline = 0;
-            if (onlActiveTab === 'PORTAL_BERITA') {
-                totalOnline = onlSelectedPortals.length * onlTarifPortal;
-            } else {
-                totalOnline = onlSelectedMedsosTarif || 0;
-            }
+            const portalCost = (onlSelectedPortals?.length || 0) * onlTarifPortal;
+            const medsosItems = Object.values(selectedOnlProducts);
+            const medsosCost = medsosItems.reduce((sum, item) => sum + (Number(item.tarif) || 0), 0);
+            onlSelectedMedsosTarif = medsosCost;
+
+            const totalOnline = portalCost + medsosCost;
             document.getElementById('onl_harga_satuan').value = totalOnline;
+            document.getElementById('onl_id_iklan').value = medsosItems.length > 0 ? medsosItems[0].id : '';
+
+            const namaList = [];
+            if ((onlSelectedPortals?.length || 0) > 0) {
+                namaList.push(`Portal Berita (${onlSelectedPortals.length} portal)`);
+            }
+            medsosItems.forEach(item => namaList.push(item.nama));
+            document.getElementById('onl_produk_jasa').value = namaList.length > 0 ? namaList.join(' + ') : 'Paket Online';
+
             hitungKalkulasiPaket();
         }
 
@@ -2816,7 +3041,7 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Jadwal ${formatIndoDate(dateStr, false)} telah melewati batas Cut-Off (${configJamCutoff} WIB).`, 'warning', 'Terkunci Cut-Off');
+                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
                 renderCalendarOnl();
                 return;
             }
@@ -3234,7 +3459,7 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Jadwal siar ${formatIndoDate(dateStr, false)} telah melewati batas Cut-Off (${configJamCutoff} WIB).`, 'warning', 'Terkunci Cut-Off');
+                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
                 renderCalendarTv();
                 return;
             }
@@ -3866,23 +4091,13 @@
             }
 
             if (activeMedia.ONL) {
-                if (onlActiveTab === 'PORTAL_BERITA') {
-                    if (!onlSelectedPortals || onlSelectedPortals.length === 0) {
-                        missingErrors.push({
-                            name: 'Portal Berita Online',
-                            id: 'tabContentOnl_PORTAL_BERITA',
-                            msg: 'Pilih minimal 1 portal berita online'
-                        });
-                    }
-                } else {
-                    const onlId = document.getElementById('onl_id_iklan')?.value;
-                    if (!onlId && !onlSelectedMedsosTarif) {
-                        missingErrors.push({
-                            name: 'Format Medsos Online',
-                            id: 'sectionContainerOnline',
-                            msg: 'Pilih salah satu format medsos online'
-                        });
-                    }
+                const selectedOnlCount = Object.keys(selectedOnlProducts || {}).length;
+                if ((!onlSelectedPortals || onlSelectedPortals.length === 0) && selectedOnlCount === 0) {
+                    missingErrors.push({
+                        name: 'Platform / Format Iklan Online',
+                        id: 'sectionContainerOnline',
+                        msg: 'Pilih minimal 1 portal berita atau format medsos online'
+                    });
                 }
 
                 if (!onlSelectedDates || onlSelectedDates.length === 0) {
@@ -4056,6 +4271,8 @@
             if (inQtyOnl) inQtyOnl.value = onlSelectedDates.length;
             const inQtyPtv = document.getElementById('in_qty_ptv');
             if (inQtyPtv) inQtyPtv.value = ptvSelectedDates.length;
+
+            initBarisInputsCtk();
 
             fetchKalenderBulan(ctkCalYear, ctkCalMonth + 1, () => {
                 renderCalendarCtk();

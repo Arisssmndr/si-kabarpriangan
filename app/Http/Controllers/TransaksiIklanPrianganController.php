@@ -272,7 +272,7 @@ class TransaksiIklanPrianganController extends Controller
         foreach ($rawDates as $tgl) {
             if (DailyCutoff::isDateLocked($tgl)) {
                 return back()->withInput()->withErrors([
-                    'tanggal_muat_list' => "Jadwal siar tanggal {$tgl} sudah ditutup (Cut-Off). Pemasangan iklan hari ini minimal untuk terbit/tayang besok, atau gunakan Memo Unlock Supervisor."
+                    'tanggal_muat_list' => "Tanggal {$tgl} sudah tutup (Cut-Off). Pilih tanggal berikutnya."
                 ]);
             }
         }
@@ -411,7 +411,7 @@ class TransaksiIklanPrianganController extends Controller
             DB::commit();
 
             return redirect()->route('transaksipriangan.index')
-                ->with('success', "Order Iklan Priangan TV {$noFaktur} berhasil disimpan!");
+                ->with('success', "Iklan TV {$noFaktur} berhasil disimpan.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal menyimpan transaksi: ' . $e->getMessage()])->withInput();
@@ -759,7 +759,7 @@ class TransaksiIklanPrianganController extends Controller
             DB::commit();
 
             return redirect()->route('transaksipriangan.index')
-                ->with('success', 'Data Transaksi Priangan TV Berhasil Diperbarui!');
+                ->with('success', 'Iklan TV berhasil diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal memperbarui transaksi: ' . $e->getMessage()])->withInput();
@@ -774,7 +774,7 @@ class TransaksiIklanPrianganController extends Controller
         $transaksi = TransaksiPriangan::findOrFail($id);
 
         if ($transaksi->is_pulled_akuntansi) {
-            return back()->with('error', "Penolakan: Order {$transaksi->nofakturpriangan} sudah dibukukan di Divisi Akuntansi (GL). Pembatalan atau koreksi piutang wajib melalui penerbitan Nota Kredit (Credit Note) di Divisi Akuntansi.");
+            return back()->with('error', "Order {$transaksi->nofakturpriangan} sudah masuk Akuntansi. Gunakan Nota Kredit (CN) untuk pembatalan.");
         }
 
         $request->validate([
@@ -794,7 +794,7 @@ class TransaksiIklanPrianganController extends Controller
         FakturQrService::batalkan($transaksi->id, 'priangan', "Transaksi dibatalkan: {$request->alasan_batal}");
 
         return redirect()->route('transaksipriangan.index')
-            ->with('success', "Order Priangan TV {$transaksi->nofakturpriangan} resmi DIBATALKAN.");
+            ->with('success', "Order {$transaksi->nofakturpriangan} berhasil dibatalkan.");
     }
 
     /**

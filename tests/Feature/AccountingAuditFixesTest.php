@@ -97,7 +97,7 @@ class AccountingAuditFixesTest extends TestCase
         $this->assertEquals(2220000.0, (float) $result['jurnal']->total_debet);
         $this->assertTrue((bool) $paket->fresh()->is_pulled_akuntansi);
 
-        $jurnal = JurnalUmum::where('referensi', 'MUAT/' . $tanggal)->first();
+        $jurnal = JurnalUmum::where('referensi', $paket->nofaktur_paket)->first();
         $this->assertNotNull($jurnal);
         $this->assertEquals((float) $jurnal->total_debet, (float) $jurnal->total_kredit);
     }
@@ -245,8 +245,8 @@ class AccountingAuditFixesTest extends TestCase
             'keterangan' => 'Pendapatan bulan lalu',
             'status'    => 'posted',
         ], [
-            ['kode_perkiraan' => '1.00.00.01.01.00', 'nama_perkiraan' => 'Kas', 'debet' => 1000000, 'kredit' => 0],
-            ['kode_perkiraan' => '4.00.01.01.01.00', 'nama_perkiraan' => 'Pendapatan', 'debet' => 0, 'kredit' => 1000000],
+            ['kode_perkiraan' => '1.00.00.01.01', 'nama_perkiraan' => 'KAS SK PRI', 'debet' => 1000000, 'kredit' => 0],
+            ['kode_perkiraan' => '4.00.01.01.01.00.00001', 'nama_perkiraan' => 'Pendapatan Iklan Kolom Koran', 'debet' => 0, 'kredit' => 1000000],
         ], true);
 
         $service->postJurnalUmum([
@@ -255,8 +255,8 @@ class AccountingAuditFixesTest extends TestCase
             'keterangan' => 'Penutup bulan lalu',
             'status'     => 'posted',
         ], [
-            ['kode_perkiraan' => '4.00.01.01.01.00', 'nama_perkiraan' => 'Pendapatan', 'debet' => 1000000, 'kredit' => 0],
-            ['kode_perkiraan' => '3.00.02.01.01.00', 'nama_perkiraan' => 'Laba Ditahan', 'debet' => 0, 'kredit' => 1000000],
+            ['kode_perkiraan' => '4.00.01.01.01.00.00001', 'nama_perkiraan' => 'Pendapatan Iklan Kolom Koran', 'debet' => 1000000, 'kredit' => 0],
+            ['kode_perkiraan' => '3.00.02.01.01.00.00001', 'nama_perkiraan' => 'Laba Ditahan', 'debet' => 0, 'kredit' => 1000000],
         ], true);
 
         $service->postJurnalUmum([
@@ -265,8 +265,8 @@ class AccountingAuditFixesTest extends TestCase
             'keterangan' => 'Beban bulan berjalan',
             'status'     => 'posted',
         ], [
-            ['kode_perkiraan' => '6.00.01.01.01.00', 'nama_perkiraan' => 'Beban Gaji', 'debet' => 250000, 'kredit' => 0],
-            ['kode_perkiraan' => '1.00.00.01.01.00', 'nama_perkiraan' => 'Kas', 'debet' => 0, 'kredit' => 250000],
+            ['kode_perkiraan' => '6.00.01.01.01.00.00001', 'nama_perkiraan' => 'Beban Operasional Iklan', 'debet' => 250000, 'kredit' => 0],
+            ['kode_perkiraan' => '1.00.00.01.01', 'nama_perkiraan' => 'KAS SK PRI', 'debet' => 0, 'kredit' => 250000],
         ], true);
 
         $response = $this->actingAs($this->accountingUser)

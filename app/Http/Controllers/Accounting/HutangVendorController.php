@@ -154,7 +154,8 @@ class HutangVendorController extends Controller
             $jurnalId = null;
 
             if ($postNow) {
-                $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_tagihan);
+                $gabAp = JurnalUmum::deriveKodeGab('manual', 'auto', $noTagihan);
+                $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_tagihan, $gabAp);
                 $bruto = $dpp + $ppn;
                 $debetBeban = ($ppn > 0 && $kreditkanPpn) ? $dpp : $bruto;
 
@@ -297,7 +298,8 @@ class HutangVendorController extends Controller
             $kreditkanPpn = !str_contains((string) ($locked->keterangan ?? ''), '[PPN Non-Kreditable]');
             $debetBeban = ($ppnVal > 0 && $kreditkanPpn) ? $dppVal : $bruto;
 
-            $noJurnal = JurnalUmum::generateNomorJurnal($locked->tanggal_tagihan);
+            $gabApDraft = JurnalUmum::deriveKodeGab('manual', 'auto', $locked->no_tagihan);
+            $noJurnal = JurnalUmum::generateNomorJurnal($locked->tanggal_tagihan, $gabApDraft);
 
             $jurnal = JurnalUmum::create([
                 'no_jurnal'    => $noJurnal,
@@ -421,7 +423,8 @@ class HutangVendorController extends Controller
             }
 
             $noBukti = VendorPembayaran::generateNoBukti($request->tanggal_bayar);
-            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_bayar);
+            $gabApBayar = JurnalUmum::deriveKodeGab('manual', 'auto', $noBukti);
+            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_bayar, $gabApBayar);
 
             $jurnal = JurnalUmum::create([
                 'no_jurnal'    => $noJurnal,

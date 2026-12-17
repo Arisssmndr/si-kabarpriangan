@@ -1920,8 +1920,8 @@
             if (isDateCutoffLocked(dateStr)) {
                 if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.warning === 'function') {
                     window.AppAlert.warning({
-                        title: 'Tanggal Terkunci Cut-Off',
-                        message: `Tanggal ${formatIndoDate(dateStr, false)} sudah ditutup (Cut-Off). Pemasangan iklan hari ini minimal untuk siar besok.`
+                        title: 'Jadwal Ditutup (Cut-Off)',
+                        message: `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam ({{ $jamCutoffStr ?? '14:00' }} WIB). Pilih tanggal berikutnya.`
                     });
                 }
                 renderCalendarTv();
@@ -2221,7 +2221,6 @@
                 elFrekuensi.innerText = qty + ' Spot Tayang';
             }
 
-            const jenisBayar = document.getElementById('jenis_pembayaran')?.value || 'Tunai';
             const badgeStatus = document.getElementById('badge_status_bayar');
             if (badgeStatus) {
                 if (total === 0) {

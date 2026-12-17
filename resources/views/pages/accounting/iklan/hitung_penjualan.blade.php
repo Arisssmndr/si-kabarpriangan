@@ -32,12 +32,38 @@
                     @endif
                 </div>
 
+                @if(!$sudahDihitung && (($belumTarikCount ?? 0) > 0 || !($isCutoffPassedForDate ?? false)))
+                    <form method="POST" action="{{ route('accounting.iklan.tarik-penjualan') }}">
+                        @csrf
+                        <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
+                        <button type="submit"
+                                @if($isCutoffPassedForDate ?? false)
+                                    onclick="return confirmSubmit(this, event, {
+                                        title: 'Tarik Data Iklan?',
+                                        text: 'Tarik {{ $belumTarikCount }} transaksi penjualan iklan tanggal {{ $tanggalPilihan }} sekarang?',
+                                        theme: 'blue',
+                                        icon: 'journal',
+                                        confirmText: 'Ya, Tarik Data'
+                                    })"
+                                @else
+                                    onclick="event.preventDefault(); AppAlert.warning({
+                                        title: 'Belum Cut-Off',
+                                        message: 'Tanggal {{ \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y') }} belum melewati batas cut-off ({{ $jamCutoff ?? '14:00' }} WIB). Data belum bisa ditarik.'
+                                    }); return false;"
+                                @endif
+                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>Tarik Data</span>
+                        </button>
+                    </form>
+                @endif
+
                 @if($sudahDihitung)
                     <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                         <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
                     </div>
-                @else
+                @elseif(($sudahTarikCount ?? 0) > 0 && ($isCutoffPassedForDate ?? false))
                     <form method="POST" action="{{ route('accounting.iklan.proses-hitung-penjualan') }}">
                         @csrf
                         <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
@@ -66,6 +92,41 @@
         @if(session('error'))
             <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        @php
+            $tglAlertLabel = \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y');
+        @endphp
+        @if(!($isCutoffPassedForDate ?? false))
+            <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span>Tanggal {{ $tglAlertLabel }}: Belum cut-off (Cut-Off {{ $jamCutoff ?? '14:00' }} WIB). Data belum bisa ditarik.</span>
+            </div>
+        @elseif(($totalTransaksiTanggal ?? 0) === 0)
+            <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-xl text-sm font-medium flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                <span>Tanggal {{ $tglAlertLabel }}: Belum ada transaksi muat.</span>
+            </div>
+        @elseif($sudahDihitung && ($belumTarikCount ?? 0) === 0)
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                <span>Tanggal {{ $tglAlertLabel }}: Sudah ditarik &amp; diposting ke GL ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}).</span>
+            </div>
+        @elseif(($belumTarikCount ?? 0) === 0)
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                <span>Tanggal {{ $tglAlertLabel }}: Sudah ditarik ({{ $sudahTarikCount ?? 0 }} transaksi). Siap Hitung &amp; Posting GL.</span>
+            </div>
+        @elseif(($sudahTarikCount ?? 0) > 0)
+            <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span>Tanggal {{ $tglAlertLabel }}: Ada {{ $belumTarikCount }} transaksi baru yang belum ditarik.</span>
+            </div>
+        @else
+            <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span>Tanggal {{ $tglAlertLabel }}: Sudah cut-off, belum ditarik ({{ $belumTarikCount }} transaksi siap ditarik).</span>
             </div>
         @endif
 

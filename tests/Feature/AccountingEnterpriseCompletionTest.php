@@ -775,6 +775,10 @@ class AccountingEnterpriseCompletionTest extends TestCase
         ]);
 
         $this->actingAs($this->accountingUser)
+            ->post(route('accounting.sirkulasi.tarik-penjualan'), ['bulan' => $bulan])
+            ->assertSessionHas('success');
+
+        $this->actingAs($this->accountingUser)
             ->post(route('accounting.sirkulasi.hitung-penjualan.proses'), ['bulan' => $bulan])
             ->assertSessionHas('success');
 

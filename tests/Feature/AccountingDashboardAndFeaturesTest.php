@@ -54,6 +54,16 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $resGet = $this->actingAs($this->user)->get(route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan]));
         $resGet->assertStatus(200);
 
+        // Posting sebelum Tarik Data wajib ditolak
+        $this->actingAs($this->user)->post(route('accounting.sirkulasi.hitung-penjualan.proses'), [
+            'bulan' => $bulan,
+        ])->assertSessionHas('error');
+
+        // Tarik Data terlebih dahulu, baru Hitung & Posting GL sukses
+        $this->actingAs($this->user)->post(route('accounting.sirkulasi.tarik-penjualan'), [
+            'bulan' => $bulan,
+        ])->assertSessionHas('success');
+
         $resPost = $this->actingAs($this->user)->post(route('accounting.sirkulasi.hitung-penjualan.proses'), [
             'bulan' => $bulan,
         ]);
@@ -543,7 +553,9 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $pullIklan = $service->prosesHitungPenjualanIklan($tglTrxIklan, $this->user->id, false, true);
         $this->assertTrue($pullIklan['success'], $pullIklan['message'] ?? '');
 
-        $jurnalIklan = $pullIklan['jurnal']->fresh(['details.source']);
+        $jurnalIklan = \App\Models\JurnalUmum::with('details.source')
+            ->where('referensi', $actualNoFaktur)
+            ->firstOrFail();
         $this->assertSame('JP_I', $jurnalIklan->kode_jurnal_gab);
         $this->assertSame($tglTrxIklan, $jurnalIklan->tanggal->toDateString());
         $this->assertSame($tglEntryToday, $jurnalIklan->tanggal_entry->toDateString());
@@ -556,7 +568,8 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $this->assertSame($actualNoFaktur, $relasiDet->nomor_bukti);
         $this->assertSame($tglTrxIklan, $relasiDet->tanggal_transaksi->toDateString());
         $this->assertSame('JP_I', $relasiDet->kode_gab_baris);
-        $this->assertStringContainsString('PT Relasi Media', (string) $relasiDet->keterangan_baris);
+        $this->assertSame('IKL ' . \Carbon\Carbon::parse($tglTrxIklan)->format('d-m-Y'), (string) $relasiDet->keterangan_baris);
+        $this->assertStringNotContainsString('PT Relasi Media', (string) $relasiDet->keterangan_baris);
         $this->assertSame('PT Relasi Media', $relasiDet->partner_nama);
         $this->assertSame('PT Relasi Media', $relasiDet->effective_partner);
         $this->assertNotNull($relasiDet->source);
@@ -715,13 +728,15 @@ class AccountingDashboardAndFeaturesTest extends TestCase
 
         $resMulti = app(\App\Services\AccountingService::class)->prosesHitungPenjualanIklan($tglMulti, $this->user->id, false, true);
         $this->assertTrue($resMulti['success'], $resMulti['message'] ?? '');
-        $jMulti = $resMulti['jurnal']->fresh('details');
-        $this->assertSame('IKL ' . \Carbon\Carbon::parse($tglMulti)->format('d-m-Y'), $jMulti->keterangan);
-        $det1 = $jMulti->details->firstWhere('partner_nama', 'PT Pair Satu');
-        $det2 = $jMulti->details->firstWhere('partner_nama', 'PT Pair Dua');
+        $j1 = \App\Models\JurnalUmum::with('details')->where('referensi', 'REK-PAIR-0001')->firstOrFail();
+        $j2 = \App\Models\JurnalUmum::with('details')->where('referensi', 'REK-PAIR-0002')->firstOrFail();
+        $this->assertStringStartsWith('IKL ' . \Carbon\Carbon::parse($tglMulti)->format('d-m-Y'), $j1->keterangan);
+        $this->assertNotEquals($j1->no_jurnal, $j2->no_jurnal);
+        $this->assertNotEquals($j1->no_urut_jurnal, $j2->no_urut_jurnal);
+        $det1 = $j1->details->firstWhere('partner_nama', 'PT Pair Satu');
+        $det2 = $j2->details->firstWhere('partner_nama', 'PT Pair Dua');
         $this->assertNotNull($det1);
         $this->assertNotNull($det2);
-        $this->assertNotEquals($det1->no_jurnal_baris, $det2->no_jurnal_baris);
     }
 
     public function test_memorial_page_full_width_and_multiline_compound_journal_psak(): void
@@ -869,6 +884,188 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $this->assertEquals(500000.0, (float) $res->viewData('bebanManajemenBpr'));
         // Net profit: (2.0M + 2.5M) - 0.8M - (0.4M + 0.3M) + (0.5M - 0.5M) = 3.0M
         $this->assertEquals(3000000.0, (float) $res->viewData('labaBersih'));
+    }
+
+    public function test_master_coa_guard_rejects_unregistered_and_header_accounts_on_journal_posting(): void
+    {
+        $service = app(\App\Services\AccountingService::class);
+        $service->ensureSystemAccountsExist();
+
+        $headerAkun = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '01', 'kode_perkiraan' => '1.00.04.01'],
+            ['nama_bidang' => 'IKLAN', 'nama_perkiraan' => 'HEADER PIUTANG', 'kepala' => 1, 'saldo_normal' => 'debet', 'is_header' => true, 'status_aktif' => true]
+        );
+        if (! $headerAkun->is_header) {
+            $headerAkun->update(['is_header' => true]);
+        }
+
+        // 1. Unregistered COA code must be rejected with a clear message
+        try {
+            $service->postJurnalUmum([
+                'tanggal'    => now()->toDateString(),
+                'referensi'  => 'MEM-GUARD-01',
+                'keterangan' => 'Uji guard COA tidak terdaftar',
+                'status'     => 'posted',
+            ], [
+                ['kode_perkiraan' => '9.99.99.99.99', 'debet' => 100000, 'kredit' => 0],
+                ['kode_perkiraan' => '1.00.00.01.01', 'debet' => 0, 'kredit' => 100000],
+            ], true);
+            $this->fail('Expected RuntimeException for unregistered COA code.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('tidak terdaftar pada Master Bagan Akun (COA)', $e->getMessage());
+        }
+
+        // 2. Header COA account (is_header = true) must be rejected
+        try {
+            $service->postJurnalUmum([
+                'tanggal'    => now()->toDateString(),
+                'referensi'  => 'MEM-GUARD-02',
+                'keterangan' => 'Uji guard akun header',
+                'status'     => 'posted',
+            ], [
+                ['kode_perkiraan' => $headerAkun->kode_perkiraan, 'debet' => 100000, 'kredit' => 0],
+                ['kode_perkiraan' => '1.00.00.01.01', 'debet' => 0, 'kredit' => 100000],
+            ], true);
+            $this->fail('Expected RuntimeException for header COA code.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('merupakan akun induk (Header)', $e->getMessage());
+        }
+
+        // 3. Valid detail COA auto-populates akun_perkiraan_id and Master COA name
+        $valid = $service->postJurnalUmum([
+            'tanggal'    => now()->toDateString(),
+            'referensi'  => 'MEM-GUARD-03',
+            'keterangan' => 'Uji guard akun valid',
+            'status'     => 'posted',
+        ], [
+            ['kode_perkiraan' => '1.00.00.01.01', 'debet' => 100000, 'kredit' => 0],
+            ['kode_perkiraan' => '4.00.01.01.01.00.00001', 'debet' => 0, 'kredit' => 100000],
+        ], true);
+
+        $firstDetail = $valid->details()->orderBy('urutan')->first();
+        $this->assertNotNull($firstDetail->akun_perkiraan_id);
+        $this->assertSame('KAS SK PRI', $firstDetail->nama_perkiraan);
+    }
+
+    public function test_manual_tarik_data_button_for_iklan_and_sirkulasi_then_posting_gl(): void
+    {
+        app(\App\Services\AccountingService::class)->ensureSystemAccountsExist();
+
+        $tgl = \Carbon\Carbon::yesterday()->toDateString();
+        \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'REK-TARIK-001',
+            'tanggal_transaksikoran'      => $tgl,
+            'tanggal_muatkoran'           => $tgl,
+            'nama_pemasangkoran'          => 'PT Uji Tarik Iklan',
+            'alamat_pemasangkoran'        => 'Tasikmalaya',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE 1',
+            'harga_transaksikoran'        => 1000000,
+            'totaltagihan_transaksikoran' => 1110000,
+            'ppn_transaksikoran'          => 110000,
+            'piutang_transaksikoran'      => 1110000,
+            'status_order'                => 'Selesai',
+            'is_pulled_akuntansi'         => false,
+        ]);
+
+        // 0. Tanggal masa depan (belum cut-off): data tidak tampil, tarik & posting ditolak
+        $tglBesok = \Carbon\Carbon::tomorrow('Asia/Jakarta')->toDateString();
+        \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'REK-FUTURE-001',
+            'tanggal_transaksikoran'      => $tgl,
+            'tanggal_muatkoran'           => $tglBesok,
+            'nama_pemasangkoran'          => 'PT Besok Belum Cutoff',
+            'alamat_pemasangkoran'        => 'Tasikmalaya',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE 1',
+            'harga_transaksikoran'        => 500000,
+            'totaltagihan_transaksikoran' => 555000,
+            'ppn_transaksikoran'          => 55000,
+            'piutang_transaksikoran'      => 555000,
+            'status_order'                => 'Selesai',
+            'is_pulled_akuntansi'         => false,
+        ]);
+
+        $resFuture = $this->actingAs($this->user)->get(route('accounting.iklan.hitung-penjualan', ['tanggal' => $tglBesok]));
+        $resFuture->assertStatus(200);
+        $resFuture->assertSee('Belum cut-off');
+        $resFuture->assertDontSee('REK-FUTURE-001');
+
+        $resTarikFuture = $this->actingAs($this->user)->post(route('accounting.iklan.tarik-penjualan'), ['tanggal' => $tglBesok]);
+        $resTarikFuture->assertSessionHas('error');
+
+        // 1. Iklan (sudah cut-off, belum ditarik): data belum muncul di tabel, posting GL ditolak sebelum ditarik
+        $resBefore = $this->actingAs($this->user)->get(route('accounting.iklan.hitung-penjualan', ['tanggal' => $tgl]));
+        $resBefore->assertStatus(200);
+        $resBefore->assertSee('belum ditarik');
+        $resBefore->assertSee('Tarik Data');
+        $resBefore->assertDontSee('REK-TARIK-001');
+
+        $resPostBeforeTarik = $this->actingAs($this->user)->post(route('accounting.iklan.proses-hitung-penjualan'), ['tanggal' => $tgl]);
+        $resPostBeforeTarik->assertSessionHas('error');
+
+        // 2. Klik Tarik Data Iklan -> baru muncul di tabel Akuntansi & siap posting
+        $resTarikIklan = $this->actingAs($this->user)->post(route('accounting.iklan.tarik-penjualan'), ['tanggal' => $tgl]);
+        $resTarikIklan->assertRedirect(route('accounting.iklan.hitung-penjualan', ['tanggal' => $tgl]));
+        $resTarikIklan->assertSessionHas('success');
+
+        $resAfterTarik = $this->actingAs($this->user)->get(route('accounting.iklan.hitung-penjualan', ['tanggal' => $tgl]));
+        $resAfterTarik->assertSee('Sudah ditarik');
+        $resAfterTarik->assertSee('REK-TARIK-001');
+        $resAfterTarik->assertSee('Siap Hitung &amp; Posting GL', false);
+
+        // 3. Lanjut Hitung & Posting GL harus sukses tanpa terblokir oleh flag is_pulled_akuntansi
+        $resPostIklan = $this->actingAs($this->user)->post(route('accounting.iklan.proses-hitung-penjualan'), ['tanggal' => $tgl]);
+        $resPostIklan->assertRedirect(route('accounting.iklan.hitung-penjualan', ['tanggal' => $tgl]));
+        $resPostIklan->assertSessionHas('success');
+
+        // 4. Sirkulasi: sebelum tarik muncul alert Belum ditarik
+        $bulan = now()->format('Y-m');
+        \App\Models\Agen::create([
+            'kode_agen'       => 'AGN-TARIK-01',
+            'nama_agen'       => 'Agen Uji Tarik',
+            'wilayah'         => 'Tasikmalaya',
+            'jatah_default'   => 10,
+            'saldo_piutang'   => 0,
+            'status_aktif'    => true,
+        ]);
+
+        $resSirkBefore = $this->actingAs($this->user)->get(route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan]));
+        $resSirkBefore->assertStatus(200);
+        $resSirkBefore->assertSee('Belum ditarik');
+        $resSirkBefore->assertSee('Tarik Data');
+
+        // 5. Klik Tarik Data Sirkulasi
+        $resTarikSirk = $this->actingAs($this->user)->post(route('accounting.sirkulasi.tarik-penjualan'), ['bulan' => $bulan]);
+        $resTarikSirk->assertRedirect(route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan]));
+        $resTarikSirk->assertSessionHas('success');
+
+        $resSirkAfter = $this->actingAs($this->user)->get(route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan]));
+        $resSirkAfter->assertSee('Sudah ditarik');
+    }
+
+    public function test_nomor_dokumen_paket_iklan_sequences_independently_from_cetak_online_tv(): void
+    {
+        $date = \Carbon\Carbon::create(2026, 12, 17);
+
+        $ctk1 = \App\Services\NomorDokumenService::generateFaktur($date, 'CTK');
+        $onl2 = \App\Services\NomorDokumenService::generateFaktur($date, 'ONL');
+        $ptv3 = \App\Services\NomorDokumenService::generateFaktur($date, 'PTV');
+
+        $this->assertSame('FK/CTK/2026/12/0001', $ctk1);
+        $this->assertSame('FK/ONL/2026/12/0002', $onl2);
+        $this->assertSame('FK/PTV/2026/12/0003', $ptv3);
+
+        // Paket must start at 0001 independently, not 0004
+        $this->assertSame('FK/PKT/2026/12/0001', \App\Services\NomorDokumenService::previewFaktur($date, 'PKT'));
+        $pkt1 = \App\Services\NomorDokumenService::generateFaktur($date, 'PKT');
+        $this->assertSame('FK/PKT/2026/12/0001', $pkt1);
+
+        // Cetak/Online/TV continues at 0004, Paket continues at 0002
+        $ctk4 = \App\Services\NomorDokumenService::generateFaktur($date, 'CTK');
+        $pkt2 = \App\Services\NomorDokumenService::generateFaktur($date, 'PKT');
+        $this->assertSame('FK/CTK/2026/12/0004', $ctk4);
+        $this->assertSame('FK/PKT/2026/12/0002', $pkt2);
     }
 }
 

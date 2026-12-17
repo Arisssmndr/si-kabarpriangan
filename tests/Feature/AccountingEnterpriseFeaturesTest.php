@@ -173,6 +173,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
 
     public function test_gl_draft_approval_and_immutable_reversal_workflow(): void
     {
+        app(\App\Services\AccountingService::class)->ensureSystemAccountsExist();
         $tgl = date('Y-m-d');
 
         // 1. Simpan sebagai Draft dulu (tidak boleh mengubah neraca sebelum di-approve)
@@ -180,7 +181,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
             'tanggal'     => $tgl,
             'keterangan'  => 'Penyesuaian Biaya Listrik',
             'akun_debet'  => '6.00.01.01.01.00.00001',
-            'akun_kredit' => '1.00.00.01.01.00.00001',
+            'akun_kredit' => '1.00.00.01.01',
             'nominal'     => 450000,
             'action_mode' => 'draft',
         ]);
@@ -222,6 +223,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
 
     public function test_coa_saldo_awal_and_pure_gl_balance_sheet_is_mathematically_balanced(): void
     {
+        app(\App\Services\AccountingService::class)->ensureSystemAccountsExist();
         $akunKas = AkunPerkiraan::where('kode_perkiraan', '1.00.00.01.01')->firstOrFail();
         $akunModal = AkunPerkiraan::firstOrCreate(
             ['kode_bidang' => '99', 'kode_perkiraan' => '3.00.01.01.01.00.00001'],

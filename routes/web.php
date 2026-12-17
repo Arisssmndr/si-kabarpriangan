@@ -405,6 +405,7 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
     // 1. Kartu Iklan
     Route::prefix('iklan')->name('iklan.')->group(function () {
         Route::get('/hitung-penjualan', [AccountingKartuIklanController::class, 'iklanHitungPenjualan'])->name('hitung-penjualan');
+        Route::post('/tarik-penjualan', [AccountingKartuIklanController::class, 'tarikIklanPenjualan'])->name('tarik-penjualan');
         Route::post('/hitung-penjualan', [AccountingKartuIklanController::class, 'prosesIklanHitungPenjualan'])->name('hitung-penjualan.proses');
         Route::post('/proses-hitung-penjualan', [AccountingKartuIklanController::class, 'prosesIklanHitungPenjualan'])->name('proses-hitung-penjualan');
         Route::get('/hitung-pembayaran', [AccountingKartuIklanController::class, 'iklanHitungPembayaran'])->name('hitung-pembayaran');
@@ -430,6 +431,7 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::get('/saldo-awal', [AccountingKartuSirkulasiController::class, 'sirkulasiSaldoAwal'])->name('saldo-awal');
         Route::post('/saldo-awal', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiSaldoAwal'])->name('saldo-awal.proses');
         Route::get('/hitung-penjualan', [AccountingKartuSirkulasiController::class, 'sirkulasiHitungPenjualan'])->name('hitung-penjualan');
+        Route::post('/tarik-penjualan', [AccountingKartuSirkulasiController::class, 'tarikSirkulasiPenjualan'])->name('tarik-penjualan');
         Route::post('/hitung-penjualan', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiHitungPenjualan'])->name('hitung-penjualan.proses');
         Route::get('/hitung-pembayaran', [AccountingKartuSirkulasiController::class, 'sirkulasiHitungPembayaran'])->name('hitung-pembayaran');
         Route::post('/hitung-pembayaran', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiHitungPembayaran'])->name('hitung-pembayaran.proses');

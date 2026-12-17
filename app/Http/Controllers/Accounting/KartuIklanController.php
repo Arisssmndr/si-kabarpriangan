@@ -52,10 +52,11 @@ class KartuIklanController extends Controller
 
         $daftarFaktur = collect();
 
-        // 1. Kanal Koran
+        // 1. Kanal Koran (Strict Pull: hanya tampilkan transaksi yang sudah ditarik Akuntansi)
         if ($kanal === 'all' || $kanal === 'koran') {
             $queryKoran = TransaksiKoran::whereDate('tanggal_muatkoran', $tanggalPilihan)
-                ->where('status_order', '!=', 'Batal');
+                ->where('status_order', '!=', 'Batal')
+                ->where('is_pulled_akuntansi', true);
 
             if ($q !== '') {
                 $queryKoran->where(function ($sub) use ($q) {
@@ -95,7 +96,7 @@ class KartuIklanController extends Controller
             }
         }
 
-        // 2. Kanal Online
+        // 2. Kanal Online (Strict Pull: hanya tampilkan transaksi yang sudah ditarik Akuntansi)
         if ($kanal === 'all' || $kanal === 'online') {
             $queryOnline = TransaksiOnline::where(function ($sub) use ($tanggalPilihan) {
                 $sub->whereDate('tanggal_muatiklanonline', $tanggalPilihan)
@@ -103,7 +104,8 @@ class KartuIklanController extends Controller
                         $nested->whereNull('tanggal_muatiklanonline')
                                ->whereDate('tanggal_transaksionline', $tanggalPilihan);
                     });
-            })->where(fn ($sub) => $sub->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'));
+            })->where(fn ($sub) => $sub->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+              ->where('is_pulled_akuntansi', true);
 
             if ($q !== '') {
                 $queryOnline->where(function ($sub) use ($q) {
@@ -139,7 +141,7 @@ class KartuIklanController extends Controller
             }
         }
 
-        // 3. Kanal Priangan TV
+        // 3. Kanal Priangan TV (Strict Pull: hanya tampilkan transaksi yang sudah ditarik Akuntansi)
         if ($kanal === 'all' || $kanal === 'priangan' || $kanal === 'tv') {
             $queryTv = TransaksiPriangan::where(function ($sub) use ($tanggalPilihan) {
                 $sub->whereDate('tanggal_muatiklanpriangan', $tanggalPilihan)
@@ -147,7 +149,8 @@ class KartuIklanController extends Controller
                         $nested->whereNull('tanggal_muatiklanpriangan')
                                ->whereDate('tanggal_transaksipriangan', $tanggalPilihan);
                     });
-            })->where(fn ($sub) => $sub->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'));
+            })->where(fn ($sub) => $sub->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+              ->where('is_pulled_akuntansi', true);
 
             if ($q !== '') {
                 $queryTv->where(function ($sub) use ($q) {
@@ -194,13 +197,51 @@ class KartuIklanController extends Controller
         $jamCutoff = SistemConfig::getJamCutoff();
         $isPastCutoff = SistemConfig::isPastCutoff();
         $isLocked = DailyCutoff::isDateLocked($tanggalPilihan);
-        $isToday = ($tanggalPilihan === Carbon::today()->toDateString());
-        $isPastDate = ($tanggalPilihan < Carbon::today()->toDateString());
+        $todayAsia = Carbon::today('Asia/Jakarta')->toDateString();
+        $isToday = ($tanggalPilihan === $todayAsia);
+        $isPastDate = ($tanggalPilihan < $todayAsia);
+        $isFutureDate = ($tanggalPilihan > $todayAsia);
+        $isCutoffPassedForDate = $isPastDate || ($isToday && ($isPastCutoff || $isLocked));
+
+        $logTarik = LogHitungAkuntansi::where('jenis', 'tarik_penjualan_iklan')
+            ->whereDate('tanggal_transaksi', $tanggalPilihan)
+            ->where('status', 'sukses')
+            ->latest('id')
+            ->first();
+
+        $allKoranDate = TransaksiKoran::whereDate('tanggal_muatkoran', $tanggalPilihan)
+            ->where('status_order', '!=', 'Batal')
+            ->get(['id', 'is_pulled_akuntansi']);
+        $allOnlineDate = TransaksiOnline::where(function ($sub) use ($tanggalPilihan) {
+            $sub->whereDate('tanggal_muatiklanonline', $tanggalPilihan)
+                ->orWhere(function ($nested) use ($tanggalPilihan) {
+                    $nested->whereNull('tanggal_muatiklanonline')
+                        ->whereDate('tanggal_transaksionline', $tanggalPilihan);
+                });
+        })->where(fn ($sub) => $sub->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+            ->get(['id', 'is_pulled_akuntansi']);
+        $allTvDate = TransaksiPriangan::where(function ($sub) use ($tanggalPilihan) {
+            $sub->whereDate('tanggal_muatiklanpriangan', $tanggalPilihan)
+                ->orWhere(function ($nested) use ($tanggalPilihan) {
+                    $nested->whereNull('tanggal_muatiklanpriangan')
+                        ->whereDate('tanggal_transaksipriangan', $tanggalPilihan);
+                });
+        })->where(fn ($sub) => $sub->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+            ->get(['id', 'is_pulled_akuntansi']);
+
+        $allDateRows = $allKoranDate->concat($allOnlineDate)->concat($allTvDate);
+        $totalTransaksiTanggal = $allDateRows->count();
+        $sudahTarikCount = $allDateRows->filter(fn ($row) => (bool) $row->is_pulled_akuntansi)->count();
+        $belumTarikCount = $totalTransaksiTanggal - $sudahTarikCount;
 
         return view('pages.accounting.iklan.hitung_penjualan', compact(
             'tanggalPilihan',
             'sudahDihitung',
             'logHitung',
+            'logTarik',
+            'totalTransaksiTanggal',
+            'sudahTarikCount',
+            'belumTarikCount',
             'daftarKoran',
             'daftarFaktur',
             'totalCount',
@@ -216,8 +257,25 @@ class KartuIklanController extends Controller
             'isPastCutoff',
             'isLocked',
             'isToday',
-            'isPastDate'
+            'isPastDate',
+            'isFutureDate',
+            'isCutoffPassedForDate'
         ));
+    }
+
+    public function tarikIklanPenjualan(Request $request)
+    {
+        $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
+
+        $result = $this->accountingService->tarikPenjualanIklan($tanggal, auth()->id());
+
+        if (!$result['success']) {
+            return redirect()->route('accounting.iklan.hitung-penjualan', ['tanggal' => $tanggal])
+                ->with('error', $result['message']);
+        }
+
+        return redirect()->route('accounting.iklan.hitung-penjualan', ['tanggal' => $tanggal])
+            ->with('success', $result['message']);
     }
 
     public function prosesIklanHitungPenjualan(Request $request)
@@ -724,7 +782,8 @@ class KartuIklanController extends Controller
         ) {
             $noBukti = KoreksiPiutang::generateNoBukti('iklan', $request->tanggal);
 
-            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal);
+            $gabCnIklan = JurnalUmum::deriveKodeGab('iklan', 'auto', $noBukti);
+            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal, $gabCnIklan);
             $noUrutCn = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
             $ketCn = "Nota Kredit CN ({$kategoriAlasan}) {$noFaktur} - {$namaPemasang}";
             $srcType = $targetFakturId ? \App\Models\Faktur::class : null;
@@ -736,8 +795,8 @@ class KartuIklanController extends Controller
                 'tanggal_entry'   => now()->toDateString(),
                 'tipe'            => 'auto',
                 'sumber'          => 'iklan',
-                'kode_jurnal_gab' => 'CN_I',
-                'jurnal_id_kode'  => JurnalUmum::resolveJurnalIdFromGab('CN_I'),
+                'kode_jurnal_gab' => $gabCnIklan,
+                'jurnal_id_kode'  => JurnalUmum::resolveJurnalIdFromGab($gabCnIklan),
                 'referensi'       => $noBukti,
                 'source_type'     => $srcType,
                 'source_id'       => $targetFakturId,

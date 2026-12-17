@@ -38,6 +38,50 @@ class JurnalUmumDetail extends Model
         'no_jurnal_baris'   => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (self $detail) {
+            $kode = trim((string) $detail->kode_perkiraan);
+            if ($kode === '') {
+                throw new \RuntimeException('Posting jurnal ditolak: Kode perkiraan wajib diisi dari Master Bagan Akun (COA).');
+            }
+
+            if (!\Illuminate\Support\Facades\Schema::hasTable('akun_perkiraan') || !AkunPerkiraan::exists()) {
+                return;
+            }
+
+            $akun = null;
+            if (!empty($detail->kode_bidang)) {
+                $akun = AkunPerkiraan::where('kode_perkiraan', $kode)
+                    ->where('kode_bidang', $detail->kode_bidang)
+                    ->first();
+            }
+            if (!$akun) {
+                $akun = AkunPerkiraan::where('kode_perkiraan', $kode)->first();
+            }
+
+            if (!$akun) {
+                throw new \RuntimeException("Posting jurnal ditolak: Kode perkiraan [{$kode}] tidak terdaftar pada Master Bagan Akun (COA).");
+            }
+
+            if (!$akun->status_aktif) {
+                throw new \RuntimeException("Posting jurnal ditolak: Akun perkiraan [{$kode}] {$akun->nama_perkiraan} berstatus nonaktif.");
+            }
+
+            if ($akun->is_header) {
+                throw new \RuntimeException("Posting jurnal ditolak: Akun perkiraan [{$kode}] {$akun->nama_perkiraan} merupakan akun induk (Header) dan tidak dapat digunakan untuk transaksi.");
+            }
+
+            $detail->akun_perkiraan_id = $akun->id;
+            if (empty($detail->kode_bidang)) {
+                $detail->kode_bidang = $akun->kode_bidang;
+            }
+            if (empty(trim((string) $detail->nama_perkiraan)) || $detail->nama_perkiraan === 'Akun Perkiraan') {
+                $detail->nama_perkiraan = $akun->nama_perkiraan;
+            }
+        });
+    }
+
     public function jurnal()
     {
         return $this->belongsTo(JurnalUmum::class, 'jurnal_umum_id');

@@ -139,14 +139,31 @@ class KartuSirkulasiController extends Controller
             ->latest('id')
             ->first();
 
+        $logTarik = LogHitungAkuntansi::where('jenis', 'tarik_penjualan_sirkulasi')
+            ->where('bulan_periode', $bulanInt)
+            ->where('tahun_periode', $tahunInt)
+            ->where('status', 'sukses')
+            ->latest('id')
+            ->first();
+        $sudahDitarik = (bool) $logTarik || $sudahDihitung;
+        $isFutureMonth = ($bulanPilihan > Carbon::now('Asia/Jakarta')->format('Y-m'));
+
         $calc = $this->accountingService->hitungOmsetSirkulasiRange($startMonth, $endMonth);
-        $daftarAgenAll = $calc['daftar_agen'];
-        $perAgenCalc = $calc['per_agen'];
-        $totalJatah = $daftarAgenAll->sum('jatah_default');
         $hargaKoran = $calc['harga_rata'];
         $estimasiHari = $calc['hari'];
-        $totalOmset = (float) $calc['total_nominal'];
         $pricing = $calc['pricing'];
+
+        if ($sudahDitarik) {
+            $daftarAgenAll = $calc['daftar_agen'];
+            $perAgenCalc = $calc['per_agen'];
+            $totalJatah = $daftarAgenAll->sum('jatah_default');
+            $totalOmset = (float) $calc['total_nominal'];
+        } else {
+            $daftarAgenAll = collect();
+            $perAgenCalc = [];
+            $totalJatah = 0;
+            $totalOmset = 0.0;
+        }
 
         $q = trim((string) $request->input('q', ''));
         $wilayah = $request->input('wilayah', 'all');
@@ -168,7 +185,10 @@ class KartuSirkulasiController extends Controller
         return view('pages.accounting.sirkulasi.hitung_penjualan', compact(
             'bulanPilihan',
             'sudahDihitung',
+            'sudahDitarik',
+            'isFutureMonth',
             'logHitung',
+            'logTarik',
             'daftarAgen',
             'perAgenCalc',
             'totalJatah',
@@ -182,6 +202,77 @@ class KartuSirkulasiController extends Controller
         ));
     }
 
+    public function tarikSirkulasiPenjualan(Request $request)
+    {
+        $bulan = $request->input('bulan', Carbon::now()->format('Y-m'));
+        $bulanInt = (int) substr($bulan, 5, 2);
+        $tahunInt = (int) substr($bulan, 0, 4);
+        $startMonth = Carbon::parse($bulan . '-01')->startOfMonth()->toDateString();
+        $endMonth = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
+
+        if ($bulan > Carbon::now('Asia/Jakarta')->format('Y-m')) {
+            $bulanLabel = Carbon::parse($bulan . '-01')->isoFormat('MMMM Y');
+            return redirect()->route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan])
+                ->with('error', "Periode {$bulanLabel} belum masuk masa penarikan data.");
+        }
+
+        if (PeriodeAkuntansi::isPeriodeLocked($bulan)) {
+            return redirect()->route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan])
+                ->with('error', "Periode {$bulan} sudah ditutup (terkunci). Penarikan data ditolak.");
+        }
+
+        $activeOpenMemo = Schema::hasTable('memo_unlocks')
+            ? MemoUnlock::forDivision('sirkulasi')
+                ->approvedOpen()
+                ->where(function ($q) use ($startMonth, $endMonth, $bulan) {
+                    $q->whereBetween('tanggal_target', [$startMonth, $endMonth])
+                      ->orWhere('periode', $bulan);
+                })
+                ->first()
+            : null;
+
+        if ($activeOpenMemo) {
+            return redirect()->route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan])
+                ->with('error', "Bulan {$bulan} masih memiliki Memo Buka Kunci aktif ({$activeOpenMemo->nomor_memo}). Tutup memo sebelum menarik data.");
+        }
+
+        $calc = $this->accountingService->hitungOmsetSirkulasiRange($startMonth, $endMonth);
+        $daftarAgen = $calc['daftar_agen'];
+        $totalOmset = (float) $calc['total_nominal'];
+
+        if ($daftarAgen->isEmpty() || $totalOmset <= 0) {
+            return redirect()->route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan])
+                ->with('error', "Belum ada data penjualan sirkulasi pada bulan {$bulan} untuk ditarik.");
+        }
+
+        LogHitungAkuntansi::updateOrCreate(
+            [
+                'jenis'         => 'tarik_penjualan_sirkulasi',
+                'bulan_periode' => $bulanInt,
+                'tahun_periode' => $tahunInt,
+            ],
+            [
+                'tanggal_transaksi' => $endMonth,
+                'total_faktur'      => $daftarAgen->count(),
+                'total_nominal'     => $totalOmset,
+                'status'            => 'sukses',
+                'user_id'           => auth()->id(),
+                'catatan'           => "Tarik data penjualan sirkulasi {$bulan} ({$daftarAgen->count()} agen).",
+            ]
+        );
+
+        AuditLogAkuntansi::catat(
+            'TARIK_DATA',
+            'SIRKULASI',
+            "Tarik data penjualan sirkulasi bulan {$bulan} ({$daftarAgen->count()} agen, Rp " . number_format($totalOmset, 0, ',', '.') . ")."
+        );
+
+        $bulanLabel = Carbon::parse($bulan . '-01')->isoFormat('MMMM Y');
+
+        return redirect()->route('accounting.sirkulasi.hitung-penjualan', ['bulan' => $bulan])
+            ->with('success', "Berhasil menarik data sirkulasi {$bulanLabel} ({$daftarAgen->count()} agen, Rp " . number_format($totalOmset, 0, ',', '.') . "). Silakan lanjutkan Hitung & Posting GL.");
+    }
+
     public function prosesSirkulasiHitungPenjualan(Request $request)
     {
         $bulan = $request->input('bulan', Carbon::now()->format('Y-m'));
@@ -189,6 +280,10 @@ class KartuSirkulasiController extends Controller
         $tahunInt = (int) substr($bulan, 0, 4);
         $startMonth = Carbon::parse($bulan . '-01')->startOfMonth()->toDateString();
         $endMonth = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
+
+        if ($bulan > Carbon::now('Asia/Jakarta')->format('Y-m')) {
+            return redirect()->back()->with('error', "Periode {$bulan} belum masuk masa penarikan dan posting GL.");
+        }
 
         if (PeriodeAkuntansi::isPeriodeLocked($bulan)) {
             return redirect()->back()->with('error', "Periode {$bulan} sudah ditutup (terkunci). Pembentukan omset sirkulasi ditolak.");
@@ -218,6 +313,16 @@ class KartuSirkulasiController extends Controller
             return redirect()->back()->with('error', "Penjualan sirkulasi bulan {$bulan} sudah pernah dihitung.");
         }
 
+        $sudahDitarik = LogHitungAkuntansi::where('jenis', 'tarik_penjualan_sirkulasi')
+            ->where('bulan_periode', $bulanInt)
+            ->where('tahun_periode', $tahunInt)
+            ->where('status', 'sukses')
+            ->exists();
+
+        if (!$sudahDitarik) {
+            return redirect()->back()->with('error', "Data sirkulasi bulan {$bulan} belum ditarik. Klik Tarik Data terlebih dahulu.");
+        }
+
         $calc = $this->accountingService->hitungOmsetSirkulasiRange($startMonth, $endMonth);
         $daftarAgen = $calc['daftar_agen'];
         $perAgenCalc = $calc['per_agen'];
@@ -227,7 +332,8 @@ class KartuSirkulasiController extends Controller
         $tglPosting = Carbon::parse($bulan . '-01')->endOfMonth()->toDateString();
 
         DB::transaction(function () use ($bulan, $bulanInt, $tahunInt, $totalOmset, $tglPosting, $daftarAgen, $perAgenCalc, $daysInMonth) {
-            $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting);
+            $gabSirk = JurnalUmum::deriveKodeGab('sirkulasi', 'auto', "SIRK-{$bulan}");
+            $noJurnal = JurnalUmum::generateNomorJurnal($tglPosting, $gabSirk);
             $noUrutJurnal = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
             $periodeKodeBukti = Carbon::parse($bulan . '-01')->format('mY');
             $ketPeriodeSirk = JurnalUmum::formatKeteranganStandar('JP_S', ['periode' => $bulan, 'tanggal' => $tglPosting]);
@@ -778,7 +884,8 @@ class KartuSirkulasiController extends Controller
             $akunPiutangModel
         ) {
             $noBukti = KoreksiPiutang::generateNoBukti('sirkulasi', $request->tanggal);
-            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal);
+            $gabCnSirk = JurnalUmum::deriveKodeGab('sirkulasi', 'auto', $noBukti);
+            $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal, $gabCnSirk);
 
             $ketParts = [];
             if ($returL > 0) {
@@ -1313,7 +1420,8 @@ class KartuSirkulasiController extends Controller
             }
 
             if ($potonganJurnal > 0) {
-                $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_retur);
+                $gabBapr = JurnalUmum::deriveKodeGab('sirkulasi', 'auto', $noBapr);
+                $noJurnal = JurnalUmum::generateNomorJurnal($request->tanggal_retur, $gabBapr);
                 $noUrutBapr = JurnalUmum::extractNoUrutFromNoJurnal($noJurnal);
                 $akunRetur = $this->accountingService->getMappedAccount('retur_sirkulasi');
                 $akunPiutang = $this->accountingService->getMappedAccount('piutang_sirkulasi');
@@ -1543,6 +1651,12 @@ class KartuSirkulasiController extends Controller
         if ($log) {
             $log->update(['status' => 'batal_dibuka']);
         }
+
+        LogHitungAkuntansi::where('jenis', 'tarik_penjualan_sirkulasi')
+            ->where('bulan_periode', $bulanInt)
+            ->where('tahun_periode', $tahunInt)
+            ->where('status', 'sukses')
+            ->update(['status' => 'batal_dibuka']);
 
         $noFakturBulananList = SirkulasiFakturBulanan::where('periode_bulan', $bulan)
             ->pluck('no_faktur')

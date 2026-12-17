@@ -362,7 +362,7 @@ class PengaturanController extends Controller
     {
         $this->accountingService->ensureAccountMappingsSeeded();
         $mappings = AccountingAccountMapping::orderBy('kategori_modul')->orderBy('label')->get();
-        $daftarAkun = AkunPerkiraan::aktif()->orderBy('kode_perkiraan')->orderBy('kode_bidang')->get();
+        $daftarAkun = AkunPerkiraan::aktif()->detailPostable()->orderBy('kode_perkiraan')->orderBy('kode_bidang')->get();
         $coaCodes = $daftarAkun->pluck('kode_perkiraan')->unique()->all();
 
         return view('pages.accounting.pengaturan.mapping', compact('mappings', 'daftarAkun', 'coaCodes'));
@@ -375,25 +375,32 @@ class PengaturanController extends Controller
         ]);
 
         $notFound = [];
+        $headerRejected = [];
         foreach ($request->mappings as $id => $kodePerkiraan) {
             $mapping = AccountingAccountMapping::find($id);
             if (!$mapping) {
                 continue;
             }
             $kodePerkiraan = trim((string) $kodePerkiraan);
-            $akun = AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)->first();
-            if ($akun) {
+            $akun = AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)->where('status_aktif', true)->first();
+            if (!$akun) {
+                $notFound[] = "{$mapping->label} ({$kodePerkiraan})";
+            } elseif ($akun->is_header) {
+                $headerRejected[] = "{$mapping->label} ({$kodePerkiraan} - {$akun->nama_perkiraan})";
+            } else {
                 $mapping->update([
                     'kode_perkiraan' => $akun->kode_perkiraan,
                     'nama_perkiraan' => $akun->nama_perkiraan,
                 ]);
-            } else {
-                $notFound[] = "{$mapping->label} ({$kodePerkiraan})";
             }
         }
 
         if (!empty($notFound)) {
-            return redirect()->back()->with('error', 'Sebagian kode akun tidak ditemukan di Master COA: ' . implode(', ', $notFound));
+            return redirect()->back()->with('error', 'Kode akun tidak terdaftar atau nonaktif di Master COA: ' . implode(', ', $notFound));
+        }
+
+        if (!empty($headerRejected)) {
+            return redirect()->back()->with('error', 'Akun induk (Header) tidak dapat digunakan untuk transaksi: ' . implode(', ', $headerRejected));
         }
 
         AuditLogAkuntansi::catat('UPDATE_MAPPING_COA', 'MASTER', 'Memperbarui konfigurasi pemetaan akun COA otomatis sistem.');
@@ -510,7 +517,8 @@ class PengaturanController extends Controller
                     if (!empty($closingLines)) {
                         $akunLaba = $this->accountingService->getMappedAccount('laba_tahun_berjalan');
                         $tglTutup = Carbon::parse($periodeKey . '-01')->endOfMonth()->toDateString();
-                        $noJurnal = JurnalUmum::generateNomorJurnal($tglTutup);
+                        $gabCls = JurnalUmum::deriveKodeGab('manual', 'auto', "CLOSE-{$periodeKey}");
+                        $noJurnal = JurnalUmum::generateNomorJurnal($tglTutup, $gabCls);
                         $sumSide = array_sum(array_column($closingLines, 'debet')) + ($netIncome < 0 ? abs($netIncome) : 0);
 
                         $jurnal = JurnalUmum::create([
@@ -539,24 +547,31 @@ class PengaturanController extends Controller
                                 ->first()
                                 ?? AkunPerkiraan::where('kode_perkiraan', $line['kode_perkiraan'])->first();
 
+                            if (! $akunRef) {
+                                throw new \RuntimeException("Posting jurnal penutup ditolak: Kode perkiraan [{$line['kode_perkiraan']}] tidak terdaftar pada Master Bagan Akun (COA).");
+                            }
+
                             JurnalUmumDetail::create([
                                 'jurnal_umum_id'    => $jurnal->id,
-                                'akun_perkiraan_id' => $akunRef?->id,
-                                'kode_bidang'       => $line['kode_bidang'] ?: $akunRef?->kode_bidang,
-                                'kode_perkiraan'    => $line['kode_perkiraan'],
-                                'nama_perkiraan'    => $line['nama_perkiraan'],
+                                'akun_perkiraan_id' => $akunRef->id,
+                                'kode_bidang'       => $line['kode_bidang'] ?: $akunRef->kode_bidang,
+                                'kode_perkiraan'    => $akunRef->kode_perkiraan,
+                                'nama_perkiraan'    => $akunRef->nama_perkiraan,
                                 'debet'             => $line['debet'],
                                 'kredit'            => $line['kredit'],
                                 'urutan'            => $urutan++,
                             ]);
                         }
                         $akunLabaRef = AkunPerkiraan::where('kode_perkiraan', $akunLaba['kode'])->first();
+                        if (! $akunLabaRef) {
+                            throw new \RuntimeException("Posting jurnal penutup ditolak: Akun laba tahun berjalan [{$akunLaba['kode']}] tidak terdaftar pada Master Bagan Akun (COA).");
+                        }
                         JurnalUmumDetail::create([
                             'jurnal_umum_id'    => $jurnal->id,
-                            'akun_perkiraan_id' => $akunLabaRef?->id,
-                            'kode_bidang'       => $akunLabaRef?->kode_bidang ?? '05',
-                            'kode_perkiraan'    => $akunLaba['kode'],
-                            'nama_perkiraan'    => $akunLaba['nama'],
+                            'akun_perkiraan_id' => $akunLabaRef->id,
+                            'kode_bidang'       => $akunLabaRef->kode_bidang ?? '05',
+                            'kode_perkiraan'    => $akunLabaRef->kode_perkiraan,
+                            'nama_perkiraan'    => $akunLabaRef->nama_perkiraan,
                             'debet'             => $netIncome < 0 ? abs($netIncome) : 0,
                             'kredit'            => $netIncome > 0 ? $netIncome : 0,
                             'urutan'            => $urutan++,

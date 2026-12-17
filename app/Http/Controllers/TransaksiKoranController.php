@@ -226,7 +226,7 @@ class TransaksiKoranController extends Controller
         foreach ($rawDates as $tgl) {
             if (DailyCutoff::isDateLocked($tgl)) {
                 return back()->withErrors([
-                    'tanggal_muat_list' => "Edisi tanggal {$tgl} sudah ditutup (Cut-off). Gunakan Memo Unlock Supervisor untuk memasukkan order susulan."
+                    'tanggal_muat_list' => "Tanggal {$tgl} sudah tutup (Cut-Off). Ajukan memo buka jadwal jika perlu."
                 ])->withInput();
             }
         }
@@ -480,7 +480,7 @@ class TransaksiKoranController extends Controller
                 DB::commit();
 
                 return redirect()->route('transaksikoran.index')
-                    ->with('success', "Order Iklan Baris berhasil diproses menjadi " . count($createdTrxIds) . " Faktur/Tiket OTI terpisah per tanggal muat!");
+                    ->with('success', "Iklan Baris berhasil disimpan (" . count($createdTrxIds) . " faktur).");
             }
 
             // ORDER IKLAN DISPLAY, KOLOM, ADVERTORIAL, ATAU BARIS TUNGGAL (1 TRANSAKSI = 1 FAKTUR)
@@ -594,7 +594,7 @@ class TransaksiKoranController extends Controller
             DB::commit();
 
             return redirect()->route('transaksikoran.show', $transaksi->id)
-                ->with('success', "Pemesanan Iklan Cetak {$transaksi->nofakturkoran} Berhasil Disimpan & Terjadwal!");
+                ->with('success', "Iklan Cetak {$transaksi->nofakturkoran} berhasil disimpan.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal menyimpan transaksi: ' . $e->getMessage()])->withInput();
@@ -779,7 +779,7 @@ class TransaksiKoranController extends Controller
         foreach ($rawDates as $tgl) {
             if (DailyCutoff::isDateLocked($tgl)) {
                 return back()->withErrors([
-                    'tanggal_muat_list' => "Edisi tanggal {$tgl} sudah ditutup (Cut-off). Gunakan Memo Unlock Supervisor untuk menjadwalkan edisi ini."
+                    'tanggal_muat_list' => "Tanggal {$tgl} sudah tutup (Cut-Off). Ajukan memo buka jadwal jika perlu."
                 ])->withInput();
             }
         }
@@ -1064,7 +1064,7 @@ class TransaksiKoranController extends Controller
             DB::commit();
 
             return redirect()->route('transaksikoran.show', $transaksi->id)
-                ->with('success', "Seluruh data transaksi {$transaksi->nofakturkoran} berhasil diperbarui dan disinkronkan!");
+                ->with('success', "Transaksi {$transaksi->nofakturkoran} berhasil diperbarui.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withErrors(['error' => 'Gagal memperbarui transaksi: ' . $e->getMessage()])->withInput();
@@ -1079,7 +1079,7 @@ class TransaksiKoranController extends Controller
         $transaksi = TransaksiKoran::findOrFail($id);
 
         if ($transaksi->is_pulled_akuntansi) {
-            return back()->with('error', "Penolakan: Order {$transaksi->nofakturkoran} sudah dibukukan di Divisi Akuntansi (GL). Pembatalan atau koreksi piutang wajib melalui penerbitan Nota Kredit (Credit Note) di Divisi Akuntansi.");
+            return back()->with('error', "Order {$transaksi->nofakturkoran} sudah masuk Akuntansi. Gunakan Nota Kredit (CN) untuk pembatalan.");
         }
 
         $request->validate([
@@ -1105,7 +1105,7 @@ class TransaksiKoranController extends Controller
         FakturQrService::batalkan($transaksi->id, 'koran', "Transaksi dibatalkan: {$request->alasan_batal}");
 
         return redirect()->route('transaksikoran.show', $transaksi->id)
-            ->with('success', "Order {$transaksi->nofakturkoran} resmi DIBATALKAN. Audit log pembatalan telah dicatat.");
+            ->with('success', "Order {$transaksi->nofakturkoran} berhasil dibatalkan.");
     }
 
     /**

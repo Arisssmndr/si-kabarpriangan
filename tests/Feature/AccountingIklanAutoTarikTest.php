@@ -64,7 +64,7 @@ class AccountingIklanAutoTarikTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Cut-Off Iklan:');
         $response->assertSee('15:30 WIB');
-        $response->assertSee('Hitung &amp; Posting GL', false);
+        $response->assertSee('Tarik Data');
     }
 
     public function test_penarikan_gagal_jika_belum_mencapai_jam_cutoff_tanpa_force(): void
@@ -78,10 +78,14 @@ class AccountingIklanAutoTarikTest extends TestCase
         $this->createTransaksiKoran('FK-TEST-001', $today, 1110000, 110000);
 
         $service = app(AccountingService::class);
+        $tarikRes = $service->tarikPenjualanIklan($today, $this->accountingUser->id, force: false);
+        $this->assertFalse($tarikRes['success']);
+        $this->assertStringContainsString('Belum melewati jam cut-off', $tarikRes['message']);
+
         $result = $service->prosesHitungPenjualanIklan($today, $this->accountingUser->id, isAuto: false, force: false);
 
         $this->assertFalse($result['success']);
-        $this->assertStringContainsString('belum melewati jam cut-off dinamis', $result['message']);
+        $this->assertStringContainsString('Belum melewati jam cut-off', $result['message']);
     }
 
     public function test_penarikan_berhasil_saat_lewat_cutoff_atau_dengan_force(): void
@@ -94,6 +98,9 @@ class AccountingIklanAutoTarikTest extends TestCase
         $this->createTransaksiKoran('FK-TEST-002', $today, 1110000, 110000);
 
         $service = app(AccountingService::class);
+        $tarikRes = $service->tarikPenjualanIklan($today, $this->accountingUser->id, force: false);
+        $this->assertTrue($tarikRes['success'], $tarikRes['message'] ?? '');
+
         $result = $service->prosesHitungPenjualanIklan($today, $this->accountingUser->id, isAuto: false, force: false);
 
         $this->assertTrue($result['success']);

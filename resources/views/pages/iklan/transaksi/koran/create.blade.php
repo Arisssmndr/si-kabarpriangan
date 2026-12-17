@@ -1529,6 +1529,24 @@
             minOrder: {{ $initialProduct->min_order ?? (int) ($configs['minimal_baris'] ?? 2) }},
             nama: @json($initialProduct->nama_jenis)
         } @else null @endif;
+        let selectedCetakProducts = {};
+        if (currentProduct && currentProduct.id) {
+            selectedCetakProducts[String(currentProduct.id)] = currentProduct;
+        }
+
+        function refreshCetakCardStyles() {
+            document.querySelectorAll('.produk-card').forEach(card => {
+                const cid = String(card.dataset.id || '');
+                const b = card.querySelector('.badge-corner-check');
+                if (selectedCetakProducts[cid]) {
+                    card.className = "produk-card text-left p-3 rounded-xl border transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2 border-2 border-kp-blue-600 bg-kp-blue-50/40 ring-1 ring-kp-blue-500/20 shadow-xs font-bold";
+                    if (b) b.classList.remove('hidden');
+                } else {
+                    card.className = "produk-card text-left p-3 rounded-xl border transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2 border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium";
+                    if (b) b.classList.add('hidden');
+                }
+            });
+        }
 
         const configPpnPersen = {{ $configs['ppn_persen'] }};
         const configTarifMmkBw = {{ (float) ($configs['tarif_mmk_bw'] ?? 25000) }};
@@ -1830,13 +1848,10 @@
 
         function unselectProdukIklan() {
             currentProduct = null;
+            selectedCetakProducts = {};
 
             // Reset visual seluruh kartu pilihan di semua kategori tab
-            document.querySelectorAll('.produk-card').forEach(card => {
-                card.className = "produk-card text-left p-3 rounded-xl border transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2 border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium";
-                const b = card.querySelector('.badge-corner-check');
-                if (b) b.classList.add('hidden');
-            });
+            refreshCetakCardStyles();
 
             // Kosongkan field tersembunyi produk & reset harga ke 0
             const inId = document.getElementById('id_iklankoran');
@@ -1876,9 +1891,23 @@
         }
 
         function pilihProdukIklan(id, kode, tipe, warna, caraHitung, tarif, isFixed, defaultKolom, defaultTinggi, minOrder, fallbackNama, allowToggle = true) {
-            // Toggle Unselect: klik ulang pada pilihan yang sedang aktif akan membatalkan pilihan & mengembalikan harga ke 0
-            if (allowToggle && currentProduct && String(currentProduct.id) === String(id)) {
-                unselectProdukIklan();
+            const prodKey = String(id);
+            // Toggle Unselect: klik ulang pada pilihan yang sedang aktif akan membatalkan pilihan tersebut
+            if (allowToggle && selectedCetakProducts[prodKey]) {
+                delete selectedCetakProducts[prodKey];
+                const remaining = Object.values(selectedCetakProducts);
+                if (remaining.length === 0) {
+                    unselectProdukIklan();
+                    return;
+                }
+                currentProduct = remaining[remaining.length - 1];
+                refreshCetakCardStyles();
+                document.getElementById('id_iklankoran').value = currentProduct.id;
+                document.getElementById('kategori_form').value = currentProduct.tipe;
+                document.getElementById('warna_iklan').value = currentProduct.warna;
+                handleDimensiChange();
+                recalculateFinancials();
+                updateSimulator();
                 return;
             }
 
@@ -1894,7 +1923,6 @@
             const defK = defaultKolom || (tipe === 'KOLOM' || tipe === 'DISPLAY' ? 2 : 1);
             const defM = (tipe === 'BARIS') ? 0 : (defaultTinggi || 50);
 
-            // Aturan Bisnis Koran: Single-Select (Hanya 1 pilihan aktif; berpindah dari pilihan sebelumnya ke pilihan baru)
             currentProduct = {
                 id, kode, tipe, warna, caraHitung, tarif,
                 baseTarif: tarif,
@@ -1906,19 +1934,10 @@
                 minOrder: minOrder || (tipe === 'BARIS' ? configMinBaris : 1),
                 nama: resolvedNama
             };
+            selectedCetakProducts[prodKey] = currentProduct;
 
-            // Reset seluruh kartu di semua tab, lalu aktifkan HANYA 1 kartu yang dipilih ini
-            document.querySelectorAll('.produk-card').forEach(card => {
-                card.className = "produk-card text-left p-3 rounded-xl border transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2 border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50 font-medium";
-                const b = card.querySelector('.badge-corner-check');
-                if (b) b.classList.add('hidden');
-            });
-            const activeCard = document.getElementById('cardProduk_' + id);
-            if (activeCard) {
-                activeCard.className = "produk-card text-left p-3 rounded-xl border transition cursor-pointer relative overflow-hidden flex flex-col justify-between gap-2 border-2 border-kp-blue-600 bg-kp-blue-50/40 ring-1 ring-kp-blue-500/20 shadow-xs font-bold";
-                const b = activeCard.querySelector('.badge-corner-check');
-                if (b) b.classList.remove('hidden');
-            }
+            // Pertahankan seluruh kartu terpilih di semua tab (multi-select seperti menu Paket)
+            refreshCetakCardStyles();
 
             // Sinkronisasi posisi Kuping H1 pada simulator sesuai produk yang dipilih
             if (typeof isSlotKuping !== 'undefined') {
@@ -2094,10 +2113,9 @@
             const fullNaskah = barisLines.join('\n');
             document.getElementById('naskah_iklan_baris').value = fullNaskah;
 
-            // Hitung baris terisi (minimal sesuai pengaturan)
+            // Hitung total baris aktif (langsung mengikuti jumlah baris saat + Tambah Baris / hapus baris)
             const minBaris = getMinBarisOrder();
-            const filledLines = barisLines.filter(l => l.trim().length > 0);
-            const countFilled = Math.max(minBaris, filledLines.length);
+            const countFilled = Math.max(minBaris, barisLines.length);
 
             document.getElementById('jumlah_baris').value = countFilled;
             document.getElementById('labelJumlahBaris').textContent = countFilled;
@@ -2191,6 +2209,10 @@
 
         function syncProductCardSelection(kol, mm, isManualActive) {
             if (!currentProduct || currentProduct.tipe === 'BARIS') return;
+            if (Object.keys(selectedCetakProducts).length > 1) {
+                refreshCetakCardStyles();
+                return;
+            }
 
             const elName = document.getElementById('fixedAdPackageName');
             const productTabContent = document.getElementById('tabContent_' + currentProduct.tipe);
@@ -3131,9 +3153,9 @@
             // Cek apakah tanggal terkunci Cut-Off (otomatis ditolak kecuali ajukan Memo Digital ke Akuntansi)
             if (isDateCutoffLocked(dateStr)) {
                 showCustomToast(
-                    `Edisi ${formatIndoDate(dateStr, false)} telah melewati batas Cut-Off (${configJamCutoff} WIB). Sistem menolak otomatis kecuali Anda mengajukan Memo Digital Iklan Susulan ke Divisi Akuntansi.`,
+                    `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB). Ajukan memo buka jadwal jika perlu.`,
                     'warning',
-                    'Terkunci Cut-Off — Wajib Memo Digital'
+                    'Jadwal Ditutup (Cut-Off)'
                 );
                 openModalMemoCutoff(dateStr);
                 renderCalendar();
@@ -3747,10 +3769,12 @@
         }
 
         function recalculateFinancials(syncFromPersen = true) {
-            if (!currentProduct) {
+            const selectedItems = Object.values(selectedCetakProducts);
+            if (selectedItems.length === 0 && !currentProduct) {
                 resetStrukPreviewToEmpty();
                 return;
             }
+            const itemsToCalc = selectedItems.length > 0 ? selectedItems : [currentProduct];
 
             const frekuensi = parseInt(document.getElementById('total_muatkoran').value) || 1;
             let brutoPerMuat = 0;
@@ -3758,50 +3782,66 @@
             let tarifLabel = '';
             let rumusCustomText = '';
 
-            if (currentProduct.caraHitung === 'PER_BARIS') {
-                const baris = parseInt(document.getElementById('jumlah_baris').value) || getMinBarisOrder();
-                brutoPerMuat = baris * currentProduct.tarif;
-                dimensiLabel = `${baris} Baris`;
-                tarifLabel = `Rp ${currentProduct.tarif.toLocaleString('id-ID')} / baris`;
-            } else if (currentProduct.caraHitung === 'PER_MMK') {
-                const kol = parseInt(document.getElementById('lebar_kolom').value) || 2;
-                const mm = parseInt(document.getElementById('tinggi_mm').value) || 100;
-                const mmk = kol * mm;
-                brutoPerMuat = mmk * currentProduct.tarif;
-                dimensiLabel = `${mmk.toLocaleString('id-ID')} mmk (${kol} kol × ${mm} mm)`;
-                tarifLabel = `Rp ${currentProduct.tarif.toLocaleString('id-ID')} / mmk`;
-                rumusCustomText = `Tarif: Rp ${currentProduct.tarif.toLocaleString('id-ID')} / mmk`;
-            } else if (currentProduct.caraHitung === 'FIXED_ZERO') {
-                const kol = parseInt(document.getElementById('lebar_kolom').value) || currentProduct.kolom || 2;
-                const mm = parseInt(document.getElementById('tinggi_mm').value) || currentProduct.tinggi || 100;
-                brutoPerMuat = 0;
-                dimensiLabel = 'Paket Barter/Bonus';
-                tarifLabel = 'Rp 0';
-                rumusCustomText = `Bonus / Layanan Masyarakat`;
-            } else {
-                // PAKET FIXED (Kolom, Advertorial, Kuping H1)
-                const kol = parseInt(document.getElementById('lebar_kolom').value) || currentProduct.kolom || 1;
-                const mm = parseInt(document.getElementById('tinggi_mm').value) || currentProduct.tinggi || 50;
-                const mmk = kol * mm;
-                const chk = document.getElementById('checkUkuranManual');
-                const isManual = chk && chk.checked;
-                const defK = currentProduct.defaultKolom || currentProduct.kolom || 1;
-                const defM = currentProduct.defaultTinggi || currentProduct.tinggi || 40;
-                const baseTarif = parseFloat(currentProduct.baseTarif || currentProduct.tarif) || 0;
+            itemsToCalc.forEach((prod, idx) => {
+                let itemBruto = 0;
+                let itemDim = '';
+                let itemTarif = '';
+                let itemRumus = '';
 
-                if (isManual && (kol !== defK || mm !== defM)) {
-                    // Dimensi dikustomisasi (diperbesar / diperkecil): harga menyesuaikan proporsional luas mmk!
-                    const customCalc = resolveCustomPaketPrice(kol, mm, currentProduct);
-                    brutoPerMuat = customCalc.price;
-                    dimensiLabel = `Kustom ${kol} kol × ${mm} mm (${mmk.toLocaleString('id-ID')} mmk)`;
-                    tarifLabel = `Rp ${customCalc.unitRate.toLocaleString('id-ID')} / mmk (Ukuran Kustom)`;
-                    rumusCustomText = `Tarif Kustom: Rp ${customCalc.unitRate.toLocaleString('id-ID')} / mmk`;
+                if (prod.caraHitung === 'PER_BARIS') {
+                    const baris = parseInt(document.getElementById('jumlah_baris').value) || getMinBarisOrder();
+                    itemBruto = baris * prod.tarif;
+                    itemDim = `${baris} Baris`;
+                    itemTarif = `Rp ${prod.tarif.toLocaleString('id-ID')} / baris`;
+                } else if (prod.caraHitung === 'PER_MMK') {
+                    const kol = parseInt(document.getElementById('lebar_kolom').value) || 2;
+                    const mm = parseInt(document.getElementById('tinggi_mm').value) || 100;
+                    const mmk = kol * mm;
+                    itemBruto = mmk * prod.tarif;
+                    itemDim = `${mmk.toLocaleString('id-ID')} mmk (${kol} kol × ${mm} mm)`;
+                    itemTarif = `Rp ${prod.tarif.toLocaleString('id-ID')} / mmk`;
+                    itemRumus = `Tarif: Rp ${prod.tarif.toLocaleString('id-ID')} / mmk`;
+                } else if (prod.caraHitung === 'FIXED_ZERO') {
+                    itemBruto = 0;
+                    itemDim = 'Paket Barter/Bonus';
+                    itemTarif = 'Rp 0';
+                    itemRumus = `Bonus / Layanan Masyarakat`;
                 } else {
-                    brutoPerMuat = baseTarif;
-                    dimensiLabel = `Paket ${kol} kol × ${mm} mm (${mmk.toLocaleString('id-ID')} mmk)`;
-                    tarifLabel = `Rp ${baseTarif.toLocaleString('id-ID')}`;
-                    rumusCustomText = `Tarif Paket Standar`;
+                    const kol = parseInt(document.getElementById('lebar_kolom').value) || prod.kolom || 1;
+                    const mm = parseInt(document.getElementById('tinggi_mm').value) || prod.tinggi || 50;
+                    const mmk = kol * mm;
+                    const chk = document.getElementById('checkUkuranManual');
+                    const isManual = chk && chk.checked;
+                    const defK = prod.defaultKolom || prod.kolom || 1;
+                    const defM = prod.defaultTinggi || prod.tinggi || 40;
+                    const baseTarif = parseFloat(prod.baseTarif || prod.tarif) || 0;
+
+                    if (itemsToCalc.length === 1 && isManual && (kol !== defK || mm !== defM)) {
+                        const customCalc = resolveCustomPaketPrice(kol, mm, prod);
+                        itemBruto = customCalc.price;
+                        itemDim = `Kustom ${kol} kol × ${mm} mm (${mmk.toLocaleString('id-ID')} mmk)`;
+                        itemTarif = `Rp ${customCalc.unitRate.toLocaleString('id-ID')} / mmk (Ukuran Kustom)`;
+                        itemRumus = `Tarif Kustom: Rp ${customCalc.unitRate.toLocaleString('id-ID')} / mmk`;
+                    } else {
+                        itemBruto = baseTarif;
+                        itemDim = `Paket ${kol} kol × ${mm} mm (${mmk.toLocaleString('id-ID')} mmk)`;
+                        itemTarif = `Rp ${baseTarif.toLocaleString('id-ID')}`;
+                        itemRumus = `Tarif Paket Standar`;
+                    }
                 }
+
+                brutoPerMuat += itemBruto;
+                if (idx === 0) {
+                    dimensiLabel = itemDim;
+                    tarifLabel = itemTarif;
+                    rumusCustomText = itemRumus;
+                }
+            });
+
+            if (itemsToCalc.length > 1) {
+                dimensiLabel = `${itemsToCalc.length} Jenis Iklan Terpilih`;
+                tarifLabel = `Gabungan: Rp ${brutoPerMuat.toLocaleString('id-ID')}`;
+                rumusCustomText = `Total ${itemsToCalc.length} jenis iklan terpilih`;
             }
 
             // Surcharge Penempatan Halaman (misal: Cover Hal 1 +50%, Back Cover Hal 8 +25%)
@@ -4421,12 +4461,12 @@
             if (!container) {
                 container = document.createElement('div');
                 container.id = 'toastContainer';
-                container.className = 'fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full';
+                container.className = 'fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full';
                 document.body.appendChild(container);
             }
 
             const toast = document.createElement('div');
-            toast.className = "pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_12px_36px_rgba(15,23,42,0.12)] rounded-2xl p-4 flex items-start gap-3.5 transition-all transform duration-300 translate-y-3 opacity-0";
+            toast.className = "pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-2xl p-4 flex items-start gap-3.5 transition-all transform duration-300 -translate-y-2 opacity-0";
 
             let iconHtml = '';
             let defaultTitle = '';
@@ -4434,13 +4474,13 @@
 
             if (type === 'warning') {
                 iconHtml = `
-                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 flex items-center justify-center shrink-0 shadow-2xs">
+                    <div class="w-9 h-9 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-600 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     </div>`;
-                defaultTitle = 'Batas Jadwal Terpenuhi';
-                badgeHtml = `<span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">Perhatian</span>`;
+                defaultTitle = 'Perhatian';
+                badgeHtml = `<span class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2 py-0.5 rounded-full">Info</span>`;
             } else if (type === 'error') {
                 iconHtml = `
                     <div class="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 flex items-center justify-center shrink-0 shadow-2xs">
@@ -4492,7 +4532,7 @@
             container.appendChild(toast);
 
             requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-3', 'opacity-0');
+                toast.classList.remove('-translate-y-2', 'opacity-0');
             });
 
             setTimeout(() => {
@@ -5013,5 +5053,5 @@
     </script>
 
     <!-- Global Toast Container -->
-    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm"></div>
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-sm w-full"></div>
 </x-app-layout>

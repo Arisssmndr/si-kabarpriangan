@@ -107,6 +107,12 @@
                                         Penempatan: {{ $ctk->halaman_iklan }} &bull;
                                         Frekuensi: {{ $ctk->total_muatkoran }}x Terbit
                                     </p>
+                                    @if(!empty($ctk->naskah_iklan_baris))
+                                        <div class="mt-1.5 p-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 font-mono whitespace-pre-line">{{ $ctk->naskah_iklan_baris }}</div>
+                                    @endif
+                                    @if(!empty($ctk->keterangan_materi) && !str_starts_with($ctk->keterangan_materi, 'Bagian dari Paket'))
+                                        <p class="text-xs text-slate-500 mt-1">Catatan: {{ $ctk->keterangan_materi }}</p>
+                                    @endif
                                 </div>
                                 <div class="text-right shrink-0">
                                     <div class="text-[11px] text-slate-500">Alokasi Tagihan Cetak</div>

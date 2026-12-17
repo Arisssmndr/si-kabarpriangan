@@ -6,23 +6,28 @@
     <title>Order Transaksi Iklan - {{ $transaksi->nofakturkoran }}</title>
     <style>
         @page {
-            size: auto;
-            margin: 8mm 12mm;
+            size: 215mm 95mm;
+            margin: 3mm 5mm;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: 'Courier New', Courier, monospace, 'Lucida Console';
-            font-size: 11pt;
-            line-height: 1.35;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8pt;
+            line-height: 1.25;
             color: #000;
             background: #e2e8f0;
             margin: 0;
-            padding: 20px 10px;
+            padding: 16px 10px;
         }
 
         .screen-actions {
-            max-width: 860px;
-            margin: 0 auto 16px auto;
+            width: 215mm;
+            max-width: 100%;
+            margin: 0 auto 12px auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -32,7 +37,7 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 8px 16px;
+            padding: 7px 14px;
             font-family: sans-serif;
             font-size: 12px;
             font-weight: bold;
@@ -57,75 +62,99 @@
         }
         .btn-back:hover { background: #f8fafc; }
 
-        /* Continuous Form Paper Simulation */
+        /* Continuous Form Dot-Matrix 215mm x 95mm */
         .paper-container {
-            max-width: 860px;
+            width: 215mm;
+            height: 95mm;
             margin: 0 auto;
             background: #fff;
-            padding: 24px 32px;
+            padding: 3.5mm 5mm;
             border: 1px solid #cbd5e1;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
             position: relative;
-            box-sizing: border-box;
+            overflow: hidden;
         }
 
-        /* Decorative tractor holes for continuous form aesthetic (screen only) */
+        /* Decorative tractor holes top & bottom (continuous form 215x95mm, screen only) */
         .paper-container::before, .paper-container::after {
             content: "";
             position: absolute;
-            top: 15px;
-            bottom: 15px;
-            width: 14px;
-            background-image: radial-gradient(circle, #94a3b8 35%, transparent 40%);
-            background-size: 14px 20px;
+            left: 12px;
+            right: 12px;
+            height: 6px;
+            background-image: radial-gradient(circle, #94a3b8 38%, transparent 42%);
+            background-size: 12px 6px;
             opacity: 0.35;
         }
-        .paper-container::before { left: 8px; }
-        .paper-container::after { right: 8px; }
+        .paper-container::before { top: 2px; }
+        .paper-container::after { bottom: 2px; }
 
         .paper-content {
-            margin: 0 16px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* Header / Kop */
-        .kop-header {
-            text-align: center;
-            padding-bottom: 6px;
-        }
-
-        .kop-header h1 {
-            margin: 0;
-            font-size: 15pt;
-            font-weight: 900;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-        }
-
-        .kop-header p {
-            margin: 2px 0;
-            font-size: 8.5pt;
-            letter-spacing: 0.2px;
-        }
-
-        .kop-header .divisi-badge {
-            font-size: 9pt;
-            font-weight: bold;
-            display: inline-block;
-            margin-top: 3px;
-            padding: 1px 8px;
-            border: 1px solid #000;
-        }
-
-        .dashed-line {
+        /* Header / Kop Compact */
+        .kop-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
             border-bottom: 1.5px dashed #000;
-            margin: 8px 0;
+            padding-bottom: 3px;
+            margin-bottom: 4px;
+            gap: 10px;
+            flex-shrink: 0;
         }
 
-        /* Grid Data (2 Kolom) */
-        .grid-two-col {
+        .kop-left h1 {
+            margin: 0;
+            font-size: 10.5pt;
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            line-height: 1.1;
+        }
+
+        .kop-left p {
+            margin: 1.5px 0 0 0;
+            font-size: 7pt;
+            line-height: 1.1;
+        }
+
+        .kop-right {
+            text-align: right;
+            font-size: 7.8pt;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .kop-right .faktur-no {
+            font-size: 9pt;
+            font-weight: 900;
+        }
+
+        /* 3-Column Dot Matrix Body */
+        .oti-grid {
+            flex: 1;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            grid-template-columns: 1.32fr 1.02fr 0.9fr;
+            gap: 10px;
+            align-items: stretch;
+            min-height: 0;
+        }
+
+        .col-box {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .col-divider {
+            border-right: 1px dashed #000;
+            padding-right: 10px;
         }
 
         .info-table {
@@ -134,51 +163,52 @@
         }
 
         .info-table td {
-            padding: 1.5px 0;
+            padding: 1px 0;
             vertical-align: top;
-            font-size: 9.5pt;
+            font-size: 7.8pt;
+            line-height: 1.22;
         }
 
         .info-table td.lbl {
-            width: 110px;
+            width: 68px;
             white-space: nowrap;
         }
 
         .info-table td.colon {
-            width: 14px;
+            width: 8px;
             text-align: center;
             font-weight: bold;
         }
 
         .info-table td.val {
             font-weight: 600;
+            word-break: break-word;
         }
 
-        /* Spesifikasi & Keuangan Table */
+        /* Finance Table */
         .finance-table {
             width: 100%;
             border-collapse: collapse;
-            font-family: 'Courier New', Courier, monospace;
         }
 
         .finance-table td {
-            padding: 1.5px 0;
-            font-size: 9.5pt;
+            padding: 1px 0;
+            font-size: 8pt;
+            line-height: 1.22;
         }
 
         .finance-table td.f-lbl {
-            width: 130px;
             white-space: nowrap;
         }
 
         .finance-table td.f-colon {
-            width: 14px;
+            width: 8px;
             text-align: center;
             font-weight: bold;
         }
 
         .finance-table td.f-curr {
-            width: 25px;
+            width: 18px;
             text-align: left;
         }
 
@@ -192,62 +222,67 @@
             border-top: 1px dashed #000;
             border-bottom: 1px dashed #000;
             font-weight: 900 !important;
-            padding: 4px 0 !important;
-            font-size: 10pt !important;
+            padding: 2.5px 0 !important;
+            font-size: 8.6pt !important;
         }
 
-        /* Signatures & Stempel */
+        /* Signatures Compact */
         .signature-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-top: 10px;
-            page-break-inside: avoid;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 4px;
+            border-top: 1px dashed #000;
         }
 
         .signature-box {
             text-align: center;
-            position: relative;
-        }
-
-        .signature-box .date-loc {
-            text-align: center;
-            font-size: 9.5pt;
-            margin-bottom: 4px;
+            font-size: 7.2pt;
+            line-height: 1.15;
         }
 
         .signature-box .role-title {
-            font-size: 9.5pt;
             font-weight: bold;
-            margin-bottom: 50px;
+            margin-bottom: 22px;
         }
 
         .signature-box .person-name {
-            font-size: 9.5pt;
             font-weight: bold;
             text-decoration: underline;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        /* Seksi QR Pembayaran di Muka (Scan di Kasir) */
-        .qr-kasir-section {
+        /* QR Code Besar Utama (Kolom Kanan) */
+        .qr-panel {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 18px;
-            padding: 5px 2px;
-            page-break-inside: avoid;
+            justify-content: space-between;
+            text-align: center;
+            height: 100%;
+        }
+
+        .qr-title {
+            font-size: 8.2pt;
+            font-weight: 900;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
         }
 
         .qr-box {
-            flex-shrink: 0;
-            width: 28mm;
-            height: 28mm;
-            padding: 4px;
+            width: 44mm;
+            height: 44mm;
+            padding: 2.5px;
             border: 1.5px solid #000;
             background: #fff;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-sizing: border-box;
+            margin: 0 auto 3px auto;
             print-color-adjust: exact;
             -webkit-print-color-adjust: exact;
         }
@@ -260,72 +295,51 @@
         }
 
         .qr-meta {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .qr-meta-title {
-            font-size: 9.5pt;
-            font-weight: 900;
-            letter-spacing: 0.4px;
-            margin-bottom: 3px;
-            text-transform: uppercase;
-        }
-
-        .qr-meta-table {
             width: 100%;
-            border-collapse: collapse;
+            font-size: 7.3pt;
+            line-height: 1.22;
+            text-align: left;
+            border-top: 1px dashed #000;
+            padding-top: 3px;
         }
 
-        .qr-meta-table td {
-            padding: 1px 0;
-            vertical-align: top;
-            font-size: 9pt;
-        }
-
-        .qr-meta-table td.q-lbl {
-            width: 118px;
+        .qr-meta div {
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-
-        .qr-meta-table td.q-colon {
-            width: 14px;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .qr-meta-table td.q-val {
-            font-weight: bold;
-        }
-
 
         @media print {
-            body {
+            html, body {
+                width: 215mm;
+                height: 95mm;
                 background: #fff;
                 padding: 0;
+                margin: 0;
             }
             .screen-actions { display: none !important; }
             .paper-container {
+                width: 100%;
+                min-height: 0;
+                height: auto;
                 box-shadow: none;
                 border: none;
                 padding: 0;
-                max-width: 100%;
+                margin: 0;
             }
             .paper-container::before, .paper-container::after { display: none; }
-            .paper-content { margin: 0; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Bar Aksi Layar -->
     <div class="screen-actions">
         <a href="{{ route('transaksikoran.index') }}" class="btn-action btn-back">
             <span>&larr;</span> Kembali ke Daftar Transaksi
         </a>
         <div style="display: flex; gap: 8px;">
             <button onclick="window.print()" class="btn-action btn-print">
-                <span>🖨️</span> Cetak Order Transaksi
+                <span>&#128424;</span> Cetak OTI (Dot Matrix 215&times;95 mm)
             </button>
         </div>
     </div>
@@ -344,264 +358,202 @@
         $piutang = max(0, $totalTagihan - $bayar);
         $isLunas = ($piutang <= 0 && $totalTagihan > 0);
 
-        // Multi-Date Formatter
         $datesList = $transaksi->tanggal_muat_list;
         if (is_string($datesList)) {
             $datesList = array_filter(array_map('trim', explode(',', $datesList)));
         } elseif (!is_array($datesList)) {
             $datesList = [$transaksi->tanggal_muatkoran];
         }
-        $formattedDates = array_map(function($d) {
-            return \Carbon\Carbon::parse($d)->translatedFormat('d-m-Y');
-        }, $datesList);
+        $formattedDates = array_map(fn ($d) => \Carbon\Carbon::parse($d)->translatedFormat('d-m-y'), $datesList);
         $datesString = implode(', ', $formattedDates);
     @endphp
 
-    <!-- Lembar Dokumen Kertas Continuous Form -->
     <div class="paper-container">
         <div class="paper-content">
 
-            <!-- 1. KOP SURAT HU. PRIANGAN -->
-            <div class="kop-header">
-                <h1>ORDER TRANSAKSI IKLAN HU. PRIANGAN</h1>
-                <p>JL. DINDINGARI RAYA NO.12 TLP. (0265)-335300, FAX. 335677 PERUM BUMI RESIK PANGLAYUNGAN TASIKMALAYA 46134</p>
-                <div class="divisi-badge">DIVISI IKLAN CETAK (HU. KABAR PRIANGAN)</div>
+            <!-- 1. KOP SURAT COMPACT -->
+            <div class="kop-row">
+                <div class="kop-left">
+                    <h1>ORDER TRANSAKSI IKLAN (OTI) &mdash; HU. KABAR PRIANGAN</h1>
+                    <p>JL. DINDINGARI RAYA NO.12 TLP.(0265)335300, FAX.335677 TASIKMALAYA 46134 | DIVISI IKLAN CETAK</p>
+                </div>
+                <div class="kop-right">
+                    <div class="faktur-no">{{ $transaksi->nofakturkoran }}</div>
+                    <div>Order: {{ $transaksi->id ? (2026100000 + $transaksi->id) : $transaksi->nofakturkoran }} &bull; {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksikoran)->format('d-m-Y') }}</div>
+                </div>
             </div>
 
-            <div class="dashed-line"></div>
+            <!-- 2. BODY 3 KOLOM (LENGKAP + QR BESAR) -->
+            <div class="oti-grid">
 
-            <!-- 2. DATA IDENTITAS PEMASANG & DOKUMEN (2 KOLOM) -->
-            <div class="grid-two-col">
-                <!-- Kolom Kiri: Pemasang -->
-                <table class="info-table">
-                    <tr>
-                        <td class="lbl">Identitas</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ $transaksi->pelanggan?->kode_pelanggan ?: ($transaksi->pelanggan?->npwp_nik ?: '1.00.04.01.01.' . str_pad($transaksi->pelanggan_id ?? 1, 5, '0', STR_PAD_LEFT)) }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Nama</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->nama_pemasangkoran) }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Alamat</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->alamat_pemasangkoran ?: '-') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Kota / Telp</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->pelanggan?->kota ?: 'TASIKMALAYA') }} {{ $transaksi->pelanggan?->no_telp ? '· ' . $transaksi->pelanggan->no_telp : '' }}</td>
-                    </tr>
-                    @if($transaksi->nama_pic)
-                    <tr>
-                        <td class="lbl">Nama PIC</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->nama_pic) }}</td>
-                    </tr>
-                    @endif
-                </table>
-
-                <!-- Kolom Kanan: Order Dokumen -->
-                <table class="info-table">
-                    <tr>
-                        <td class="lbl">No. Order</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ $transaksi->id ? (2026100000 + $transaksi->id) : $transaksi->nofakturkoran }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">No. Faktur</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ $transaksi->nofakturkoran }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Sales / AE</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->salesAe?->nama_ae ?: ($transaksi->sales_iklankoran ?: 'FO / FRONT OFFICE')) }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Jenis Iklan</td>
-                        <td class="colon">:</td>
-                        <td class="val">{{ strtoupper($transaksi->kategori_form . ' - ' . ($transaksi->iklankoran->nama_jenis ?? 'IKLAN CETAK')) }}</td>
-                    </tr>
-                    <tr>
-                        <td class="lbl">Tanggal Muat</td>
-                        <td class="colon">:</td>
-                        <td class="val">
-                            @if(count($datesList) > 1)
-                                {{ $datesString }} ({{ count($datesList) }}x Terbit &bull; 1x Bernilai + {{ count($datesList) - 1 }}x Bonus)
-                            @else
-                                {{ \Carbon\Carbon::parse($transaksi->tanggal_muatkoran)->translatedFormat('d-m-Y') }}
-                            @endif
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="dashed-line"></div>
-
-            <!-- 3. DETAIL SPESIFIKASI MEDIA & KEUANGAN (2 KOLOM) -->
-            <div class="grid-two-col">
-                <!-- Kolom Kiri: Spesifikasi Media & Materi -->
-                <div>
+                <!-- KOLOM 1: PEMASANG & SPESIFIKASI IKLAN -->
+                <div class="col-box col-divider">
                     <table class="info-table">
                         <tr>
-                            <td class="lbl">Kop Iklan</td>
+                            <td class="lbl">Identitas</td>
                             <td class="colon">:</td>
-                            <td class="val">{{ $transaksi->kopIklan->nama_kop ?? ($transaksi->produk_jasa ?: '-') }}</td>
+                            <td class="val">{{ $transaksi->pelanggan?->kode_pelanggan ?: ($transaksi->pelanggan?->npwp_nik ?: '1.00.04.01.01.' . str_pad($transaksi->pelanggan_id ?? 1, 5, '0', STR_PAD_LEFT)) }}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">Kop Kota / Hal</td>
+                            <td class="lbl">Nama</td>
                             <td class="colon">:</td>
-                            <td class="val">{{ $transaksi->kopKota->nama_penempatan ?? ($transaksi->halaman_iklan ?: 'HALAMAN DALAM') }}</td>
+                            <td class="val">{{ strtoupper($transaksi->nama_pemasangkoran) }}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">Warna / Format</td>
+                            <td class="lbl">Alamat</td>
                             <td class="colon">:</td>
-                            <td class="val">{{ $transaksi->warna_iklan ?: 'BW (Hitam Putih)' }}</td>
+                            <td class="val">{{ strtoupper($transaksi->alamat_pemasangkoran ?: '-') }}</td>
                         </tr>
                         <tr>
-                            <td class="lbl">Ukuran</td>
+                            <td class="lbl">Kota / Telp</td>
+                            <td class="colon">:</td>
+                            <td class="val">{{ strtoupper($transaksi->pelanggan?->kota ?: 'TASIKMALAYA') }}{{ $transaksi->pelanggan?->no_telp ? ' / ' . $transaksi->pelanggan->no_telp : '' }}</td>
+                        </tr>
+                        <tr>
+                            <td class="lbl">Sales / AE</td>
+                            <td class="colon">:</td>
+                            <td class="val">{{ strtoupper($transaksi->salesAe?->nama_ae ?: ($transaksi->sales_iklankoran ?: 'FRONT OFFICE')) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="lbl">Jenis Iklan</td>
+                            <td class="colon">:</td>
+                            <td class="val">{{ strtoupper($transaksi->kategori_form . ' - ' . ($transaksi->iklankoran->nama_jenis ?? 'IKLAN CETAK')) }}</td>
+                        </tr>
+                        <tr>
+                            <td class="lbl">Kop / Hal</td>
+                            <td class="colon">:</td>
+                            <td class="val">{{ $transaksi->kopIklan->nama_kop ?? '-' }} / {{ $transaksi->kopKota->nama_penempatan ?? ($transaksi->halaman_iklan ?: 'HAL. DALAM') }}</td>
+                        </tr>
+                        <tr>
+                            <td class="lbl">Ukuran/Wrn</td>
                             <td class="colon">:</td>
                             <td class="val">
                                 @if($transaksi->kategori_form === 'BARIS')
                                     {{ $transaksi->jumlah_baris ?: 2 }} Baris
                                 @else
-                                    {{ $transaksi->lebar_kolom ?? 1 }} kol &times; {{ $transaksi->tinggi_mm ?? 1 }} mm ({{ ($transaksi->lebar_kolom ?? 1) * ($transaksi->tinggi_mm ?? 1) }} mmk)
+                                    {{ $transaksi->lebar_kolom ?? 1 }}x{{ $transaksi->tinggi_mm ?? 1 }}mm ({{ ($transaksi->lebar_kolom ?? 1) * ($transaksi->tinggi_mm ?? 1) }}mmk)
                                 @endif
+                                &bull; {{ $transaksi->warna_iklan ?: 'BW' }}
                             </td>
                         </tr>
                         <tr>
-                            <td class="lbl">Tarif Satuan</td>
+                            <td class="lbl">Tgl Muat</td>
                             <td class="colon">:</td>
-                            <td class="val">Rp {{ number_format($tarifSatuan, 0, ',', '.') }}</td>
-                        </tr>
-                        <tr>
-                            <td class="lbl">Materi Iklan</td>
-                            <td class="colon">:</td>
-                            <td class="val" style="word-break: break-word;">
-                                @if($transaksi->kategori_form === 'BARIS')
-                                    {{ $transaksi->naskah_iklan_baris ?: '-' }}
+                            <td class="val">
+                                @if(count($datesList) > 1)
+                                    {{ $datesString }} ({{ count($datesList) }}x: 1 Bernilai + {{ count($datesList) - 1 }} Bonus)
                                 @else
-                                    {{ $transaksi->keterangan_materi ?: ($transaksi->produk_jasa ?: 'Materi display terlampir') }}
+                                    {{ \Carbon\Carbon::parse($transaksi->tanggal_muatkoran)->format('d-m-Y') }}
                                 @endif
                             </td>
                         </tr>
-                        @if($transaksi->file_materi)
                         <tr>
-                            <td class="lbl">File Materi</td>
+                            <td class="lbl">Materi</td>
                             <td class="colon">:</td>
-                            <td class="val" style="font-size: 8.5pt;">{{ basename($transaksi->file_materi) }}</td>
+                            <td class="val">
+                                @if($transaksi->kategori_form === 'BARIS')
+                                    {{ \Illuminate\Support\Str::limit($transaksi->naskah_iklan_baris ?: '-', 65) }}
+                                @else
+                                    {{ \Illuminate\Support\Str::limit($transaksi->keterangan_materi ?: ($transaksi->produk_jasa ?: 'Materi terlampir'), 65) }}
+                                @endif
+                            </td>
                         </tr>
-                        @endif
                     </table>
                 </div>
 
-                <!-- Kolom Kanan: Tabel Keuangan Transparan -->
-                <div>
+                <!-- KOLOM 2: RINCIAN KEUANGAN & TANDA TANGAN -->
+                <div class="col-box col-divider">
                     <table class="finance-table">
+                        <tr>
+                            <td class="f-lbl">Tarif Satuan</td>
+                            <td class="f-colon">:</td>
+                            <td class="f-curr">Rp</td>
+                            <td class="f-val">{{ number_format($tarifSatuan, 0, ',', '.') }}</td>
+                        </tr>
                         <tr>
                             <td class="f-lbl">Brutto</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($brutto, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($brutto, 0, ',', '.') }}</td>
                         </tr>
                         <tr>
-                            <td class="f-lbl">Diskon {{ $persenDiskon > 0 ? $persenDiskon . ' %' : '' }}</td>
+                            <td class="f-lbl">Diskon {{ $persenDiskon > 0 ? $persenDiskon . '%' : '' }}</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($diskon, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($diskon, 0, ',', '.') }}</td>
                         </tr>
                         <tr>
                             <td class="f-lbl">Netto (DPP)</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($netto, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($netto, 0, ',', '.') }}</td>
                         </tr>
                         <tr>
-                            <td class="f-lbl">PPn {{ $ppnPersen }} %</td>
+                            <td class="f-lbl">PPn {{ $ppnPersen }}%</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($ppn, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($ppn, 0, ',', '.') }}</td>
                         </tr>
                         <tr class="row-total">
-                            <td class="f-lbl">TOTAL TAGIHAN</td>
+                            <td class="f-lbl">TOTAL</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($totalTagihan, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($totalTagihan, 0, ',', '.') }}</td>
                         </tr>
-                        @if($bayar > 0)
                         <tr>
-                            <td class="f-lbl">Jumlah Dibayar</td>
+                            <td class="f-lbl">Dibayar</td>
                             <td class="f-colon">:</td>
                             <td class="f-curr">Rp</td>
-                            <td class="f-val">{{ number_format($bayar, 2, ',', '.') }}</td>
+                            <td class="f-val">{{ number_format($bayar, 0, ',', '.') }}</td>
                         </tr>
-                        @endif
+                        <tr>
+                            <td class="f-lbl">Skema</td>
+                            <td class="f-colon">:</td>
+                            <td class="f-curr"></td>
+                            <td class="f-val">{{ $isLunas ? 'TUNAI' : 'KREDIT' }}</td>
+                        </tr>
                     </table>
-                </div>
-            </div>
 
-            <div class="dashed-line"></div>
-
-            @if(!empty($qrFaktur) && !empty($qrSvg))
-            <!-- 3B. BUKTI PEMBAYARAN DI MUKA — QR CODE SCAN KASIR -->
-            <div class="qr-kasir-section">
-                <div class="qr-box" title="Scan QR ini di Loket Kasir">
-                    {!! $qrSvg !!}
+                    <div class="signature-grid">
+                        <div class="signature-box">
+                            <div class="role-title">Pemasang,</div>
+                            <div class="person-name">( {{ strtoupper($transaksi->nama_pic ?: $transaksi->nama_pemasangkoran) }} )</div>
+                        </div>
+                        <div class="signature-box">
+                            <div class="role-title">Front Office,</div>
+                            <div class="person-name">( {{ strtoupper($transaksi->inputOleh?->name ?: 'FRONT OFFICE') }} )</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="qr-meta">
-                    <div class="qr-meta-title">FAKTUR PEMBAYARAN &mdash; SCAN DI KASIR</div>
-                    <table class="qr-meta-table">
-                        <tr>
-                            <td class="q-lbl">No. Faktur</td>
-                            <td class="q-colon">:</td>
-                            <td class="q-val">{{ $qrFaktur->no_faktur }}</td>
-                        </tr>
-                        <tr>
-                            <td class="q-lbl">Nominal Setor</td>
-                            <td class="q-colon">:</td>
-                            <td class="q-val">Rp {{ number_format((float) $qrFaktur->nominal_bayar, 2, ',', '.') }}</td>
-                        </tr>
-                        <tr>
-                            <td class="q-lbl">Skema</td>
-                            <td class="q-colon">:</td>
-                            <td class="q-val">
-                                {{ $isLunas ? 'TUNAI' : 'KREDIT' }}
+
+                <!-- KOLOM 3: QR CODE BESAR UTAMA (SCAN DI KASIR) -->
+                <div class="col-box">
+                    <div class="qr-panel">
+                        <div class="qr-title">SCAN QR DI KASIR</div>
+                        @if(!empty($qrFaktur) && !empty($qrSvg))
+                            <div class="qr-box" title="Scan QR ini di Loket Kasir">
+                                {!! $qrSvg !!}
+                            </div>
+                            <div class="qr-meta">
+                                <div><strong>Faktur:</strong> {{ $qrFaktur->no_faktur }}</div>
+                                <div><strong>Setor :</strong> Rp {{ number_format((float) $qrFaktur->nominal_bayar, 0, ',', '.') }} ({{ $isLunas ? 'TUNAI' : 'KREDIT' }})</div>
+                                <div><strong>Kode  :</strong> {{ $qrFaktur->kode_manual }}</div>
                                 @if($qrFaktur->status === 'DISETOR')
-                                    &middot; SUDAH DISETOR KASIR
+                                    <div><strong>Status:</strong> SUDAH DISETOR KASIR</div>
                                 @endif
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="q-lbl">Kode Manual</td>
-                            <td class="q-colon">:</td>
-                            <td class="q-val">{{ $qrFaktur->kode_manual }}</td>
-                        </tr>
-                    </table>
-                </div>
-            </div>
-
-            <div class="dashed-line"></div>
-            @endif
-
-            <!-- 4. TANDA TANGAN LEGALITAS & CAP BASAH (PERSIS FOTO 2) -->
-            <div class="signature-grid">
-                <!-- Kolom Pemasang -->
-                <div class="signature-box" style="padding-top: 18px;">
-                    <div class="role-title">Pemasang / Instansi,</div>
-                    <div class="person-name">( {{ strtoupper($transaksi->nama_pic ?: $transaksi->nama_pemasangkoran) }} )</div>
+                            </div>
+                        @else
+                            <div class="qr-box" style="font-size: 7pt; border-style: dashed;">
+                                QR BELUM TERSEDIA
+                            </div>
+                            <div class="qr-meta">
+                                <div><strong>Faktur:</strong> {{ $transaksi->nofakturkoran }}</div>
+                                <div><strong>Total :</strong> Rp {{ number_format($totalTagihan, 0, ',', '.') }}</div>
+                            </div>
+                        @endif
+                    </div>
                 </div>
 
-                <!-- Kolom Front Office dengan Stempel Cap Bulat Otomatis -->
-                <div class="signature-box">
-                    <div class="date-loc">Tasikmalaya, {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksikoran)->translatedFormat('d-m-Y') }}</div>
-                    <div class="role-title">Front Office,</div>
-
-
-                    <div class="person-name">( {{ strtoupper($transaksi->inputOleh?->name ?: 'FRONT OFFICE') }} )</div>
-                </div>
             </div>
 
         </div>

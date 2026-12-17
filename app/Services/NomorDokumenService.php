@@ -37,23 +37,25 @@ class NomorDokumenService
      * - Cetak  : FK/CTK/YYYY/MM/0001
      * - Online : FK/ONL/YYYY/MM/0002
      * - TV     : FK/PTV/YYYY/MM/0003
-     * - Paket  : FK/PKT/YYYY/MM/0004
+     * - Paket  : FK/PKT/YYYY/MM/0001 (counter terpisah khusus faktur paket)
      * 
-     * Nomor urut berjalan secara global per bulan (shared counter),
-     * sehingga urutan nomor faktur tetap berkesinambungan lintas media.
+     * Nomor urut Cetak/Online/TV berjalan secara global per bulan (shared counter),
+     * sedangkan Faktur Paket (PKT) memiliki counter urut tersendiri mulai 0001 per bulan.
      * Menggunakan transaksi database atomik dengan lockForUpdate()
      * 100% aman dari race condition ketika banyak staf menyimpan secara bersamaan.
      */
     public static function generateFaktur(?Carbon $date = null, string $kategori = 'CTK'): string
     {
         $mediaTag = self::normalizeMediaCode($kategori);
+        $tipeDokumen = $mediaTag === 'PKT' ? 'FAKTUR_PAKET' : 'FAKTUR';
+        $prefix = $mediaTag === 'PKT' ? 'FK/PKT' : 'FK';
         $d = $date ? $date->copy() : Carbon::now();
         $tahun = (int) $d->format('Y');
         $bulan = (int) $d->format('n');
         $bulanPadded = sprintf('%02d', $bulan);
 
-        return DB::transaction(function () use ($tahun, $bulan, $bulanPadded, $mediaTag) {
-            $seq = PenomoranDokumen::where('tipe_dokumen', 'FAKTUR')
+        return DB::transaction(function () use ($tahun, $bulan, $bulanPadded, $mediaTag, $tipeDokumen, $prefix) {
+            $seq = PenomoranDokumen::where('tipe_dokumen', $tipeDokumen)
                 ->where('tahun', $tahun)
                 ->where('bulan', $bulan)
                 ->lockForUpdate()
@@ -61,11 +63,11 @@ class NomorDokumenService
 
             if (!$seq) {
                 $seq = PenomoranDokumen::create([
-                    'tipe_dokumen'   => 'FAKTUR',
+                    'tipe_dokumen'   => $tipeDokumen,
                     'tahun'          => $tahun,
                     'bulan'          => $bulan,
                     'nomor_terakhir' => 0,
-                    'prefix'         => 'FK',
+                    'prefix'         => $prefix,
                 ]);
             }
 
@@ -97,12 +99,13 @@ class NomorDokumenService
     public static function previewFaktur(?Carbon $date = null, string $kategori = 'CTK'): string
     {
         $mediaTag = self::normalizeMediaCode($kategori);
+        $tipeDokumen = $mediaTag === 'PKT' ? 'FAKTUR_PAKET' : 'FAKTUR';
         $d = $date ? $date->copy() : Carbon::now();
         $tahun = (int) $d->format('Y');
         $bulan = (int) $d->format('n');
         $bulanPadded = sprintf('%02d', $bulan);
 
-        $seq = PenomoranDokumen::where('tipe_dokumen', 'FAKTUR')
+        $seq = PenomoranDokumen::where('tipe_dokumen', $tipeDokumen)
             ->where('tahun', $tahun)
             ->where('bulan', $bulan)
             ->first();

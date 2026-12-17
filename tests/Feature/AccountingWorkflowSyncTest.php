@@ -227,14 +227,16 @@ class AccountingWorkflowSyncTest extends TestCase
             'piutang_transaksipriangan'      => 777000,
         ]);
 
-        // Pada tanggal order, TIDAK boleh muncul di Hitung Penjualan
+        // Sebelum ditarik, tidak muncul di Hitung Penjualan; setelah Tarik Data pada tanggal muat, HARUS muncul hanya di tanggal muat
+        $tarikRes = app(\App\Services\AccountingService::class)->tarikPenjualanIklan($publishDate, $this->accountingUser->id);
+        $this->assertTrue($tarikRes['success'], $tarikRes['message'] ?? '');
+
         $this->actingAs($this->accountingUser)
             ->get(route('accounting.iklan.hitung-penjualan', ['tanggal' => $orderDate]))
             ->assertOk()
             ->assertDontSee('FK-ONL-NODUP')
             ->assertDontSee('FK-PTV-NODUP');
 
-        // Pada tanggal muat, HARUS muncul di Hitung Penjualan
         $this->actingAs($this->accountingUser)
             ->get(route('accounting.iklan.hitung-penjualan', ['tanggal' => $publishDate]))
             ->assertOk()

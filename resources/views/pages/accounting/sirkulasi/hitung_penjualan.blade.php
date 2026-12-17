@@ -23,10 +23,15 @@
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                         <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
                     </div>
+                @elseif($sudahDitarik ?? false)
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        <span>Sudah Ditarik</span>
+                    </div>
                 @else
-                    <div class="text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span>Belum Dihitung</span>
+                    <div class="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span>Belum Ditarik</span>
                     </div>
                 @endif
             </div>
@@ -40,6 +45,31 @@
         @if(session('error'))
             <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
+            </div>
+        @endif
+
+        @php
+            $bulanAlertLabel = \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y');
+        @endphp
+        @if($isFutureMonth ?? false)
+            <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span>Periode {{ $bulanAlertLabel }}: Belum masuk periode penarikan. Data belum bisa ditarik.</span>
+            </div>
+        @elseif($sudahDihitung)
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                <span>Periode {{ $bulanAlertLabel }}: Sudah ditarik &amp; diposting ke GL ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}).</span>
+            </div>
+        @elseif($sudahDitarik ?? false)
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                <span>Periode {{ $bulanAlertLabel }}: Sudah ditarik ({{ $logTarik?->total_faktur ?? $daftarAgen->count() }} agen). Siap Hitung &amp; Posting GL.</span>
+            </div>
+        @else
+            <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span>Periode {{ $bulanAlertLabel }}: Belum ditarik.</span>
             </div>
         @endif
 
@@ -111,24 +141,49 @@
             <div class="text-sm text-slate-600">
                 Omset koran sirkulasi periode bulan <span class="font-mono tabular-nums font-bold text-slate-900">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->isoFormat('MMMM Y') }}</span> ({{ $estimasiHari ?? 30 }} Hari Kalender)
             </div>
-            <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
                 @if(!$sudahDihitung)
-                    <form method="POST" action="{{ route('accounting.sirkulasi.hitung-penjualan.proses') }}">
+                    <form method="POST" action="{{ route('accounting.sirkulasi.tarik-penjualan') }}">
                         @csrf
                         <input type="hidden" name="bulan" value="{{ $bulanPilihan }}">
-                        <button type="submit" 
-                                onclick="return confirmSubmit(this, event, {
-                                    title: 'Hitung &amp; Posting Omset Sirkulasi?',
-                                    text: 'Proses hitung penjualan sirkulasi bulan {{ $bulanPilihan }}? Jurnal piutang agen akan dibentuk ke GL.',
-                                    theme: 'blue',
-                                    icon: 'journal',
-                                    confirmText: 'Ya, Hitung &amp; Posting'
-                                })"
-                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                            <span>Hitung &amp; Posting GL</span>
+                        <button type="submit"
+                                @if(!($isFutureMonth ?? false))
+                                    onclick="return confirmSubmit(this, event, {
+                                        title: 'Tarik Data Sirkulasi?',
+                                        text: 'Tarik data penjualan sirkulasi bulan {{ $bulanPilihan }} sekarang?',
+                                        theme: 'blue',
+                                        icon: 'journal',
+                                        confirmText: 'Ya, Tarik Data'
+                                    })"
+                                @else
+                                    onclick="event.preventDefault(); AppAlert.warning({
+                                        title: 'Belum Masuk Periode',
+                                        message: 'Periode {{ $bulanAlertLabel }} belum bisa ditarik.'
+                                    }); return false;"
+                                @endif
+                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>{{ ($sudahDitarik ?? false) ? 'Tarik Ulang Data' : 'Tarik Data' }}</span>
                         </button>
                     </form>
+                    @if(($sudahDitarik ?? false) && !($isFutureMonth ?? false))
+                        <form method="POST" action="{{ route('accounting.sirkulasi.hitung-penjualan.proses') }}">
+                            @csrf
+                            <input type="hidden" name="bulan" value="{{ $bulanPilihan }}">
+                            <button type="submit" 
+                                    onclick="return confirmSubmit(this, event, {
+                                        title: 'Hitung &amp; Posting Omset Sirkulasi?',
+                                        text: 'Proses hitung penjualan sirkulasi bulan {{ $bulanPilihan }}? Jurnal piutang agen akan dibentuk ke GL.',
+                                        theme: 'blue',
+                                        icon: 'journal',
+                                        confirmText: 'Ya, Hitung &amp; Posting'
+                                    })"
+                                    class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                                <span>Hitung &amp; Posting GL</span>
+                            </button>
+                        </form>
+                    @endif
                 @else
                     <span class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>

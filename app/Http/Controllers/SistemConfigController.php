@@ -13,8 +13,8 @@ class SistemConfigController extends Controller
      */
     public function index()
     {
-        // Bersihkan parameter meterai lama yang sudah tidak digunakan
-        SistemConfig::whereIn('key', ['materai_nominal', 'materai_threshold'])->delete();
+        // Bersihkan parameter lama yang sudah tidak digunakan
+        SistemConfig::whereIn('key', ['materai_nominal', 'materai_threshold', 'diskon_agensi_default'])->delete();
 
         $configs = SistemConfig::all()->keyBy('key');
 
@@ -50,7 +50,6 @@ class SistemConfigController extends Controller
             'tarif_mmk_bw'                => $tarifMmkBw,
             'tarif_mmk_fc'                => $tarifMmkFc,
             'tarif_portal_berita'         => $tarifPortal,
-            'diskon_agensi_default'       => (float) SistemConfig::get('diskon_agensi_default', 15),
         ];
 
         $paketSummary = [
@@ -109,22 +108,20 @@ class SistemConfigController extends Controller
             'tarif_mmk_bw'                => 'nullable|integer|min:1000',
             'tarif_mmk_fc'                => 'nullable|integer|min:1000',
             'tarif_portal_berita'         => 'nullable|integer|min:1000',
-            'diskon_agensi_default'       => 'required|numeric|min:0|max:100',
         ]);
 
-        // Pastikan parameter meterai lama dihapus
-        SistemConfig::whereIn('key', ['materai_nominal', 'materai_threshold'])->delete();
+        // Pastikan parameter lama dihapus
+        SistemConfig::whereIn('key', ['materai_nominal', 'materai_threshold', 'diskon_agensi_default'])->delete();
 
         $descriptions = [
             'ppn_persen'                  => 'Persentase pajak PPN transaksi iklan',
-            'jam_cutoff_iklan'            => 'Batas waktu harian penerimaan iklan koran edisi besok',
+            'jam_cutoff_iklan'            => 'Jam cut-off harian penerimaan iklan & penarikan Akuntansi',
             'tarif_per_baris'             => 'Tarif dasar iklan baris per baris setiap muat',
             'minimal_baris'               => 'Jumlah baris minimal pemesanan iklan baris',
             'maksimal_karakter_per_baris' => 'Batas karakter teks per baris cetak iklan baris',
             'tarif_mmk_bw'                => 'Tarif iklan display hitam putih (BW) per mmk',
             'tarif_mmk_fc'                => 'Tarif iklan display berwarna (FC) per mmk',
             'tarif_portal_berita'         => 'Tarif publikasi berita per portal web Online & Priangan TV',
-            'diskon_agensi_default'       => 'Persentase diskon standar biro iklan / agensi',
         ];
 
         foreach ($validated as $key => $val) {

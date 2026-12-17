@@ -46,7 +46,7 @@
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate max-w-xl">
-                        Tanggal Order: {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksipriangan)->format('d/m/Y') }} &bull; Priangan TV
+                        Tanggal Order: {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksipriangan)->format('d/m/Y') }}
                     </p>
                 </div>
             </div>
@@ -222,55 +222,6 @@
                     @endif
                 </div>
 
-                <!-- 3. Jadwal Tayang -->
-                <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                        <h2 class="text-sm font-bold text-slate-900">
-                            Jadwal Siar Priangan TV
-                        </h2>
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                            {{ count($rawDates) }} Jadwal
-                        </span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm border-collapse">
-                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs whitespace-nowrap">
-                                <tr>
-                                    <th class="py-2.5 px-4">Siar Ke</th>
-                                    <th class="py-2.5 px-4">Tanggal Siar</th>
-                                    <th class="py-2.5 px-4">Hari</th>
-                                    <th class="py-2.5 px-4 text-center">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 text-slate-700 text-sm">
-                                @forelse($rawDates as $idx => $tgl)
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-3 px-4 font-semibold text-slate-900">Siar #{{ $idx + 1 }}</td>
-                                        <td class="py-3 px-4 font-mono text-slate-800">
-                                            {{ \Carbon\Carbon::parse($tgl)->format('d/m/Y') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-slate-600">
-                                            {{ \Carbon\Carbon::parse($tgl)->translatedFormat('l') }}
-                                        </td>
-                                        <td class="py-3 px-4 text-center">
-                                            <span class="inline-flex px-2.5 py-0.5 rounded-lg text-xs font-semibold border {{ $statusTayangClass }}">
-                                                {{ $statusTayangLabel }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="py-6 text-center text-xs text-slate-400">
-                                            Belum ada jadwal siar yang terdaftar.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
             </div>
 
             <!-- Kolom Kanan (4 Kolom): Ringkasan Biaya & Riwayat Pembayaran -->
@@ -342,6 +293,79 @@
 
             </div>
 
+        </div>
+
+        <!-- 3. Jadwal Siar Priangan TV (Full Width 100%) -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">
+                    Jadwal Siar Priangan TV
+                </h2>
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    {{ count($rawDates) }} Jadwal
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs whitespace-nowrap">
+                        <tr>
+                            <th class="py-2.5 px-4">Siar Ke</th>
+                            <th class="py-2.5 px-4">Tanggal Siar</th>
+                            <th class="py-2.5 px-4">Hari</th>
+                            <th class="py-2.5 px-4 text-center">Jenis Siar</th>
+                            <th class="py-2.5 px-4 text-right">Nilai Siar</th>
+                            <th class="py-2.5 px-4 text-center">Status</th>
+                            <th class="py-2.5 px-4">Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700 text-sm">
+                        @forelse($rawDates as $idx => $tgl)
+                            @php
+                                $isBonusRow = ($idx > 0);
+                                $nominalRow = $isBonusRow ? 0 : (float) $transaksi->totaltagihan_transaksipriangan;
+                            @endphp
+                            <tr class="hover:bg-slate-50/80 transition whitespace-nowrap">
+                                <td class="py-3 px-4 font-semibold text-slate-900">Siar #{{ $idx + 1 }}</td>
+                                <td class="py-3 px-4 font-mono text-slate-800">
+                                    {{ \Carbon\Carbon::parse($tgl)->format('d/m/Y') }}
+                                </td>
+                                <td class="py-3 px-4 text-slate-600">
+                                    {{ \Carbon\Carbon::parse($tgl)->locale('id')->translatedFormat('l') }}
+                                </td>
+                                <td class="py-3 px-4 text-center">
+                                    @if($isBonusRow)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                            Siar Bonus
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Siar Bernilai
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-4 text-right font-mono {{ $isBonusRow ? 'text-slate-400 font-normal' : 'text-kp-blue-700 font-bold' }}">
+                                    Rp {{ number_format($nominalRow, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-4 text-center">
+                                    <span class="inline-flex px-2.5 py-0.5 rounded-lg text-xs font-semibold border {{ $statusTayangClass }}">
+                                        {{ $statusTayangLabel }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-slate-500 text-xs">
+                                    {{ $isBonusRow ? 'Terbayar di Siar #1' : 'Induk Tagihan' }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-6 text-center text-xs text-slate-400">
+                                    Belum ada jadwal siar yang terdaftar.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <!-- Modal Dialog Pembatalan Order Transaksi -->

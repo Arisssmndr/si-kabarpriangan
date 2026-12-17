@@ -244,12 +244,15 @@ class JurnalUmum extends Model
     }
 
     /**
-     * Generate Nomor Jurnal Urut Standar (Race-Safe): JU/YYYY/MM/XXXX
+     * Generate Nomor Jurnal Urut Standar berbasis Master GAB (Race-Safe): {KODE_GAB}/YYYY/MM/XXXX
+     * Reset nomor urut ke 0001 setiap pergantian bulan per masing-masing GAB.
      */
-    public static function generateNomorJurnal(?string $date = null): string
+    public static function generateNomorJurnal(?string $date = null, ?string $kodeGab = null): string
     {
         $d = $date ? \Carbon\Carbon::parse($date) : now();
-        $prefix = 'JU/' . $d->format('Y/m') . '/';
+        $gabRow = JurnalGabMaster::resolveByKode($kodeGab ?: 'TR_L');
+        $gabPrefix = strtoupper(trim((string) ($gabRow['kode_gab'] ?? ($kodeGab ?: 'TR_L'))));
+        $prefix = $gabPrefix . '/' . $d->format('Y/m') . '/';
 
         $last = self::where('no_jurnal', 'like', $prefix . '%')
             ->lockForUpdate()

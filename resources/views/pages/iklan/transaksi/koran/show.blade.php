@@ -44,7 +44,7 @@
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate max-w-xl">
-                        Tanggal Order: {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksikoran)->format('d/m/Y') }} &bull; Petugas: {{ $transaksi->inputOleh->name ?? 'Front Office' }}
+                        Tanggal Order: {{ \Carbon\Carbon::parse($transaksi->tanggal_transaksikoran)->format('d/m/Y') }}
                     </p>
                 </div>
             </div>

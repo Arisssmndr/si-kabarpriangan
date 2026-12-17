@@ -261,7 +261,7 @@
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 uppercase text-xs tracking-wider font-semibold whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
-                            <th class="py-3 px-3.5">No. Jurnal &amp; Nojrl</th>
+                            <th class="py-3 px-3.5 text-center w-24">NOJRL</th>
                             <th class="py-3 px-3.5">Tgl Entry / Transaksi</th>
                             <th class="py-3 px-3.5">GAB / Sumber</th>
                             <th class="py-3 px-3.5">No. Referensi / Bukti</th>
@@ -281,15 +281,12 @@
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3.5 px-3.5 text-center text-sm text-slate-500 font-mono tabular-nums">{{ $jurnalList->firstItem() + $key }}</td>
-                                <td class="py-3.5 px-3.5 font-mono tabular-nums">
-                                    <div class="font-bold text-kp-blue-700">{{ $jurnal->no_jurnal }}</div>
-                                    <div class="text-[11px] font-normal text-slate-500 mt-0.5">
-                                        Batch {{ $jurnal->no_jurnal_batch }} &bull; NOJRL {{ $jurnal->nojrl_formatted }}
-                                    </div>
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums text-center">
+                                    <div class="font-bold text-kp-blue-700" title="{{ $jurnal->no_jurnal }}">{{ $jurnal->nojrl_formatted }}</div>
                                     @if($jurnal->reversalOf)
-                                        <span class="block text-xs font-normal text-kp-blue-600 mt-0.5">Pembalik {{ $jurnal->reversalOf->no_jurnal }}</span>
+                                        <span class="block text-xs font-normal text-kp-blue-600 mt-0.5">Pembalik {{ $jurnal->reversalOf->nojrl_formatted }}</span>
                                     @elseif($jurnal->reversedBy)
-                                        <span class="block text-xs font-normal text-rose-600 mt-0.5">Dibalik: {{ $jurnal->reversedBy->no_jurnal }}</span>
+                                        <span class="block text-xs font-normal text-rose-600 mt-0.5">Dibalik: {{ $jurnal->reversedBy->nojrl_formatted }}</span>
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-3.5 whitespace-nowrap font-mono tabular-nums text-xs">
@@ -302,7 +299,7 @@
                                         {{ $gabCode }}
                                     </span>
                                     <div class="text-[11px] uppercase text-slate-500 mt-0.5 font-medium">
-                                        {{ $jurnal->sumber ?: 'Auto' }} &bull; ID {{ $jurnal->jurnal_id_kode ?? \App\Models\JurnalUmum::resolveJurnalIdFromGab($gabCode) }}
+                                        {{ $jurnal->sumber ?: 'Auto' }}
                                     </div>
                                 </td>
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums text-sm text-slate-600">{{ $jurnal->referensi ?: '-' }}</td>
@@ -350,21 +347,33 @@
                             @if($hasDetails)
                                 <tr class="bg-slate-50/40">
                                     <td colspan="9" class="p-3 pl-12">
-                                        <table class="w-full text-xs no-brand-table sub-table whitespace-nowrap">
+                                        <table class="text-xs no-brand-table sub-table" style="width: 1360px; table-layout: fixed;">
+                                            <colgroup>
+                                                <col style="width: 68px;">
+                                                <col style="width: 68px;">
+                                                <col style="width: 155px;">
+                                                <col style="width: 140px;">
+                                                <col style="width: 210px;">
+                                                <col style="width: 210px;">
+                                                <col style="width: 52px;">
+                                                <col style="width: 105px;">
+                                                <col style="width: 105px;">
+                                                <col style="width: 192px;">
+                                                <col style="width: 55px;">
+                                            </colgroup>
                                             <thead>
                                                 <tr class="text-slate-500 border-b border-slate-200">
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Tgl Entry</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Tgl Trx</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">No_Jurnal</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Kode Perkiraan</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Nomor Bukti</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Nama Perkiraan</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Pemasang / Agen / Pihak</th>
-                                                    <th class="py-1.5 px-2 text-center font-semibold">Level</th>
-                                                    <th class="py-1.5 px-2 text-right font-semibold w-28">Debet (Rp)</th>
-                                                    <th class="py-1.5 px-2 text-right font-semibold w-28">Kredit (Rp)</th>
-                                                    <th class="py-1.5 px-2 text-left font-semibold">Keterangan</th>
-                                                    <th class="py-1.5 px-2 text-center font-semibold">Nojrl</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Tgl Entry</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Tgl Trx</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Kode Perkiraan</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Nomor Bukti</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Nama Perkiraan</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Pemasang / Agen / Pihak</th>
+                                                    <th class="py-1.5 px-2 text-center font-semibold whitespace-nowrap">Level</th>
+                                                    <th class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">Debet (Rp)</th>
+                                                    <th class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">Kredit (Rp)</th>
+                                                    <th class="py-1.5 px-2 text-left font-semibold whitespace-nowrap">Keterangan</th>
+                                                    <th class="py-1.5 px-2 text-center font-semibold whitespace-nowrap">Nojrl</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="divide-y divide-slate-100">
@@ -376,18 +385,17 @@
                                                         $partnerLabel = $d->effective_partner;
                                                     @endphp
                                                     <tr>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600">{{ $tglEntryFmt }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600">{{ $tglTrxBaris }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600">{{ $d->no_jurnal_batch }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800 font-medium' }}">{{ $d->kode_perkiraan }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-700">{{ $d->effective_nomor_bukti }}</td>
-                                                        <td class="py-1.5 px-2 {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800' }}">{{ $d->nama_perkiraan }}</td>
-                                                        <td class="py-1.5 px-2 {{ $partnerLabel ? 'font-medium text-kp-blue-700' : 'text-slate-400' }}">{{ $partnerLabel ?: '-' }}</td>
-                                                        <td class="py-1.5 px-2 text-center font-mono tabular-nums text-slate-600">{{ $lvlDetail }}</td>
-                                                        <td class="py-1.5 px-2 text-right font-mono tabular-nums text-slate-800">{{ (float) $d->debet > 0 ? number_format($d->debet, 0, ',', '.') : '-' }}</td>
-                                                        <td class="py-1.5 px-2 text-right font-mono tabular-nums text-slate-800">{{ (float) $d->kredit > 0 ? number_format($d->kredit, 0, ',', '.') : '-' }}</td>
-                                                        <td class="py-1.5 px-2 max-w-xs truncate text-slate-600" title="{{ $d->effective_keterangan }}">{{ $d->effective_keterangan }}</td>
-                                                        <td class="py-1.5 px-2 text-center font-mono tabular-nums text-slate-500">{{ $d->nojrl_formatted }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $tglEntryFmt }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $tglTrxBaris }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums truncate {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800 font-medium' }}" title="{{ $d->kode_perkiraan }}">{{ $d->kode_perkiraan }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-700 truncate" title="{{ $d->effective_nomor_bukti }}">{{ $d->effective_nomor_bukti }}</td>
+                                                        <td class="py-1.5 px-2 truncate {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800' }}" title="{{ $d->nama_perkiraan }}">{{ $d->nama_perkiraan }}</td>
+                                                        <td class="py-1.5 px-2 truncate {{ $partnerLabel ? 'font-medium text-kp-blue-700' : 'text-slate-400' }}" title="{{ $partnerLabel ?: '-' }}">{{ $partnerLabel ?: '-' }}</td>
+                                                        <td class="py-1.5 px-2 text-center font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $lvlDetail }}</td>
+                                                        <td class="py-1.5 px-2 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">{{ (float) $d->debet > 0 ? number_format($d->debet, 0, ',', '.') : '-' }}</td>
+                                                        <td class="py-1.5 px-2 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">{{ (float) $d->kredit > 0 ? number_format($d->kredit, 0, ',', '.') : '-' }}</td>
+                                                        <td class="py-1.5 px-2 truncate text-slate-600" title="{{ $d->effective_keterangan }}">{{ $d->effective_keterangan }}</td>
+                                                        <td class="py-1.5 px-2 text-center font-mono tabular-nums text-slate-500 whitespace-nowrap">{{ $d->nojrl_formatted }}</td>
                                                     </tr>
                                                 @endforeach
                                             </tbody>

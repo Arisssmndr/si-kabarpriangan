@@ -175,20 +175,18 @@
             <table class="dami-table">
                 <thead>
                     <tr>
-                        <th style="width: 5.5%;">TGL ENTRY</th>
-                        <th style="width: 5.5%;">TGL TRANSAKSI</th>
-                        <th class="text-center" style="width: 5.5%;">NO_JURNAL</th>
-                        <th style="width: 11%;">KODE PERKIRAAN</th>
-                        <th style="width: 10%;">NOMOR BUKTI</th>
-                        <th style="width: 14%;">NAMA PERKIRAAN</th>
-                        <th style="width: 12%;">PEMASANG / AGEN / PIHAK</th>
-                        <th class="text-center" style="width: 3.5%;">LEVEL</th>
-                        <th class="text-right" style="width: 9%;">DEBET</th>
-                        <th class="text-right" style="width: 9%;">KREDIT</th>
-                        <th style="width: 9%;">KETERANGAN</th>
-                        <th class="text-center" style="width: 2.5%;">NOJRL</th>
-                        <th class="text-center" style="width: 2%;">GAB</th>
-                        <th class="text-center" style="width: 1.5%;">JRL ID</th>
+                        <th style="width: 6%;">TGL ENTRY</th>
+                        <th style="width: 6%;">TGL TRANSAKSI</th>
+                        <th style="width: 11.5%;">KODE PERKIRAAN</th>
+                        <th style="width: 10.5%;">NOMOR BUKTI</th>
+                        <th style="width: 15%;">NAMA PERKIRAAN</th>
+                        <th style="width: 12.5%;">PEMASANG / AGEN / PIHAK</th>
+                        <th class="text-center" style="width: 4%;">LEVEL</th>
+                        <th class="text-right" style="width: 9.5%;">DEBET</th>
+                        <th class="text-right" style="width: 9.5%;">KREDIT</th>
+                        <th style="width: 10%;">KETERANGAN</th>
+                        <th class="text-center" style="width: 3%;">NOJRL</th>
+                        <th class="text-center" style="width: 2.5%;">GAB</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -209,7 +207,6 @@
                                 <tr style="{{ $loop->first ? 'border-top: 1px dashed #999;' : '' }}">
                                     <td class="font-mono">{{ $tglEntryRow }}</td>
                                     <td class="font-mono">{{ $tglTrxRow }}</td>
-                                    <td class="text-center font-mono">{{ $d->no_jurnal_batch }}</td>
                                     <td class="font-mono" style="font-size: 7.5pt;">{{ $d->kode_perkiraan }}</td>
                                     <td class="font-mono" style="font-size: 7.5pt;">{{ $d->effective_nomor_bukti }}</td>
                                     <td style="{{ $d->kredit > 0 ? 'padding-left: 10px;' : '' }}">{{ $d->nama_perkiraan }}</td>
@@ -220,7 +217,6 @@
                                     <td style="font-size: 7.5pt;">{{ $d->effective_keterangan }}</td>
                                     <td class="text-center font-mono">{{ $d->nojrl_formatted }}</td>
                                     <td class="text-center font-mono">{{ $d->effective_gab }}</td>
-                                    <td class="text-center font-mono">{{ $jurnal->jurnal_id_kode ?? 4 }}</td>
                                 </tr>
                             @endforeach
                         @else
@@ -231,7 +227,6 @@
                             <tr style="border-top: 1px dashed #999;">
                                 <td class="font-mono">{{ \Carbon\Carbon::parse($jurnal->effective_tanggal_entry)->format('d/m/y') }}</td>
                                 <td class="font-mono">{{ \Carbon\Carbon::parse($jurnal->tanggal)->format('d/m/y') }}</td>
-                                <td class="text-center font-mono">{{ $jurnal->no_jurnal_batch }}</td>
                                 <td class="font-mono">{{ $jurnal->no_jurnal }}</td>
                                 <td class="font-mono">{{ $jurnal->referensi ?: '-' }}</td>
                                 <td>{{ $jurnal->keterangan }}</td>
@@ -242,19 +237,18 @@
                                 <td>{{ $jurnal->keterangan }}</td>
                                 <td class="text-center font-mono">{{ $jurnal->nojrl_formatted }}</td>
                                 <td class="text-center font-mono">{{ $jurnal->kode_jurnal_gab ?: '-' }}</td>
-                                <td class="text-center font-mono">{{ $jurnal->jurnal_id_kode ?? 4 }}</td>
                             </tr>
                         @endif
                     @empty
                         <tr>
-                            <td colspan="14" class="text-center" style="padding: 20px;">Tidak ada data jurnal umum.</td>
+                            <td colspan="12" class="text-center" style="padding: 20px;">Tidak ada data jurnal umum.</td>
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">
-                        <td colspan="8" class="text-right">TOTAL JURNAL KESELURUHAN</td>
+                        <td colspan="7" class="text-right">TOTAL JURNAL KESELURUHAN</td>
                         <td class="text-right font-mono">Rp {{ number_format($grandDebet, 2, '.', ',') }}</td>
                         <td class="text-right font-mono">Rp {{ number_format($grandKredit, 2, '.', ',') }}</td>
-                        <td colspan="4"></td>
+                        <td colspan="3"></td>
                     </tr>
                 </tbody>
             </table>
