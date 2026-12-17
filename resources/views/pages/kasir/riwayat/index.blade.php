@@ -177,55 +177,68 @@
             <!-- 3. PURE DATA TABLE (ARSIP DOKUMEN CETAK)                       -->
             <!-- ============================================================== -->
             <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto min-h-[280px]">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
-                                <th class="px-4 py-3">No. Dokumen & Jenis</th>
-                                <th class="px-4 py-3">Tanggal Terbit</th>
-                                <th class="px-4 py-3">Penyetor / Penerima</th>
-                                <th class="px-4 py-3">Uraian Transaksi</th>
-                                <th class="px-4 py-3">Metode Bayar</th>
-                                <th class="px-4 py-3 text-right">Nominal (Rp)</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                                <th class="py-3 px-3.5 text-center w-12">No</th>
+                                <th class="py-3 px-3.5">No. Dokumen</th>
+                                <th class="py-3 px-3.5 text-center">Jenis</th>
+                                <th class="py-3 px-3.5">Tanggal Terbit</th>
+                                <th class="py-3 px-3.5">Penyetor / Penerima</th>
+                                <th class="py-3 px-3.5">Kasir</th>
+                                <th class="py-3 px-3.5">Uraian Transaksi</th>
+                                <th class="py-3 px-3.5">Metode Bayar</th>
+                                <th class="py-3 px-3.5 text-right w-36">Nominal</th>
+                                <th class="py-3 px-3.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @forelse($dokumenList as $doc)
-                                <tr class="hover:bg-slate-50/80 transition-colors">
-                                    <td class="px-4 py-3">
-                                        <div class="font-mono font-bold text-slate-900">{{ $doc->no_dokumen }}</div>
+                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                            @forelse($dokumenList as $idx => $doc)
+                                <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                        {{ method_exists($dokumenList, 'firstItem') && $dokumenList->firstItem() ? $dokumenList->firstItem() + $idx : $idx + 1 }}
+                                    </td>
+                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                        {{ $doc->no_dokumen }}
+                                    </td>
+                                    <td class="py-3.5 px-3.5 text-center">
                                         @if(str_contains($doc->jenis, 'BKM'))
-                                            <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-50 text-kp-blue-700 border border-sky-200 mt-1">
+                                            <span class="inline-block px-2.5 py-0.5 text-xs font-medium rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                                 {{ $doc->jenis }}
                                             </span>
                                         @elseif(str_contains($doc->jenis, 'BKK'))
-                                            <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200 mt-1">
+                                            <span class="inline-block px-2.5 py-0.5 text-xs font-medium rounded-md bg-rose-50 text-rose-700 border border-rose-200">
                                                 {{ $doc->jenis }}
                                             </span>
                                         @else
-                                            <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-300 mt-1">
+                                            <span class="inline-block px-2.5 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                                                 {{ $doc->jenis }}
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-4 py-3 text-slate-600 font-mono text-xs">
-                                        {{ \Carbon\Carbon::parse($doc->tanggal)->translatedFormat('d M Y') }}
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                        {{ \Carbon\Carbon::parse($doc->tanggal)->format('d/m/Y') }}
                                     </td>
-                                    <td class="px-4 py-3">
-                                        <div class="font-semibold text-slate-900">{{ $doc->penerima_pembayar }}</div>
-                                        <div class="text-xs text-slate-400">Kasir: {{ $doc->kasir }}</div>
+                                    <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                        {{ $doc->penerima_pembayar }}
                                     </td>
-                                    <td class="px-4 py-3 max-w-xs text-slate-600 text-xs truncate" title="{{ $doc->uraian }}">
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                        {{ $doc->kasir }}
+                                    </td>
+                                    <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[240px] truncate" title="{{ $doc->uraian }}">
                                         {{ $doc->uraian }}
                                     </td>
-                                    <td class="px-4 py-3 font-medium text-slate-700 text-xs">
+                                    <td class="py-3.5 px-3.5 text-slate-700 font-normal">
                                         {{ $doc->metode }}
                                     </td>
-                                    <td class="px-4 py-3 text-right font-mono font-bold {{ str_contains($doc->jenis, 'BKK') ? 'text-rose-600' : 'text-kp-blue-700' }}">
-                                        Rp {{ number_format($doc->nominal, 0, ',', '.') }}
+                                    <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                        <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                            <span class="text-slate-400 font-normal select-none">Rp</span>
+                                            <span class="font-semibold {{ str_contains($doc->jenis, 'BKK') ? 'text-rose-600' : 'text-kp-blue-700' }} tabular-nums">{{ number_format($doc->nominal, 0, ',', '.') }}</span>
+                                        </div>
                                     </td>
-                                    <td class="px-4 py-3 text-center whitespace-nowrap">
+                                    <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                         <button type="button" 
                                                 @click="openPreview({
                                                     no: '{{ $doc->no_dokumen }}',
@@ -245,7 +258,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">
+                                    <td colspan="10" class="px-4 py-8 text-center text-slate-400 text-sm">
                                         Tidak ada riwayat dokumen yang cocok dengan filter pencarian.
                                     </td>
                                 </tr>

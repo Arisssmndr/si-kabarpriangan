@@ -7,12 +7,12 @@
     <style>
         @page {
             size: auto;
-            margin: 8mm 10mm;
+            margin: 6mm 8mm;
         }
         body {
             font-family: 'Courier New', Courier, monospace, 'Lucida Console';
             font-size: 9.5pt;
-            line-height: 1.3;
+            line-height: 1.28;
             color: #000;
             background: #e2e8f0;
             margin: 0;
@@ -25,6 +25,7 @@
             justify-content: space-between;
             align-items: center;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            flex-wrap: wrap;
             gap: 10px;
         }
         .btn-action {
@@ -41,7 +42,7 @@
         }
         .btn-print {
             background: #0A72AC;
-            color: white;
+            color: #fff;
             border: none;
             box-shadow: 0 2px 4px rgba(0,0,0,0.12);
         }
@@ -81,7 +82,7 @@
             opacity: 0.35;
         }
         .paper-inner { margin: 0 16px; }
-        .header-kop { margin-bottom: 12px; }
+        .header-kop { margin-bottom: 10px; }
         .header-kop .pt-name { font-size: 11.5pt; font-weight: bold; letter-spacing: 0.5px; margin: 0; }
         .header-kop .sub-name { font-size: 9.5pt; margin: 1px 0 6px 0; }
         .header-title {
@@ -92,9 +93,12 @@
             border-bottom: 1px dashed #000;
             padding: 6px 0;
             margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
         }
-        .header-title .title { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; }
-        .header-title .meta { font-size: 9.5pt; font-weight: bold; }
+        .header-title .title { font-size: 12pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; }
+        .header-title .meta { font-size: 9.5pt; font-weight: bold; text-transform: uppercase; }
+        .section-block { break-inside: avoid; page-break-inside: avoid; }
         .section-title {
             font-size: 10pt;
             font-weight: bold;
@@ -113,6 +117,8 @@
             padding: 3px 4px;
             vertical-align: top;
         }
+        .sub-group td { font-weight: bold; padding-top: 5px; }
+        .indent td:first-child { padding-left: 20px; }
         .subtotal-row td {
             border-top: 1px dashed #000;
             border-bottom: 1px dashed #000;
@@ -127,149 +133,149 @@
             padding-bottom: 5px;
         }
         .text-right { text-align: right; }
-        .text-center { text-align: center; }
-        .font-mono { font-family: 'Courier New', Courier, monospace; }
+        .font-mono { font-family: 'Courier New', Courier, monospace; font-variant-numeric: tabular-nums; }
         .signature-grid {
             display: flex;
             justify-content: space-between;
-            margin-top: 32px;
+            margin-top: 28px;
             text-align: center;
             font-size: 9.5pt;
+            gap: 12px;
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
-        .sig-box { width: 220px; }
-        .sig-space { height: 50px; }
-        .sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 4px; display: inline-block; min-width: 180px; }
+        .sig-box { flex: 1; min-width: 150px; }
+        .sig-space { height: 48px; }
+        .sig-name { font-weight: bold; border-top: 1px solid #000; padding-top: 4px; display: inline-block; min-width: 160px; }
         .sig-title { font-size: 8.5pt; margin-top: 2px; }
         @media print {
             body { background: #fff; padding: 0; margin: 0; font-size: 8.5pt; }
             .screen-actions { display: none !important; }
-            .paper-container { max-width: 100%; border: none; box-shadow: none; padding: 0; }
-            .paper-container::before, .paper-container::after { display: none; }
+            .paper-container { max-width: 100%; width: 100%; border: none; box-shadow: none; padding: 0; margin: 0; }
+            .paper-container::before, .paper-container::after { display: none !important; }
             .paper-inner { margin: 0; }
+            table.fin-table { font-size: 8.5pt; }
         }
     </style>
 </head>
 <body>
+    @php
+        $fmtCetak = fn (float $val, bool $isContra = false): string => abs($val) < 0.01
+            ? 'Rp 0'
+            : ($isContra || $val < 0
+                ? '(Rp ' . number_format(abs($val), 0, ',', '.') . ')'
+                : 'Rp ' . number_format($val, 0, ',', '.'));
+    @endphp
 
-    <!-- Tombol Aksi Layar -->
     <div class="screen-actions">
-        <a href="{{ route('accounting.laporan.neraca') }}" class="btn-action btn-back">
-            &larr; Kembali ke Dashboard
+        <a href="{{ route('accounting.laporan.neraca', ['periode' => $periode]) }}" class="btn-action btn-back">
+            &larr; Kembali ke Laporan Neraca
         </a>
-        <button onclick="window.print()" class="btn-action btn-print">
-            🖨️ Cetak Dokumen Resmi
+        <button type="button" onclick="window.print()" class="btn-action btn-print">
+            Cetak Dokumen Resmi
         </button>
     </div>
 
-    <!-- Halaman Dokumen Cetak -->
     <div class="paper-container">
         <div class="paper-inner">
-            
-            <!-- Kop Kabar Priangan -->
+
             <div class="header-kop">
                 <div class="pt-name">PT. BERKAH PIKIRAN RAKYAT</div>
-                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - DEPARTEMEN AKUNTANSI & KEUANGAN</div>
+                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - DEPARTEMEN AKUNTANSI &amp; KEUANGAN</div>
             </div>
 
-            <!-- Judul Laporan -->
             <div class="header-title">
                 <span class="title">LAPORAN POSISI KEUANGAN (NERACA)</span>
-                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse(($periode ?? date('Y-m')) . '-01')->translatedFormat('F Y') }}</span>
+                <span class="meta">PERIODE: {{ strtoupper($bulanLaporanLabel ?? '') }} {{ $tahunLaporan ?? '' }}</span>
             </div>
 
-            <!-- Isi Laporan Neraca Skontro / Berjenjang -->
-            <!-- I. ASET (AKTIVA) -->
-            <div class="section-title">I. ASET LANCAR</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Kas &amp; Bank Operasional</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($kasOperasional, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Piutang Usaha Iklan</td>
-                        <td class="text-right font-mono">Rp {{ number_format($piutangIklan, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Piutang Usaha Koran Sirkulasi</td>
-                        <td class="text-right font-mono">Rp {{ number_format($piutangSirkulasi, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>TOTAL ASET LANCAR</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalAsetLancar, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div class="section-title">II. ASET TETAP</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Harga Perolehan Mesin Cetak, Gedung &amp; Armada</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($hargaPerolehanAset, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Akumulasi Penyusutan Aset Tetap</td>
-                        <td class="text-right font-mono">(Rp {{ number_format($akumulasiPenyusutan, 0, ',', '.') }})</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>NILAI BUKU ASET TETAP</td>
-                        <td class="text-right font-mono">Rp {{ number_format($nilaiBukuAset, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="grandtotal-row">
-                        <td>TOTAL AKTIVA (ASET)</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalAset, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- II. KEWAJIBAN & EKUITAS (PASIVA) -->
-            <div class="section-title" style="margin-top: 18px;">III. KEWAJIBAN (LIABILITAS)</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Utang Usaha &amp; Pengadaan Bahan Cetak</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($utangUsaha, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Utang Pajak (PPN &amp; PPh)</td>
-                        <td class="text-right font-mono">Rp {{ number_format($utangPajak, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>TOTAL KEWAJIBAN</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalKewajiban, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div class="section-title">IV. EKUITAS (MODAL)</div>
-            <table class="fin-table">
-                <tbody>
-                    <tr>
-                        <td style="width: 65%;">Modal Saham Disetor</td>
-                        <td class="text-right font-mono" style="width: 35%;">Rp {{ number_format($modalSaham, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td>Laba Ditahan &amp; Laba Berjalan</td>
-                        <td class="text-right font-mono">Rp {{ number_format($labaDitahan, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="subtotal-row">
-                        <td>TOTAL EKUITAS</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalEkuitas, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr class="grandtotal-row">
-                        <td>TOTAL PASIVA (KEWAJIBAN &amp; EKUITAS)</td>
-                        <td class="text-right font-mono">Rp {{ number_format($totalKewajiban + $totalEkuitas, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- Status Keseimbangan -->
-            <div style="margin-top: 8px; font-size: 8.5pt; text-align: right; font-weight: bold;">
-                Status: {{ abs($totalAset - ($totalKewajiban + $totalEkuitas)) < 1 ? '[ SEIMBANG / BALANCED ]' : '[ SELISIH: Rp ' . number_format(abs($totalAset - ($totalKewajiban + $totalEkuitas)), 0, ',', '.') . ' ]' }}
+            <!-- I. ASET LANCAR -->
+            <div class="section-block">
+                <div class="section-title">I. ASET LANCAR</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Kas</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($kas) }}</td></tr>
+                        <tr><td>Bank</td><td class="text-right font-mono">{{ $fmtCetak($bank) }}</td></tr>
+                        <tr class="sub-group"><td colspan="2">Piutang Usaha :</td></tr>
+                        <tr class="indent"><td>Piutang Sirkulasi</td><td class="text-right font-mono">{{ $fmtCetak($piutangSirkulasi) }}</td></tr>
+                        <tr class="indent"><td>Piutang Iklan</td><td class="text-right font-mono">{{ $fmtCetak($piutangIklan) }}</td></tr>
+                        <tr><td>Penyisihan Piutang Tak Tertagih</td><td class="text-right font-mono">{{ $fmtCetak($penyisihanPiutang, true) }}</td></tr>
+                        <tr><td>Piutang Iklan Online PRMN</td><td class="text-right font-mono">{{ $fmtCetak($piutangIklanOnline) }}</td></tr>
+                        <tr><td>Piutang Lain-lain</td><td class="text-right font-mono">{{ $fmtCetak($piutangLain) }}</td></tr>
+                        <tr><td>Beban Operasional Dimuka</td><td class="text-right font-mono">{{ $fmtCetak($bebanDimuka) }}</td></tr>
+                        <tr><td>Pajak-pajak</td><td class="text-right font-mono">{{ $fmtCetak($pajakDibayarDimuka) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH ASET LANCAR</td><td class="text-right font-mono">{{ $fmtCetak($totalAsetLancar) }}</td></tr>
+                    </tbody>
+                </table>
             </div>
 
-            <!-- Lembar Tanda Tangan Resmi 3 Kolom -->
+            <!-- II. ASET TIDAK LANCAR -->
+            <div class="section-block">
+                <div class="section-title">II. ASET TIDAK LANCAR</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Tanah dan Bangunan</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($tanahBangunan) }}</td></tr>
+                        <tr><td>Kendaraan</td><td class="text-right font-mono">{{ $fmtCetak($kendaraan) }}</td></tr>
+                        <tr><td>Peralatan Kantor</td><td class="text-right font-mono">{{ $fmtCetak($peralatanKantor) }}</td></tr>
+                        <tr><td>Kendaraan Leasing</td><td class="text-right font-mono">{{ $fmtCetak($kendaraanLeasing) }}</td></tr>
+                        <tr class="sub-group"><td colspan="2">Akumulasi Penyusutan :</td></tr>
+                        <tr class="indent"><td>Kendaraan</td><td class="text-right font-mono">{{ $fmtCetak($akumKendaraan, true) }}</td></tr>
+                        <tr class="indent"><td>Kendaraan Bermotor - Sewa Pembiayaan</td><td class="text-right font-mono">{{ $fmtCetak($akumKendaraanLeasing, true) }}</td></tr>
+                        <tr class="indent"><td>Peralatan Kantor</td><td class="text-right font-mono">{{ $fmtCetak($akumPeralatan, true) }}</td></tr>
+                        <tr><td>Aset Pajak Tangguhan</td><td class="text-right font-mono">{{ $fmtCetak($asetPajakTangguhan) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH ASET TIDAK LANCAR</td><td class="text-right font-mono">{{ $fmtCetak($totalAsetTidakLancar) }}</td></tr>
+                        <tr class="grandtotal-row"><td>TOTAL ASET</td><td class="text-right font-mono">{{ $fmtCetak($totalAset) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- III. KEWAJIBAN LANCAR -->
+            <div class="section-block">
+                <div class="section-title" style="margin-top: 16px;">III. KEWAJIBAN LANCAR</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Hutang Usaha</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($hutangUsaha) }}</td></tr>
+                        <tr><td>Hutang Kepada Konsumen</td><td class="text-right font-mono">{{ $fmtCetak($hutangKonsumen) }}</td></tr>
+                        <tr><td>Hutang Pajak</td><td class="text-right font-mono">{{ $fmtCetak($hutangPajak) }}</td></tr>
+                        <tr><td>Kewajiban Lancar Lainnya</td><td class="text-right font-mono">{{ $fmtCetak($kewajibanLancarLain) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH KEWAJIBAN LANCAR</td><td class="text-right font-mono">{{ $fmtCetak($totalKewajibanLancar) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- IV. KEWAJIBAN TIDAK LANCAR -->
+            <div class="section-block">
+                <div class="section-title">IV. KEWAJIBAN TIDAK LANCAR</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Hutang Usaha Afiliasi PRB</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($hutangAfiliasi) }}</td></tr>
+                        <tr><td>Hutang Pembiayaan</td><td class="text-right font-mono">{{ $fmtCetak($hutangPembiayaan) }}</td></tr>
+                        <tr><td>Hutang Imbalan Pasca Kerja</td><td class="text-right font-mono">{{ $fmtCetak($hutangPascaKerja) }}</td></tr>
+                        <tr><td>Hutang Lain-lain</td><td class="text-right font-mono">{{ $fmtCetak($hutangTidakLancarLain) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH KEWAJIBAN TIDAK LANCAR</td><td class="text-right font-mono">{{ $fmtCetak($totalKewajibanTidakLancar) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- V. EKUITAS -->
+            <div class="section-block">
+                <div class="section-title">V. EKUITAS</div>
+                <table class="fin-table">
+                    <tbody>
+                        <tr><td style="width: 65%;">Modal Saham</td><td class="text-right font-mono" style="width: 35%;">{{ $fmtCetak($modalSaham) }}</td></tr>
+                        <tr><td>Laba (Rugi) Ditahan</td><td class="text-right font-mono">{{ $fmtCetak($labaDitahanMurni) }}</td></tr>
+                        <tr><td>Laba (Rugi) Periode Sebelumnya</td><td class="text-right font-mono">{{ $fmtCetak($labaPeriodeSebelumnya) }}</td></tr>
+                        <tr><td>Laba (Rugi) Jan - {{ $bulanLaporanLabel }} {{ $tahunLaporan }}</td><td class="text-right font-mono">{{ $fmtCetak($labaTahunBerjalan) }}</td></tr>
+                        <tr class="subtotal-row"><td>JUMLAH EKUITAS</td><td class="text-right font-mono">{{ $fmtCetak($totalEkuitas) }}</td></tr>
+                        <tr class="grandtotal-row"><td>TOTAL KEWAJIBAN DAN EKUITAS</td><td class="text-right font-mono">{{ $fmtCetak($totalKewajiban + $totalEkuitas) }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 6px; font-size: 8.5pt; text-align: right; font-weight: bold;">
+                Status: {{ $isSeimbang ? '[ SEIMBANG ]' : '[ SELISIH: Rp ' . number_format(abs($selisihNeraca ?? 0), 0, ',', '.') . ' ]' }}
+            </div>
+
             <div class="signature-grid">
                 <div class="sig-box">
                     <div>Disusun Oleh,</div>
@@ -286,12 +292,12 @@
                 <div class="sig-box">
                     <div>Disetujui Oleh,</div>
                     <div class="sig-space"></div>
-                    <div class="sig-name">Pimpinan Perusahaan</div>
-                    <div class="sig-title">Direktur Utama</div>
+                    <div class="sig-name">HELMA APRIYANTI</div>
+                    <div class="sig-title">Sr.Mgr. Opr &amp; Business</div>
                 </div>
             </div>
 
-            <div style="margin-top: 16px; font-size: 7.5pt; color: #555; text-align: right;">
+            <div style="margin-top: 14px; font-size: 7.5pt; color: #555; text-align: right;">
                 Dicetak pada: {{ now()->translatedFormat('d F Y, H:i') }} WIB | Sistem Informasi SIKAPRI
             </div>
 
@@ -299,10 +305,7 @@
     </div>
 
     <script>
-        window.onload = function() {
-            // Auto open print dialog
-            window.print();
-        };
+        window.onload = function() { window.print(); };
     </script>
 </body>
 </html>

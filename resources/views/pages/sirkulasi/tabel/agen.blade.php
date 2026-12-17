@@ -403,8 +403,8 @@
                     @csrf
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Kode Agen</label>
-                            <input type="text" name="kode_agen" placeholder="Misal: AG-11-006" required class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono">
+                            <label class="block font-semibold text-slate-700 mb-1">Kode Agen (4 Digit)</label>
+                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" placeholder="Otomatis: {{ $nextKodeAgen ?? '0001' }}" class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono tabular-nums">
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Jenis Agen</label>

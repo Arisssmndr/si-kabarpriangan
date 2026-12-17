@@ -132,31 +132,42 @@
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
-                                <th class="px-4 py-3">No. Kuitansi</th>
-                                <th class="px-4 py-3">Terima Dari</th>
-                                <th class="px-4 py-3 text-right">Jumlah (Rp)</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                                <th class="py-3 px-3.5">No. Kuitansi</th>
+                                <th class="py-3 px-3.5">Divisi</th>
+                                <th class="py-3 px-3.5">Terima Dari</th>
+                                <th class="py-3 px-3.5 text-center">Metode</th>
+                                <th class="py-3 px-3.5 text-right w-36">Jumlah</th>
+                                <th class="py-3 px-3.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                             @forelse($openMasuk as $ki)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="px-4 py-3 font-mono font-bold text-kp-blue-700">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
                                     {{ $ki->no_kuitansi ?? $ki->no_bkm }}
-                                    <span class="text-xs text-slate-400 font-sans block mt-0.5">{{ $ki->nama_divisi }}</span>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-slate-900">{{ $ki->terima_dari ?? $ki->nama_pembayar }}</div>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                    {{ $ki->nama_divisi }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                    {{ $ki->terima_dari ?? $ki->nama_pembayar }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($ki->metode_bayar)
-                                        <span class="text-[11px] text-slate-400 font-mono uppercase">[{{ $ki->metode_bayar }}]</span>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 uppercase font-mono">{{ $ki->metode_bayar }}</span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono font-bold text-slate-900">
-                                    Rp {{ number_format($ki->jumlah_diterima ?? $ki->jumlah_dibayar, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($ki->jumlah_diterima ?? $ki->jumlah_dibayar, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button"
                                                 data-edit-id="KI-{{ $ki->id }}"
@@ -187,7 +198,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Tidak ada kas masuk yang belum dikunci.</td>
+                                <td colspan="6" class="px-5 py-8 text-center text-slate-400 text-sm">Tidak ada kas masuk yang belum dikunci.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -209,31 +220,42 @@
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
-                                <th class="px-4 py-3">No. BKK (KO)</th>
-                                <th class="px-4 py-3">Penerima Dana</th>
-                                <th class="px-4 py-3 text-right">Jumlah (Rp)</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                                <th class="py-3 px-3.5">No. BKK (KO)</th>
+                                <th class="py-3 px-3.5">Divisi</th>
+                                <th class="py-3 px-3.5">Penerima Dana</th>
+                                <th class="py-3 px-3.5 text-center">Metode</th>
+                                <th class="py-3 px-3.5 text-right w-36">Jumlah</th>
+                                <th class="py-3 px-3.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                             @forelse($openKeluar as $ko)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="px-4 py-3 font-mono font-bold text-rose-600">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-rose-600 text-sm">
                                     {{ $ko->no_bkk }}
-                                    <span class="text-xs text-slate-400 font-sans block mt-0.5">{{ $ko->nama_divisi }}</span>
                                 </td>
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-slate-900">{{ $ko->diberikan_kepada ?? $ko->nama_penerima }}</div>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                    {{ $ko->nama_divisi }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                    {{ $ko->diberikan_kepada ?? $ko->nama_penerima }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($ko->metode_bayar)
-                                        <span class="text-[11px] text-slate-400 font-mono uppercase">[{{ $ko->metode_bayar }}]</span>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 uppercase font-mono">{{ $ko->metode_bayar }}</span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right font-mono font-bold text-rose-600">
-                                    Rp {{ number_format($ko->jumlah_keluar, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-rose-600 tabular-nums">{{ number_format($ko->jumlah_keluar, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3 text-center whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
                                         <button type="button"
                                                 data-edit-id="KO-{{ $ko->id }}"

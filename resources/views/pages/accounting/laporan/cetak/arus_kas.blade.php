@@ -224,6 +224,12 @@
                             @endif
                         </td>
                     </tr>
+                    @if(($pelepasanAsetTetap ?? 0) > 0)
+                    <tr>
+                        <td>Pelepasan / Penjualan Aset Tetap</td>
+                        <td class="text-right font-mono">+ Rp {{ number_format($pelepasanAsetTetap, 0, ',', '.') }}</td>
+                    </tr>
+                    @endif
                     <tr class="subtotal-row">
                         <td>TOTAL KAS BERSIH INVESTASI</td>
                         <td class="text-right font-mono">Rp {{ number_format($arusKasInvestasi ?? 0, 0, ',', '.') }}</td>
@@ -259,11 +265,6 @@
                         <td class="text-right font-mono">{{ ($kenaikanBersihKas ?? ($arusKasOperasi + $arusKasInvestasi)) >= 0 ? '+' : '' }}Rp {{ number_format($kenaikanBersihKas ?? ($arusKasOperasi + $arusKasInvestasi), 0, ',', '.') }}</td>
                     </tr>
                     <tr class="grandtotal-row">
-                        <td>SALDO AKHIR KAS &amp; BANK</td>
-                        <td class="text-right font-mono">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
                         <td>SALDO AKHIR KAS &amp; SETARA KAS (KAS FISIK &amp; REKENING BANK)</td>
                         <td class="text-right font-mono">Rp {{ number_format($saldoAkhirKas, 0, ',', '.') }}</td>
                     </tr>

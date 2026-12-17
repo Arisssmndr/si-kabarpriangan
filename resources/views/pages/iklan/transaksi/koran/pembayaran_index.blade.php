@@ -132,7 +132,15 @@
                                             </a>
 
                                             @if(!empty($item->transaksi_id))
-                                                <a href="{{ route('transaksikoran.show', $item->transaksi_id) }}"
+                                                @php
+                                                    $detailUrl = match(strtolower((string) ($item->media_type ?? 'koran'))) {
+                                                        'online'   => route('transaksionline.show', $item->transaksi_id),
+                                                        'priangan' => route('transaksipriangan.show', $item->transaksi_id),
+                                                        'paket'    => route('transaksipaket.show', $item->transaksi_id),
+                                                        default    => route('transaksikoran.show', $item->transaksi_id),
+                                                    };
+                                                @endphp
+                                                <a href="{{ $detailUrl }}"
                                                    @click="open = false"
                                                    class="group flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition">
                                                     <svg class="w-4 h-4 text-slate-400 group-hover:text-kp-blue-600 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">

@@ -37,10 +37,10 @@ class AccountingEnterpriseFeaturesTest extends TestCase
     {
         $res = $this->actingAs($this->user)->get(route('accounting.pengaturan.mapping'));
         $res->assertStatus(200);
-        $res->assertSee('Mapping Akun COA Otomatis');
+        $res->assertSee('Mapping Akun COA');
 
         $mapping = AccountingAccountMapping::where('mapping_key', 'bank_bjb')->firstOrFail();
-        $targetCoa = '1.00.01.01.01.00.00001';
+        $targetCoa = '1.00.01.01.01.05';
 
         $updateRes = $this->actingAs($this->user)->post(route('accounting.pengaturan.mapping.update'), [
             'mappings' => [
@@ -104,21 +104,28 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         $this->assertEquals(500000.0, (float) $jurnal->total_debet);
         $this->assertEquals(500000.0, (float) $jurnal->total_kredit);
 
-        // Kas Operasional (tunai) = 200.000, Bank BJB = 300.000, Piutang Sirkulasi kredit = 500.000
+        // Kas Operasional (tunai) = 200.000, Bank BJB = 300.000, Piutang Sirkulasi berpasangan per agen = 200.000 + 300.000
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
-            'kode_perkiraan' => '1.00.00.01.01.00.00001',
+            'kode_perkiraan' => '1.00.00.01.01',
             'debet'          => 200000,
         ]);
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
-            'kode_perkiraan' => '1.00.01.01.01.00.06270',
+            'kode_perkiraan' => '1.00.01.01.01.00',
             'debet'          => 300000,
         ]);
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnal->id,
-            'kode_perkiraan' => '1.00.04.01.01.00.00002',
-            'kredit'         => 500000,
+            'kode_perkiraan' => '1.00.04.01.01.00',
+            'partner_nama'   => 'Agen Tunai',
+            'kredit'         => 200000,
+        ]);
+        $this->assertDatabaseHas('jurnal_umum_detail', [
+            'jurnal_umum_id' => $jurnal->id,
+            'kode_perkiraan' => '1.00.04.01.01.00',
+            'partner_nama'   => 'Agen BJB',
+            'kredit'         => 300000,
         ]);
     }
 
@@ -159,7 +166,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         ]);
         $this->assertDatabaseHas('jurnal_umum_detail', [
             'jurnal_umum_id' => $jurnalRetur->id,
-            'kode_perkiraan' => '1.00.04.01.01.00.00002',
+            'kode_perkiraan' => '1.00.04.01.01.00',
             'kredit'         => 30000,
         ]);
     }
@@ -215,8 +222,19 @@ class AccountingEnterpriseFeaturesTest extends TestCase
 
     public function test_coa_saldo_awal_and_pure_gl_balance_sheet_is_mathematically_balanced(): void
     {
-        $akunKas = AkunPerkiraan::where('kode_perkiraan', '1.00.00.01.01.00.00001')->firstOrFail();
-        $akunModal = AkunPerkiraan::where('kode_perkiraan', '3.00.01.01.01.00.00001')->firstOrFail();
+        $akunKas = AkunPerkiraan::where('kode_perkiraan', '1.00.00.01.01')->firstOrFail();
+        $akunModal = AkunPerkiraan::firstOrCreate(
+            ['kode_bidang' => '99', 'kode_perkiraan' => '3.00.01.01.01.00.00001'],
+            [
+                'nama_bidang'    => 'BIDANG EKUIITAS TEST',
+                'nama_perkiraan' => 'Modal Disetor Test GL',
+                'kepala'         => 3,
+                'kategori'       => 'Ekuitas',
+                'saldo_normal'   => 'kredit',
+                'entitas'        => 'Kabar Priangan',
+                'status_aktif'   => true,
+            ]
+        );
 
         $this->actingAs($this->user)->patch(route('accounting.pengaturan.coa.saldo-awal', $akunKas->id), [
             'saldo_awal' => 10000000,
@@ -231,7 +249,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         $this->actingAs($this->user)->post(route('accounting.gl.memorial.store'), [
             'tanggal'     => $tgl,
             'keterangan'  => 'Pendapatan Jasa Iklan Langsung',
-            'akun_debet'  => '1.00.00.01.01.00.00001',
+            'akun_debet'  => '1.00.00.01.01',
             'akun_kredit' => '4.00.01.01.01.00.00001',
             'nominal'     => 2500000,
             'action_mode' => 'posted',
@@ -239,7 +257,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
 
         // Buku Besar Kas harus menampilkan Saldo Awal 10.000.000 & Saldo Akhir 12.500.000
         $bukuRes = $this->actingAs($this->user)->get(route('accounting.gl.buku-besar', [
-            'kode_perkiraan' => '1.00.00.01.01.00.00001',
+            'kode_perkiraan' => '1.00.00.01.01',
             'dari'           => date('Y-m-01'),
             'sampai'         => date('Y-m-t'),
         ]));
@@ -350,7 +368,7 @@ class AccountingEnterpriseFeaturesTest extends TestCase
         $bayarRes = $this->actingAs($this->user)->post(route('accounting.beban.hutang-vendor.bayar', $tagihan->id), [
             'tanggal_bayar'           => $tgl,
             'nominal_bayar'           => 4800000,
-            'kode_perkiraan_kas_bank' => '1.00.01.01.01.00.00001',
+            'kode_perkiraan_kas_bank' => '1.00.01.01.01.05',
             'metode_bayar'            => 'transfer',
             'keterangan'              => 'Termin 1 AP',
         ]);

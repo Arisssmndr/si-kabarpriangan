@@ -2,22 +2,65 @@
     <script>
     function kasirIklanApp() {
         return {
-            showModal: false, 
+            showModal: false,
+            showRiwayatModal: false,
             showScanModal: false,
             scanInput: '',
             isScanning: false,
             scanError: '',
             scanErrorTitle: '',
+            scanToast: '',
+            scanToastType: 'success',
+            isSubmitting: false,
+            unpaidOptions: @json($unpaidIklanSelect ?? []),
+            selectedUnpaidKey: '',
+            riwayatFaktur: {
+                no_faktur: '', media: '', nama_klien: '', sales: '', tanggal_muat: '',
+                total_tagihan: 0, sudah_dibayar: 0, belum_ditarik: 0, sisa_piutang: 0,
+                is_pulled_akuntansi: false, riwayat_bayar: [],
+            },
+            pendingInkasoCount: {{ (int) ($pendingInkasoIklanCount ?? 0) }},
+            scannedQueue: @json($scannedPendingBsk ?? []),
+            selectedBskIds: @json(($scannedPendingBsk ?? collect())->pluck('id')->values()),
+            showBskModal: false,
+            showRejectBskModal: false,
+            batchConfirmChecked: false,
+            batchCatatanKasir: 'Fisik uang dan bukti transfer cocok serta telah diverifikasi oleh Kasir.',
+            bskModalData: {
+                id: null, noBsk: '', petugas: '', waktuTerima: '', scannedAt: '',
+                noFaktur: '', tanggalFaktur: '-', jatuhTempo: '-',
+                kodeAgen: '', wilayah: '-', alamat: '-', telepon: '-',
+                kategori: 'iklan', customer: '', nominal: 0, keterangan: '-', metode: 'TUNAI',
+                totalTagihan: 0, totalTerbayarResmi: 0, sisaPiutang: 0,
+                unpulledPending: 0, sisaTersedia: 0, pembayaranKe: 1, riwayatPembayaran: [],
+            },
+            rejectBskData: { id: null, noBsk: '', customer: '' },
             ...(window.createQrCameraScannerMixin ? window.createQrCameraScannerMixin({
                 readerId: 'reader-camera-iklan',
                 tempReaderId: 'temp-reader-iklan',
-                manualInputLabel: 'Nomor Faktur',
+                manualInputLabel: 'Nomor Faktur / No. BSK',
             }) : {}),
             autoProcess: true,
             isAutoSubmitting: false,
             autoSubmitInfo: { faktur: '', customer: '', nominal: 0 },
             showCetakModal: false,
+            async refreshInkasoBadge() {
+                try {
+                    const res = await fetch(`{{ route('kasir.penerimaan.inkaso.badge-counts') }}`, {
+                        headers: { 'Accept': 'application/json' },
+                    });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    this.pendingInkasoCount = Number(json.iklan_pending ?? 0);
+                } catch (e) {}
+            },
             init() {
+                this.refreshInkasoBadge();
+                setInterval(() => this.refreshInkasoBadge(), 8000);
+                window.addEventListener('focus', () => this.refreshInkasoBadge());
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) this.refreshInkasoBadge();
+                });
                 window.addEventListener('open-cetak-modal', () => {
                     this.showCetakModal = true;
                 });
@@ -89,6 +132,52 @@
                 petugasInkaso: '{{ Auth::user()->name }}',
                 keterangan: ''
             },
+            openManualModal() {
+                this.selectedUnpaidKey = '';
+                this.bayarForm = {
+                    type: '',
+                    id: '',
+                    faktur: '-',
+                    customer: '-',
+                    tanggalMuat: '-',
+                    totalTagihan: 0,
+                    sisa: 0,
+                    nominal: 0,
+                    isInstansiTax: false,
+                    potonganPajak: 0,
+                    dpp: 0,
+                    ppn11: 0,
+                    pph23: 0,
+                    metode: 'tunai',
+                    bankTujuan: 'Bank BJB Cabang Tasikmalaya',
+                    noRef: '',
+                    petugasInkaso: '{{ Auth::user()->name }}',
+                    keterangan: ''
+                };
+                if (this.unpaidOptions.length > 0) {
+                    this.selectedUnpaidKey = this.unpaidOptions[0].key;
+                    this.selectManualFaktur(this.selectedUnpaidKey);
+                }
+                this.showModal = true;
+            },
+            selectManualFaktur(key) {
+                const found = this.unpaidOptions.find((o) => o.key === key);
+                if (!found) return;
+                this.bayarForm.type = found.type;
+                this.bayarForm.id = found.id;
+                this.bayarForm.faktur = found.no_faktur;
+                this.bayarForm.customer = found.customer;
+                this.bayarForm.tanggalMuat = found.tanggal_muat || '-';
+                this.bayarForm.totalTagihan = Number(found.total_tagihan) || 0;
+                this.bayarForm.sisa = Number(found.sisa_piutang) || 0;
+                this.bayarForm.nominal = Number(found.sisa_piutang) || 0;
+                this.bayarForm.keterangan = 'Pelunasan Iklan ' + found.no_faktur;
+                this.recalculateTax();
+            },
+            openRiwayatFaktur(item) {
+                this.riwayatFaktur = item;
+                this.showRiwayatModal = true;
+            },
             openScanModal(autoStartCamera = true) {
                 this.showScanModal = true;
                 this.scanInput = '';
@@ -137,18 +226,154 @@
                     osc.stop(ctx.currentTime + 0.15);
                 } catch(e) {}
             },
+            formatRp(val) {
+                return new Intl.NumberFormat('id-ID').format(Number(val) || 0);
+            },
+            get isAllScannedSelected() {
+                return this.scannedQueue.length > 0 && this.selectedBskIds.length === this.scannedQueue.length;
+            },
+            toggleSelectAllScanned() {
+                this.selectedBskIds = this.isAllScannedSelected ? [] : this.scannedQueue.map((item) => item.id);
+            },
+            get selectedScannedItems() {
+                const set = new Set(this.selectedBskIds.map(Number));
+                return this.scannedQueue.filter((item) => set.has(Number(item.id)));
+            },
+            get selectedTotalNominal() {
+                return this.selectedScannedItems.reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+            get selectedTunaiNominal() {
+                return this.selectedScannedItems
+                    .filter((item) => String(item.metode_bayar || '').toLowerCase() === 'tunai')
+                    .reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+            get selectedTransferNominal() {
+                return this.selectedScannedItems
+                    .filter((item) => String(item.metode_bayar || '').toLowerCase() !== 'tunai')
+                    .reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+            get scannedTotalNominalAll() {
+                return this.scannedQueue.reduce((sum, item) => sum + (Number(item.nominal_titipan) || 0), 0);
+            },
+            openSingleBskApprove(item) {
+                this.bskModalData = {
+                    id: item.id,
+                    noBsk: item.no_bsk,
+                    petugas: item.petugas_nama || '-',
+                    waktuTerima: item.waktu_terima || '-',
+                    scannedAt: item.scanned_at || '-',
+                    noFaktur: item.no_faktur || '-',
+                    tanggalFaktur: item.tanggal_faktur || '-',
+                    jatuhTempo: item.jatuh_tempo || '-',
+                    kodeAgen: item.kode_agen || '-',
+                    wilayah: item.wilayah || '-',
+                    alamat: item.alamat_pembayar || '-',
+                    telepon: item.telepon_pembayar || '-',
+                    kategori: item.kategori || 'iklan',
+                    customer: item.nama_pembayar || '-',
+                    nominal: parseFloat(item.nominal_titipan) || 0,
+                    keterangan: item.keterangan_angsuran || '-',
+                    metode: item.metode_bayar || 'TUNAI',
+                    totalTagihan: parseFloat(item.total_tagihan) || 0,
+                    totalTerbayarResmi: parseFloat(item.total_terbayar_resmi) || 0,
+                    sisaPiutang: parseFloat(item.sisa_piutang_faktur) || 0,
+                    unpulledPending: parseFloat(item.unpulled_pending_faktur) || 0,
+                    sisaTersedia: parseFloat(item.sisa_tersedia_faktur) || 0,
+                    pembayaranKe: parseInt(item.pembayaran_ke || 1, 10),
+                    riwayatPembayaran: Array.isArray(item.riwayat_pembayaran) ? item.riwayat_pembayaran : [],
+                };
+                this.showBskModal = true;
+            },
+            openRejectBskModal(item) {
+                this.rejectBskData = { id: item.id, noBsk: item.no_bsk, customer: item.nama_pembayar };
+                this.showRejectBskModal = true;
+            },
+            async removeScannedItem(item) {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                try {
+                    const res = await fetch(item.unstage_url || `{{ url('kasir/penerimaan/inkaso') }}/${item.id}/scan-queue`, {
+                        method: 'DELETE',
+                        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                    });
+                    if (res.ok) {
+                        this.scannedQueue = this.scannedQueue.filter((q) => Number(q.id) !== Number(item.id));
+                        this.selectedBskIds = this.selectedBskIds.filter((id) => Number(id) !== Number(item.id));
+                        this.scanToastType = 'info';
+                        this.scanToast = `BSK ${item.no_bsk} berhasil dikeluarkan dari daftar antrean.`;
+                    }
+                } catch (e) {}
+            },
             async processBarcode(code) {
                 code = (code || this.scanInput || '').trim();
                 if (!code) {
-                    this.scanError = 'Masukkan atau tembak kode barcode / nomor faktur!';
+                    this.scanErrorTitle = 'Input Kosong';
+                    this.scanError = 'Silakan scan QR Code BSK Inkaso atau masukkan nomor faktur iklan terlebih dahulu.';
                     return;
                 }
                 this.isScanning = true;
                 this.scanError = '';
+                this.scanErrorTitle = '';
                 try {
+                    let bskToken = '';
+                    if (code.startsWith('{') && code.endsWith('}')) {
+                        try {
+                            const parsed = JSON.parse(code);
+                            bskToken = (parsed.no_bsk || parsed.barcode_token || '').trim();
+                        } catch (e) {}
+                    }
+                    if (!bskToken) {
+                        const bskMatch = code.match(/(BSK-[A-Z0-9_-]+)/i);
+                        if (bskMatch) {
+                            bskToken = bskMatch[1].toUpperCase();
+                        }
+                    }
+
+                    // 1. Jika QR berasal dari BSK Inkaso -> masukkan ke antrean tabel untuk dicek & approve
+                    if (bskToken) {
+                        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+                        const resStage = await fetch(`{{ route('kasir.penerimaan.inkaso.scan-queue') }}`, {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                            },
+                            body: JSON.stringify({ token: bskToken }),
+                        });
+                        const jsonStage = await resStage.json().catch(() => ({}));
+                        if (resStage.ok && jsonStage.success && jsonStage.data) {
+                            this.playBeep();
+                            const d = jsonStage.data;
+                            const existsIdx = this.scannedQueue.findIndex((item) => Number(item.id) === Number(d.id));
+                            if (existsIdx >= 0) {
+                                this.scannedQueue.splice(existsIdx, 1, d);
+                            } else {
+                                this.scannedQueue.unshift(d);
+                            }
+                            if (!this.selectedBskIds.includes(d.id)) {
+                                this.selectedBskIds.push(d.id);
+                            }
+                            this.scanToastType = jsonStage.already_staged ? 'info' : 'success';
+                            this.scanToast = jsonStage.already_staged
+                                ? `${d.no_bsk} (${d.nama_pembayar}) sudah ada di tabel hasil scan.`
+                                : `${d.no_bsk} — ${d.nama_pembayar} (Rp ${this.formatRp(d.nominal_titipan)}) berhasil masuk antrean approve.`;
+                            this.refreshInkasoBadge();
+                            this.closeScanModal();
+                            this.scanInput = '';
+                        } else {
+                            this.scanToast = '';
+                            this.scanErrorTitle = (resStage.status === 409 || jsonStage.already_scanned)
+                                ? 'QR Code Sudah Pernah Di-scan'
+                                : 'Data Tidak Ditemukan';
+                            this.scanError = jsonStage.message || `Data QR Code atau nomor BSK '${bskToken}' tidak ditemukan.`;
+                        }
+                        return;
+                    }
+
+                    // 2. Scan Faktur Iklan langsung (QR KP1 atau nomor faktur)
                     const res = await fetch(`{{ route('kasir.api.scan-iklan') }}?barcode=${encodeURIComponent(code)}`);
                     const json = await res.json();
-                    if (json.success && json.data) {
+                    if (res.ok && json.success && json.data) {
                         this.playBeep();
                         const d = json.data;
                         const sisaPiutang = Number(d.sisa_piutang) || 0;
@@ -156,7 +381,8 @@
                         const nominal = sisaPiutang > 0 ? sisaPiutang : totalTagihan;
 
                         if (sisaPiutang <= 0) {
-                            this.scanError = `Faktur ${d.no_faktur} (${d.customer}) sudah LUNAS (Sisa Piutang: Rp 0).`;
+                            this.scanErrorTitle = 'Faktur Sudah Lunas / Sudah Dibayar';
+                            this.scanError = `Faktur ${d.no_faktur} (${d.customer}) sudah lunas dan tidak perlu diinput 2 kali.`;
                             this.isScanning = false;
                             return;
                         }
@@ -221,10 +447,14 @@
                             });
                         }
                     } else {
-                        this.scanError = json.message || 'Faktur iklan tidak ditemukan!';
+                        this.scanErrorTitle = (res.status === 409 || json.already_scanned)
+                            ? 'QR Code Sudah Pernah Di-scan'
+                            : 'Data Tidak Ditemukan';
+                        this.scanError = json.message || 'Data QR Code atau faktur iklan tidak ditemukan.';
                     }
                 } catch (err) {
-                    this.scanError = 'Terjadi kesalahan jaringan saat memproses barcode: ' + (err.message || err);
+                    this.scanErrorTitle = 'Gagal Membaca QR Code';
+                    this.scanError = 'Terjadi kendala koneksi saat memindai QR Code: ' + (err.message || err);
                 } finally {
                     this.isScanning = false;
                 }
@@ -232,8 +462,9 @@
             recalculateTax() {
                 const nominal = Number(this.bayarForm.nominal) || 0;
                 if (this.bayarForm.isInstansiTax) {
-                    const dpp = Math.round(nominal / 1.11);
-                    const ppn = Math.round(dpp * 0.11);
+                    const ppnRate = {{ (float) \App\Models\SistemConfig::getPpnPersen() / 100 }};
+                    const dpp = Math.round(nominal / (1 + ppnRate));
+                    const ppn = Math.round(dpp * ppnRate);
                     const pph = Math.round(dpp * 0.02);
                     this.bayarForm.dpp = dpp;
                     this.bayarForm.ppn11 = ppn;
@@ -290,74 +521,92 @@
             </div>
         @endif
 
-        <!-- 1. Header Halaman Setoran Iklan (60-30-10 Palette) -->
+        <!-- 1. Header Halaman Setoran Iklan (Selaras Header Sirkulasi) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
                 <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
                 <div class="min-w-0">
                     <div class="flex items-center gap-2.5 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
-                            Setoran & Pelunasan Faktur Iklan
+                            Input Setoran Faktur Iklan
                         </h1>
                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Faktur Iklan
+                            Kas Masuk (KI-01)
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
-                        Penerimaan setoran kas & penerbitan Bukti Kas Masuk (BKM) dari piutang iklan tempo dengan integrasi komisi AE
+                        Input setoran kas faktur iklan &amp; scan QR BSK Inkaso.
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button type="button"
+                        @click="openManualModal()"
+                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    <span>Input Kas Masuk</span>
+                </button>
+                <a href="{{ route('kasir.penerimaan.iklan.approve-inkaso') }}"
+                   class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap">
+                    <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Approve Inkaso</span>
+                    <span class="inline-flex items-center justify-center shrink-0 rounded-full text-[11px] font-bold font-mono leading-none tabular-nums transition"
+                          :class="pendingInkasoCount > 0 ? 'bg-rose-600 text-white' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200'"
+                          :style="pendingInkasoCount >= 100 ? 'min-width:22px;height:22px;padding:0 6px;border-radius:9999px;' : 'width:22px;height:22px;border-radius:9999px;'"
+                          x-text="pendingInkasoCount">{{ (int) ($pendingInkasoIklanCount ?? 0) }}</span>
+                </a>
                 @if(session('cetak_bkm'))
-                    <button type="button" @click="showCetakModal = true" class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <button type="button" @click="showCetakModal = true" class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>Cetak Ulang BKM Terakhir</span>
                     </button>
                 @endif
             </div>
         </div>
 
-        <!-- 2. KPI Finansial & Operasional (60-30-10 Palette) -->
+        <!-- 2. KPI Finansial & Operasional (Selaras KPI Sirkulasi) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Faktur</span>
-                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
-                    {{ number_format($stats['total_faktur'] ?? 0) }}
-                </p>
-                <span class="text-xs text-slate-400 mt-1 block">
-                    {{ $stats['faktur_piutang'] ?? 0 }} Belum Lunas &bull; {{ $stats['faktur_lunas'] ?? 0 }} Lunas
-                </span>
-            </div>
-
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Nilai Tagihan</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($stats['total_tagihan'] ?? 0, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-400 mt-1 block">
-                    Akumulasi nilai transaksi iklan
+                    {{ number_format($stats['total_faktur'] ?? 0) }} Faktur ({{ $stats['faktur_piutang'] ?? 0 }} Piutang &bull; {{ $stats['faktur_lunas'] ?? 0 }} Lunas)
                 </span>
             </div>
 
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Sudah Dibayar</span>
-                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
-                    Rp {{ number_format($stats['total_dibayar'] ?? 0, 0, ',', '.') }}
-                </p>
-                <span class="text-xs text-slate-400 mt-1 block">
-                    Kas masuk terverifikasi BKM
-                </span>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Piutang Berjalan</span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Sisa Piutang di Tabel</span>
                 <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
                     Rp {{ number_format($stats['total_piutang'] ?? 0, 0, ',', '.') }}
                 </p>
                 <span class="text-xs text-slate-400 mt-1 block">
-                    Menunggu pelunasan kasir
+                    Update resmi setelah tarik Akuntansi
+                </span>
+            </div>
+
+            <div class="bg-white border border-amber-200 rounded-xl p-4 shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-amber-800 uppercase tracking-wider">Kas Masuk Belum Ditarik</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold font-mono">{{ $totalBelumDitarikCount ?? 0 }}x</span>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
+                    Rp {{ number_format($totalBelumDitarikNominal ?? 0, 0, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">
+                    Menunggu penarikan Divisi Akuntansi
+                </span>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Terbayar &amp; Ditarik</span>
+                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
+                    Rp {{ number_format($stats['total_dibayar'] ?? 0, 0, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">
+                    Sudah ditarik Akuntansi: <strong class="font-mono text-slate-700">{{ $totalSudahDitarikCount ?? 0 }}x</strong>
                 </span>
             </div>
         </div>
@@ -369,8 +618,8 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 </div>
                 <div>
-                    <span class="text-sm font-semibold text-slate-900 block">Scan Barcode / QR Code Faktur Iklan</span>
-                    <span class="text-xs text-slate-500 block">Tembak scanner barcode laser atau ketik no faktur (Enter)</span>
+                    <span class="text-sm font-semibold text-slate-900 block">Scan QR Faktur / BSK Inkaso</span>
+                    <span class="text-xs text-slate-500 block">Scan QR faktur atau nomor BSK Inkaso</span>
                 </div>
             </div>
 
@@ -379,7 +628,7 @@
                     <input type="text" 
                            x-model="scanInput" 
                            @keydown.enter.prevent="processBarcode(scanInput)" 
-                           placeholder="Scan barcode / no faktur..." 
+                           placeholder="Scan BSK-INK-... / no faktur..." 
                            class="w-full h-11 px-3.5 pl-9 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                 </div>
@@ -407,13 +656,36 @@
             </div>
         </div>
 
+        <!-- Inline toast saat hasil scan BSK masuk antrean -->
+        <div x-show="scanToast" x-cloak
+             class="p-3 border bg-kp-blue-50 border-kp-blue-200 text-kp-blue-900 rounded-xl text-xs flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 font-semibold">
+                <svg class="w-4 h-4 shrink-0 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span x-text="scanToast"></span>
+                <a href="{{ route('kasir.penerimaan.iklan.approve-inkaso') }}"
+                   class="ml-1 px-2.5 py-0.5 rounded-md bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold transition">
+                    Buka Approve Inkaso &rarr;
+                </a>
+            </div>
+            <button type="button" @click="scanToast = ''" class="font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
+        <!-- Inline alert jika scan bermasalah / sudah pernah di-scan -->
+        <div x-show="scanError && !showScanModal" x-cloak class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span><strong x-text="scanErrorTitle ? scanErrorTitle + ': ' : ''"></strong><span x-text="scanError"></span></span>
+            </div>
+            <button type="button" @click="scanError = ''" class="text-amber-700 hover:text-amber-950 font-bold text-sm cursor-pointer">&times;</button>
+        </div>
+
         <!-- 4. Filter Toolbar Mandiri (60-30-10 Palette) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4" x-data="{ 
             periode: '{{ $periodeTipe ?? 'semua' }}'
         }">
             <form method="GET" action="{{ route('kasir.penerimaan.iklan') }}" class="space-y-4">
-                <!-- Baris 1: Filter Status Piutang -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                <!-- Baris 1: Filter Status Tagihan + Pager Periode (Selaras Sirkulasi) -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider mr-1">
                             Status Tagihan:
@@ -434,19 +706,33 @@
                         </div>
                     </div>
 
-                    <!-- Indikator Filter Aktif & Reset -->
-                    @if(($statusPiutang ?? 'belum_lunas') !== 'belum_lunas' || ($periodeTipe ?? 'semua') !== 'semua' || (($saluranMedia ?? 'semua') !== 'semua' && ($saluranMedia ?? 'semua') !== 'all') || !empty($search))
-                        <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        @if(($statusPiutang ?? 'belum_lunas') !== 'belum_lunas' || ($periodeTipe ?? 'semua') !== 'semua' || (($saluranMedia ?? 'semua') !== 'semua' && ($saluranMedia ?? 'semua') !== 'all') || !empty($search))
                             <span class="text-xs text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2.5 py-1 rounded-md font-medium flex items-center gap-1.5">
-                                <span class="w-1.5 h-1.5 rounded-full bg-kp-blue-600 animate-pulse"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-kp-blue-600"></span>
                                 Filter Aktif
                             </span>
                             <a href="{{ route('kasir.penerimaan.iklan') }}" class="text-xs text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                 Reset Filter
                             </a>
+                        @endif
+
+                        <!-- Pager Navigasi Periode Bulan (Selaras Sirkulasi) -->
+                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                            <a href="{{ route('kasir.penerimaan.iklan', array_merge(request()->except(['periode_tipe','bulan','tahun']), ['bulan_periode' => $prevMonth])) }}"
+                               title="Bulan Sebelumnya"
+                               class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                            </a>
+                            <span class="px-2.5 py-1 font-bold text-slate-800 whitespace-nowrap">{{ $periodeLabel ?? 'Semua Periode' }}</span>
+                            <a href="{{ route('kasir.penerimaan.iklan', array_merge(request()->except(['periode_tipe','bulan','tahun']), ['bulan_periode' => $nextMonth])) }}"
+                               title="Bulan Selanjutnya"
+                               class="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-white rounded-lg transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                            </a>
                         </div>
-                    @endif
+                    </div>
                 </div>
 
                 <!-- Baris 2: Kontrol Filter Grid -->
@@ -468,6 +754,8 @@
                             <option value="koran" {{ ($saluranMedia ?? '') === 'koran' ? 'selected' : '' }}>Koran Cetak</option>
                             <option value="online" {{ ($saluranMedia ?? '') === 'online' ? 'selected' : '' }}>Media Online</option>
                             <option value="tv" {{ ($saluranMedia ?? '') === 'tv' ? 'selected' : '' }}>Priangan TV</option>
+                            <option value="paket" {{ ($saluranMedia ?? '') === 'paket' ? 'selected' : '' }}>Paket Media</option>
+                            <option value="faktur" {{ ($saluranMedia ?? '') === 'faktur' ? 'selected' : '' }}>Faktur Iklan</option>
                         </select>
                     </div>
 
@@ -533,34 +821,54 @@
             </form>
         </div>
 
-        <!-- 5. Pure Data Table: Faktur & Piutang Iklan (Tanpa Banner Tempel di Atas Tabel) -->
+        <!-- 5. Tabel View-Only Daftar Saldo Piutang Faktur Iklan (Selaras Sirkulasi) -->
         <div id="tabel-faktur-iklan" class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden scroll-mt-6">
+            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Daftar Saldo Piutang Faktur Iklan</h2>
+                    <p class="text-xs text-slate-500">Klik No. Faktur untuk melihat rincian &amp; riwayat pembayaran. Data diperbarui sesuai tarikan Akuntansi.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-white text-slate-700 border border-slate-200 shrink-0 self-start sm:self-auto">
+                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>Hanya View ({{ $fakturList->count() }} Faktur)</span>
+                </span>
+            </div>
+
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-kp-blue-600 text-white font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3">No. Faktur</th>
-                            <th class="py-3 px-3">Saluran Media</th>
-                            <th class="py-3 px-3">Nama Pemasang / Klien</th>
-                            <th class="py-3 px-3">Sales / AE</th>
-                            <th class="py-3 px-3 text-right">Total Tagihan</th>
-                            <th class="py-3 px-3 text-right">Sudah Dibayar</th>
-                            <th class="py-3 px-3 text-right">Sisa Piutang</th>
-                            <th class="py-3 px-3 text-center">Status Komisi</th>
-                            <th class="py-3 px-3 text-center">Aksi / Bayar</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Tgl Muat</th>
+                            <th class="py-3 px-3.5">Saluran Media</th>
+                            <th class="py-3 px-3.5">Kode Rekening</th>
+                            <th class="py-3 px-3.5">Nama Pemasang</th>
+                            <th class="py-3 px-3.5">Sales / AE</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
+                            <th class="py-3 px-3.5 text-right w-36">Terbayar (Ditarik)</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sisa Piutang</th>
+                            <th class="py-3 px-3.5 text-center">Status Piutang</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($fakturList as $item)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($fakturList as $idx => $item)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3 align-top">
-                                <div class="font-bold text-kp-blue-700 font-mono">{{ $item->no_faktur }}</div>
-                                <span class="block text-xs text-slate-400 mt-0.5">
-                                    Muat: {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
-                                </span>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ $idx + 1 }}
                             </td>
-
-                            <td class="py-3 px-3 align-top whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
+                                <button type="button"
+                                        @click='openRiwayatFaktur(@json($item))'
+                                        class="hover:underline text-left cursor-pointer"
+                                        title="Klik untuk melihat riwayat pembayaran & status Akuntansi {{ $item->no_faktur }}">
+                                    {{ $item->no_faktur }}
+                                </button>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">
+                                {{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}
+                            </td>
+                            <td class="py-3.5 px-3.5">
                                 @if($item->type === 'koran')
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                         Koran Cetak
@@ -569,86 +877,55 @@
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Media Online
                                     </span>
-                                @else
+                                @elseif($item->type === 'tv')
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                         Priangan TV
                                     </span>
-                                @endif
-                            </td>
-
-                            <td class="py-3 px-3 align-top">
-                                <span class="font-semibold text-slate-900 block">{{ $item->nama_klien }}</span>
-                                <span class="text-xs text-slate-500 font-mono">{{ $item->kode_rekening ?? 'AG-01-xxx' }}</span>
-                                @if(!empty($item->deskripsi_tayang))
-                                    <span class="block text-xs text-slate-400 mt-0.5 max-w-[200px] truncate" title="{{ $item->deskripsi_tayang }}">{{ $item->deskripsi_tayang }}</span>
-                                @endif
-                            </td>
-
-                            <td class="py-3 px-3 align-top text-slate-600 whitespace-nowrap">
-                                <span>{{ $item->sales }}</span>
-                            </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-medium text-slate-700 whitespace-nowrap">
-                                Rp {{ number_format($item->total_tagihan, 0, ',', '.') }}
-                            </td>
-
-                            <td class="py-3 px-3 align-top text-right font-mono font-semibold text-kp-blue-700 whitespace-nowrap">
-                                Rp {{ number_format($item->sudah_dibayar, 0, ',', '.') }}
-                            </td>
-
-                            <td class="py-3 px-3 align-top text-right whitespace-nowrap">
-                                @if($item->sisa_piutang > 0)
-                                    <span class="font-mono font-bold text-slate-900">
-                                        Rp {{ number_format($item->sisa_piutang, 0, ',', '.') }}
-                                    </span>
                                 @else
-                                    <span class="font-mono text-slate-400">
-                                        Rp 0
-                                    </span>
-                                @endif
-                            </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
-                                @if($item->siap_cair)
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                        Siap Cair KH
-                                    </span>
-                                @else
-                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                                        Terkunci
+                                        {{ $item->media }}
                                     </span>
                                 @endif
                             </td>
-
-                            <td class="py-3 px-3 align-top text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">
+                                {{ $item->kode_rekening ?? 'AG-01-xxx' }}
+                            </td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900" title="{{ $item->deskripsi_tayang ?? '' }}">
+                                {{ $item->nama_klien }}
+                            </td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">
+                                {{ $item->sales }}
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($item->total_tagihan, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $item->sudah_dibayar > 0 ? 'text-kp-blue-700' : 'text-slate-400' }} tabular-nums">{{ number_format($item->sudah_dibayar, 0, ',', '.') }}</span>
+                                </div>
+                                @if(($item->belum_ditarik ?? 0) > 0)
+                                    <div class="text-[11px] font-mono font-semibold text-amber-700 text-right mt-0.5">
+                                        + Rp {{ number_format($item->belum_ditarik, 0, ',', '.') }} (Belum ditarik)
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold {{ $item->sisa_piutang > 0 ? 'text-slate-900' : 'text-slate-400' }} tabular-nums">{{ number_format($item->sisa_piutang, 0, ',', '.') }}</span>
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($item->sisa_piutang > 0)
-                                    <button type="button" 
-                                            @click="bayarForm = { 
-                                                type: '{{ $item->type }}', 
-                                                id: {{ $item->id }}, 
-                                                faktur: '{{ $item->no_faktur }}', 
-                                                customer: '{{ addslashes($item->nama_klien) }}', 
-                                                tanggalMuat: '{{ \Carbon\Carbon::parse($item->tanggal_muat)->format('d/m/Y') }}',
-                                                totalTagihan: {{ $item->total_tagihan }},
-                                                sisa: {{ $item->sisa_piutang }}, 
-                                                nominal: {{ $item->sisa_piutang }}, 
-                                                isInstansiTax: false,
-                                                potonganPajak: 0,
-                                                dpp: 0,
-                                                ppn11: 0,
-                                                pph23: 0,
-                                                metode: 'tunai',
-                                                bankTujuan: 'Bank BJB Cabang Tasikmalaya',
-                                                noRef: '',
-                                                petugasInkaso: '{{ Auth::user()->name }}',
-                                                keterangan: 'Pelunasan Iklan {{ $item->no_faktur }}'
-                                            }; recalculateTax(); showModal = true"
-                                            class="inline-flex items-center gap-1.5 h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-semibold text-xs rounded-lg transition shadow-2xs cursor-pointer">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                        <span>Proses BKM</span>
-                                    </button>
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                        Belum Lunas
+                                    </span>
                                 @else
-                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Lunas
                                     </span>
                                 @endif
@@ -656,7 +933,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="9" class="py-8 text-center text-slate-400 text-xs">
+                            <td colspan="11" class="py-8 text-center text-slate-400 text-xs">
                                 Tidak ada data faktur iklan yang sesuai dengan filter pencarian.
                             </td>
                         </tr>
@@ -694,6 +971,18 @@
                     <input type="hidden" name="id" :value="bayarForm.id">
 
                     <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+                        <!-- Pilih Faktur Piutang Iklan bila input dari tombol + Input Kas Masuk -->
+                        <div x-show="unpaidOptions.length > 0">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Faktur Piutang Iklan</label>
+                            <select x-model="selectedUnpaidKey" @change="selectManualFaktur(selectedUnpaidKey)"
+                                    class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 font-medium focus:outline-none focus:border-kp-blue-600">
+                                <option value="">-- Pilih Faktur Iklan / Scan QR --</option>
+                                <template x-for="opt in unpaidOptions" :key="opt.key">
+                                    <option :value="opt.key" x-text="opt.no_faktur + ' — ' + opt.customer + ' (Sisa: Rp ' + formatRp(opt.sisa_piutang) + ')'"></option>
+                                </template>
+                            </select>
+                        </div>
+
                         <!-- Info Tagihan -->
                         <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
                             <div class="flex justify-between">
@@ -874,13 +1163,85 @@
                         <button type="button" @click="showModal = false" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl transition">
                             Batal
                         </button>
-                        <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl transition shadow-2xs">
-                            Simpan & Terbitkan BKM
+                        <button type="submit" :disabled="!bayarForm.id" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-xl transition shadow-2xs disabled:opacity-50">
+                            Simpan &amp; Terbitkan BKM
                         </button>
                     </div>
                 </form>
             </div>
         </div>
+        </div>
+
+        <!-- Modal Read-Only Riwayat Pembayaran & Status Akuntansi Faktur -->
+        <div x-cloak x-show="showRiwayatModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="showRiwayatModal = false" class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-slate-900">Rincian &amp; Riwayat Faktur Iklan</h3>
+                    <button type="button" @click="showRiwayatModal = false" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1.5 text-sm">No. Faktur</label>
+                            <input type="text" :value="riwayatFaktur.no_faktur" readonly tabindex="-1" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-kp-blue-700">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1.5 text-sm">Status Akuntansi</label>
+                            <input type="text" :value="riwayatFaktur.is_pulled_akuntansi ? 'Sudah Ditarik Akuntansi' : 'Belum Ditarik Akuntansi'" readonly tabindex="-1" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1.5 text-sm">Nama Pemasang</label>
+                        <input type="text" :value="riwayatFaktur.nama_klien" readonly tabindex="-1" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span class="text-xs text-slate-500 block">Total Tagihan</span>
+                            <span class="text-sm font-mono font-bold text-slate-900">Rp <span x-text="formatRp(riwayatFaktur.total_tagihan)"></span></span>
+                        </div>
+                        <div class="p-3 bg-kp-blue-50 border border-kp-blue-200 rounded-xl">
+                            <span class="text-xs text-kp-blue-800 block">Terbayar (Ditarik)</span>
+                            <span class="text-sm font-mono font-bold text-kp-blue-700">Rp <span x-text="formatRp(riwayatFaktur.sudah_dibayar)"></span></span>
+                        </div>
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                            <span class="text-xs text-slate-500 block">Sisa Piutang</span>
+                            <span class="text-sm font-mono font-bold text-slate-900">Rp <span x-text="formatRp(riwayatFaktur.sisa_piutang)"></span></span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1.5 text-sm">Riwayat Setoran Kasir / Akuntansi</label>
+                        <div class="border border-slate-200 rounded-xl overflow-hidden text-xs">
+                            <template x-if="!riwayatFaktur.riwayat_bayar || riwayatFaktur.riwayat_bayar.length === 0">
+                                <div class="p-4 text-center text-slate-400">Belum ada catatan setoran kasir untuk faktur ini.</div>
+                            </template>
+                            <template x-for="rw in (riwayatFaktur.riwayat_bayar || [])" :key="rw.no_bukti">
+                                <div class="px-4 py-2.5 border-b last:border-b-0 border-slate-100 flex items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-mono font-bold text-slate-900" x-text="rw.no_bukti"></span>
+                                        <span class="text-slate-500 ml-1.5" x-text="rw.tanggal + ' • ' + rw.metode"></span>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-mono font-bold text-slate-900">Rp <span x-text="formatRp(rw.nominal)"></span></div>
+                                        <div class="text-[10px] font-semibold" :class="rw.is_pulled ? 'text-kp-blue-700' : 'text-amber-700'" x-text="rw.is_pulled ? 'Ditarik Akuntansi' : 'Menunggu Tarik'"></div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
+                    <button type="button" @click="showRiwayatModal = false" class="h-11 px-5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold transition cursor-pointer">
+                        Tutup
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- Modal Cetak Kuitansi / Bukti Kas Masuk (BKM) - Format Continuous Form Dot Matrix -->
@@ -900,7 +1261,7 @@
                     <button type="button" @click="showCetakModal = false" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs font-sans cursor-pointer">
                         ← Kembali ke Daftar Setoran Iklan
                     </button>
-                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md transition cursor-pointer font-sans">
+                    <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-md transition cursor-pointer font-sans">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         <span>Cetak Lembar Kuitansi Iklan (Print / PDF)</span>
                     </button>
@@ -1072,38 +1433,37 @@
         </div>
         @endif
 
-        <!-- Modal Aksi Scan QR Code Faktur Iklan -->
-        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-                <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-kp-blue-600 text-white flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                        </span>
-                        <div>
-                            <h4 class="text-sm font-bold text-white">Scan QR Code Faktur Iklan</h4>
-                            <p class="text-xs text-slate-300">Arahkan scanner kamera ke QR Code faktur / SPPI</p>
-                        </div>
-                    </div>
-                    <button type="button" @click="closeScanModal()" class="text-slate-400 hover:text-white font-bold text-lg leading-none cursor-pointer">&times;</button>
+        <!-- Modal Aksi Scan QR Code Faktur Iklan (Gaya Sederhana & Selaras Standar Iklan) -->
+        <div x-cloak x-show="showScanModal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div @click.away="closeScanModal()" class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-slate-900">Scan QR Code Faktur Iklan</h3>
+                    <button type="button"
+                            @click="closeScanModal()"
+                            class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer"
+                            title="Tutup">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
                 </div>
 
-                <div class="p-5 space-y-4">
+                <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
                     <!-- Scanner Laser / Keyboard Input Area -->
-                    <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold text-slate-700">Kode QR / Nomor Faktur</label>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kode QR / Nomor Faktur</label>
                         <div class="relative">
-                            <input type="text" 
+                            <input type="text"
                                    x-ref="barcodeInput"
-                                   x-model="scanInput" 
-                                   @keydown.enter.prevent="processBarcode(scanInput)" 
-                                   placeholder="Arahkan scanner QR atau ketik nomor faktur..." 
-                                   class="w-full h-11 text-base font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-slate-900 bg-white">
-                            <svg class="w-5 h-5 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                            <button type="button" 
-                                     @click="processBarcode(scanInput)" 
-                                     :disabled="isScanning"
-                                     class="absolute right-1.5 top-1.5 h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
+                                   x-model="scanInput"
+                                   @keydown.enter.prevent="processBarcode(scanInput)"
+                                   placeholder="Arahkan scanner QR atau ketik nomor faktur..."
+                                   class="w-full h-11 text-sm font-mono font-bold pl-10 pr-24 rounded-xl border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 text-slate-900 placeholder:text-slate-400 bg-white transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                            <button type="button"
+                                    @click="processBarcode(scanInput)"
+                                    :disabled="isScanning"
+                                    class="absolute right-1.5 top-1.5 h-8 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-lg transition disabled:opacity-50 cursor-pointer">
                                 <span x-show="!isScanning">Proses</span>
                                 <span x-show="isScanning">Mencari...</span>
                             </button>
@@ -1111,15 +1471,15 @@
                     </div>
 
                     <!-- Error Alert -->
-                    <div x-show="scanError" x-transition class="p-4 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-2">
+                    <div x-show="scanError" x-transition class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900 space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
-                            <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
-                                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <div class="flex items-center gap-2 font-bold text-rose-800 text-xs sm:text-sm">
+                                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                 <span x-text="scanErrorTitle || 'Perhatian Pemindai'"></span>
                             </div>
-                            <button type="button" @click="scanError = ''" class="text-amber-800 hover:text-amber-950 font-bold text-base leading-none cursor-pointer">&times;</button>
+                            <button type="button" @click="scanError = ''" class="text-rose-500 hover:text-rose-800 font-bold text-base leading-none cursor-pointer">&times;</button>
                         </div>
-                        <div class="text-xs leading-relaxed text-slate-800" x-html="scanError"></div>
+                        <div class="text-xs leading-relaxed text-slate-700" x-html="scanError"></div>
                     </div>
 
                     @include('pages.kasir.penerimaan.partials.qr-camera-panel', [
@@ -1128,8 +1488,8 @@
                     ])
                 </div>
 
-                <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end text-xs">
-                    <button type="button" @click="closeScanModal()" class="h-9 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold rounded-xl transition cursor-pointer">
+                <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end shrink-0">
+                    <button type="button" @click="closeScanModal()" class="h-10 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
                         Tutup
                     </button>
                 </div>

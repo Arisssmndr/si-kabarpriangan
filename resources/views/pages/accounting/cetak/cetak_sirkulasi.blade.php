@@ -170,12 +170,12 @@
             <!-- Judul Laporan -->
             <div class="header-title">
                 <span class="title">LAPORAN MUTASI KARTU SIRKULASI: {{ strtoupper(str_replace('_', ' ', $tab)) }}</span>
-                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse($tglMulai)->format('d/m/Y') }} S/D {{ \Carbon\Carbon::parse($tglSelesai)->format('d/m/Y') }}</span>
+                <span class="meta">PERIODE: {{ \Carbon\Carbon::parse($tglMulai)->format('d/m/Y') }} S/D {{ \Carbon\Carbon::parse($tglSelesai)->format('d/m/Y') }} | {{ ($statusCutoff ?? 'cutoff') === 'all' ? 'SEMUA DATA' : 'SUDAH CUT-OFF (GL)' }}</span>
             </div>
 
             <table class="dami-table">
                 <thead>
-                    @if($tab === 'penjualan')
+                    @if($tab === 'penjualan' || $tab === 'peredaran')
                         <tr>
                             <th class="text-center" style="width: 4%;">NO</th>
                             <th style="width: 12%;">KODE AGEN</th>
@@ -254,11 +254,11 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center" style="padding: 20px;">Tidak ada catatan data sirkulasi pada periode ini.</td>
+                            <td colspan="{{ ($tab === 'penjualan' || $tab === 'peredaran' || $tab === 'pembayaran') ? 7 : 6 }}" class="text-center" style="padding: 20px;">Tidak ada catatan data sirkulasi pada periode ini.</td>
                         </tr>
                     @endforelse
                     <tr class="grandtotal-row">
-                        <td colspan="{{ $tab === 'penjualan' ? 6 : ($tab === 'pembayaran' ? 6 : 5) }}" class="text-right">
+                        <td colspan="{{ ($tab === 'penjualan' || $tab === 'peredaran' || $tab === 'pembayaran') ? 6 : 5 }}" class="text-right">
                             TOTAL REKAPITULASI
                         </td>
                         <td class="text-right font-mono">

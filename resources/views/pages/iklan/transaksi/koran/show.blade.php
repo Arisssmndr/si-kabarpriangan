@@ -18,10 +18,11 @@
                 $statusBayarClass = 'bg-slate-100 text-slate-700 border-slate-200';
             }
 
+            $isCbpSiapTerbit = $transaksi->status_order !== 'Batal' && !$transaksi->isCbpLocked();
             $pracetakLabel = $transaksi->status_order === 'Batal'
                 ? 'Batal'
-                : ($transaksi->cbp_approved ? 'Siap Terbit' : 'Tahan CBP');
-            $pracetakClass = $transaksi->cbp_approved && $transaksi->status_order !== 'Batal'
+                : ($isCbpSiapTerbit ? 'Siap Terbit' : 'Tahan CBP');
+            $pracetakClass = $isCbpSiapTerbit
                 ? 'bg-kp-blue-50 text-kp-blue-700 border-kp-blue-200'
                 : 'bg-slate-100 text-slate-700 border-slate-300';
         @endphp
@@ -422,7 +423,7 @@
                         <button type="button" @click="batalModal = false" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
                             Tutup
                         </button>
-                        <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+                        <button type="submit" class="px-4 py-2 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
                             Ya, Batalkan Order
                         </button>
                     </div>

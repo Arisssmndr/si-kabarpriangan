@@ -125,45 +125,55 @@
         <div class="report-print-container bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="px-4 py-3">No. Kuitansi</th>
-                            <th class="px-4 py-3">Tanggal</th>
-                            <th class="px-4 py-3">Divisi & COA</th>
-                            <th class="px-4 py-3">Pemasang / Penyetor</th>
-                            <th class="px-4 py-3 text-right">Uang Muka (Rp)</th>
-                            <th class="px-4 py-3 text-right">Sisa Tagihan (Rp)</th>
-                            <th class="px-4 py-3 text-center">Status</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Kuitansi</th>
+                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Divisi</th>
+                            <th class="py-3 px-3.5">Kode COA</th>
+                            <th class="py-3 px-3.5">Pemasang / Penyetor</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5 text-right w-36">Uang Muka</th>
+                            <th class="py-3 px-3.5 text-right w-36">Sisa Tagihan</th>
+                            <th class="py-3 px-3.5 text-center">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse($daftarUangMuka as $um)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($daftarUangMuka as $key => $um)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="px-4 py-3 font-mono font-bold text-kp-blue-700">{{ $um->no_kuitansi ?? $um->no_bkm }}</td>
-                            <td class="px-4 py-3 text-slate-500 font-mono text-xs">{{ $um->tanggal_terima ? \Carbon\Carbon::parse($um->tanggal_terima)->format('d/m/Y') : '-' }}</td>
-                            <td class="px-4 py-3">
-                                <span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-xs text-slate-700">{{ $um->nama_divisi }}</span>
-                                <div class="font-mono text-xs text-slate-400 mt-0.5">{{ $um->kode_perkiraan }}</div>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                {{ method_exists($daftarUangMuka, 'firstItem') && $daftarUangMuka->firstItem() ? $daftarUangMuka->firstItem() + $key : $key + 1 }}
                             </td>
-                            <td class="px-4 py-3">
-                                <div class="font-semibold text-slate-900">{{ $um->terima_dari ?? $um->nama_pembayar }}</div>
-                                <div class="text-xs text-slate-500">{{ $um->keterangan }}</div>
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $um->no_kuitansi ?? $um->no_bkm }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $um->tanggal_terima ? \Carbon\Carbon::parse($um->tanggal_terima)->format('d/m/Y') : '-' }}</td>
+                            <td class="py-3.5 px-3.5">
+                                <span class="inline-block px-2.5 py-0.5 rounded-md bg-slate-100 font-medium text-xs text-slate-700 border border-slate-200">{{ $um->nama_divisi }}</span>
                             </td>
-                            <td class="px-4 py-3 text-right font-mono font-bold text-kp-blue-700">
-                                Rp {{ number_format($um->jumlah_diterima ?? $um->jumlah_dibayar, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">{{ $um->kode_perkiraan ?: '-' }}</td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $um->terima_dari ?? $um->nama_pembayar }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $um->keterangan }}">{{ $um->keterangan ?: '-' }}</td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-kp-blue-700 tabular-nums">{{ number_format($um->jumlah_diterima ?? $um->jumlah_dibayar, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-right font-mono font-bold text-slate-700">
-                                Rp {{ number_format($um->sisa_piutang, 0, ',', '.') }}
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($um->sisa_piutang, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-                            <td class="px-4 py-3 text-center">
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-kp-blue-700 border border-sky-200">
+                            <td class="py-3.5 px-3.5 text-center">
+                                <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                     {{ strtoupper($um->status_bayar ?? 'UANG MUKA') }}
                                 </span>
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-8 text-center text-slate-400 text-sm">
+                            <td colspan="10" class="px-5 py-8 text-center text-slate-400 text-sm">
                                 Tidak ada saldo uang muka atau titipan yang sesuai filter.
                             </td>
                         </tr>

@@ -144,6 +144,10 @@ class SirkulasiFakturBulananTest extends TestCase
             ->first();
         $this->assertNotNull($faktur);
 
+        $this->agen->refresh();
+        $initialSaldoAgen = (float) $this->agen->saldo_piutang;
+        $initialSisaFaktur = (float) $faktur->sisa_piutang;
+
         // 2. Login as kasir
         $kasirUser = User::where('role', 'kasir')->first() ?? $this->user;
 
@@ -170,17 +174,59 @@ class SirkulasiFakturBulananTest extends TestCase
         ]);
 
         $response->assertRedirect();
+        $response->assertSessionMissing('error');
 
-        // 4. Pastikan Faktur Bulanan terupdate menjadi lunas
+        // 4. Pastikan saat kasir menginput kas masuk, saldo piutang & faktur BELUM berubah (hanya tersimpan di KasMasuk)
+        $kasMasuk = \App\Models\KasMasuk::where('ref_id', $this->agen->id)
+            ->where('tipe_transaksi', 'sirkulasi')
+            ->latest('id')
+            ->first();
+        $this->assertNotNull($kasMasuk);
+        $this->assertFalse((bool) $kasMasuk->is_pulled_accounting);
+        $this->assertFalse((bool) $kasMasuk->status_tarik_akunting);
+
+        $faktur->refresh();
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals($initialSisaFaktur, (float) $faktur->sisa_piutang);
+        $this->assertNotEquals('lunas', $faktur->status_pembayaran);
+
+        $fMaster = Faktur::where('no_faktur', $faktur->no_faktur)->first();
+        $this->assertNotNull($fMaster);
+        $this->assertEquals($nominalBayar, (float) $fMaster->sisa_piutang);
+        $this->assertNotEquals('lunas', $fMaster->status);
+
+        $this->agen->refresh();
+        $this->assertEquals($initialSaldoAgen, (float) $this->agen->saldo_piutang);
+
+        // 5. Tutup shift kasir lalu Akuntansi menarik data kas masuk sirkulasi
+        \App\Models\ShiftKasir::query()->update(['status' => 'closed']);
+        if (\App\Models\AkunPerkiraan::count() === 0) {
+            $this->seed(\Database\Seeders\AkunPerkiraanSeeder::class);
+        }
+
+        $accountingUser = User::where('role', 'accounting')->first() ?? $this->user;
+        $pullResponse = $this->actingAs($accountingUser)->post(route('accounting.sirkulasi.hitung-pembayaran.proses'), [
+            'tanggal' => now()->toDateString(),
+        ]);
+
+        $pullResponse->assertRedirect();
+        $pullResponse->assertSessionMissing('error');
+
+        // 6. Setelah ditarik Akuntansi, barulah Faktur Bulanan, master Faktur, dan saldo piutang Agen berubah
+        $kasMasuk->refresh();
+        $this->assertTrue((bool) $kasMasuk->is_pulled_accounting);
+        $this->assertTrue((bool) $kasMasuk->status_tarik_akunting);
+
         $faktur->refresh();
         $this->assertEquals($nominalBayar, (float) $faktur->total_terbayar);
         $this->assertEquals(0, (float) $faktur->sisa_piutang);
         $this->assertEquals('lunas', $faktur->status_pembayaran);
 
-        // 5. Pastikan master faktur juga lunas
-        $fMaster = Faktur::where('no_faktur', $faktur->no_faktur)->first();
-        $this->assertNotNull($fMaster);
+        $fMaster->refresh();
         $this->assertEquals(0, (float) $fMaster->sisa_piutang);
         $this->assertEquals('lunas', $fMaster->status);
+
+        $this->agen->refresh();
+        $this->assertEquals(max(0, $initialSaldoAgen - $nominalBayar), (float) $this->agen->saldo_piutang);
     }
 }

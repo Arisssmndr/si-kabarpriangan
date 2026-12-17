@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Agen;
 use App\Models\Customer;
 use App\Models\Faktur;
 use App\Models\KasMasuk;
@@ -9,8 +10,11 @@ use App\Models\PembayaranFaktur;
 use App\Models\PenugasanInkaso;
 use App\Models\SetoranInkasoLapangan;
 use App\Models\ShiftKasir;
+use App\Models\SirkulasiFakturBulanan;
 use App\Models\User;
+use App\Services\AccountingService;
 use Carbon\Carbon;
+use Database\Seeders\AkunPerkiraanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -216,7 +220,7 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $responseBsk->assertStatus(200);
         $responseBsk->assertSee($setoran->no_bsk);
         $responseBsk->assertSee('Rp 10.000.000');
-        $responseBsk->assertSee('Arahkan Barcode Scanner Kasir ke Sini');
+        $responseBsk->assertSee('Tunjukkan QR Code BSK ini ke Kasir');
 
         // 3. Kasir scan API Barcode BSK
         $responseScan = $this->actingAs($kasir)->get(route('kasir.api.scan-bsk', $setoran->barcode_token));
@@ -236,24 +240,42 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         ]);
         $responseApprove->assertSessionHas('success');
 
-        // 5. Verifikasi Efek Finansial Real-time
+        // 5. Verifikasi Efek Setelah Approve Kasir: HANYA kas masuk sementara & riwayat, piutang faktur BELUM berubah
         $setoran->refresh();
         $this->assertEquals('approved', $setoran->status_approval);
         $this->assertNotNull($setoran->no_kuitansi_kasir);
         $this->assertStringStartsWith('KI-02-', $setoran->no_kuitansi_kasir);
 
-        // Faktur terpotong: 30 Juta bayar 10 Juta -> sisa 20 Juta, status: cicilan
+        $faktur->refresh();
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals(30000000, (float) $faktur->sisa_piutang);
+        $this->assertEquals('belum_bayar', $faktur->status);
+        $this->assertDatabaseMissing('pembayaran_faktur', ['no_kwitansi' => $setoran->no_kuitansi_kasir]);
+
+        // Kas Masuk sementara tercatat di Kasir
+        $kasMasuk = KasMasuk::where('no_kuitansi', $setoran->no_kuitansi_kasir)->first();
+        $this->assertNotNull($kasMasuk);
+        $this->assertFalse((bool) $kasMasuk->is_pulled_accounting);
+        $this->assertEquals(10000000, (float) $kasMasuk->jumlah_dibayar);
+        $this->assertEquals('02', $kasMasuk->kode_bagian);
+        $this->assertEquals($kasir->id, $kasMasuk->kasir_id);
+
+        // 6. Tutup Kasir + Tarik Akuntansi -> BARU mengurangi piutang Faktur & menerbitkan PembayaranFaktur resmi
+        $this->seed(AkunPerkiraanSeeder::class);
+        $accounting = User::factory()->create(['role' => 'accounting']);
+        $this->actingAs($kasir)->post(route('kasir.tutup-kasir'), [
+            'fisik_kas'            => 10000000,
+            'catatan_serah_terima' => 'Tutup kasir BSK',
+        ])->assertSessionHas('success');
+
+        $pullRes = app(AccountingService::class)->prosesHitungPembayaranSirkulasi(Carbon::today()->toDateString(), $accounting->id);
+        $this->assertTrue($pullRes['success']);
+
         $faktur->refresh();
         $this->assertEquals(10000000, (float) $faktur->total_terbayar);
         $this->assertEquals(20000000, (float) $faktur->sisa_piutang);
         $this->assertEquals('cicilan', $faktur->status);
-
-        // Kas Masuk BKM terbit secara resmi
-        $kasMasuk = KasMasuk::where('no_kuitansi', $setoran->no_kuitansi_kasir)->first();
-        $this->assertNotNull($kasMasuk);
-        $this->assertEquals(10000000, (float) $kasMasuk->jumlah_dibayar);
-        $this->assertEquals('02', $kasMasuk->kode_bagian);
-        $this->assertEquals($kasir->id, $kasMasuk->kasir_id);
+        $this->assertDatabaseHas('pembayaran_faktur', ['no_kwitansi' => $setoran->no_kuitansi_kasir, 'nominal_bayar' => 10000000]);
     }
 
     public function test_dashboard_redirects_petugas_inkaso_directly_to_mobile_inkaso(): void
@@ -874,8 +896,8 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
             ->assertJson(['success' => false, 'already_scanned' => true]);
 
         $faktur->refresh();
-        $this->assertEquals(1500000, (float) $faktur->total_terbayar);
-        $this->assertEquals(3500000, (float) $faktur->sisa_piutang);
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals(5000000, (float) $faktur->sisa_piutang);
         $this->assertEquals(1, KasMasuk::where('no_kuitansi_sementara', $setoran->no_bsk)->count());
 
         // BSK view juga menandai SUDAH DISETUJUI KASIR
@@ -1119,6 +1141,22 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         ])->assertSessionHas('success');
 
         $setoran->refresh();
+        $faktur->refresh();
+        // Sebelum Tutup Kasir & Tarik Akuntansi: belum masuk ke PembayaranFaktur & Faktur belum berubah
+        $this->assertDatabaseMissing('pembayaran_faktur', ['no_kwitansi' => $setoran->no_kuitansi_kasir]);
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+
+        // Tutup Kasir & Tarik Akuntansi Iklan
+        $this->seed(AkunPerkiraanSeeder::class);
+        $accounting = User::factory()->create(['role' => 'accounting']);
+        $this->actingAs($kasir)->post(route('kasir.tutup-kasir'), [
+            'fisik_kas'            => 2000000,
+            'catatan_serah_terima' => 'Tutup kasir iklan BSK',
+        ])->assertSessionHas('success');
+
+        $pullRes = app(AccountingService::class)->prosesHitungPembayaranIklan(Carbon::today()->toDateString(), $accounting->id);
+        $this->assertTrue($pullRes['success']);
+
         $pembayaran = PembayaranFaktur::where('faktur_id', $faktur->id)
             ->where('no_kwitansi', $setoran->no_kuitansi_kasir)
             ->first();
@@ -1126,13 +1164,27 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $this->assertNotNull($pembayaran);
         $this->assertEquals(2000000, (float) $pembayaran->nominal_bayar);
 
-        // Panggil sinkronkanStatus() — sebelum perbaikan audit, ini me-reset total_terbayar jadi 0!
+        // Panggil sinkronkanStatus() — memastikan total_terbayar tidak ter-reset jadi 0
         $faktur->refresh()->sinkronkanStatus();
         $faktur->refresh();
 
         $this->assertEquals(2000000, (float) $faktur->total_terbayar);
         $this->assertEquals(3000000, (float) $faktur->sisa_piutang);
         $this->assertEquals('cicilan', $faktur->status);
+
+        // Accounting Iklan Hitung Pembayaran menampilkan riwayat pembayaran faktur
+        $this->actingAs($accounting)
+            ->get(route('accounting.iklan.hitung-pembayaran', ['tanggal' => Carbon::today()->toDateString()]))
+            ->assertStatus(200)
+            ->assertSee('FAK-SYNC-001')
+            ->assertSee('Lihat 1 Riwayat');
+
+        // Unpull Buka Data Iklan mengembalikan piutang & menghapus PembayaranFaktur BSK tersebut
+        app(AccountingService::class)->unpullPembayaranByDate(Carbon::today()->toDateString(), 'iklan', 'Uji rollback iklan BSK');
+        $faktur->refresh();
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals(5000000, (float) $faktur->sisa_piutang);
+        $this->assertEquals(0, PembayaranFaktur::where('faktur_id', $faktur->id)->count());
     }
 
     public function test_kasir_reject_rolls_back_nominal_diterima_prevents_double_reject_and_shows_alert_on_mobile(): void
@@ -1559,5 +1611,370 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $respSurat = $this->actingAs($petugas)->get(route('keuangan.inkaso.live-sync', ['scope' => 'surat', 'surat_grup' => 'ST-202611-991']));
         $respSurat->assertStatus(200);
         $this->assertNotEmpty($respSurat->json('fingerprint'));
+    }
+
+    public function test_bsk_show_displays_only_qr_code_and_excludes_line_barcode(): void
+    {
+        $petugas = User::factory()->create(['role' => 'petugas_inkaso']);
+        $customer = Customer::create([
+            'nama_customer' => 'Agen QR Tunggal',
+            'tipe' => 'sirkulasi',
+            'kota' => 'Tasikmalaya',
+        ]);
+        $faktur = Faktur::create([
+            'no_faktur' => 'INV-QRONLY-001',
+            'kategori' => 'sirkulasi',
+            'tipe_faktur' => 'reguler',
+            'customer_id' => $customer->id,
+            'tanggal_faktur' => Carbon::today(),
+            'jatuh_tempo' => Carbon::today()->addDays(10),
+            'total_tagihan' => 1500000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 1500000,
+            'status' => 'belum_bayar',
+            'status_bayar' => 'belum_bayar',
+            'created_by' => 1,
+        ]);
+
+        $setoran = SetoranInkasoLapangan::create([
+            'no_bsk' => 'BSK-QRONLY-0001',
+            'barcode_token' => 'BSK-QRONLY-0001',
+            'faktur_id' => $faktur->id,
+            'petugas_id' => $petugas->id,
+            'nama_pembayar' => 'Agen QR Tunggal',
+            'nominal_titipan' => 500000,
+            'metode_bayar' => 'tunai',
+            'waktu_terima_lapangan' => Carbon::now(),
+            'status_approval' => 'pending',
+        ]);
+
+        $resp = $this->actingAs($petugas)->get(route('keuangan.inkaso.bsk.show', $setoran->no_bsk));
+        $resp->assertStatus(200);
+        $resp->assertSee('QR Code BSK ini ke Kasir');
+        $resp->assertSee('BSK-QRONLY-0001');
+        $resp->assertDontSee('Barcode Code 128');
+        $resp->assertDontSee('QR Code Cadangan');
+    }
+
+    public function test_full_e2e_3x_installment_bsk_deferred_until_closing_and_accounting_pull_and_visible_everywhere(): void
+    {
+        $this->seed(AkunPerkiraanSeeder::class);
+
+        $petugas = User::factory()->create(['name' => 'Inkaso E2E', 'role' => 'petugas_inkaso']);
+        $kasir = User::factory()->create(['name' => 'Kasir E2E', 'role' => 'kasir']);
+        $fakturUser = User::factory()->create(['name' => 'Faktur E2E', 'role' => 'faktur']);
+        $accounting = User::factory()->create(['name' => 'Akuntan E2E', 'role' => 'accounting']);
+
+        $agen = Agen::create([
+            'kode_agen' => '0099',
+            'nama_agen' => 'Agen Cicil 3x Cihideung',
+            'kategori' => '11',
+            'rute_kode' => 'R-09',
+            'wilayah' => 'Cihideung Tasikmalaya',
+            'alamat' => 'Jl. HZ Mustofa No. 99',
+            'telepon' => '081122334455',
+            'jatah_default' => 100,
+            'plafon_piutang' => 10000000,
+            'saldo_piutang' => 3000000,
+            'status' => 'aktif',
+        ]);
+
+        $customer = Customer::create([
+            'nama_customer' => $agen->nama_agen,
+            'identitas' => $agen->kode_agen,
+            'no_telepon' => $agen->telepon,
+            'alamat' => $agen->alamat,
+            'kota' => $agen->wilayah,
+            'tipe' => 'sirkulasi',
+        ]);
+
+        $noFaktur = 'FKT-202612-0099';
+        $faktur = Faktur::create([
+            'no_faktur' => $noFaktur,
+            'kategori' => 'sirkulasi',
+            'tipe_faktur' => 'reguler',
+            'customer_id' => $customer->id,
+            'tanggal_faktur' => Carbon::today(),
+            'jatuh_tempo' => Carbon::today()->addDays(14),
+            'total_tagihan' => 3000000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 3000000,
+            'status' => 'belum_bayar',
+            'status_bayar' => 'belum_bayar',
+            'created_by' => 1,
+        ]);
+
+        $fBulanan = SirkulasiFakturBulanan::create([
+            'no_faktur' => $noFaktur,
+            'periode_bulan' => Carbon::today()->format('Y-m'),
+            'agen_id' => $agen->id,
+            'kode_agen' => $agen->kode_agen,
+            'nama_agen' => $agen->nama_agen,
+            'kategori_agen' => '11',
+            'wilayah' => $agen->wilayah,
+            'total_oplah_kirim' => 1000,
+            'total_retur_eks' => 0,
+            'oplah_bersih' => 1000,
+            'tarif_per_eks' => 3000,
+            'total_tagihan_kotor' => 3000000,
+            'total_potongan_retur' => 0,
+            'total_tagihan_bersih' => 3000000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 3000000,
+            'status_pembayaran' => 'belum_lunas',
+            'tanggal_faktur' => Carbon::today()->toDateString(),
+            'jatuh_tempo' => Carbon::today()->addDays(14)->toDateString(),
+        ]);
+
+        $shift = ShiftKasir::create([
+            'kasir_id' => $kasir->id,
+            'tanggal_shift' => Carbon::today()->toDateString(),
+            'tgl_shift' => Carbon::today()->toDateString(),
+            'saldo_awal_fisik' => 0,
+            'total_ki' => 0,
+            'total_ko' => 0,
+            'saldo_akhir_teoritis' => 0,
+            'total_masuk' => 0,
+            'total_keluar' => 0,
+            'saldo_akhir_fisik' => 0,
+            'status' => 'open',
+        ]);
+
+        // Cicilan 1, 2, 3 masing-masing Rp 1.000.000 via Inkaso -> Kasir Scan -> Kasir Approve
+        $bsks = [];
+        for ($i = 1; $i <= 3; $i++) {
+            $tugas = PenugasanInkaso::create([
+                'no_tugas' => "TGS-3X-00{$i}",
+                'no_surat_grup' => "ST-3X-00{$i}",
+                'faktur_id' => $faktur->id,
+                'petugas_id' => $petugas->id,
+                'nama_petugas' => $petugas->name,
+                'tanggal_tugas' => Carbon::today(),
+                'status_konfirmasi' => 'diterima',
+                'status_tugas' => 'berjalan',
+            ]);
+
+            $setoran = SetoranInkasoLapangan::create([
+                'no_bsk' => "BSK-3X-202612-000{$i}",
+                'barcode_token' => "BSK-3X-202612-000{$i}",
+                'faktur_id' => $faktur->id,
+                'penugasan_id' => $tugas->id,
+                'petugas_id' => $petugas->id,
+                'nama_pembayar' => $agen->nama_agen,
+                'nominal_titipan' => 1000000,
+                'metode_bayar' => 'tunai',
+                'keterangan_angsuran' => "Cicilan ke-{$i}",
+                'waktu_terima_lapangan' => Carbon::now(),
+                'status_approval' => 'pending',
+            ]);
+            $bsks[] = $setoran;
+
+            // Scan ke tabel antrean kasir
+            $stageResp = $this->actingAs($kasir)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+                'token' => $setoran->barcode_token,
+            ]);
+            $stageResp->assertStatus(200)
+                ->assertJsonPath('success', true)
+                ->assertJsonPath('data.alamat_pembayar', 'Jl. HZ Mustofa No. 99')
+                ->assertJsonPath('data.telepon_pembayar', '081122334455')
+                ->assertJsonPath('data.pembayaran_ke', $i);
+        }
+
+        // Batch approve ke-3 setoran sekaligus di Kasir
+        $this->actingAs($kasir)->post(route('kasir.penerimaan.inkaso.approve-batch'), [
+            'setoran_ids' => array_map(fn ($s) => $s->id, $bsks),
+            'catatan_kasir' => 'Diterima 3 cicilan sekaligus',
+        ])->assertSessionHas('success');
+
+        // SETELAH APPROVE KASIR & SEBELUM TUTUP KASIR + TARIK AKUNTANSI:
+        // Piutang di Agen, Faktur, dan SirkulasiFakturBulanan HARUS TETAP 3.000.000!
+        $agen->refresh();
+        $faktur->refresh();
+        $fBulanan->refresh();
+        $this->assertEquals(3000000, (float) $agen->saldo_piutang);
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals(3000000, (float) $faktur->sisa_piutang);
+        $this->assertEquals(0, (float) $fBulanan->total_terbayar);
+        $this->assertEquals(0, PembayaranFaktur::where('faktur_id', $faktur->id)->count());
+
+        // Scan ulang BSK yang sudah di-approve harus memberi notifikasi yang jelas & ditolak (409)
+        $this->actingAs($kasir)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => $bsks[0]->barcode_token,
+        ])->assertStatus(409)->assertJsonPath('already_scanned', true);
+
+        // Halaman Faktur & Accounting sebelum ditarik sudah memperlihatkan 3x bayar menunggu tarik Akuntansi
+        $fakturShowPending = $this->actingAs($fakturUser)->get(route('keuangan.faktur.show', $faktur->id));
+        $fakturShowPending->assertStatus(200)
+            ->assertSee('3x Pembayaran')
+            ->assertSee('Bayar ke-1')
+            ->assertSee('Bayar ke-2')
+            ->assertSee('Bayar ke-3')
+            ->assertSee('Menunggu Tarik Akuntansi');
+
+        // TUTUP KASIR
+        $this->actingAs($kasir)->post(route('kasir.tutup-kasir'), [
+            'fisik_kas'            => 3000000,
+            'catatan_serah_terima' => 'Tutup kasir 3x cicilan',
+        ])->assertSessionHas('success');
+
+        // Piutang tetap belum berubah sebelum Akuntansi menarik
+        $this->assertEquals(3000000, (float) $faktur->fresh()->sisa_piutang);
+
+        // TARIK AKUNTANSI
+        $pullResult = app(AccountingService::class)->prosesHitungPembayaranSirkulasi(
+            Carbon::today()->toDateString(),
+            $accounting->id
+        );
+        $this->assertTrue($pullResult['success']);
+
+        // SETELAH TARIK AKUNTANSI: Agen, SirkulasiFakturBulanan, Faktur -> LUNAS, dan 3 PembayaranFaktur resmi tercatat!
+        $agen->refresh();
+        $faktur->refresh();
+        $fBulanan->refresh();
+        $this->assertEquals(0, (float) $agen->saldo_piutang);
+        $this->assertEquals(3000000, (float) $faktur->total_terbayar);
+        $this->assertEquals(0, (float) $faktur->sisa_piutang);
+        $this->assertEquals('lunas', $faktur->status);
+        $this->assertTrue((bool) $faktur->is_pulled_akuntansi);
+        $this->assertEquals(3000000, (float) $fBulanan->total_terbayar);
+        $this->assertEquals(0, (float) $fBulanan->sisa_piutang);
+        $this->assertEquals('lunas', $fBulanan->status_pembayaran);
+        $this->assertEquals(3, PembayaranFaktur::where('faktur_id', $faktur->id)->count());
+
+        // Cek halaman Accounting (Hitung Pembayaran & Faktur Bulanan) + Faktur Detail memperlihatkan riwayat 3x bayar
+        $accPayView = $this->actingAs($accounting)->get(route('accounting.sirkulasi.hitung-pembayaran', ['tanggal' => Carbon::today()->toDateString()]));
+        $accPayView->assertStatus(200)
+            ->assertSee($noFaktur)
+            ->assertSee('Lihat 3 Riwayat');
+
+        $accBulananView = $this->actingAs($accounting)->get(route('accounting.sirkulasi.faktur-bulanan', ['bulan' => Carbon::today()->format('Y-m')]));
+        $accBulananView->assertStatus(200)
+            ->assertSee($noFaktur)
+            ->assertSee('3x Bayar');
+
+        $fakturShowPulled = $this->actingAs($fakturUser)->get(route('keuangan.faktur.show', $faktur->id));
+        $fakturShowPulled->assertStatus(200)
+            ->assertSee('3x Pembayaran')
+            ->assertSee('Sudah Ditarik Akuntansi');
+
+        // BUKA DATA / UNPULL dari Accounting mengembalikan saldo piutang dengan bersih!
+        app(AccountingService::class)->unpullPembayaranByDate(Carbon::today()->toDateString(), 'sirkulasi', 'Audit rollback');
+        $agen->refresh();
+        $faktur->refresh();
+        $fBulanan->refresh();
+        $this->assertEquals(3000000, (float) $agen->saldo_piutang);
+        $this->assertEquals(3000000, (float) $faktur->sisa_piutang);
+        $this->assertEquals(0, (float) $faktur->total_terbayar);
+        $this->assertEquals(3000000, (float) $fBulanan->sisa_piutang);
+        $this->assertEquals(0, PembayaranFaktur::where('faktur_id', $faktur->id)->count());
+    }
+
+    public function test_kasir_penerimaan_iklan_recognizes_bsk_inkaso_and_blocks_double_scan(): void
+    {
+        $petugas = User::factory()->create(['name' => 'Inkaso Iklan', 'role' => 'petugas_inkaso']);
+        $kasir = User::factory()->create(['name' => 'Kasir Iklan', 'role' => 'kasir']);
+
+        ShiftKasir::create([
+            'kasir_id' => $kasir->id,
+            'tanggal_shift' => Carbon::today()->toDateString(),
+            'tgl_shift' => Carbon::today()->toDateString(),
+            'saldo_awal_fisik' => 0,
+            'total_ki' => 0,
+            'total_ko' => 0,
+            'saldo_akhir_teoritis' => 0,
+            'total_masuk' => 0,
+            'total_keluar' => 0,
+            'saldo_akhir_fisik' => 0,
+            'status' => 'open',
+        ]);
+
+        $customer = Customer::create([
+            'nama_customer' => 'PT Pemasang Iklan Utama',
+            'no_telepon' => '081299990001',
+            'alamat' => 'Jl. Raya Ciamis No. 10',
+            'kota' => 'Ciamis',
+            'tipe' => 'iklan',
+        ]);
+
+        $faktur = Faktur::create([
+            'no_faktur' => 'INV-IKL-202611-001',
+            'kategori' => 'iklan',
+            'tipe_faktur' => 'reguler',
+            'customer_id' => $customer->id,
+            'tanggal_faktur' => Carbon::today(),
+            'jatuh_tempo' => Carbon::today()->addDays(14),
+            'total_tagihan' => 4500000,
+            'total_terbayar' => 0,
+            'sisa_piutang' => 4500000,
+            'status' => 'belum_bayar',
+            'status_bayar' => 'belum_bayar',
+            'created_by' => 1,
+        ]);
+
+        $setoran = SetoranInkasoLapangan::create([
+            'no_bsk' => 'BSK-INK-20261125-0001',
+            'barcode_token' => 'BSK-INK-20261125-0001',
+            'faktur_id' => $faktur->id,
+            'petugas_id' => $petugas->id,
+            'nama_pembayar' => $customer->nama_customer,
+            'nominal_titipan' => 4500000,
+            'metode_bayar' => 'tunai',
+            'keterangan_angsuran' => 'Pelunasan iklan',
+            'waktu_terima_lapangan' => Carbon::now(),
+            'status_approval' => 'pending',
+        ]);
+
+        // 1. Halaman Input Setoran Iklan bersih tanpa menu sidebar tambahan dan memuat 1 tombol notif Approve Inkaso
+        $pageIklan = $this->actingAs($kasir)->get(route('kasir.penerimaan.iklan'));
+        $pageIklan->assertStatus(200)
+            ->assertDontSee('Setoran Inkaso (Scan BSK)')
+            ->assertSee('Approve Inkaso')
+            ->assertSee(route('kasir.penerimaan.iklan.approve-inkaso'));
+
+        $this->actingAs($kasir)->getJson(route('kasir.penerimaan.inkaso.badge-counts'))
+            ->assertStatus(200)
+            ->assertJsonPath('iklan_pending', 1);
+
+        // 2. Endpoint scan-iklan maupun scan-queue mengenali BSK Inkaso (tidak lagi 404 "Faktur iklan tidak ditemukan")
+        $scanApi = $this->actingAs($kasir)->getJson(route('kasir.api.scan-iklan', ['barcode' => 'BSK-INK-20261125-0001']));
+        $scanApi->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('is_bsk', true)
+            ->assertJsonPath('data.no_bsk', 'BSK-INK-20261125-0001');
+
+        $stageResp = $this->actingAs($kasir)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261125-0001',
+        ]);
+        $stageResp->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.kategori', 'iklan');
+
+        // Halaman tunggal Approve Inkaso Iklan langsung menampilkan Tunggu Approve dan Riwayat Approve sekaligus
+        $this->actingAs($kasir)->get(route('kasir.penerimaan.iklan.approve-inkaso'))
+            ->assertStatus(200)
+            ->assertSee('Tunggu Approve')
+            ->assertSee('Riwayat Approve')
+            ->assertSee('BSK-INK-20261125-0001');
+
+        // 3. Approve BSK, tetap tampil dalam 1 halaman Approve & Riwayat dan scan ulang ditolak 409
+        $this->actingAs($kasir)->post(route('kasir.penerimaan.inkaso.approve', $setoran->id))
+            ->assertSessionHas('success');
+
+        $this->actingAs($kasir)->get(route('kasir.penerimaan.iklan.approve-inkaso'))
+            ->assertStatus(200)
+            ->assertSee('Tunggu Approve')
+            ->assertSee('Riwayat Approve')
+            ->assertSee('BSK-INK-20261125-0001');
+
+        $doubleApi = $this->actingAs($kasir)->getJson(route('kasir.api.scan-iklan', ['barcode' => 'BSK-INK-20261125-0001']));
+        $doubleApi->assertStatus(409)
+            ->assertJsonPath('already_scanned', true)
+            ->assertJsonPath('status_approval', 'approved');
+
+        $doubleQueue = $this->actingAs($kasir)->postJson(route('kasir.penerimaan.inkaso.scan-queue'), [
+            'token' => 'BSK-INK-20261125-0001',
+        ]);
+        $doubleQueue->assertStatus(409)
+            ->assertJsonPath('already_scanned', true);
     }
 }

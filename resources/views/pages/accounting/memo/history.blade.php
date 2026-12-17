@@ -10,9 +10,6 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Riwayat Seluruh Memo Buka Kunci
                         </h1>
-                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Divisi Akuntansi
-                        </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl" title="Arsip dan log memo otorisasi pembukaan data operasional Divisi Sirkulasi, Iklan, dan Kasir.">
                         Arsip dan log memo otorisasi pembukaan data operasional Divisi Sirkulasi, Iklan, dan Kasir.
@@ -22,15 +19,15 @@
 
             <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
                 <a href="{{ route('accounting.sirkulasi.buka-data') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
+                   class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs transition">
                     <span>Buka Kunci Sirkulasi</span>
                 </a>
                 <a href="{{ route('accounting.iklan.buka-data') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition">
+                   class="inline-flex items-center gap-1.5 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition">
                     <span>Buka Kunci Iklan</span>
                 </a>
                 <a href="{{ route('kasir.utilitas.buka-kas') }}"
-                   class="inline-flex items-center gap-1.5 h-11 px-3.5.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-2xs transition">
+                   class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs transition">
                     <span>Kelola Kasir</span>
                 </a>
             </div>
@@ -87,18 +84,18 @@
                 </a>
             </div>
 
-            <form method="GET" action="{{ route('accounting.memo.history') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <form method="GET" action="{{ route('accounting.memo.history') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <input type="hidden" name="divisi" value="{{ $divisi ?? 'semua' }}">
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cari Memo / Keterangan</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Memo / Keterangan</label>
                     <input type="text" name="q" value="{{ $q ?? '' }}" placeholder="Nomor memo, pemohon..."
-                           class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
+                           class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Status Persetujuan</label>
-                    <select name="status" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status Persetujuan</label>
+                    <select name="status" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
                         <option value="">Semua Status</option>
                         <option value="PENDING" {{ ($status ?? '') === 'PENDING' ? 'selected' : '' }}>Menunggu Akuntansi</option>
                         <option value="APPROVED" {{ ($status ?? '') === 'APPROVED' ? 'selected' : '' }}>Disetujui</option>
@@ -107,17 +104,17 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Edisi Target</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Edisi Target</label>
                     <input type="date" name="tanggal" value="{{ $tanggal ?? '' }}"
-                           class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
+                           class="w-full h-11 px-3.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition outline-none">
                 </div>
 
                 <div class="flex items-end gap-2">
-                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
+                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer">
                         Filter
                     </button>
                     @if(!empty($q) || !empty($status) || !empty($tanggal) || ($divisi ?? 'semua') !== 'semua')
-                        <a href="{{ route('accounting.memo.history') }}" class="h-11 px-3.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition flex items-center justify-center">
+                        <a href="{{ route('accounting.memo.history') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center">
                             Reset
                         </a>
                     @endif
@@ -128,8 +125,8 @@
         <!-- Tabel Riwayat Seluruh Memo -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[320px]">
-                <table class="w-full text-left text-xs border-collapse whitespace-nowrap">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold whitespace-nowrap">
+                <table class="w-full text-left text-sm border-collapse whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-3.5 text-center w-12">No</th>
                             <th class="py-3 px-3.5">No. Memo</th>
@@ -154,65 +151,65 @@
                                 $isKasir = str_contains((string) $m->tujuan_divisi, 'kasir') || str_contains((string) $m->nomor_memo, 'KAS');
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center font-mono tabular-nums text-slate-400">
+                                <td class="py-3.5 px-3.5 text-center font-mono tabular-nums text-slate-500">
                                     {{ $memos->firstItem() + $idx }}
                                 </td>
-                                <td class="py-3 px-3.5">
-                                    <span class="font-mono tabular-nums font-bold text-slate-900 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded">
+                                <td class="py-3.5 px-3.5">
+                                    <span class="font-mono tabular-nums font-bold text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2.5 py-0.5 rounded">
                                         {{ $m->nomor_memo }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($isSrk)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Sirkulasi
                                         </span>
                                     @elseif($isKasir)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                                             Kasir
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200">
                                             Iklan
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-3.5">
-                                    <div class="font-medium text-slate-900">{{ $m->created_at ? $m->created_at->format('d/m/Y') : '-' }}</div>
-                                    <div class="text-xs text-slate-400">{{ $m->created_at ? $m->created_at->format('H:i') . ' WIB' : '' }}</div>
+                                <td class="py-3.5 px-3.5">
+                                    <div class="font-medium text-slate-900 font-mono tabular-nums">{{ $m->created_at ? $m->created_at->format('d/m/Y') : '-' }}</div>
+                                    <div class="text-xs text-slate-500">{{ $m->created_at ? $m->created_at->format('H:i') . ' WIB' : '' }}</div>
                                 </td>
-                                <td class="py-3 px-3.5">
+                                <td class="py-3.5 px-3.5">
                                     <div class="font-semibold text-slate-900">
                                         {{ $m->tanggal_target ? \Carbon\Carbon::parse($m->tanggal_target)->translatedFormat('d M Y') : '-' }}
                                     </div>
                                 </td>
-                                <td class="py-3 px-3.5">
-                                    <span class="font-medium text-slate-800">
+                                <td class="py-3.5 px-3.5">
+                                    <span class="font-semibold text-slate-800">
                                         {{ $m->diketahui_oleh ?: ($m->nama_pemasang ?: ($m->dibukaOleh->name ?? '-')) }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 max-w-xs truncate" title="{{ $m->alasan }}">
+                                <td class="py-3.5 px-3.5 max-w-xs truncate" title="{{ $m->alasan }}">
                                     <span class="text-slate-700">{{ $m->alasan }}</span>
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($isApproved)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Disetujui
                                         </span>
                                     @elseif($isRejected)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                                             Ditolak
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                                             Menunggu
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-3.5 max-w-xs truncate" title="{{ $m->catatan_akuntansi ?? '-' }}">
+                                <td class="py-3.5 px-3.5 max-w-xs truncate" title="{{ $m->catatan_akuntansi ?? '-' }}">
                                     <span class="text-slate-500 italic">{{ $m->catatan_akuntansi ?? '-' }}</span>
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <div class="inline-flex items-center gap-1.5">
                                         <a href="{{ route('accounting.memo.cetak', $m->id) }}" target="_blank"
                                            class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Cetak Memo">
@@ -231,12 +228,12 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="py-12 text-center text-slate-500">
+                                <td colspan="10" class="py-12 text-center text-slate-500 space-y-2">
                                     <svg class="w-9 h-9 mx-auto text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                     </svg>
-                                    <p class="font-medium">Belum ada riwayat memo buka data.</p>
-                                    <p class="text-xs text-slate-400 mt-0.5">Seluruh pengajuan buka data dari Sirkulasi dan Iklan akan terekam di sini.</p>
+                                    <p class="font-medium">Belum ada riwayat pengajuan.</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Semua aktivitas dan riwayat memo buka data akan muncul di sini.</p>
                                 </td>
                             </tr>
                         @endforelse

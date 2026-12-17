@@ -19,6 +19,7 @@ class JenisIklan extends Model
         'mode_warna',
         'cara_hitung',
         'tarif_dasar',
+        'kode_coa_pendapatan',
         'is_fixed_size',
         'default_kolom',
         'default_tinggi_mm',

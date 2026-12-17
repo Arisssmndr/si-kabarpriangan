@@ -121,8 +121,9 @@ class SalesAeController extends Controller
             default       => 'FO',
         };
 
+        $posStart = strlen($prefix) + 1;
         $last = SalesAe::where('kode_ae', 'like', $prefix . '%')
-            ->orderByRaw('CAST(SUBSTRING(kode_ae, 2) AS UNSIGNED) DESC')
+            ->orderByRaw("CAST(SUBSTRING(kode_ae, {$posStart}) AS UNSIGNED) DESC")
             ->first();
 
         $nextNum = $last

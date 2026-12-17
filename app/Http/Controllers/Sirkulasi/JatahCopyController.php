@@ -36,7 +36,7 @@ class JatahCopyController extends Controller
             $daftarAgen = $daftarAgen->where('jurusan_kode', $jurusanPilihan);
         }
 
-        $copiedMap = Cache::get('jatah_harian_' . $targetTanggal, []);
+        $copiedMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
         $copiedMeta = Cache::get('jatah_meta_' . $targetTanggal, []);
 
         $cfg = $this->sirkulasi->getConfig();
@@ -140,7 +140,7 @@ class JatahCopyController extends Controller
         }
 
         $sumberCarbon = Carbon::parse($sumberTanggal);
-        $sumberSavedMap = Cache::get('jatah_harian_' . $sumberTanggal, []);
+        $sumberSavedMap = SirkulasiDataService::getJatahHarianMap($sumberTanggal);
 
         if ($sumberCarbon->gt($today) && empty($sumberSavedMap)) {
             return redirect()->route('sirkulasi.jatah.copy', [
@@ -155,7 +155,7 @@ class JatahCopyController extends Controller
             $daftarAgen = $daftarAgen->where('jurusan_kode', $jurusan);
         }
 
-        $targetSavedMap = Cache::get('jatah_harian_' . $targetTanggal, []);
+        $targetSavedMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
         $agenBelumDisalin = $daftarAgen->filter(fn($agen) => !isset($targetSavedMap[$agen->id]));
         if ($agenBelumDisalin->isEmpty()) {
             return redirect()->route('sirkulasi.jatah.copy', [
@@ -195,7 +195,7 @@ class JatahCopyController extends Controller
             ])->with('error', "Data jatah tanggal {$sumberTanggal} masih kosong.");
         }
 
-        Cache::put('jatah_harian_' . $targetTanggal, $targetSavedMap, now()->addDays(30));
+        SirkulasiDataService::saveJatahHarianMap($targetTanggal, $targetSavedMap, auth()->id());
         Cache::put('jatah_meta_' . $targetTanggal, [
             'copied_from' => $sumberTanggal,
             'copied_at'   => now()->format('d/m/Y H:i'),

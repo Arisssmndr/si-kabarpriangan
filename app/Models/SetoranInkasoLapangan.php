@@ -24,6 +24,8 @@ class SetoranInkasoLapangan extends Model
         'keterangan_angsuran',
         'barcode_token',
         'waktu_terima_lapangan',
+        'scanned_by_kasir_id',
+        'scanned_at',
         'status_approval',
         'catatan_kasir',
         'approved_by_kasir_id',
@@ -35,6 +37,7 @@ class SetoranInkasoLapangan extends Model
     protected $casts = [
         'nominal_titipan'       => 'decimal:2',
         'waktu_terima_lapangan' => 'datetime',
+        'scanned_at'            => 'datetime',
         'approved_at'           => 'datetime',
     ];
 

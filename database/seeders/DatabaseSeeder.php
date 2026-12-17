@@ -20,6 +20,13 @@ class DatabaseSeeder extends Seeder
 
         $users = [
             [
+                'email'    => 'system@kabarpriangan.co.id',
+                'name'     => 'Sistem Kabar Priangan',
+                'password' => $defaultPassword,
+                'role'     => 'administrator',
+                'status'   => 'active',
+            ],
+            [
                 'email'    => 'admin@kabarpriangan.co.id',
                 'name'     => 'Super Administrator',
                 'password' => $defaultPassword,
@@ -85,6 +92,20 @@ class DatabaseSeeder extends Seeder
                 'status'   => 'active',
             ],
             [
+                'email'    => 'ahmad.inkaso@kabarpriangan.co.id',
+                'name'     => 'Ahmad Supardi',
+                'password' => $defaultPassword,
+                'role'     => 'petugas_inkaso',
+                'status'   => 'active',
+            ],
+            [
+                'email'    => 'randi.inkaso@kabarpriangan.co.id',
+                'name'     => 'Randi Kurnia',
+                'password' => $defaultPassword,
+                'role'     => 'petugas_inkaso',
+                'status'   => 'active',
+            ],
+            [
                 'email'    => 'sekum@kabarpriangan.co.id',
                 'name'     => 'Staf Sekum & SDM',
                 'password' => $defaultPassword,
@@ -113,10 +134,10 @@ class DatabaseSeeder extends Seeder
                 'status'   => 'active',
             ],
             [
-                'email'    => 'IT@kabarpriangan.co.id',
+                'email'    => 'online@kabarpriangan.co.id',
                 'name'     => 'Staf Divisi Online',
                 'password' => $defaultPassword,
-                'role'     => 'IT',
+                'role'     => 'online',
                 'status'   => 'active',
             ],
             // User pengujian lama diperbarui menjadi role iklan agar sinkron dengan modul iklan yang sudah dikerjakan

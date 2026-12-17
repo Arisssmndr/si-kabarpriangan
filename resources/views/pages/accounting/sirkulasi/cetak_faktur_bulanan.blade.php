@@ -501,30 +501,32 @@
                 <div class="terbilang-box">
                     <strong style="color: #0f172a; display: block; margin-bottom: 3px; font-style: normal; font-size: 10px; text-transform: uppercase;">Terbilang:</strong>
                     @php
-                        function terbilangFaktur($angka) {
-                            $angka = abs((float) $angka);
-                            $baca = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
-                            $terbilang = '';
-                            if ($angka < 12) {
-                                $terbilang = ' ' . $baca[$angka];
-                            } elseif ($angka < 20) {
-                                $terbilang = terbilangFaktur($angka - 10) . ' Belas';
-                            } elseif ($angka < 100) {
-                                $terbilang = terbilangFaktur(floor($angka / 10)) . ' Puluh' . terbilangFaktur($angka % 10);
-                            } elseif ($angka < 200) {
-                                $terbilang = ' Seratus' . terbilangFaktur($angka - 100);
-                            } elseif ($angka < 1000) {
-                                $terbilang = terbilangFaktur(floor($angka / 100)) . ' Ratus' . terbilangFaktur($angka % 100);
-                            } elseif ($angka < 2000) {
-                                $terbilang = ' Seribu' . terbilangFaktur($angka - 1000);
-                            } elseif ($angka < 1000000) {
-                                $terbilang = terbilangFaktur(floor($angka / 1000)) . ' Ribu' . terbilangFaktur($angka % 1000);
-                            } elseif ($angka < 1000000000) {
-                                $terbilang = terbilangFaktur(floor($angka / 1000000)) . ' Juta' . terbilangFaktur($angka % 1000000);
-                            } elseif ($angka < 1000000000000) {
-                                $terbilang = terbilangFaktur(floor($angka / 1000000000)) . ' Milyar' . terbilangFaktur(fmod($angka, 1000000000));
+                        if (!function_exists('terbilangFaktur')) {
+                            function terbilangFaktur($angka) {
+                                $angka = abs((float) $angka);
+                                $baca = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+                                $terbilang = '';
+                                if ($angka < 12) {
+                                    $terbilang = ' ' . $baca[$angka];
+                                } elseif ($angka < 20) {
+                                    $terbilang = terbilangFaktur($angka - 10) . ' Belas';
+                                } elseif ($angka < 100) {
+                                    $terbilang = terbilangFaktur(floor($angka / 10)) . ' Puluh' . terbilangFaktur($angka % 10);
+                                } elseif ($angka < 200) {
+                                    $terbilang = ' Seratus' . terbilangFaktur($angka - 100);
+                                } elseif ($angka < 1000) {
+                                    $terbilang = terbilangFaktur(floor($angka / 100)) . ' Ratus' . terbilangFaktur($angka % 100);
+                                } elseif ($angka < 2000) {
+                                    $terbilang = ' Seribu' . terbilangFaktur($angka - 1000);
+                                } elseif ($angka < 1000000) {
+                                    $terbilang = terbilangFaktur(floor($angka / 1000)) . ' Ribu' . terbilangFaktur($angka % 1000);
+                                } elseif ($angka < 1000000000) {
+                                    $terbilang = terbilangFaktur(floor($angka / 1000000)) . ' Juta' . terbilangFaktur($angka % 1000000);
+                                } elseif ($angka < 1000000000000) {
+                                    $terbilang = terbilangFaktur(floor($angka / 1000000000)) . ' Milyar' . terbilangFaktur(fmod($angka, 1000000000));
+                                }
+                                return $terbilang;
                             }
-                            return $terbilang;
                         }
                     @endphp
                     "{{ trim(terbilangFaktur($faktur->total_tagihan_bersih)) }} Rupiah"
@@ -623,7 +625,7 @@
                         @php
                             $dateStr = sprintf('%s-%02d', $faktur->periode_bulan, $d);
                             $carbonDate = \Carbon\Carbon::parse($dateStr);
-                            $row = $rincian[$d] ?? null;
+                            $row = $rincian[$d - 1] ?? null;
                             $oplahHarian = $row['oplah'] ?? ($faktur->total_oplah_kirim > 0 ? (int)round($faktur->total_oplah_kirim / $daysInMonth) : 0);
                             $noSJ = $row['no_sj'] ?? sprintf('SJ-%s-%02d', $carbonDate->format('Ymd'), $faktur->agen_id % 99 + 1);
                         @endphp

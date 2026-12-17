@@ -84,7 +84,8 @@ class TransaksiIklanPrianganController extends Controller
             'is_past_cutoff'  => SistemConfig::isPastCutoff(),
             'tarif_portal'    => (int) SistemConfig::get('tarif_portal_berita', 750000),
             'next_nomor_memo' => MemoUnlock::generateNomorMemo(),
-            'unlocked_dates'  => MemoUnlock::where('status', 'OPEN')
+            'unlocked_dates'  => MemoUnlock::approvedOpen()
+                ->forDivision('iklan')
                 ->whereDate('tanggal_target', '>=', now('Asia/Jakarta')->toDateString())
                 ->pluck('tanggal_target')
                 ->map(fn($d) => \Carbon\Carbon::parse($d)->toDateString())
@@ -451,7 +452,8 @@ class TransaksiIklanPrianganController extends Controller
             'is_past_cutoff'  => SistemConfig::isPastCutoff(),
             'tarif_portal'    => (int) SistemConfig::get('tarif_portal_berita', 750000),
             'next_nomor_memo' => MemoUnlock::generateNomorMemo(),
-            'unlocked_dates'  => MemoUnlock::where('status', 'OPEN')
+            'unlocked_dates'  => MemoUnlock::approvedOpen()
+                ->forDivision('iklan')
                 ->whereDate('tanggal_target', '>=', now('Asia/Jakarta')->toDateString())
                 ->pluck('tanggal_target')
                 ->map(fn($d) => \Carbon\Carbon::parse($d)->toDateString())

@@ -34,7 +34,7 @@ class JatahEditController extends Controller
             $daftarAgen = $daftarAgen->where('jurusan_kode', $jurusanPilihan);
         }
 
-        $savedJatahMap = Cache::get('jatah_harian_' . $targetTanggal, []);
+        $savedJatahMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
         $jatahMeta = Cache::get('jatah_meta_' . $targetTanggal);
 
         $cfg = $this->sirkulasi->getConfig();
@@ -143,7 +143,7 @@ class JatahEditController extends Controller
         }
 
         if ($request->has('jatah') && is_array($request->input('jatah'))) {
-            $existing = Cache::get('jatah_harian_' . $targetTanggal, []);
+            $existing = SirkulasiDataService::getJatahHarianMap($targetTanggal);
             foreach ($request->input('jatah') as $agenId => $row) {
                 $existing[$agenId] = [
                     'langganan'  => max(0, (int) ($row['langganan'] ?? 0)),
@@ -153,7 +153,7 @@ class JatahEditController extends Controller
                     'insidentil' => max(0, (int) ($row['insidentil'] ?? 0)),
                 ];
             }
-            Cache::put('jatah_harian_' . $targetTanggal, $existing, now()->addDays(30));
+            SirkulasiDataService::saveJatahHarianMap($targetTanggal, $existing, auth()->id());
         }
 
         return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])

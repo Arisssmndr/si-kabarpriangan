@@ -195,38 +195,48 @@
             <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
-                                <th class="px-4 py-3">Tipe</th>
-                                <th class="px-4 py-3">No. Dokumen</th>
-                                <th class="px-4 py-3">Tanggal</th>
-                                <th class="px-4 py-3">Pihak Terkait</th>
-                                <th class="px-4 py-3">Uraian / Keterangan</th>
-                                <th class="px-4 py-3 text-right">Nominal (Rp)</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                                <th class="py-3 px-3.5 text-center w-12">No</th>
+                                <th class="py-3 px-3.5 text-center">Tipe</th>
+                                <th class="py-3 px-3.5">No. Dokumen</th>
+                                <th class="py-3 px-3.5 text-center">Status</th>
+                                <th class="py-3 px-3.5">Tanggal</th>
+                                <th class="py-3 px-3.5">Pihak Terkait</th>
+                                <th class="py-3 px-3.5">Uraian / Keterangan</th>
+                                <th class="py-3 px-3.5 text-right w-36">Nominal</th>
+                                <th class="py-3 px-3.5 text-center">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            @forelse($dokumenList as $doc)
+                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                            @forelse($dokumenList as $idx => $doc)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="px-4 py-3">
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $doc->tipe === 'KI' ? 'bg-sky-50 text-kp-blue-700 border border-sky-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                                <td class="py-3.5 px-3.5 text-center">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium {{ $doc->tipe === 'KI' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-rose-50 text-rose-700 border border-rose-200' }}">
                                         {{ $doc->tipe }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 font-mono font-bold text-slate-900">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
                                     {{ $doc->no_dokumen }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($doc->is_void)
-                                        <span class="text-[10px] text-rose-600 font-bold block">[VOID]</span>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200">VOID</span>
+                                    @else
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Aktif</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-slate-500 font-mono text-xs">{{ $doc->tanggal }}</td>
-                                <td class="px-4 py-3 font-semibold text-slate-800">{{ $doc->pihak }}</td>
-                                <td class="px-4 py-3 text-slate-600 text-xs max-w-xs truncate">{{ $doc->uraian }}</td>
-                                <td class="px-4 py-3 text-right font-mono font-bold {{ $doc->tipe === 'KI' ? 'text-kp-blue-700' : 'text-rose-600' }}">
-                                    Rp {{ number_format($doc->nominal, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $doc->tanggal }}</td>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $doc->pihak }}</td>
+                                <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $doc->uraian }}">{{ $doc->uraian }}</td>
+                                <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold {{ $doc->tipe === 'KI' ? 'text-kp-blue-700' : 'text-rose-600' }} tabular-nums">{{ number_format($doc->nominal, 0, ',', '.') }}</span>
+                                    </div>
                                 </td>
-                                <td class="px-4 py-3 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <button type="button"
                                             @click="openPreview({{ json_encode($doc) }})"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white font-semibold text-xs rounded-xl shadow-xs transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
@@ -237,7 +247,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="px-5 py-8 text-center text-slate-400 text-sm">
+                                <td colspan="9" class="px-5 py-8 text-center text-slate-400 text-sm">
                                     Tidak ada arsip dokumen yang cocok dengan pencarian filter.
                                 </td>
                             </tr>

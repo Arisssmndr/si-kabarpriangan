@@ -10,11 +10,8 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Hitung Pembayaran Sirkulasi
                         </h1>
-                        <span class="px-2 py-0.5 text-xs font-semibold rounded-md bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Kartu Sirkulasi
-                        </span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5 truncate">
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
                         Posting setoran kasir agen sirkulasi dan pelunasan piutang koran ke GL.
                     </p>
                 </div>
@@ -22,12 +19,12 @@
 
             <div class="flex items-center gap-2 shrink-0">
                 @if($sudahDihitung)
-                    <div class="text-xs font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                         <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
                     </div>
                 @else
-                    <div class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
+                    <div class="text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-slate-400"></span>
                         <span>Belum Dihitung</span>
                     </div>
@@ -36,25 +33,25 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
             </div>
         @endif
 
         <!-- Metric Cards (Report Informasi Setoran Kas Sirkulasi) -->
-        <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Jumlah Transaksi Setoran</span>
-                <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }} Bukti</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Jumlah Transaksi Setoran</span>
+                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalCount) }} Bukti</div>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500">Total Setoran Kas Masuk</span>
-                <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalSetoran, 0, ',', '.') }}</div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 block">Total Setoran Kas Masuk</span>
+                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($totalSetoran, 0, ',', '.') }}</div>
             </div>
         </div>
 
@@ -81,6 +78,7 @@
                         <option value="tunai" {{ request('metode', $metode ?? '') === 'tunai' ? 'selected' : '' }}>Kasir Tunai</option>
                         <option value="bca" {{ request('metode', $metode ?? '') === 'bca' ? 'selected' : '' }}>Transfer BCA</option>
                         <option value="bjb" {{ request('metode', $metode ?? '') === 'bjb' ? 'selected' : '' }}>Transfer BJB</option>
+                        <option value="qris" {{ request('metode', $metode ?? '') === 'qris' ? 'selected' : '' }}>QRIS</option>
                     </select>
                 </div>
 
@@ -108,9 +106,9 @@
         </div>
 
         <!-- Tombol Aksi Posting Kas/Bank (Terpisah Mandiri) -->
-        <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs">
-            <div class="text-xs text-slate-500">
-                Penerimaan setoran kasir sirkulasi tanggal <span class="font-mono tabular-nums font-bold text-slate-800">{{ \Carbon\Carbon::parse($tanggalPilihan)->isoFormat('D MMMM Y') }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <div class="text-sm text-slate-600">
+                Penerimaan setoran kasir sirkulasi tanggal <span class="font-mono tabular-nums font-bold text-slate-900">{{ \Carbon\Carbon::parse($tanggalPilihan)->isoFormat('D MMMM Y') }}</span>
             </div>
             <div>
                 @if(!$sudahDihitung)
@@ -125,15 +123,15 @@
                                     icon: 'journal',
                                     confirmText: 'Ya, Hitung &amp; Posting'
                                 })"
-                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                            <span>Hitung &amp; Posting Kas/Bank</span>
+                            <span>Hitung &amp; Posting GL</span>
                         </button>
                     </form>
                 @else
-                    <span class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-xs rounded-xl">
+                    <span class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        <span>Setoran Kasir Tanggal Ini Sudah Diposting ke GL</span>
+                        <span>Sudah Diposting ke GL</span>
                     </span>
                 @endif
             </div>
@@ -147,9 +145,11 @@
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Bukti Kas Masuk</th>
+                            <th class="py-3 px-3.5">No. Faktur &amp; Riwayat</th>
                             <th class="py-3 px-3.5">Nama Agen</th>
                             <th class="py-3 px-3.5">Metode Bayar</th>
                             <th class="py-3 px-3.5">Keterangan</th>
+                            <th class="py-3 px-3.5 text-center">Status Tarik</th>
                             <th class="py-3 px-3.5 text-right">Nominal Setoran</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
@@ -158,30 +158,67 @@
                         @forelse($daftarSetoran as $key => $s)
                             @php
                                 $noBukti = $s->no_kuitansi ?? $s->no_bkm ?? ('BKM-' . $s->id);
+                                $noFakturRef = trim((string) ($s->no_faktur_ref ?? ''));
                                 $namaAgen = $s->agen?->nama_agen ?? $s->nama_pembayar ?? $s->terima_dari ?? 'Agen Sirkulasi';
                                 $metode = $s->metode_bayar ?? 'tunai';
                                 $nominal = (float) ($s->jumlah_dibayar ?? $s->jumlah_diterima ?? 0);
+                                $fakturStats = $noFakturRef !== '' ? ($installmentMap[$noFakturRef] ?? null) : null;
+                                $itemOrder = $fakturStats['by_kas_masuk_id'][$s->id]['pembayaran_ke'] ?? null;
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3 px-3.5 text-center text-slate-400 font-mono tabular-nums text-xs">{{ $key + 1 }}</td>
-                                <td class="py-3 px-3.5 font-bold text-slate-900 font-mono tabular-nums">{{ $noBukti }}</td>
-                                <td class="py-3 px-3.5 text-slate-800 font-medium">{{ $namaAgen }}</td>
-                                <td class="py-3 px-3.5">
-                                    <span class="px-2 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
+                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">
+                                    <div>{{ $noBukti }}</div>
+                                    @if(!empty($s->no_kuitansi_sementara))
+                                        <span class="text-[11px] font-normal text-slate-500">Ref: {{ $s->no_kuitansi_sementara }}</span>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-3.5 text-sm">
+                                    @if($noFakturRef !== '')
+                                        <div class="font-mono font-semibold text-slate-800">{{ $noFakturRef }}</div>
+                                        @if($fakturStats)
+                                            <button type="button"
+                                                    onclick="bukaModalRiwayatFaktur({{ json_encode($noFakturRef) }}, {{ json_encode($namaAgen) }})"
+                                                    class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-kp-blue-700 hover:underline cursor-pointer">
+                                                @if($itemOrder)
+                                                    <span>Bayar ke-{{ $itemOrder }}</span>
+                                                    <span>&bull;</span>
+                                                @endif
+                                                <span>Lihat {{ $fakturStats['total_count'] }} Riwayat</span>
+                                            </button>
+                                        @endif
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-900 font-semibold">{{ $namaAgen }}</td>
+                                <td class="py-3.5 px-3.5">
+                                    <span class="px-2.5 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
                                         {{ $metode }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-3.5 max-w-xs truncate text-slate-600">{{ $s->keterangan ?: 'Setoran koran harian' }}</td>
-                                <td class="py-3 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
+                                <td class="py-3.5 px-3.5 max-w-xs truncate text-slate-600">{{ $s->keterangan ?: 'Setoran koran harian' }}</td>
+                                <td class="py-3.5 px-3.5 text-center">
+                                    @if($s->is_pulled_accounting)
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Sudah Ditarik
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                            Belum Ditarik
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="py-3.5 px-3.5 text-right font-bold text-slate-900 font-mono tabular-nums">
                                     Rp {{ number_format($nominal, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-3.5 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <x-action-dropdown align="right">
                                         <a href="{{ route('accounting.sirkulasi.saldo-awal', ['q' => $s->agen?->kode_agen ?? $namaAgen]) }}" class="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50">
                                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                             <span>Saldo Agen</span>
                                         </a>
-                                        <a href="{{ route('accounting.cetak.sirkulasi', ['tab' => 'penerimaan_kasir', 'tgl_mulai' => $tanggalPilihan, 'tgl_selesai' => $tanggalPilihan]) }}" class="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50">
+                                        <a href="{{ route('accounting.cetak.sirkulasi', ['tab' => 'pembayaran', 'tgl_mulai' => $tanggalPilihan, 'tgl_selesai' => $tanggalPilihan]) }}" class="flex items-center gap-2 px-3 py-2 text-slate-700 hover:bg-slate-50">
                                             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                             <span>Cetak Bukti Kasir</span>
                                         </a>
@@ -190,7 +227,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                                <td colspan="9" class="py-8 text-center text-slate-400 text-sm">
                                     Tidak ada data setoran sirkulasi pada filter ini.
                                 </td>
                             </tr>
@@ -200,5 +237,6 @@
             </div>
         </div>
 
+        @include('pages.accounting.partials.faktur_installment_modal')
     </div>
 </x-app-layout>

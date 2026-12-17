@@ -201,9 +201,24 @@ class RekapPracetakController extends Controller
         $cutoffData = DailyCutoff::where('tanggal_edisi', $tanggalMuat)->first();
         $activeMemo = \App\Models\MemoUnlock::with('dibukaOleh')
             ->whereDate('tanggal_target', $tanggalMuat)
-            ->where('status', 'OPEN')
+            ->approvedOpen()
+            ->forDivision('iklan')
             ->latest()
             ->first();
+        $pendingMemo = \App\Models\MemoUnlock::with('dibukaOleh')
+            ->whereDate('tanggal_target', $tanggalMuat)
+            ->forDivision('iklan')
+            ->where('status_akuntansi', 'PENDING')
+            ->latest()
+            ->first();
+        $rejectedMemo = (!$activeMemo && !$pendingMemo)
+            ? \App\Models\MemoUnlock::with(['dibukaOleh', 'diresponOleh'])
+                ->whereDate('tanggal_target', $tanggalMuat)
+                ->forDivision('iklan')
+                ->whereIn('status_akuntansi', ['REJECTED', 'DITOLAK'])
+                ->latest()
+                ->first()
+            : null;
         $memoList = \App\Models\MemoUnlock::with('dibukaOleh')
             ->whereDate('tanggal_target', $tanggalMuat)
             ->latest()
@@ -238,6 +253,8 @@ class RekapPracetakController extends Controller
             'isDateLocked'     => $isDateLocked,
             'cutoffData'       => $cutoffData,
             'activeMemo'       => $activeMemo,
+            'pendingMemo'      => $pendingMemo,
+            'rejectedMemo'     => $rejectedMemo,
             'memoList'         => $memoList,
             'nextNomorMemo'    => $nextNomorMemo,
         ];

@@ -39,7 +39,12 @@
             </span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('accounting.sirkulasi.buka-data') }}"
+            @php
+                $isSirkulasiBack = str_contains((string) $memo->tujuan_divisi, 'sirkulasi') || str_contains((string) $memo->nomor_memo, 'SRK') || str_contains((string) $memo->nomor_memo, 'SIRK');
+                $isKasirBack = str_contains((string) $memo->tujuan_divisi, 'kasir') || str_contains((string) $memo->nomor_memo, 'KAS');
+                $fallbackBackUrl = $isKasirBack ? route('accounting.memo.history') : ($isSirkulasiBack ? route('accounting.sirkulasi.buka-data') : route('accounting.iklan.buka-data'));
+            @endphp
+            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : $fallbackBackUrl }}"
                class="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center transition">
                 Kembali
             </a>

@@ -174,7 +174,8 @@ class DashboardController extends Controller
         $kreditKoran = max(0, $countKoran - $tunaiKoran);
 
         $tunaiOnline = (int) (clone $onlineQuery)->where(function($q) {
-            $q->where('skema_pembayaran', 'Tunai')
+            $q->where('skema_pembayaran', 'sekali_tayang')
+              ->orWhere('skema_pembayaran', 'Tunai')
               ->orWhere(function($sq) {
                   $sq->whereColumn('jumlahbayar_transaksionline', '>=', 'totaltagihan_transaksionline')
                      ->where('totaltagihan_transaksionline', '>', 0);
@@ -458,7 +459,11 @@ class DashboardController extends Controller
             ]);
         }
 
-        $recentOnline = TransaksiOnline::with(['iklanonline', 'salesAe'])->latest('id')->take(6)->get();
+        $recentOnline = TransaksiOnline::with(['iklanonline', 'salesAe'])
+            ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+            ->latest('id')
+            ->take(6)
+            ->get();
         $qrOnlineMap = \App\Models\FakturQrPembayaran::where('kategori', \App\Models\FakturQrPembayaran::KATEGORI_ONLINE)
             ->whereIn('transaksi_id', $recentOnline->pluck('id'))
             ->whereIn('status', [\App\Models\FakturQrPembayaran::STATUS_AKTIF, \App\Models\FakturQrPembayaran::STATUS_DISETOR])
@@ -555,8 +560,12 @@ class DashboardController extends Controller
             $dailyKoran[] = (int) TransaksiKoran::whereDate('tanggal_transaksikoran', $d)
                 ->where('status_order', '!=', 'Batal')
                 ->sum('totaltagihan_transaksikoran');
-            $dailyOnline[] = (int) TransaksiOnline::whereDate('tanggal_transaksionline', $d)->sum('totaltagihan_transaksionline');
-            $dailyTv[] = (int) TransaksiPriangan::whereDate('tanggal_transaksipriangan', $d)->sum('totaltagihan_transaksipriangan');
+            $dailyOnline[] = (int) TransaksiOnline::whereDate('tanggal_transaksionline', $d)
+                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))
+                ->sum('totaltagihan_transaksionline');
+            $dailyTv[] = (int) TransaksiPriangan::whereDate('tanggal_transaksipriangan', $d)
+                ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))
+                ->sum('totaltagihan_transaksipriangan');
         }
 
         // 11. Data Kalender Nasional & Hari Penting Pers
@@ -667,26 +676,26 @@ class DashboardController extends Controller
         $dari = $startDate;
         $sampai = $endDate;
 
-        // 2. Data Divisi 1: Iklan (Koran, Online, Priangan TV)
-        $totKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('totaltagihan_transaksikoran');
-        $totOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('totaltagihan_transaksionline');
-        $totTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('totaltagihan_transaksipriangan');
+        // 2. Data Divisi 1: Iklan (Koran, Online, Priangan TV — kecualikan order batal)
+        $totKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->where('status_order', '!=', 'Batal')->sum('totaltagihan_transaksikoran');
+        $totOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->sum('totaltagihan_transaksionline');
+        $totTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->sum('totaltagihan_transaksipriangan');
         $totalOmsetIklan = $totKoran + $totOnline + $totTv;
 
-        $bayarKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('jumlahbayar_transaksikoran');
-        $bayarOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('jumlahbayar_transaksionline');
-        $bayarTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('jumlahbayar_transaksipriangan');
+        $bayarKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->where('status_order', '!=', 'Batal')->sum('jumlahbayar_transaksikoran');
+        $bayarOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->sum('jumlahbayar_transaksionline');
+        $bayarTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->sum('jumlahbayar_transaksipriangan');
         $totalBayarIklan = $bayarKoran + $bayarOnline + $bayarTv;
 
-        $piutangKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->sum('piutang_transaksikoran');
-        $piutangOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->sum('piutang_transaksionline');
-        $piutangTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->sum('piutang_transaksipriangan');
+        $piutangKoran = (int) TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->where('status_order', '!=', 'Batal')->sum('piutang_transaksikoran');
+        $piutangOnline = (int) TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->sum('piutang_transaksionline');
+        $piutangTv = (int) TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->sum('piutang_transaksipriangan');
         $totalPiutangIklan = $piutangKoran + $piutangOnline + $piutangTv;
 
         $totalTxIklan = (int) (
-            TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->count() +
-            TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->count() +
-            TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->count()
+            TransaksiKoran::whereBetween('tanggal_transaksikoran', [$startDate, $endDate])->where('status_order', '!=', 'Batal')->count() +
+            TransaksiOnline::whereBetween('tanggal_transaksionline', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->count() +
+            TransaksiPriangan::whereBetween('tanggal_transaksipriangan', [$startDate, $endDate])->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->count()
         );
 
         // 3. Data Divisi 2: Sirkulasi (Distribusi Koran & Agen)

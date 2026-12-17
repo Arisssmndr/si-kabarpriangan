@@ -5,8 +5,8 @@
             $tot = (float) ($transaksi->totaltagihan_transaksipriangan ?? $transaksi->jumlah_yang_dibayar);
             $byr = (float) ($transaksi->jumlahbayar_transaksipriangan ?? 0);
             $isBatal = ($transaksi->status_tayang ?? '') === 'batal';
-            $isTunai = ($transaksi->jenis_pembayaran === 'Tunai' || ($tot > 0 && $byr >= $tot));
-            $noPerkiraan = \App\Http\Controllers\LaporanController::resolveNoPerkiraan('tv', $tot, $byr, (int) ($transaksi->pelanggan_id ?? $transaksi->id), $transaksi->jenis_pembayaran ?? null);
+            $isTunai = (($transaksi->skema_pembayaran ?? '') === 'sekali_tayang' || ($transaksi->skema_pembayaran ?? '') === 'Tunai' || ($tot > 0 && $byr >= $tot));
+            $noPerkiraan = \App\Http\Controllers\LaporanController::resolveNoPerkiraan('tv', $tot, $byr, (int) ($transaksi->pelanggan_id ?? $transaksi->id), $isTunai ? 'Tunai' : 'Kredit');
 
             if ($isBatal) {
                 $statusBayarLabel = 'Dibatalkan';
@@ -373,7 +373,7 @@
                         <button type="button" @click="batalModal = false" class="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
                             Tutup
                         </button>
-                        <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
+                        <button type="submit" class="px-4 py-2 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold rounded-xl transition cursor-pointer">
                             Ya, Batalkan Order
                         </button>
                     </div>

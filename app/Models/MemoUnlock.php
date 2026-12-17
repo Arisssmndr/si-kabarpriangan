@@ -161,18 +161,64 @@ class MemoUnlock extends Model
         return $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
     }
 
+    public static function approvedAccountingStatuses(): array
+    {
+        return ['APPROVED', 'OPEN', 'DISETUJUI'];
+    }
+
+    public function scopeForDivision($query, string $divisi = 'iklan')
+    {
+        return $query->where(function ($q) use ($divisi) {
+            $q->where('tujuan_divisi', $divisi);
+            if ($divisi === 'iklan') {
+                $q->orWhere('tujuan_divisi', 'Divisi Akuntansi')
+                  ->orWhere(function ($sub) {
+                      $sub->whereNull('tujuan_divisi')
+                          ->where('nomor_memo', 'like', 'MEMO/%')
+                          ->where('nomor_memo', 'not like', 'MEMO/SRK/%')
+                          ->where('nomor_memo', 'not like', 'MEMO/SIRK/%')
+                          ->where('nomor_memo', 'not like', 'MEMO/KSR/%')
+                          ->where('nomor_memo', 'not like', 'MEMO/KAS/%');
+                  });
+            } elseif ($divisi === 'sirkulasi') {
+                $q->orWhere('nomor_memo', 'like', '%SRK%')
+                  ->orWhere('nomor_memo', 'like', '%SIRK%')
+                  ->orWhere('nomor_memo', 'like', 'REQ-ULK-%');
+            } elseif ($divisi === 'kasir') {
+                $q->orWhere('nomor_memo', 'like', '%KAS%')
+                  ->orWhere('nomor_memo', 'like', '%KSR%');
+            }
+        });
+    }
+
+    public function scopeApprovedOpen($query)
+    {
+        return $query->where('status', 'OPEN')
+            ->whereIn('status_akuntansi', self::approvedAccountingStatuses());
+    }
+
     public function isPending(): bool
     {
-        return strtoupper((string) $this->status_akuntansi) === 'PENDING';
+        return strtoupper((string) ($this->status_akuntansi ?: 'PENDING')) === 'PENDING';
     }
 
     public function isApproved(): bool
     {
-        return in_array(strtoupper((string) $this->status_akuntansi), ['APPROVED', 'OPEN', 'DISETUJUI'], true);
+        return in_array(strtoupper((string) $this->status_akuntansi), self::approvedAccountingStatuses(), true);
     }
 
     public function isRejected(): bool
     {
         return in_array(strtoupper((string) $this->status_akuntansi), ['REJECTED', 'DITOLAK'], true);
+    }
+
+    public function isOpenActive(): bool
+    {
+        return $this->isApproved() && strtoupper((string) $this->status) === 'OPEN';
+    }
+
+    public function isClosedCompleted(): bool
+    {
+        return $this->isApproved() && strtoupper((string) $this->status) !== 'OPEN';
     }
 }

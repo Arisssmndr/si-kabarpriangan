@@ -353,6 +353,7 @@ class KasirRoutesTest extends TestCase
         $koran = TransaksiKoran::firstOrFail();
 
         $koran->update([
+            'ppn_transaksikoran'          => 110000,
             'totaltagihan_transaksikoran' => 1110000,
             'jumlahbayar_transaksikoran'  => 0,
             'piutang_transaksikoran'      => 1110000,

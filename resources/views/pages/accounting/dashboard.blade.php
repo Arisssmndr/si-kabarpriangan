@@ -138,18 +138,18 @@
 
         <!-- Baris 1: 4 Kartu Kinerja Keuangan Utama -->
         @if(($unpostedSummary['total_pending_items'] ?? 0) > 0)
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-2xs">
-                <div class="text-xs text-amber-900">
-                    <span class="font-bold text-sm block">Sub-Ledger Belum Masuk General Ledger ({{ $unpostedSummary['periode'] ?? date('Y-m') }})</span>
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow-2xs">
+                <div class="text-sm text-rose-900">
+                    <span class="font-bold block">Sub-Ledger Belum Masuk General Ledger ({{ $unpostedSummary['periode'] ?? date('Y-m') }})</span>
                     Ada <strong>{{ $unpostedSummary['iklan_unpulled'] }}</strong> transaksi iklan,
                     <strong>{{ $unpostedSummary['kas_masuk_iklan_unpulled'] + $unpostedSummary['kas_masuk_sirkulasi_unpulled'] }}</strong> kas masuk,
                     <strong>{{ $unpostedSummary['beban_unpulled_count'] }}</strong> BKK kasir, dan
-                    <strong>{{ $unpostedSummary['draft_jurnal_count'] }}</strong> jurnal draft menunggu finalisasi ke GL.
+                    <strong>{{ $unpostedSummary['draft_jurnal_count'] }}</strong> jurnal draf menunggu finalisasi ke GL.
                 </div>
                 <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                    <a href="{{ route('accounting.iklan.hitung-penjualan') }}" class="px-3 py-1.5 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100">Hitung Iklan</a>
-                    <a href="{{ route('accounting.beban.verifikasi') }}" class="px-3 py-1.5 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100">Verifikasi Beban</a>
-                    <a href="{{ route('accounting.gl.jurnal', ['status' => 'draft']) }}" class="px-3 py-1.5 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100">Review Draft</a>
+                    <a href="{{ route('accounting.iklan.hitung-penjualan') }}" class="px-3 py-1.5 bg-white border border-rose-300 text-rose-800 rounded-lg text-xs font-semibold hover:bg-rose-100/60 transition">Hitung Iklan</a>
+                    <a href="{{ route('accounting.beban.verifikasi') }}" class="px-3 py-1.5 bg-white border border-rose-300 text-rose-800 rounded-lg text-xs font-semibold hover:bg-rose-100/60 transition">Verifikasi Beban</a>
+                    <a href="{{ route('accounting.gl.jurnal', ['status' => 'draft']) }}" class="px-3 py-1.5 bg-white border border-rose-300 text-rose-800 rounded-lg text-xs font-semibold hover:bg-rose-100/60 transition">Tinjau Draf</a>
                 </div>
             </div>
         @endif
@@ -582,7 +582,7 @@
                             {
                                 label: 'Pendapatan Iklan',
                                 data: @json($dailyIklan ?? []),
-                                backgroundColor: '#005792',
+                                backgroundColor: '#085C8D',
                                 borderRadius: 4,
                                 barPercentage: 0.7,
                             },
@@ -667,7 +667,7 @@
                         labels: ['Iklan Koran', 'Iklan Online', 'Priangan TV', 'Sirkulasi Koran'],
                         datasets: [{
                             data: [omzKoran, omzOnline, omzTv, omzSirkulasi],
-                            backgroundColor: ['#005792', '#38bdf8', '#94a3b8', '#0A72AC'],
+                            backgroundColor: ['#085C8D', '#38bdf8', '#94a3b8', '#0A72AC'],
                             borderWidth: 2,
                             borderColor: '#ffffff',
                             hoverOffset: 4

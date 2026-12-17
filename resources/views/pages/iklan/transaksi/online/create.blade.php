@@ -2928,13 +2928,14 @@
                 btn.disabled = false;
                 btn.innerHTML = '<span>Simpan &amp; Pilih</span>';
 
-                if (data.success && data.salesAe) {
+                const aeItem = data.salesAe || data.data;
+                if (data.success && aeItem) {
                     const select = document.getElementById('sales_ae_id');
                     const opt = document.createElement('option');
-                    opt.value = data.salesAe.id;
-                    opt.setAttribute('data-kode', data.salesAe.kode_ae);
-                    opt.setAttribute('data-nama', data.salesAe.nama_ae);
-                    opt.text = data.salesAe.nama_ae;
+                    opt.value = aeItem.id;
+                    opt.setAttribute('data-kode', aeItem.kode_ae);
+                    opt.setAttribute('data-nama', aeItem.nama_ae);
+                    opt.text = aeItem.nama_ae;
                     opt.selected = true;
                     select.appendChild(opt);
 

@@ -53,7 +53,7 @@
         $isApproved = in_array($st, ['APPROVED', 'OPEN', 'DISETUJUI'], true);
         $isRejected = in_array($st, ['REJECTED', 'DITOLAK'], true);
         $statusTitle = $isApproved ? 'DISETUJUI RESMI' : ($isRejected ? 'DITOLAK' : 'MENUNGGU OTORISASI');
-        $statusBorder = $isApproved ? 'border-kp-blue-300 bg-kp-blue-50/50 text-kp-blue-800' : ($isRejected ? 'border-rose-300 bg-rose-50/50 text-rose-800' : 'border-amber-300 bg-amber-50/50 text-amber-800');
+        $statusBorder = $isApproved ? 'border-kp-blue-300 bg-kp-blue-50/50 text-kp-blue-800' : ($isRejected ? 'border-rose-300 bg-rose-50/50 text-rose-800' : 'border-slate-300 bg-slate-50 text-slate-700');
         $pengajuNama = ($memo->tujuan_divisi && !str_contains($memo->tujuan_divisi, 'Divisi Akuntansi'))
             ? $memo->tujuan_divisi
             : ($memo->dibukaOleh->name ?? 'Front Office');

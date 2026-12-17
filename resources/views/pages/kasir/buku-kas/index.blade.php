@@ -161,43 +161,61 @@
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3 font-semibold text-white">Jam</th>
-                            <th class="py-3 px-3 font-semibold text-white">No. BKM / BKK</th>
-                            <th class="py-3 px-3 font-semibold text-white">Jenis & Kategori</th>
-                            <th class="py-3 px-3 font-semibold text-white">Uraian Transaksi</th>
-                            <th class="py-3 px-3 font-semibold text-white">Petugas / Pihak Terkait</th>
-                            <th class="py-3 px-3 font-semibold text-white text-right">Kas Masuk (Rp)</th>
-                            <th class="py-3 px-3 font-semibold text-white text-right">Kas Keluar (Rp)</th>
-                            <th class="py-3 px-3 font-semibold text-white text-center">Aksi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">Jam</th>
+                            <th class="py-3 px-3.5">No. BKM / BKK</th>
+                            <th class="py-3 px-3.5 text-center">Jenis</th>
+                            <th class="py-3 px-3.5">Kategori</th>
+                            <th class="py-3 px-3.5">Uraian Transaksi</th>
+                            <th class="py-3 px-3.5">Petugas / Pihak</th>
+                            <th class="py-3 px-3.5 text-right w-36">Kas Masuk</th>
+                            <th class="py-3 px-3.5 text-right w-36">Kas Keluar</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700 whitespace-nowrap">
-                        @forelse($mutasiShift as $m)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($mutasiShift as $idx => $m)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-3 text-slate-500 font-mono">{{ $m->waktu }}</td>
-                            <td class="py-3 px-3 font-mono font-bold text-kp-blue-700">{{ $m->ref }}</td>
-                            <td class="py-3 px-3">
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-mono font-normal">{{ $m->waktu }}</td>
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $m->ref }}</td>
+                            <td class="py-3.5 px-3.5 text-center">
                                 @if($m->jenis === 'Kas Masuk')
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                        {{ $m->kategori }}
+                                        Masuk
                                     </span>
                                 @else
                                     <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                                        {{ $m->kategori }}
+                                        Keluar
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3 px-3 text-slate-700 font-medium max-w-[250px] truncate" title="{{ $m->uraian }}">{{ $m->uraian }}</td>
-                            <td class="py-3 px-3 text-slate-500">{{ $m->petugas ?? '-' }}</td>
-                            <td class="py-3 px-3 text-right font-mono font-semibold text-slate-900">
-                                {{ $m->masuk > 0 ? 'Rp ' . number_format($m->masuk, 0, ',', '.') : '-' }}
+                            <td class="py-3.5 px-3.5 text-slate-700 font-normal">{{ $m->kategori }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-700 font-normal max-w-[240px] truncate" title="{{ $m->uraian }}">{{ $m->uraian }}</td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $m->petugas ?? '-' }}</td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                @if($m->masuk > 0)
+                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($m->masuk, 0, ',', '.') }}</span>
+                                    </div>
+                                @else
+                                    <div class="text-right text-slate-400 font-mono">-</div>
+                                @endif
                             </td>
-                            <td class="py-3 px-3 text-right font-mono font-semibold text-slate-900">
-                                {{ $m->keluar > 0 ? 'Rp ' . number_format($m->keluar, 0, ',', '.') : '-' }}
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                @if($m->keluar > 0)
+                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
+                                        <span class="text-slate-400 font-normal select-none">Rp</span>
+                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($m->keluar, 0, ',', '.') }}</span>
+                                    </div>
+                                @else
+                                    <div class="text-right text-slate-400 font-mono">-</div>
+                                @endif
                             </td>
-                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                 <a href="{{ route('kasir.utilitas.koreksi') }}" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition shadow-2xs">
                                     <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     <span>Edit</span>
@@ -206,7 +224,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="8" class="py-8 text-center text-slate-400 text-xs">Belum ada mutasi kas tercatat pada shift hari ini.</td>
+                            <td colspan="10" class="py-8 text-center text-slate-400 text-xs">Belum ada mutasi kas tercatat pada shift hari ini.</td>
                         </tr>
                         @endforelse
                     </tbody>

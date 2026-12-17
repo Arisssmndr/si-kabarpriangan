@@ -162,7 +162,7 @@
             <!-- Kop Kabar Priangan -->
             <div class="header-kop">
                 <div class="pt-name">PT. BERKAH PIKIRAN RAKYAT</div>
-                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - NERACA LAJUR 10 KOLOM (ACCOUNTING WORKSHEET)</div>
+                <div class="sub-name">HARIAN UMUM KABAR PRIANGAN - NERACA LAJUR 6 KOLOM (ACCOUNTING WORKSHEET)</div>
             </div>
 
             <!-- Judul Laporan -->
@@ -174,8 +174,9 @@
             <table class="dami-table">
                 <thead>
                     <tr style="background: #f1f5f9;">
-                        <th rowspan="2" style="width: 10%;">KODE REK</th>
-                        <th rowspan="2" style="width: 24%;">NAMA REKENING PERKIRAAN</th>
+                        <th rowspan="2" style="width: 9%;">KODE REK</th>
+                        <th rowspan="2" style="width: 4%;">LVL</th>
+                        <th rowspan="2" style="width: 21%;">NAMA REKENING PERKIRAAN</th>
                         <th colspan="2" style="width: 22%;">NERACA SALDO</th>
                         <th colspan="2" style="width: 22%;">LABA / RUGI</th>
                         <th colspan="2" style="width: 22%;">NERACA AKHIR</th>
@@ -198,7 +199,9 @@
                     @endphp
                     @foreach($neracaLajur as $row)
                         @php
-                            $isLabaRugi = str_starts_with($row['kode'], '4.') || str_starts_with($row['kode'], '5.') || str_starts_with($row['kode'], '6.');
+                            $kepalaRow = (int) ($row['kepala'] ?? \App\Models\AkunPerkiraan::deriveKepalaFromKode($row['kode']));
+                            $lvlRow = (int) ($row['level'] ?? \App\Models\AkunPerkiraan::deriveLevelFromKode($row['kode']));
+                            $isLabaRugi = $kepalaRow >= 4;
                             $lrD = $isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
                             $lrK = $isLabaRugi && $row['kredit'] > 0 ? $row['kredit'] : 0;
                             $nrD = !$isLabaRugi && $row['debet'] > 0 ? $row['debet'] : 0;
@@ -210,6 +213,7 @@
                         @endphp
                         <tr>
                             <td class="font-mono text-center font-bold">{{ $row['kode'] }}</td>
+                            <td class="font-mono text-center">{{ $lvlRow }}</td>
                             <td>{{ $row['nama'] }}</td>
                             <td class="text-right font-mono">{{ $row['debet'] > 0 ? number_format($row['debet'], 0, ',', '.') : '-' }}</td>
                             <td class="text-right font-mono">{{ $row['kredit'] > 0 ? number_format($row['kredit'], 0, ',', '.') : '-' }}</td>
@@ -219,14 +223,33 @@
                             <td class="text-right font-mono">{{ $nrK > 0 ? number_format($nrK, 0, ',', '.') : '-' }}</td>
                         </tr>
                     @endforeach
-                    <tr class="grandtotal-row" style="background: #f8fafc;">
-                        <td colspan="2" class="text-right">TOTAL SALDO</td>
+                    @php
+                        $labaBersihCetak = $lrKreditTotal - $lrDebetTotal;
+                    @endphp
+                    <tr style="background: #f8fafc; font-weight: bold;">
+                        <td colspan="3" class="text-right">SUBTOTAL KOLOM</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($lrDebetTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($lrKreditTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($nrDebetTotal, 0, ',', '.') }}</td>
                         <td class="text-right font-mono font-bold">{{ number_format($nrKreditTotal, 0, ',', '.') }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" class="text-right font-bold">{{ $labaBersihCetak >= 0 ? 'LABA BERSIH PERIODE' : 'RUGI BERSIH PERIODE' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak < 0 ? number_format(abs($labaBersihCetak), 0, ',', '.') : '-' }}</td>
+                        <td class="text-right font-mono">{{ $labaBersihCetak > 0 ? number_format($labaBersihCetak, 0, ',', '.') : '-' }}</td>
+                    </tr>
+                    <tr class="grandtotal-row" style="background: #f1f5f9;">
+                        <td colspan="3" class="text-right">TOTAL AKHIR SEIMBANG</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($totalDebet, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($totalKredit, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format(max($lrDebetTotal, $lrKreditTotal), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format(max($lrDebetTotal, $lrKreditTotal), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($nrDebetTotal + ($labaBersihCetak < 0 ? abs($labaBersihCetak) : 0), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($nrKreditTotal + ($labaBersihCetak > 0 ? $labaBersihCetak : 0), 0, ',', '.') }}</td>
                     </tr>
                 </tbody>
             </table>

@@ -99,36 +99,41 @@
 
         <!-- Tier 4: Pure Data Table (Tanpa Banner Strip) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto min-h-[260px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead class="bg-[#0A72AC] border-b-2 border-[#FFB900] text-white font-semibold text-xs whitespace-nowrap">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">No. Pelanggan</th>
-                            <th class="py-3 px-4">Nama Dinas / Instansi</th>
-                            <th class="py-3 px-4">Kontak & Alamat</th>
-                            <th class="py-3 px-4 text-center">Jumlah Eks.</th>
-                            <th class="py-3 px-4 text-right">Total Tagihan (Rp)</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-center">Aksi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Pelanggan</th>
+                            <th class="py-3 px-3.5">Nama Dinas / Instansi</th>
+                            <th class="py-3 px-3.5">Periode</th>
+                            <th class="py-3 px-3.5">Kontak</th>
+                            <th class="py-3 px-3.5">Alamat</th>
+                            <th class="py-3 px-3.5 text-center">Jumlah Eks.</th>
+                            <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
+                            <th class="py-3 px-3.5 text-center">Status</th>
+                            <th class="py-3 px-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-800">
-                        @forelse($langgananList as $item)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($langgananList as $idx => $item)
                         <tr class="hover:bg-slate-50/80 transition">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{{ $item->no_pelanggan }}</td>
-                            <td class="py-3 px-4">
-                                <div class="font-semibold text-slate-900">{{ $item->nama_instansi }}</div>
-                                <span class="text-xs text-kp-blue-700 font-medium">{{ $item->periode }}</span>
+                            <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
+                            <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->no_pelanggan }}</td>
+                            <td class="py-3.5 px-3.5 font-semibold text-slate-900">{{ $item->nama_instansi }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">{{ $item->periode }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal">{{ $item->kontak }}</td>
+                            <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[220px] truncate" title="{{ $item->alamat }}">{{ $item->alamat }}</td>
+                            <td class="py-3.5 px-3.5 text-center font-mono text-slate-700 font-normal">{{ $item->jumlah_eks }} eks/hari</td>
+                            <td class="py-3.5 px-3.5 whitespace-nowrap">
+                                <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
+                                    <span class="text-slate-400 font-normal select-none">Rp</span>
+                                    <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->total_tagihan, 0, ',', '.') }}</span>
+                                </div>
                             </td>
-                            <td class="py-3 px-4 text-slate-600">
-                                <div>{{ $item->kontak }}</div>
-                                <div class="text-xs text-slate-400 truncate max-w-xs">{{ $item->alamat }}</div>
-                            </td>
-                            <td class="py-3 px-4 text-center font-bold text-slate-800 whitespace-nowrap">{{ $item->jumlah_eks }} eks/hari</td>
-                            <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">Rp {{ number_format($item->total_tagihan, 0, ',', '.') }}</td>
-                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                 @if($item->status_pembayaran === 'Lunas')
-                                    <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-50 text-[#0E527B] border border-sky-200">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                         Lunas
                                     </span>
                                 @else
@@ -140,16 +145,16 @@
                                             $tempoFormatted = $item->jatuh_tempo;
                                         }
                                     @endphp
-                                    <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700 border border-slate-300" title="Jatuh tempo: {{ $item->jatuh_tempo }}">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200" title="Jatuh tempo: {{ $item->jatuh_tempo }}">
                                         Tempo: {{ $tempoFormatted }}
                                     </span>
                                 @endif
                             </td>
-                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
                                 @if($item->status_pembayaran !== 'Lunas')
                                     <button type="button" 
                                             @click="activeLgn = { no: '{{ $item->no_pelanggan }}', instansi: '{{ addslashes($item->nama_instansi) }}', eks: {{ $item->jumlah_eks }}, tagihan: {{ $item->total_tagihan }}, periode: '{{ $item->periode }}' }; showModal = true"
-                                            class="h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-xl transition shadow-xs cursor-pointer">
+                                            class="h-8 px-3 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-lg transition shadow-xs cursor-pointer">
                                         Terbitkan Kwitansi
                                     </button>
                                 @else
@@ -159,7 +164,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-8 text-center text-slate-400">
+                            <td colspan="10" class="px-5 py-8 text-center text-slate-400">
                                 Tidak ada data langganan instansi yang cocok.
                             </td>
                         </tr>

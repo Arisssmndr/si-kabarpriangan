@@ -93,12 +93,16 @@
         </thead>
         <tbody>
             @php
+                $acctService = app(\App\Services\AccountingService::class);
+                $akunReturIklan = $acctService->getMappedAccount('retur_iklan');
+                $akunPpnKeluaran = $acctService->getMappedAccount('ppn_keluaran');
+                $akunPiutangIklan = $acctService->getMappedAccount('piutang_iklan');
                 $dppVal = (float) ($koreksi->dpp_koreksi > 0 ? $koreksi->dpp_koreksi : ($koreksi->jumlah_koreksi - $koreksi->ppn_koreksi));
                 $ppnVal = (float) $koreksi->ppn_koreksi;
             @endphp
             <tr>
                 <td class="text-center">1</td>
-                <td class="font-mono">4.00.05.01.01.00.00001</td>
+                <td class="font-mono">{{ $akunReturIklan['kode'] }}</td>
                 <td>
                     <strong>Koreksi & Diskon Penjualan Iklan (DPP)</strong><br>
                     <span style="color: #64748b; font-size: 10px;">{{ $koreksi->keterangan }}</span>
@@ -109,7 +113,7 @@
             @if($ppnVal > 0)
                 <tr>
                     <td class="text-center">2</td>
-                    <td class="font-mono">2.00.03.01.01.00.00001</td>
+                    <td class="font-mono">{{ $akunPpnKeluaran['kode'] }}</td>
                     <td>
                         <strong>Pembalikan Utang Pajak PPN Keluaran</strong><br>
                         <span style="color: #64748b; font-size: 10px;">Proporsi PPN faktur asal yang disesuaikan</span>
@@ -120,7 +124,7 @@
             @endif
             <tr>
                 <td class="text-center">{{ $ppnVal > 0 ? 3 : 2 }}</td>
-                <td class="font-mono">{{ $koreksi->kode_perkiraan ?: '1.00.04.01.01.01.00001' }}</td>
+                <td class="font-mono">{{ $koreksi->kode_perkiraan ?: $akunPiutangIklan['kode'] }}</td>
                 <td>
                     <strong>Piutang Usaha Iklan Umum</strong><br>
                     <span style="color: #64748b; font-size: 10px;">Pengurangan saldo piutang faktur {{ $koreksi->no_faktur }}</span>

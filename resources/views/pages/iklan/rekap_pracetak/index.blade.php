@@ -40,8 +40,8 @@
                 @if(!$isDateLocked)
                     <button type="button" 
                             @click="tutupModal = true"
-                            class="inline-flex items-center gap-1.5 h-10 px-3.5 sm:px-4 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer shrink-0 whitespace-nowrap">
-                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            class="inline-flex items-center gap-1.5 h-10 px-3.5 sm:px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer shrink-0 whitespace-nowrap">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                         </svg>
                         <span>Cut-Off Sekarang</span>
@@ -59,7 +59,7 @@
         @if(isset($activeMemo) && $activeMemo)
             <div class="px-4 py-3 bg-kp-blue-50/70 border border-kp-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                 <div class="text-xs sm:text-sm text-slate-700 flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-slate-900">Memo Aktif:</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-kp-blue-600 text-white">Disetujui &amp; Terbuka</span>
                     <span class="font-mono font-bold text-kp-blue-700">{{ $activeMemo->nomor_memo }}</span>
                     @if($activeMemo->nama_pemasang)
                         <span class="text-slate-300">|</span>
@@ -77,10 +77,44 @@
                     </a>
                     <form method="POST" action="{{ route('iklan.cutoff.memo-unlock.tutup', $activeMemo->id) }}">
                         @csrf
-                        <button type="submit" class="h-8 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold inline-flex items-center transition cursor-pointer">
+                        <button type="submit" class="h-8 px-3 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold inline-flex items-center transition cursor-pointer">
                             Kunci Kembali
                         </button>
                     </form>
+                </div>
+            </div>
+        @elseif(isset($pendingMemo) && $pendingMemo)
+            <div class="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div class="text-xs sm:text-sm text-slate-700 flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-200 text-slate-800">Menunggu ACC Akuntansi</span>
+                    <span class="font-mono font-bold text-kp-blue-700">{{ $pendingMemo->nomor_memo }}</span>
+                    @if($pendingMemo->nama_pemasang)
+                        <span class="text-slate-300">|</span>
+                        <span class="font-semibold text-slate-900">{{ $pendingMemo->nama_pemasang }}</span>
+                    @endif
+                    <span class="text-slate-300">|</span>
+                    <span class="text-slate-600">Edisi masih terkunci sampai Divisi Akuntansi menyetujui permohonan ini.</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('iklan.cutoff.memo-unlock.cetak', $pendingMemo->id) }}" target="_blank"
+                       class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold inline-flex items-center transition">
+                        Cetak Memo
+                    </a>
+                </div>
+            </div>
+        @elseif(isset($rejectedMemo) && $rejectedMemo)
+            <div class="px-4 py-3 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div class="text-xs sm:text-sm text-rose-900 flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white">Ditolak Akuntansi</span>
+                    <span class="font-mono font-bold text-rose-800">{{ $rejectedMemo->nomor_memo }}</span>
+                    <span class="text-rose-300">|</span>
+                    <span>Alasan: <strong>{{ $rejectedMemo->catatan_akuntansi ?: 'Ditolak tanpa keterangan tambahan' }}</strong></span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('iklan.cutoff.memo-unlock.cetak', $rejectedMemo->id) }}" target="_blank"
+                       class="h-8 px-3 rounded-lg bg-white hover:bg-slate-50 border border-rose-200 text-rose-700 text-xs font-semibold inline-flex items-center transition">
+                        Cetak Memo
+                    </a>
                 </div>
             </div>
         @endif

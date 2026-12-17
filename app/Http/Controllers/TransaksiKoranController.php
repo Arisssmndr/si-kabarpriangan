@@ -119,7 +119,8 @@ class TransaksiKoranController extends Controller
             'maks_karakter'      => (int) SistemConfig::get('maksimal_karakter_per_baris', 32),
             'diskon_agensi'      => (int) SistemConfig::get('diskon_agensi_default', 15),
             'next_nomor_memo'    => MemoUnlock::generateNomorMemo(),
-            'unlocked_dates'     => MemoUnlock::where('status', 'OPEN')
+            'unlocked_dates'     => MemoUnlock::approvedOpen()
+                ->forDivision('iklan')
                 ->whereDate('tanggal_target', '>=', now()->toDateString())
                 ->pluck('tanggal_target')
                 ->map(fn($d) => \Carbon\Carbon::parse($d)->toDateString())
@@ -658,7 +659,8 @@ class TransaksiKoranController extends Controller
             'maks_karakter'      => (int) SistemConfig::get('maksimal_karakter_per_baris', 32),
             'diskon_agensi'      => (int) SistemConfig::get('diskon_agensi_default', 15),
             'next_nomor_memo'    => MemoUnlock::generateNomorMemo(),
-            'unlocked_dates'     => MemoUnlock::where('status', 'OPEN')
+            'unlocked_dates'     => MemoUnlock::approvedOpen()
+                ->forDivision('iklan')
                 ->whereDate('tanggal_target', '>=', now()->toDateString())
                 ->pluck('tanggal_target')
                 ->map(fn($d) => \Carbon\Carbon::parse($d)->toDateString())

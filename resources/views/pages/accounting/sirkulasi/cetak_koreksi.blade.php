@@ -66,28 +66,70 @@
             <td><strong>Akun Kredit</strong></td>
             <td>: {{ $koreksi->kode_akun_kredit }} - Piutang Usaha Koran Sirkulasi</td>
         </tr>
+        @if($koreksi->periode_tagihan)
+        <tr>
+            <td><strong>Periode Tagihan</strong></td>
+            <td>: {{ \Carbon\Carbon::parse($koreksi->periode_tagihan . '-01')->translatedFormat('F Y') }}</td>
+            <td><strong>No. Jurnal GL</strong></td>
+            <td>: {{ $koreksi->jurnal?->no_jurnal ?? '-' }} (Kode: CN)</td>
+        </tr>
+        @endif
     </table>
 
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 50px; text-align: center;">No</th>
-                <th>Keterangan / Rincian Retur Eksemplar</th>
-                <th style="width: 160px; text-align: right;">Jumlah Nilai Retur</th>
+                <th style="width: 45px; text-align: center;">No</th>
+                <th>Komponen / Jenis Penjualan</th>
+                <th class="text-right">Kirim (Eks)</th>
+                <th class="text-right">Terjual (Eks)</th>
+                <th class="text-right">Sisa / Retur (Eks)</th>
+                <th class="text-right">Harga / Eks</th>
+                <th style="width: 150px;" class="text-right">Jumlah Nilai CN</th>
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td style="text-align: center;">1</td>
-                <td>{{ $koreksi->keterangan }}</td>
-                <td class="text-right" style="font-weight: bold; font-family: monospace;">
-                    Rp {{ number_format($koreksi->nominal_koreksi, 0, ',', '.') }}
-                </td>
-            </tr>
+            @if(($koreksi->nominal_koreksi_langganan ?? 0) > 0 || ($koreksi->nominal_koreksi_eceran ?? 0) > 0)
+                @php $rowNo = 1; @endphp
+                @if(($koreksi->eksemplar_langganan ?? 0) > 0 || ($koreksi->nominal_koreksi_langganan ?? 0) > 0)
+                    <tr>
+                        <td style="text-align: center;">{{ $rowNo++ }}</td>
+                        <td><strong>Retur / Sisa Langganan</strong><br><span style="font-size: 10px; color: #64748b;">{{ $koreksi->keterangan }}</span></td>
+                        <td class="text-right" style="font-family: monospace;">{{ number_format($koreksi->kirim_langganan_eks ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace;">{{ number_format($koreksi->terjual_langganan_eks ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace; font-weight: bold;">{{ number_format($koreksi->eksemplar_langganan ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace;">Rp {{ number_format($koreksi->harga_langganan ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-weight: bold; font-family: monospace;">
+                            Rp {{ number_format($koreksi->nominal_koreksi_langganan ?? 0, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                @endif
+                @if(($koreksi->eksemplar_eceran ?? 0) > 0 || ($koreksi->nominal_koreksi_eceran ?? 0) > 0)
+                    <tr>
+                        <td style="text-align: center;">{{ $rowNo++ }}</td>
+                        <td><strong>Retur / Sisa Eceran</strong><br><span style="font-size: 10px; color: #64748b;">{{ $koreksi->keterangan }}</span></td>
+                        <td class="text-right" style="font-family: monospace;">{{ number_format($koreksi->kirim_eceran_eks ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace;">{{ number_format($koreksi->terjual_eceran_eks ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace; font-weight: bold;">{{ number_format($koreksi->eksemplar_eceran ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-family: monospace;">Rp {{ number_format($koreksi->harga_eceran ?? 0, 0, ',', '.') }}</td>
+                        <td class="text-right" style="font-weight: bold; font-family: monospace;">
+                            Rp {{ number_format($koreksi->nominal_koreksi_eceran ?? 0, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                @endif
+            @else
+                <tr>
+                    <td style="text-align: center;">1</td>
+                    <td colspan="5">{{ $koreksi->keterangan }}</td>
+                    <td class="text-right" style="font-weight: bold; font-family: monospace;">
+                        Rp {{ number_format($koreksi->nominal_koreksi, 0, ',', '.') }}
+                    </td>
+                </tr>
+            @endif
         </tbody>
         <tfoot>
             <tr>
-                <th colspan="2" class="text-right">TOTAL PENGURANG PIUTANG</th>
+                <th colspan="6" class="text-right">TOTAL NILAI CREDIT NOTE (CN-SIR)</th>
                 <th class="text-right" style="font-family: monospace; font-size: 13px;">
                     Rp {{ number_format($koreksi->nominal_koreksi, 0, ',', '.') }}
                 </th>
