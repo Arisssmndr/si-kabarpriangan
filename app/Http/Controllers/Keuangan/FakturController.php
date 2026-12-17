@@ -989,16 +989,138 @@ class FakturController extends Controller
     }
 
     /**
-     * API Pencarian Data Transaksi Divisi Iklan (Kompatibilitas).
+     * API Pencarian Data Transaksi Divisi Iklan (autofill penerbitan faktur).
      */
     public function cariFakturIklan(Request $request)
     {
-        $noFaktur = trim($request->get('no_faktur', ''));
-        $faktur = Faktur::with('customer')->where('no_faktur', $noFaktur)->first();
-        if ($faktur) {
-            return response()->json(['success' => true, 'data' => $faktur]);
+        $noFaktur = trim((string) $request->get('no_faktur', ''));
+        if ($noFaktur === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Masukkan nomor faktur iklan yang ingin dicari.',
+            ], 200);
         }
-        return response()->json(['success' => false, 'message' => 'Faktur tidak ditemukan.'], 404);
+
+        $existingFaktur = Faktur::with('customer')->where('no_faktur', $noFaktur)->first();
+
+        $txKoran = TransaksiKoran::with('iklankoran')->where('nofakturkoran', $noFaktur)->first();
+        $txOnline = $txKoran ? null : TransaksiOnline::with('iklanonline')->where('nofakturonline', $noFaktur)->first();
+        $txPriangan = ($txKoran || $txOnline) ? null : TransaksiPriangan::with('iklanpriangan')->where('nofakturpriangan', $noFaktur)->first();
+
+        $buildPayload = function (
+            string $media,
+            string $nomor,
+            string $namaPemasang,
+            ?string $salesNama,
+            $tanggal,
+            float $tagihan,
+            float $bayar,
+            float $piutang,
+            string $itemName,
+            ?string $catatan
+        ) use ($existingFaktur) {
+            $cust = Customer::where('nama_customer', $namaPemasang)->first();
+            $tglCarbon = $tanggal ? Carbon::parse($tanggal) : Carbon::today();
+
+            return response()->json([
+                'success'            => true,
+                'media'              => $media,
+                'no_faktur'          => $nomor,
+                'customer_id'        => $cust?->id ?? $existingFaktur?->customer_id,
+                'nama_customer'      => $namaPemasang,
+                'sales_nama'         => $salesNama ?? '',
+                'tanggal_faktur'     => $tglCarbon->format('Y-m-d'),
+                'jatuh_tempo'        => $tglCarbon->copy()->addDays(14)->format('Y-m-d'),
+                'items'              => [[
+                    'nama'     => $itemName,
+                    'qty'      => 1,
+                    'harga'    => $tagihan,
+                    'subtotal' => $tagihan,
+                ]],
+                'tipe_pembayaran'    => $piutang <= 0 ? 'lunas_langsung' : 'cicilan_tempo',
+                'nominal_dp'         => $bayar,
+                'total_tagihan'      => $tagihan,
+                'catatan'            => $catatan ?? "Tarik otomatis dari Transaksi {$media} ({$nomor})",
+                'already_registered' => (bool) $existingFaktur,
+                'registered_no'      => $existingFaktur?->no_faktur,
+                'data'               => $existingFaktur,
+            ]);
+        };
+
+        if ($txKoran) {
+            return $buildPayload(
+                'Koran',
+                $txKoran->nofakturkoran,
+                (string) ($txKoran->nama_pemasangkoran ?? 'UMUM'),
+                $txKoran->sales_iklankoran,
+                $txKoran->tanggal_transaksikoran,
+                (float) $txKoran->totaltagihan_transaksikoran,
+                (float) $txKoran->jumlahbayar_transaksikoran,
+                (float) $txKoran->piutang_transaksikoran,
+                $txKoran->iklankoran->nama_jenis ?? 'Iklan Koran Cetak',
+                $txKoran->materi_iklan ?? null
+            );
+        }
+
+        if ($txOnline) {
+            return $buildPayload(
+                'Online',
+                $txOnline->nofakturonline,
+                (string) ($txOnline->nama_pemasangonline ?? 'UMUM'),
+                $txOnline->sales_iklanonline,
+                $txOnline->tanggal_transaksionline,
+                (float) $txOnline->totaltagihan_transaksionline,
+                (float) $txOnline->jumlahbayar_transaksionline,
+                (float) $txOnline->piutang_transaksionline,
+                $txOnline->iklanonline->nama_jenis ?? 'Iklan Media Online',
+                null
+            );
+        }
+
+        if ($txPriangan) {
+            return $buildPayload(
+                'Priangan TV',
+                $txPriangan->nofakturpriangan,
+                (string) ($txPriangan->nama_pemasangpriangan ?? 'UMUM'),
+                $txPriangan->sales_iklanpriangan,
+                $txPriangan->tanggal_transaksipriangan,
+                (float) $txPriangan->totaltagihan_transaksipriangan,
+                (float) $txPriangan->jumlahbayar_transaksipriangan,
+                (float) $txPriangan->piutang_transaksipriangan,
+                $txPriangan->iklanpriangan->nama_jenis ?? 'Iklan Priangan TV',
+                null
+            );
+        }
+
+        if ($existingFaktur) {
+            $items = collect($existingFaktur->rincian_biaya ?? [])->map(fn ($it) => [
+                'nama'     => $it['item'] ?? $it['nama'] ?? 'Item Tagihan',
+                'qty'      => (float) ($it['qty'] ?? 1),
+                'harga'    => (float) ($it['harga'] ?? 0),
+                'subtotal' => (float) ($it['subtotal'] ?? 0),
+            ])->values()->all();
+
+            return response()->json([
+                'success'            => true,
+                'media'              => ucfirst($existingFaktur->kategori ?? 'iklan'),
+                'no_faktur'          => $existingFaktur->no_faktur,
+                'customer_id'        => $existingFaktur->customer_id,
+                'nama_customer'      => $existingFaktur->customer->nama_customer ?? 'UMUM',
+                'sales_nama'         => $existingFaktur->sales_nama ?? '',
+                'tanggal_faktur'     => $existingFaktur->tanggal_faktur?->format('Y-m-d') ?? date('Y-m-d'),
+                'jatuh_tempo'        => $existingFaktur->jatuh_tempo?->format('Y-m-d') ?? date('Y-m-d'),
+                'items'              => $items,
+                'tipe_pembayaran'    => $existingFaktur->sisa_piutang <= 0 ? 'lunas_langsung' : 'cicilan_tempo',
+                'nominal_dp'         => (float) $existingFaktur->total_terbayar,
+                'total_tagihan'      => (float) $existingFaktur->total_tagihan,
+                'catatan'            => $existingFaktur->catatan ?? '',
+                'already_registered' => true,
+                'registered_no'      => $existingFaktur->no_faktur,
+                'data'               => $existingFaktur,
+            ]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'Faktur iklan tidak ditemukan.'], 404);
     }
 
     // =========================================================================

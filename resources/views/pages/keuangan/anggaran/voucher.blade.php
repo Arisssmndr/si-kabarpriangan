@@ -16,27 +16,45 @@
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans p-4 sm:p-8 antialiased">
 
-    <!-- Tombol Navigasi & Cetak (Non-Printable) -->
-    <div class="max-w-4xl mx-auto mb-6 flex items-center justify-between no-print">
-        <a href="{{ $backRoute ?? route('keuangan.anggaran.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs">
-            {{ $backLabel ?? '← Kembali ke Modul Anggaran' }}
-        </a>
-        <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-            </svg>
-            <span>Cetak Bukti Kas Keluar (KO)</span>
-        </button> 
-    </div>
-
     @php
         $bp = $pengajuan->buktiPengeluaran;
         $kk = $bp?->kasKeluar;
         $noBkk = $kk?->no_bkk ?: ('KO-' . date('Ym') . str_pad($pengajuan->id, 4, '0', STR_PAD_LEFT));
         $nominalDisetujui = (float) ($pengajuan->nominal_disetujui ?? $pengajuan->nominal_diajukan);
         $nominalDiajukan = (float) $pengajuan->nominal_diajukan;
-        $tanggalCair = $pengajuan->tanggal_cair ? $pengajuan->tanggal_cair->translatedFormat('d F Y') : date('d F Y');
+        $tanggalCair = $pengajuan->tanggal_cair ? $pengajuan->tanggal_cair->translatedFormat('d F Y') : ($pengajuan->tanggal_pengajuan?->translatedFormat('d F Y') ?? date('d F Y'));
+        $canApproveVoucher = Auth::user()?->isManajerKeuangan() ?? false;
     @endphp
+
+    <!-- Tombol Navigasi, Approval (jika Pending) & Cetak (Non-Printable) -->
+    <div class="max-w-4xl mx-auto mb-6 flex items-center justify-between gap-3 flex-wrap no-print">
+        <a href="{{ $backRoute ?? route('keuangan.anggaran.index', $pengajuan->status === 'pending' && $canApproveVoucher ? ['tab' => 'pending'] : []) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition shadow-2xs">
+            {{ $backLabel ?? '← Kembali ke Modul Anggaran' }}
+        </a>
+        <div class="flex items-center gap-2 flex-wrap">
+            @if($pengajuan->status === 'pending' && $canApproveVoucher)
+                <form action="{{ route('keuangan.anggaran.approve', $pengajuan->id) }}" method="POST" class="inline" onsubmit="return confirm('Setujui (ACC) pengajuan anggaran {{ $pengajuan->no_pengajuan }} dan terbitkan Nomor Register PR?')">
+                    @csrf
+                    <input type="hidden" name="nominal_disetujui" value="{{ (float) $pengajuan->nominal_diajukan }}">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md transition cursor-pointer">
+                        ✓ Setujui (ACC) &amp; Terbitkan PR
+                    </button>
+                </form>
+                <form action="{{ route('keuangan.anggaran.reject', $pengajuan->id) }}" method="POST" class="inline" onsubmit="return confirm('Tolak pengajuan anggaran {{ $pengajuan->no_pengajuan }}?')">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md transition cursor-pointer">
+                        Tolak
+                    </button>
+                </form>
+            @endif
+            <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                <span>Cetak Bukti Kas Keluar (KO)</span>
+            </button>
+        </div>
+    </div>
 
     <!-- Lembar Voucher Resmi Standar Akuntansi Perusahaan -->
     <div class="max-w-4xl mx-auto bg-white p-8 sm:p-10 rounded-2xl border-2 border-slate-900 shadow-xl print-border">
@@ -148,8 +166,19 @@
         <!-- Status Pembukuan Terintegrasi -->
         <div class="p-2.5 rounded-lg bg-blue-50/60 border border-blue-200 flex items-center justify-between text-[11px] text-blue-950 mb-6">
             <span class="font-semibold flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                Status: <strong>TELAH DICAIRKAN &amp; TERCATAT PADA BUKU KAS (TREASURY)</strong>
+                @if($pengajuan->status === 'cair')
+                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                    Status: <strong>TELAH DICAIRKAN &amp; TERCATAT PADA BUKU KAS (TREASURY)</strong>
+                @elseif($pengajuan->status === 'approved')
+                    <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                    Status: <strong>DISETUJUI (ACC / PR TERBIT) &mdash; SIAP DICAIRKAN KASIR</strong>
+                @elseif($pengajuan->status === 'rejected')
+                    <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                    Status: <strong>DITOLAK MANAJER KEUANGAN</strong>
+                @else
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Status: <strong>MENUNGGU PERSETUJUAN (ACC) MANAJER KEUANGAN</strong>
+                @endif
             </span>
             <span class="font-mono text-slate-600 text-[10px]">Doc Ref: {{ $pengajuan->no_pengajuan }}</span>
         </div>

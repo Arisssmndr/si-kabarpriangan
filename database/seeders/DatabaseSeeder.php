@@ -113,10 +113,10 @@ class DatabaseSeeder extends Seeder
                 'status'   => 'active',
             ],
             [
-                'email'    => 'online@kabarpriangan.co.id',
+                'email'    => 'IT@kabarpriangan.co.id',
                 'name'     => 'Staf Divisi Online',
                 'password' => $defaultPassword,
-                'role'     => 'online',
+                'role'     => 'IT',
                 'status'   => 'active',
             ],
             // User pengujian lama diperbarui menjadi role iklan agar sinkron dengan modul iklan yang sudah dikerjakan

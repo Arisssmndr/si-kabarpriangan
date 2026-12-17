@@ -23,7 +23,7 @@ class InkasoController extends Controller
     {
         $user = Auth::user();
         // Guard: Jika user adalah Petugas Inkaso murni, dilarang membuka desktop admin, langsung arahkan ke portal mobile
-        if ($user && ($user->hasRole('petugas_inkaso') || $user->hasRole('inkaso')) && !$user->hasRole('faktur') && !$user->hasRole('administrator') && !$user->hasRole('keuangan') && !$user->hasRole('admin_keuangan')) {
+        if ($user && $user->hasRole('petugas_inkaso', 'inkaso') && !$user->isManajerKeuangan() && !$user->hasRole('faktur')) {
             return redirect()->route('keuangan.inkaso.mobile');
         }
 
@@ -252,7 +252,7 @@ class InkasoController extends Controller
     {
         $user = Auth::user();
         // Guard: Hanya Admin Faktur / Keuangan yang berhak mengatur dan menugaskan faktur piutang
-        if ($user && ($user->hasRole('petugas_inkaso') || $user->hasRole('inkaso')) && !$user->hasRole('faktur') && !$user->hasRole('administrator') && !$user->hasRole('keuangan') && !$user->hasRole('admin_keuangan')) {
+        if ($user && $user->hasRole('petugas_inkaso', 'inkaso') && !$user->isManajerKeuangan() && !$user->hasRole('faktur')) {
             abort(403, 'Akses ditolak: Hanya Admin Faktur yang berhak mengatur dan menugaskan faktur ke petugas inkaso.');
         }
 
@@ -447,7 +447,7 @@ class InkasoController extends Controller
      */
     public function storeSetoran(Request $request)
     {
-        if (auth()->user()->hasRole('faktur') && !auth()->user()->hasRole('kasir', 'keuangan', 'admin_keuangan', 'administrator')) {
+        if (auth()->user()->hasRole('faktur') && !auth()->user()->hasRole('kasir') && !auth()->user()->isManajerKeuangan()) {
             return back()->with('error', 'Akses ditolak: Bagian Faktur & Piutang tidak berwenang menginput atau mengatur nominal setoran kas. Transaksi penerimaan kas hanya dapat diproses oleh bagian Kasir.');
         }
 
@@ -510,7 +510,7 @@ class InkasoController extends Controller
                 $faktur->status = 'lunas';
                 $statusSelesai = true;
             } else {
-                $faktur->status = 'belum_bayar';
+                $faktur->status = (float) $faktur->total_terbayar > 0 ? 'cicilan' : 'belum_bayar';
             }
             $faktur->save();
 
@@ -915,7 +915,7 @@ class InkasoController extends Controller
      */
     private function isOwnedByCollector(PenugasanInkaso $tugas, User $user): bool
     {
-        if ($user->hasRole('faktur', 'keuangan', 'admin_keuangan', 'administrator', 'admin')) {
+        if ($user->isManajerKeuangan() || $user->hasRole('faktur')) {
             return true;
         }
 
@@ -1129,7 +1129,7 @@ class InkasoController extends Controller
     public function showSuratPenugasan(Request $request, string $noSuratGrup)
     {
         $user = Auth::user();
-        $isAdminOrFaktur = $user && $user->hasRole('faktur', 'keuangan', 'admin_keuangan', 'administrator');
+        $isAdminOrFaktur = $user && ($user->isManajerKeuangan() || $user->hasRole('faktur'));
 
         $query = PenugasanInkaso::with(['faktur.customer', 'petugas', 'setoranLapangan']);
 
@@ -1308,13 +1308,15 @@ class InkasoController extends Controller
             ->where('no_bsk', $no_bsk)
             ->firstOrFail();
 
-        $isPrivileged = $user && $user->hasRole('faktur', 'keuangan', 'admin_keuangan', 'kasir', 'administrator', 'admin');
+        $isPrivileged = $user && ($user->isManajerKeuangan() || $user->hasRole('faktur', 'kasir'));
         if (!$isPrivileged && (int) $setoran->petugas_id !== (int) $user->id) {
             abort(403, 'Akses ditolak: Bukti Setoran Koleksi ini bukan milik Anda.');
         }
 
-        $from = request('from', 'riwayat');
-        if ($from === 'penagihan') {
+        $from = request('from', ($isPrivileged && !$user->hasRole('kasir')) ? 'desktop' : 'riwayat');
+        if ($from === 'desktop') {
+            $backUrl = route('keuangan.inkaso.index');
+        } elseif ($from === 'penagihan') {
             $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'penagihan', 'sub' => 'setor_kasir']);
         } elseif ($from === 'surat_resmi' && $setoran->penugasan && $setoran->penugasan->no_surat_grup) {
             $backUrl = route('keuangan.inkaso.surat-penugasan.show', $setoran->penugasan->no_surat_grup);

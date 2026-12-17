@@ -175,11 +175,15 @@
                                     @endif
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
-                                    <a href="{{ route('keuangan.anggaran.voucher', $bp->pengajuan_anggaran_id ?? $bp->id) }}" 
-                                       target="_blank"
-                                       class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-700 text-slate-700 font-bold text-[11px] transition inline-block">
-                                        Cetak BP
-                                    </a>
+                                    @if(!empty($bp->pengajuan_anggaran_id))
+                                        <a href="{{ route('keuangan.anggaran.voucher', $bp->pengajuan_anggaran_id) }}" 
+                                           target="_blank"
+                                           class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-700 text-slate-700 font-bold text-[11px] transition inline-block">
+                                            Cetak BP
+                                        </a>
+                                    @else
+                                        <span class="text-[10px] text-slate-400 italic">-</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

@@ -16,7 +16,7 @@
             return this.allCoa[this.divisi];
         },
         get currentPlafon() {
-            if (this.selectedCoaDetail) {
+            if (this.selectedCoaDetail && Number(this.selectedCoaDetail.alokasi || 0) > 0) {
                 return {
                     plafon: Number(this.selectedCoaDetail.alokasi || 0),
                     realisasi: Number(this.selectedCoaDetail.realisasi || 0),

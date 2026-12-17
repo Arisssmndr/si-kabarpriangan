@@ -102,7 +102,7 @@
                 $materiIklan = $faktur->materi_iklan ?: '-';
 
                 if ($txKoran) {
-                    $tglMuat = $txKoran->tanggal_muatkoran ? \Carbon\Carbon::parse($txKoran->tanggal_muatkoran)->format('d-m-Y') : $faktur->tanggal_faktur->format('d-m-Y');
+                    $tglMuat = $txKoran->tanggal_muatkoran ? \Carbon\Carbon::parse($txKoran->tanggal_muatkoran)->format('d-m-Y') : ($faktur->tanggal_faktur?->format('d-m-Y') ?? '-');
                     $ukuranIklan = $txKoran->ukuran_iklan ?: '-';
                     $jenisIklan = $txKoran->iklankoran->nama_jenis ?? ($txKoran->iklankoran->jenis_iklankoran ?? 'DISPLAY ADV DINAS 2009');
                     $hargaBrutto = (float) ($txKoran->brutto_transaksikoran ?: ($txKoran->harga_transaksikoran * ($txKoran->total_muatkoran ?: 1)));
@@ -113,11 +113,11 @@
                     $materiIklan = $txKoran->materi_iklan ?: ('Iklan Koran Halaman ' . ($txKoran->halaman_iklan ?? 'Utama') . ' (' . ($txKoran->warna_iklan ?? 'FC') . ')');
                 } elseif ($txOnline) {
                     $jenisIklan = $txOnline->iklanonline->nama_jenis ?? 'PORTAL ONLINE';
-                    $tglMuat = $faktur->tanggal_faktur->format('d-m-Y');
+                    $tglMuat = $faktur->tanggal_faktur?->format('d-m-Y') ?? '-';
                     $materiIklan = 'Iklan Web Banner / Advertorial (' . ($txOnline->portal_iklanonline ?: 'kabarpriangan.pikiran-rakyat.com') . ')';
                 } elseif ($txPriangan) {
                     $jenisIklan = $txPriangan->iklanpriangan->nama_jenis ?? 'PRIANGAN TV';
-                    $tglMuat = $faktur->tanggal_faktur->format('d-m-Y');
+                    $tglMuat = $faktur->tanggal_faktur?->format('d-m-Y') ?? '-';
                     $materiIklan = 'Iklan Siaran Priangan TV Streaming';
                 }
 
@@ -171,7 +171,7 @@
                     <div class="flex">
                         <span class="w-28 shrink-0 font-bold">{{ $isSirkulasi ? 'Tanggal Terbit' : 'Tanggal Muat' }}</span>
                         <span class="mr-2">:</span>
-                        <span class="font-bold">{{ $isSirkulasi ? $faktur->tanggal_faktur->format('d-m-Y') : $tglMuat }}</span>
+                        <span class="font-bold">{{ $isSirkulasi ? ($faktur->tanggal_faktur?->format('d-m-Y') ?? '-') : $tglMuat }}</span>
                     </div>
                 </div>
             </div>
@@ -336,7 +336,7 @@
                         <div class="inline-block border-2 border-emerald-600 text-emerald-700 px-4 py-2 rounded-full font-black text-center rotate-[-4deg] opacity-90">
                             <div class="text-[9px] uppercase tracking-widest">KABAR PRIANGAN</div>
                             <div class="text-sm tracking-wider">L U N A S</div>
-                            <div class="text-[8px] font-mono">{{ $faktur->pembayaran->sortByDesc('tanggal_bayar')->first()->tanggal_bayar?->format('d/m/Y') ?? $faktur->tanggal_faktur->format('d/m/Y') }}</div>
+                            <div class="text-[8px] font-mono">{{ $faktur->pembayaran->sortByDesc('tanggal_bayar')->first()?->tanggal_bayar?->format('d/m/Y') ?? ($faktur->tanggal_faktur?->format('d/m/Y') ?? '-') }}</div>
                         </div>
                     @elseif($faktur->total_terbayar > 0)
                         <div class="inline-block border-2 border-amber-600 text-amber-800 px-4 py-2 rounded-full font-black text-center rotate-[-4deg] opacity-90">
@@ -357,7 +357,7 @@
                 <!-- Tanda Tangan Bagian Terkait & Pelanggan -->
                 <div class="text-right space-y-6">
                     <div>
-                        <p class="text-[11px] font-bold">Tasikmalaya, {{ $faktur->tanggal_faktur->format('d-m-Y') }}</p>
+                        <p class="text-[11px] font-bold">Tasikmalaya, {{ $faktur->tanggal_faktur?->format('d-m-Y') ?? '-' }}</p>
                         <p class="text-[11px] mt-0.5">{{ $isSirkulasi ? 'Bagian Sirkulasi,' : 'Front Office,' }}</p>
                         <div class="h-10"></div>
                         <p class="font-bold underline text-[11px]">{{ $isSirkulasi ? 'STAF SIRKULASI' : ('TIA / ' . ($faktur->sales_nama ?: 'ADMIN FO')) }}</p>

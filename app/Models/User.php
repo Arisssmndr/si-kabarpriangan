@@ -228,6 +228,19 @@ class User extends Authenticatable
     }
 
     /**
+     * Cek apakah user memiliki wewenang Manajer Keuangan / Otorisasi Keuangan.
+     */
+    public function isManajerKeuangan(): bool
+    {
+        return $this->isAdmin() || $this->hasRole([
+            'keuangan',
+            'manajer_keuangan',
+            'admin_keuangan',
+            'kepala_divisi',
+        ]);
+    }
+
+    /**
      * Cek apakah user berhak mengakses divisi tertentu.
      * Administrator selalu memiliki akses ke semua divisi.
      */
@@ -251,6 +264,7 @@ class User extends Authenticatable
             'iklan', 'admin_iklan' => 'Divisi Iklan',
             'faktur' => 'Divisi Faktur',
             'anggaran' => 'Divisi Anggaran',
+            'manajer_keuangan' => 'Manajer Keuangan',
             'keuangan', 'admin_keuangan' => 'Divisi Keuangan',
             'accounting' => 'Divisi Accounting',
             'sirkulasi', 'admin_sirkulasi' => 'Divisi Sirkulasi',
@@ -284,7 +298,7 @@ class User extends Authenticatable
             'sirkulasi', 'admin_sirkulasi', 'billing' => ['02'],
             'sekum' => ['03', '20'],
             'accounting' => ['04'],
-            'keuangan', 'admin_keuangan', 'kepala_divisi', 'faktur' => ['05'],
+            'keuangan', 'manajer_keuangan', 'admin_keuangan', 'kepala_divisi', 'faktur' => ['05'],
             'redaksi' => ['06'],
             'pimpinan' => ['07'],
             'teknik_redaksi', 'tehnik_redaksi' => ['08'],
@@ -327,7 +341,7 @@ class User extends Authenticatable
 
         return match ($normalized) {
             'kasir' => 'Divisi Kasir',
-            'administrator', 'admin', 'keuangan', 'admin_keuangan', 'kepala_divisi' => 'Manager Keuangan',
+            'administrator', 'admin', 'keuangan', 'manajer_keuangan', 'admin_keuangan', 'kepala_divisi' => 'Manager Keuangan',
             default => $this->role_label,
         };
     }

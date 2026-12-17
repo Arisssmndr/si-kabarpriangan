@@ -31,13 +31,18 @@
                         @endif
                     </div>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        Diterbitkan pada {{ $faktur->tanggal_faktur->translatedFormat('d F Y') }} &bull; Jatuh tempo {{ $faktur->jatuh_tempo->translatedFormat('d F Y') }}
+                        Diterbitkan pada {{ $faktur->tanggal_faktur?->translatedFormat('d F Y') ?? '-' }} &bull; Jatuh tempo {{ $faktur->jatuh_tempo?->translatedFormat('d F Y') ?? '-' }}
                     </p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 flex-wrap">
                 @if($faktur->sisa_piutang > 0)
+                    <button type="button" 
+                            onclick="bukaModalPembayaran()"
+                            class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center shadow-xs transition cursor-pointer">
+                        <span>Catat Pembayaran / DP</span>
+                    </button>
                     <button type="button" 
                             onclick="bukaModalSuratTugas()"
                             class="h-9 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black flex items-center shadow-xs transition cursor-pointer">

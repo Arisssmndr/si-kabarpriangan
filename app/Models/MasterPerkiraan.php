@@ -33,7 +33,9 @@ class MasterPerkiraan extends Model
      */
     public function getStatistikPenggunaanAttribute(): array
     {
-        $bps = BuktiPengeluaran::where('kode_perkiraan', $this->kode)->get();
+        $bps = BuktiPengeluaran::where('kode_perkiraan', $this->kode)
+            ->when($this->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+            ->get();
         return [
             'total_bp'     => $bps->count(),
             'total_rupiah' => (float) $bps->whereIn('status', ['approved', 'dicairkan_kasir'])->sum('nominal_acc'),

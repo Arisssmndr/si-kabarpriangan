@@ -263,7 +263,7 @@
                                         <div class="space-y-0.5">
                                             @foreach($faktur->rincian_biaya as $item)
                                                 <div class="text-[11px] text-slate-700">
-                                                    • {{ $item['nama'] ?? 'Item Iklan' }} ({{ $item['qty'] ?? 1 }}x)
+                                                    • {{ $item['item'] ?? $item['nama'] ?? 'Item Iklan' }} ({{ $item['qty'] ?? 1 }}x)
                                                 </div>
                                             @endforeach
                                         </div>

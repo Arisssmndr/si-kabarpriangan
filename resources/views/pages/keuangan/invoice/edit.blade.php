@@ -3,26 +3,27 @@
     $tglInvoice = old('tanggal_invoice', $invoice->tanggal_invoice ? \Carbon\Carbon::parse($invoice->tanggal_invoice)->format('Y-m-d') : date('Y-m-d'));
 @endphp
     <div class="space-y-6" id="invoice_edit_container" x-data="{
-        no_faktur_iklan: '{{ old('no_faktur_iklan', $invoice->no_faktur_iklan ?? '') }}',
-        transaksi_koran_id: '{{ old('transaksi_koran_id', $invoice->transaksi_koran_id ?? '') }}',
-        transaksi_online_id: '{{ old('transaksi_online_id', $invoice->transaksi_online_id ?? '') }}',
-        no_invoice: '{{ old('no_invoice', $invoice->no_invoice) }}',
-        tanggal_invoice: '{{ $tglInvoice }}',
-        status_pembayaran: '{{ old('status_pembayaran', $invoice->status_pembayaran ?? 'belum_lunas') }}',
-        kepada: '{{ addslashes(old('kepada', $invoice->kepada ?? '')) }}',
-        attn: '{{ addslashes(old('attn', $invoice->attn ?? 'Bagian Keuangan')) }}',
-        alamat: '{{ addslashes(old('alamat', $invoice->alamat ?? '')) }}',
-        deskripsi: `{!! addcslashes(old('deskripsi', $invoice->deskripsi ?? ''), "`$\\") !!}`,
-        qty: {{ old('qty', $invoice->qty ?? 1) }},
-        unit_price: {{ old('unit_price', $invoice->unit_price ?? 0) }},
-        dpp: {{ old('dpp', $invoice->dpp ?? 0) }},
-        ppn_nominal: {{ old('ppn_nominal', $invoice->ppn_nominal ?? 0) }},
-        total_amount: {{ old('total_amount', $invoice->total_amount ?? 0) }},
-        terbilang: '{{ addslashes(old('terbilang', $invoice->terbilang ?? '')) }}',
-        catatan_transfer: `{!! addcslashes(old('catatan_transfer', $invoice->catatan_transfer ?? ''), "`$\\") !!}`,
-        kota_terbit: '{{ addslashes(old('kota_terbit', $invoice->kota_terbit ?? 'Tasikmalaya')) }}',
-        nama_penandatangan: '{{ addslashes(old('nama_penandatangan', $invoice->nama_penandatangan ?? 'Eli Yulianti')) }}',
-        jabatan_penandatangan: '{{ addslashes(old('jabatan_penandatangan', $invoice->jabatan_penandatangan ?? 'Manager Keuangan')) }}',
+        no_faktur_iklan: {{ json_encode((string) old('no_faktur_iklan', $invoice->no_faktur_iklan ?? '')) }},
+        transaksi_koran_id: {{ json_encode((string) old('transaksi_koran_id', $invoice->transaksi_koran_id ?? '')) }},
+        transaksi_online_id: {{ json_encode((string) old('transaksi_online_id', $invoice->transaksi_online_id ?? '')) }},
+        no_invoice: {{ json_encode((string) old('no_invoice', $invoice->no_invoice)) }},
+        tanggal_invoice: {{ json_encode((string) $tglInvoice) }},
+        status_pembayaran: {{ json_encode((string) old('status_pembayaran', $invoice->status_pembayaran ?? 'belum_lunas')) }},
+        kepada: {{ json_encode((string) old('kepada', $invoice->kepada ?? '')) }},
+        attn: {{ json_encode((string) old('attn', $invoice->attn ?? 'Bagian Keuangan')) }},
+        alamat: {{ json_encode((string) old('alamat', $invoice->alamat ?? '')) }},
+        deskripsi: {{ json_encode((string) old('deskripsi', $invoice->deskripsi ?? '')) }},
+        qty: {{ (int) old('qty', $invoice->qty ?? 1) }},
+        unit_price: {{ (float) old('unit_price', $invoice->unit_price ?? 0) }},
+        dpp: {{ (float) old('dpp', $invoice->dpp ?? 0) }},
+        ppn_persen: {{ (float) old('ppn_persen', $ppnPersen ?? 11) }},
+        ppn_nominal: {{ (float) old('ppn_nominal', $invoice->ppn_nominal ?? 0) }},
+        total_amount: {{ (float) old('total_amount', $invoice->total_amount ?? 0) }},
+        terbilang: {{ json_encode((string) old('terbilang', $invoice->terbilang ?? '')) }},
+        catatan_transfer: {{ json_encode((string) old('catatan_transfer', $invoice->catatan_transfer ?? '')) }},
+        kota_terbit: {{ json_encode((string) old('kota_terbit', $invoice->kota_terbit ?? 'Tasikmalaya')) }},
+        nama_penandatangan: {{ json_encode((string) old('nama_penandatangan', $invoice->nama_penandatangan ?? 'Eli Yulianti')) }},
+        jabatan_penandatangan: {{ json_encode((string) old('jabatan_penandatangan', $invoice->jabatan_penandatangan ?? 'Manager Keuangan')) }},
 
         // UI states
         openModalCari: false,
@@ -104,6 +105,9 @@
             this.qty = d.qty || 1;
             this.unit_price = d.unit_price || 0;
             this.dpp = d.dpp || 0;
+            if (d.ppn_persen !== undefined && d.ppn_persen !== null) {
+                this.ppn_persen = parseFloat(d.ppn_persen) || 0;
+            }
             this.ppn_nominal = d.ppn_nominal || 0;
             this.total_amount = d.total_amount || 0;
             this.terbilang = d.terbilang || '';
@@ -132,7 +136,8 @@
 
         hitungDariTotal() {
             const total = parseFloat(this.total_amount) || 0;
-            const dpp = Math.round(total / 1.11);
+            const divisor = 1 + ((parseFloat(this.ppn_persen) || 0) / 100);
+            const dpp = divisor > 0 ? Math.round(total / divisor) : total;
             const ppn = Math.round(total - dpp);
             this.dpp = dpp;
             this.ppn_nominal = ppn;
@@ -143,7 +148,8 @@
 
         hitungDariDpp() {
             const dpp = parseFloat(this.dpp) || 0;
-            const ppn = Math.round(dpp * 0.11);
+            const rate = (parseFloat(this.ppn_persen) || 0) / 100;
+            const ppn = Math.round(dpp * rate);
             this.ppn_nominal = ppn;
             this.total_amount = dpp + ppn;
             const q = parseInt(this.qty) || 1;
@@ -160,13 +166,15 @@
 
         generateTerbilang() {
             const angka = Math.round(parseFloat(this.total_amount) || 0);
-            this.terbilang = this.konversiTerbilang(angka);
+            this.terbilang = angka <= 0
+                ? 'Nol Rupiah'
+                : this.konversiTerbilang(angka).replace(/\s+/g, ' ').trim() + ' Rupiah';
             const el = document.getElementById('input_terbilang');
             if (el) el.value = this.terbilang;
         },
 
         konversiTerbilang(nilai) {
-            nilai = Math.abs(nilai);
+            nilai = Math.floor(Math.abs(nilai));
             const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
             let hasil = '';
 
@@ -192,7 +200,7 @@
                 hasil = this.konversiTerbilang(Math.floor(nilai / 1000000000000)) + ' Triliun' + this.konversiTerbilang(nilai % 1000000000000);
             }
 
-            return hasil.replace(/\s+/g, ' ').trim() + ' Rupiah';
+            return hasil;
         }
     }">
 
@@ -482,7 +490,7 @@
                         <button type="button" 
                                 @click="hitungDariTotal()" 
                                 class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 transition border border-amber-200 cursor-pointer shadow-2xs">
-                            ⚡ Hitung DPP &amp; PPN 11% dari Total
+                            ⚡ Hitung DPP &amp; PPN <span x-text="ppn_persen"></span>% dari Total
                         </button>
                         <button type="button" 
                                 @click="hitungDariDpp()" 
@@ -549,7 +557,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN 11% (Rp)</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN <span x-text="ppn_persen"></span>% (Rp)</label>
                         <input type="number" 
                                step="0.01" 
                                name="ppn_nominal" 
@@ -558,7 +566,7 @@
                                x-model.number="ppn_nominal" 
                                required 
                                class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 bg-slate-50/70">
-                        <input type="hidden" name="ppn_persen" value="11.00">
+                        <input type="hidden" name="ppn_persen" :value="ppn_persen">
                     </div>
 
                     <div class="col-span-2 sm:col-span-1">

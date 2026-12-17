@@ -1,25 +1,26 @@
 <x-app-layout>
     <div class="space-y-6" id="invoice_create_container" x-data="{
-        no_faktur_iklan: '{{ old('no_faktur_iklan', $orderData['no_faktur_iklan'] ?? '') }}',
-        transaksi_koran_id: '{{ old('transaksi_koran_id', $orderData['transaksi_koran_id'] ?? '') }}',
-        transaksi_online_id: '{{ old('transaksi_online_id', $orderData['transaksi_online_id'] ?? '') }}',
-        no_invoice: '{{ old('no_invoice', $suggestedNoInvoice) }}',
-        tanggal_invoice: '{{ old('tanggal_invoice', $orderData['tanggal_invoice'] ?? date('Y-m-d')) }}',
-        status_pembayaran: '{{ old('status_pembayaran', 'belum_lunas') }}',
-        kepada: '{{ old('kepada', $orderData['kepada'] ?? '') }}',
-        attn: '{{ old('attn', $orderData['attn'] ?? 'Bagian Keuangan') }}',
-        alamat: '{{ old('alamat', $orderData['alamat'] ?? '') }}',
-        deskripsi: `{{ old('deskripsi', $orderData['deskripsi'] ?? '') }}`,
-        qty: {{ old('qty', $orderData['qty'] ?? 1) }},
-        unit_price: {{ old('unit_price', $orderData['unit_price'] ?? 0) }},
-        dpp: {{ old('dpp', $orderData['dpp'] ?? 0) }},
-        ppn_nominal: {{ old('ppn_nominal', $orderData['ppn_nominal'] ?? 0) }},
-        total_amount: {{ old('total_amount', $orderData['total_amount'] ?? 0) }},
-        terbilang: '{{ old('terbilang', $orderData['terbilang'] ?? '') }}',
-        catatan_transfer: `{{ old('catatan_transfer', $defaultTransferNote) }}`,
-        kota_terbit: '{{ old('kota_terbit', 'Tasikmalaya') }}',
-        nama_penandatangan: '{{ old('nama_penandatangan', 'Eli Yulianti') }}',
-        jabatan_penandatangan: '{{ old('jabatan_penandatangan', 'Manager Keuangan') }}',
+        no_faktur_iklan: {{ json_encode((string) old('no_faktur_iklan', $orderData['no_faktur_iklan'] ?? '')) }},
+        transaksi_koran_id: {{ json_encode((string) old('transaksi_koran_id', $orderData['transaksi_koran_id'] ?? '')) }},
+        transaksi_online_id: {{ json_encode((string) old('transaksi_online_id', $orderData['transaksi_online_id'] ?? '')) }},
+        no_invoice: {{ json_encode((string) old('no_invoice', $suggestedNoInvoice)) }},
+        tanggal_invoice: {{ json_encode((string) old('tanggal_invoice', $orderData['tanggal_invoice'] ?? date('Y-m-d'))) }},
+        status_pembayaran: {{ json_encode((string) old('status_pembayaran', 'belum_lunas')) }},
+        kepada: {{ json_encode((string) old('kepada', $orderData['kepada'] ?? '')) }},
+        attn: {{ json_encode((string) old('attn', $orderData['attn'] ?? 'Bagian Keuangan')) }},
+        alamat: {{ json_encode((string) old('alamat', $orderData['alamat'] ?? '')) }},
+        deskripsi: {{ json_encode((string) old('deskripsi', $orderData['deskripsi'] ?? '')) }},
+        qty: {{ (int) old('qty', $orderData['qty'] ?? 1) }},
+        unit_price: {{ (float) old('unit_price', $orderData['unit_price'] ?? 0) }},
+        dpp: {{ (float) old('dpp', $orderData['dpp'] ?? 0) }},
+        ppn_persen: {{ (float) old('ppn_persen', $orderData['ppn_persen'] ?? ($ppnPersen ?? 11)) }},
+        ppn_nominal: {{ (float) old('ppn_nominal', $orderData['ppn_nominal'] ?? 0) }},
+        total_amount: {{ (float) old('total_amount', $orderData['total_amount'] ?? 0) }},
+        terbilang: {{ json_encode((string) old('terbilang', $orderData['terbilang'] ?? '')) }},
+        catatan_transfer: {{ json_encode((string) old('catatan_transfer', $defaultTransferNote)) }},
+        kota_terbit: {{ json_encode((string) old('kota_terbit', 'Tasikmalaya')) }},
+        nama_penandatangan: {{ json_encode((string) old('nama_penandatangan', 'Eli Yulianti')) }},
+        jabatan_penandatangan: {{ json_encode((string) old('jabatan_penandatangan', 'Manager Keuangan')) }},
 
         // UI states
         openModalCari: false,
@@ -101,6 +102,9 @@
             this.qty = d.qty || 1;
             this.unit_price = d.unit_price || 0;
             this.dpp = d.dpp || 0;
+            if (d.ppn_persen !== undefined && d.ppn_persen !== null) {
+                this.ppn_persen = parseFloat(d.ppn_persen) || 0;
+            }
             this.ppn_nominal = d.ppn_nominal || 0;
             this.total_amount = d.total_amount || 0;
             this.terbilang = d.terbilang || '';
@@ -129,7 +133,8 @@
 
         hitungDariTotal() {
             const total = parseFloat(this.total_amount) || 0;
-            const dpp = Math.round(total / 1.11);
+            const divisor = 1 + ((parseFloat(this.ppn_persen) || 0) / 100);
+            const dpp = divisor > 0 ? Math.round(total / divisor) : total;
             const ppn = Math.round(total - dpp);
             this.dpp = dpp;
             this.ppn_nominal = ppn;
@@ -140,7 +145,8 @@
 
         hitungDariDpp() {
             const dpp = parseFloat(this.dpp) || 0;
-            const ppn = Math.round(dpp * 0.11);
+            const rate = (parseFloat(this.ppn_persen) || 0) / 100;
+            const ppn = Math.round(dpp * rate);
             this.ppn_nominal = ppn;
             this.total_amount = dpp + ppn;
             const q = parseInt(this.qty) || 1;
@@ -157,13 +163,15 @@
 
         generateTerbilang() {
             const angka = Math.round(parseFloat(this.total_amount) || 0);
-            this.terbilang = this.konversiTerbilang(angka);
+            this.terbilang = angka <= 0
+                ? 'Nol Rupiah'
+                : this.konversiTerbilang(angka).replace(/\s+/g, ' ').trim() + ' Rupiah';
             const el = document.getElementById('input_terbilang');
             if (el) el.value = this.terbilang;
         },
 
         konversiTerbilang(nilai) {
-            nilai = Math.abs(nilai);
+            nilai = Math.floor(Math.abs(nilai));
             const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
             let hasil = '';
 
@@ -189,7 +197,7 @@
                 hasil = this.konversiTerbilang(Math.floor(nilai / 1000000000000)) + ' Triliun' + this.konversiTerbilang(nilai % 1000000000000);
             }
 
-            return hasil.replace(/\s+/g, ' ').trim() + ' Rupiah';
+            return hasil;
         }
     }">
 
@@ -474,7 +482,7 @@
                         <button type="button" 
                                 @click="hitungDariTotal()" 
                                 class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 transition border border-amber-200 cursor-pointer shadow-2xs">
-                            ⚡ Hitung DPP &amp; PPN 11% dari Total
+                            ⚡ Hitung DPP &amp; PPN <span x-text="ppn_persen"></span>% dari Total
                         </button>
                         <button type="button" 
                                 @click="hitungDariDpp()" 
@@ -541,7 +549,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN 11% (Rp)</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN <span x-text="ppn_persen"></span>% (Rp)</label>
                         <input type="number" 
                                step="0.01" 
                                name="ppn_nominal" 
@@ -550,7 +558,7 @@
                                x-model.number="ppn_nominal" 
                                required 
                                class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 bg-slate-50/70">
-                        <input type="hidden" name="ppn_persen" value="11.00">
+                        <input type="hidden" name="ppn_persen" :value="ppn_persen">
                     </div>
 
                     <div class="col-span-2 sm:col-span-1">

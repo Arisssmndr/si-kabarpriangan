@@ -992,9 +992,12 @@
                         class="flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap select-none">
                     <svg class="w-4 h-4 shrink-0" :class="riwayatTab === 'faktur' ? 'text-white' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
                     <span>Semua Faktur</span>
+                    @php
+                        $uniqueExtraSetoran = $riwayatSetoranSah->filter(fn ($s) => !isset($riwayatSemuaFaktur) || !$riwayatSemuaFaktur->contains('faktur_id', $s->faktur_id))->count();
+                    @endphp
                     <span class="px-2 py-0.5 rounded-full text-xs font-bold"
                           :class="riwayatTab === 'faktur' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200/70'">
-                        {{ (isset($riwayatSemuaFaktur) ? $riwayatSemuaFaktur->count() : 0) + $riwayatSetoranSah->count() }}
+                        {{ (isset($riwayatSemuaFaktur) ? $riwayatSemuaFaktur->count() : 0) + $uniqueExtraSetoran }}
                     </span>
                 </button>
             </div>
@@ -1783,6 +1786,12 @@
             document.getElementById('bayarSisaPiutangText').innerText = 'Rp ' + Number(currentSisaPiutang).toLocaleString('id-ID');
             setDotNominalValue('inputNominalBayarDisplay', 'inputNominalBayar', '');
             document.getElementById('inputKetAngsuran').value = '';
+            const bayarSubmit = document.querySelector('#modalBayar button[type=submit]');
+            if (bayarSubmit) {
+                bayarSubmit.disabled = false;
+                bayarSubmit.classList.remove('opacity-75');
+                bayarSubmit.innerHTML = '<span>Simpan &amp; Buat QR</span>';
+            }
             document.getElementById('modalBayar').classList.remove('hidden');
         }
 

@@ -33,6 +33,17 @@
             </div>
         </div>
 
+        @if(isset($errors) && $errors->any())
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                <div class="font-bold mb-1">Gagal menyimpan DP Kasbon:</div>
+                <ul class="list-disc list-inside space-y-0.5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- 3 Stat Summary Cards (Aturan 60% Putih, 30% Biru, 10% Kuning) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Card 1: Aksen Kuning 10% (Kasbon Aktif / Belum LPJ) -->
@@ -224,13 +235,9 @@
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Bidang / Divisi <span class="text-rose-500">*</span></label>
                                     <select name="divisi" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
-                                        <option value="iklan">01 - Iklan</option>
-                                        <option value="sirkulasi">02 - Sirkulasi</option>
-                                        <option value="sekum" selected>03 - Sekum &amp; SDM</option>
-                                        <option value="akuntansi">04 - Akuntansi</option>
-                                        <option value="keuangan">05 - Keuangan</option>
-                                        <option value="redaksi">06 - Redaksi</option>
-                                        <option value="management_fee">07 - Pimpinan</option>
+                                        @foreach(\App\Models\BuktiPengeluaran::getMaster21Bidang() as $kode => $b)
+                                            <option value="{{ $b['slug'] }}" {{ $kode === '03' ? 'selected' : '' }}>{{ $kode }} - {{ $b['nama'] }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                                 <div>
@@ -243,7 +250,7 @@
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Panjar (Rp) <span class="text-rose-500">*</span></label>
-                                    <input type="number" name="nominal" min="1000" step="50000" required placeholder="Contoh: 1500000"
+                                    <input type="number" name="nominal" min="1000" step="1" required placeholder="Contoh: 1500000"
                                            class="w-full text-sm font-mono font-black rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
                                 </div>
                                 <div>

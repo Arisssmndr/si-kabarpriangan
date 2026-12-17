@@ -153,8 +153,8 @@
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="font-bold">
                             {{ $row->customer->nama_customer ?? '-' }}
-                            @if(!empty($row->customer->kode_customer))
-                                <span style="font-size: 9px; color: #64748b; font-weight: normal;">({{ $row->customer->kode_customer }})</span>
+                            @if(!empty($row->customer->identitas))
+                                <span style="font-size: 9px; color: #64748b; font-weight: normal;">({{ $row->customer->identitas }})</span>
                             @endif
                         </td>
                         <td>{{ $row->wilayah ?? '-' }}</td>

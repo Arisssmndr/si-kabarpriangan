@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\AnggaranRab;
 use App\Models\BuktiPengeluaran;
+use App\Models\MasterPerkiraan;
 use App\Models\PengajuanAnggaran;
 use App\Models\User;
 use App\Services\AnggaranPengajuanService;
+use Database\Seeders\MasterPerkiraanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -435,5 +437,130 @@ class PengajuanAnggaranDivisiTest extends TestCase
         $divView->assertStatus(200);
         $divView->assertSee('Ditetapkan Rapat');
         $divView->assertSee('Rp 3.000.000');
+    }
+
+    public function test_bidang_iklan_coa_list_is_complete_and_isolated_from_bidang_online_after_seeding(): void
+    {
+        $this->seed(MasterPerkiraanSeeder::class);
+
+        $this->assertSame(40, MasterPerkiraan::where('kode_bagian', '01')->count());
+        $this->assertSame(16, MasterPerkiraan::where('kode_bagian', '21')->count());
+
+        // Shared dot-matrix codes remain intact for both 01 - Iklan and 21 - On Line
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '01',
+            'kode'        => '6.00.01.00.01.02.02.00',
+            'nama'        => 'Insentif Salesman',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '21',
+            'kode'        => '6.00.01.00.01.02.02.00',
+            'nama'        => 'Insentif Iklan Online',
+        ]);
+
+        $anggaran = User::factory()->create(['role' => 'anggaran', 'status' => 'active']);
+        $iklan = User::factory()->create(['role' => 'iklan', 'status' => 'active']);
+        $periode = date('Y-m');
+
+        $expectedCoas = [
+            '6.00.01.00.01.02.00.02.03' => 'Piket/Kelebihan jam kerja',
+            '6.00.01.00.01.02.01.01.00' => 'Sewa',
+            '6.00.01.00.01.02.01.01.02' => 'Servic/Suku Cadang/Oli',
+            '6.00.01.00.01.02.01.02.00' => 'Perlengkapan kantor / Alat tul',
+            '6.00.01.00.01.02.02.00'    => 'Insentif Salesman',
+            '6.00.01.00.01.02.02.01'    => 'Komisi Humas',
+            '6.00.01.00.01.02.02.02'    => 'Komisi Biro Iklan',
+            '6.00.01.00.01.02.02.03'    => 'Sarana Biro Iklan',
+            '6.00.01.00.01.02.02.04'    => 'Potongan harga',
+            '6.00.01.00.01.02.02.05'    => 'Ongkos kirim bukti iklan',
+            '6.00.01.00.01.02.02.06.00' => 'Iklan Gratis',
+            '6.00.01.00.01.02.02.06.01' => 'Iklan Barter',
+            '6.00.01.00.01.02.02.06.02' => 'Iklan Stopper',
+            '6.00.01.00.01.02.02.06.03' => 'Iklan intern / Relasi',
+            '6.00.01.00.01.02.02.06.04' => 'Insentif Desain Iklan',
+            '6.00.01.00.01.02.02.07'    => 'Cash Discount',
+            '6.00.01.00.01.02.02.08'    => 'LANGG.KORAN/MAJALAH',
+            '6.00.01.01.01.06'          => 'BEBAN IKLAN ONLINE',
+        ];
+
+        $rabResp = $this->actingAs($anggaran)->get(route('keuangan.anggaran.entry.rab', [
+            'periode'     => $periode,
+            'kode_bagian' => '01',
+            'tab'         => 'perkiraan',
+        ]));
+        $rabResp->assertStatus(200);
+
+        $rabAwalResp = $this->actingAs($iklan)->get(route('pengajuan-anggaran.rab-awal', [
+            'periode' => $periode,
+        ]));
+        $rabAwalResp->assertStatus(200);
+
+        foreach ($expectedCoas as $kode => $nama) {
+            $rabResp->assertSee($kode);
+            $rabResp->assertSee($nama);
+            $rabAwalResp->assertSee($kode);
+            $rabAwalResp->assertSee($nama);
+        }
+
+        // Verify previously mismatched accounts in other Bidangs now match video printouts
+        $this->assertSame(347, MasterPerkiraan::count());
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '03',
+            'kode'        => '6.00.01.01.01.04.00.02.05',
+            'nama'        => 'Tunjangan Hari Raya',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '04',
+            'kode'        => '6.00.01.01.01.03.00.02.05',
+            'nama'        => 'INSENTIF PIUTANG LAMA',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '05',
+            'kode'        => '6.00.01.01.02.00.02.07',
+            'nama'        => 'Tunjangan Natura',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '09',
+            'kode'        => '1.00.01.01.01.12',
+            'nama'        => 'Bank BMI 1530002427',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '14',
+            'kode'        => '8.00.01.01.02',
+            'nama'        => 'BY.MANAGEMENT PT.BERKAH PIKIRAN RAKYAT',
+        ]);
+        $this->assertDatabaseMissing('master_perkiraans', [
+            'kode_bagian' => '14',
+            'kode'        => '6.00.01.01.02',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '20',
+            'kode'        => '6.00.01.01.01.05.00',
+            'nama'        => 'Beban Karyawan',
+        ]);
+        $this->assertDatabaseHas('master_perkiraans', [
+            'kode_bagian' => '20',
+            'kode'        => '6.00.01.01.01.05.01.02.05',
+            'nama'        => 'Bantuan Mobilitas',
+        ]);
+        $this->assertDatabaseMissing('master_perkiraans', [
+            'kode_bagian' => '20',
+            'kode'        => '6.00.01.01.01.05',
+        ]);
+
+        // Duplicate code allowed across different divisions, blocked within the same division
+        $this->actingAs($anggaran)->post(route('keuangan.anggaran.tabel.perkiraan.store'), [
+            'kode'        => '6.00.01.99.99.01',
+            'nama'        => 'Uji Lintas Bidang',
+            'kode_bagian' => '02',
+            'tipe'        => 'DEBIT',
+        ])->assertRedirect(route('keuangan.anggaran.tabel.perkiraan'));
+
+        $this->actingAs($anggaran)->post(route('keuangan.anggaran.tabel.perkiraan.store'), [
+            'kode'        => '6.00.01.99.99.01',
+            'nama'        => 'Uji Bidang Sama',
+            'kode_bagian' => '02',
+            'tipe'        => 'DEBIT',
+        ])->assertSessionHasErrors('kode');
     }
 }

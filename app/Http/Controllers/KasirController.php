@@ -74,6 +74,14 @@ class KasirController extends Controller
     }
 
     /**
+     * Cek apakah user berwenang melakukan otorisasi keuangan meja kasir (ACC kasbon / buka kas).
+     */
+    private function canAuthorizeKasirFinance(?\App\Models\User $user): bool
+    {
+        return $user !== null && ($user->isManajerKeuangan() || $user->hasRole('accounting'));
+    }
+
+    /**
      * Resolusi parameter filter periode seragam (hari / bulan / tahun) untuk modul laporan kasir.
      */
     private function resolvePeriodFilter(Request $request, string $defaultTipe = 'bulan'): array
@@ -3339,10 +3347,7 @@ class KasirController extends Controller
         $saldoFisikLaci = max(0, $saldoTeoritisShift - $totalKasbonGantung);
 
         $currentUser = Auth::user();
-        $isFinance = $currentUser && (
-            $currentUser->isAdmin() ||
-            in_array($currentUser->role, ['keuangan', 'admin_keuangan', 'kepala_divisi', 'accounting'])
-        );
+        $isFinance = $this->canAuthorizeKasirFinance($currentUser);
 
         return view('pages.kasir.pengeluaran.kasbon', compact(
             'kasbonList',
@@ -5137,10 +5142,7 @@ class KasirController extends Controller
         $shifts = $query->paginate(15);
 
         $currentUser = Auth::user();
-        $isFinanceManager = $currentUser && (
-            $currentUser->isAdmin() ||
-            in_array($currentUser->role, ['accounting', 'keuangan', 'admin_keuangan', 'kepala_divisi'])
-        );
+        $isFinanceManager = $this->canAuthorizeKasirFinance($currentUser);
 
         return view('pages.kasir.utilitas.buka-kas', compact(
             'shifts',
@@ -5214,10 +5216,7 @@ class KasirController extends Controller
         $shift = ShiftKasir::findOrFail($id);
 
         $currentUser = Auth::user();
-        $isCurrentFinance = $currentUser && (
-            $currentUser->isAdmin() ||
-            in_array($currentUser->role, ['accounting', 'keuangan', 'admin_keuangan', 'kepala_divisi'])
-        );
+        $isCurrentFinance = $this->canAuthorizeKasirFinance($currentUser);
 
         $approver = null;
 
@@ -5240,7 +5239,7 @@ class KasirController extends Controller
                 return redirect()->back()->with('error', 'Otorisasi Gagal: Email atau Password Accounting / Manager Keuangan salah!');
             }
 
-            if (!$manager->isAdmin() && !in_array($manager->role, ['accounting', 'keuangan', 'admin_keuangan', 'kepala_divisi'])) {
+            if (!$this->canAuthorizeKasirFinance($manager)) {
                 return redirect()->back()->with('error', 'Otorisasi Ditolak: Akun tersebut bukan Role Accounting / Admin / Manager Keuangan yang berwenang!');
             }
 
@@ -5299,7 +5298,7 @@ class KasirController extends Controller
         $shift = ShiftKasir::findOrFail($id);
         $currentUser = Auth::user();
 
-        if (!$currentUser->isAdmin() && !in_array($currentUser->role, ['accounting', 'keuangan', 'admin_keuangan', 'kepala_divisi'])) {
+        if (!$this->canAuthorizeKasirFinance($currentUser)) {
             return redirect()->back()->with('error', 'Anda tidak memiliki wewenang untuk menolak permohonan pembukaan kas!');
         }
 

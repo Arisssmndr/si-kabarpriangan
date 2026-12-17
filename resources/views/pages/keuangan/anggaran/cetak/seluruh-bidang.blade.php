@@ -51,7 +51,7 @@
                 </div>
                 <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    <span>7 Bidang Terdaftar</span>
+                    <span>{{ count($laporanList) }} Bidang Terdaftar</span>
                 </div>
             </div>
 

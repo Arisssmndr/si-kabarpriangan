@@ -47,14 +47,14 @@
                             01
                         </span>
                         <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                            Rekapitulasi 7 Divisi
+                            Rekapitulasi 21 Bidang
                         </span>
                     </div>
                     <h2 class="text-base font-extrabold text-slate-900 group-hover:text-purple-700 transition">
                         Realisasi Seluruh Bidang Priangan
                     </h2>
                     <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                        Laporan matriks plafon RAB, penyerapan anggaran, sisa dana, dan persentase untuk 7 Bidang kerja HU. Kabar Priangan.
+                        Laporan matriks plafon RAB, penyerapan anggaran, sisa dana, dan persentase untuk seluruh 21 Bidang kerja HU. Kabar Priangan.
                     </p>
                 </div>
                 <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between">

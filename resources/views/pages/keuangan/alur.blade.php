@@ -13,14 +13,23 @@
                     <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Alur Kerja Faktur, Inkaso & Buku Kas</h1>
                     <p class="text-xs text-slate-500 mt-0.5">Diagram Standard Operating Procedure (SOP) pengelolaan keuangan PT Kabar Priangan</p>
                 </div>
+                @php
+                    $alurUser = Auth::user();
+                    $canFakturAlur = $alurUser && ($alurUser->isAdmin() || $alurUser->isManajerKeuangan() || $alurUser->hasRole('faktur'));
+                    $canKasAlur = $alurUser && ($alurUser->isAdmin() || $alurUser->isManajerKeuangan() || $alurUser->hasRole('anggaran'));
+                @endphp
                 <div class="flex items-center gap-2">
-                    <a href="{{ route('keuangan.faktur.index') }}" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
-                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                        Pemantauan Faktur &amp; Piutang
-                    </a>
-                    <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition">
-                        Buku Kas Utama
-                    </a>
+                    @if($canFakturAlur)
+                        <a href="{{ route('keuangan.faktur.index') }}" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
+                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            Pemantauan Faktur &amp; Piutang
+                        </a>
+                    @endif
+                    @if($canKasAlur)
+                        <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition">
+                            Buku Kas Utama
+                        </a>
+                    @endif
                 </div>
             </div>
 
@@ -52,7 +61,7 @@
                         <h3 class="font-bold text-slate-900 text-sm">Treasury & Anggaran</h3>
                     </div>
                     <p class="text-xs text-slate-500 leading-relaxed">
-                        Seluruh kas masuk (faktur/inkaso) dan kas keluar (pencairan anggaran 8 divisi) tercatat real-time dengan penghitungan saldo berjalan otomatis.
+                        Seluruh kas masuk (faktur/inkaso) dan kas keluar (pencairan anggaran 21 bidang) tercatat real-time dengan penghitungan saldo berjalan otomatis.
                     </p>
                 </div>
             </div>
@@ -168,9 +177,15 @@
                                 </ul>
                             </div>
                             <div class="mt-4 pt-3 border-t border-amber-200">
-                                <a href="{{ route('keuangan.faktur.index', ['tab' => 'piutang']) }}" class="text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded inline-flex items-center transition">
-                                    Lihat Faktur Piutang &rarr;
-                                </a>
+                                @if($canFakturAlur)
+                                    <a href="{{ route('keuangan.faktur.index', ['tab' => 'piutang']) }}" class="text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded inline-flex items-center transition">
+                                        Lihat Faktur Piutang &rarr;
+                                    </a>
+                                @else
+                                    <a href="{{ route('laporan.aging-piutang') }}" class="text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded inline-flex items-center transition">
+                                        Lihat Aging Piutang &rarr;
+                                    </a>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -210,7 +225,7 @@
                             </span>
                             <div>
                                 <h3 class="font-bold text-slate-900 text-sm">Modul Pengajuan Anggaran (Cash Out)</h3>
-                                <p class="text-xs text-slate-500">8 Divisi: Iklan, Sirkulasi, Sekum, Redaksi, Akuntansi, Keuangan, Bank, Management Fee</p>
+                                <p class="text-xs text-slate-500">21 Bidang: Iklan, Sirkulasi, Sekum &amp; SDM, Akuntansi, Keuangan, Redaksi, Pimpinan, Online, dll.</p>
                             </div>
                         </div>
                         <div class="flex flex-col sm:flex-row items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 gap-3 text-xs">
@@ -220,7 +235,7 @@
                             </div>
                             <div class="flex items-center space-x-2">
                                 <span class="px-2 py-0.5 font-bold bg-blue-100 text-blue-800 rounded">Approved</span>
-                                <span>&rarr; Disetujui Kepala Divisi / Admin</span>
+                                <span>&rarr; Disetujui Manajer Keuangan / Kepala Divisi</span>
                             </div>
                             <div class="flex items-center space-x-2">
                                 <span class="px-2 py-0.5 font-bold bg-emerald-100 text-emerald-800 rounded">Cair</span>
@@ -239,14 +254,16 @@
                                     Setiap rupiah uang masuk dari Faktur Lunas dan Setoran Inkaso, serta uang keluar dari Pencairan Anggaran terakumulasi otomatis ke dalam Saldo Berjalan (Running Balance) yang tidak dapat dimanipulasi.
                                 </p>
                             </div>
-                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                                <a href="{{ route('keuangan.kas.harian') }}" class="px-3.5 py-2 text-xs font-semibold text-white bg-slate-700/80 hover:bg-slate-700 rounded-lg text-center transition">
-                                    Laporan Harian
-                                </a>
-                                <a href="{{ route('keuangan.kas.bulanan') }}" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg text-center transition">
-                                    Laporan Bulanan
-                                </a>
-                            </div>
+                            @if($canKasAlur)
+                                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                    <a href="{{ route('keuangan.kas.harian') }}" class="px-3.5 py-2 text-xs font-semibold text-white bg-slate-700/80 hover:bg-slate-700 rounded-lg text-center transition">
+                                        Laporan Harian
+                                    </a>
+                                    <a href="{{ route('keuangan.kas.bulanan') }}" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg text-center transition">
+                                        Laporan Bulanan
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -47,7 +47,7 @@
                 this.keteranganHasil = ket || '';
                 this.showLaporanModal = true;
             },
-            openAssign(id, noFaktur, customer, piutang, currentPetugasId = '') {
+            openAssign(id, noFaktur, customer, piutang, currentPetugasId = '', currentPetugasNama = '') {
                 this.assignFakturId = id;
                 this.assignFakturNo = noFaktur;
                 this.assignCustomer = customer;
@@ -55,9 +55,14 @@
                 if (!this.assignSelectedIds.includes(id)) {
                     this.assignSelectedIds = [id];
                 }
-                if (currentPetugasId) {
-                    this.assignPetugasId = currentPetugasId;
+                if (currentPetugasId && String(currentPetugasId) !== '0') {
+                    this.isManualPetugas = false;
+                    this.assignPetugasId = String(currentPetugasId);
+                } else if (currentPetugasNama) {
+                    this.isManualPetugas = true;
+                    this.manualPetugasNama = currentPetugasNama;
                 } else if ('{{ $petugasInkaso->first()->id ?? '' }}') {
+                    this.isManualPetugas = false;
                     this.assignPetugasId = '{{ $petugasInkaso->first()->id ?? '' }}';
                 }
                 this.showAssignModal = true;
@@ -729,7 +734,7 @@
                                                         Tugas
                                                     </a>
                                                     <button type="button" 
-                                                            @click.stop="openAssign({{ (int)$faktur->id }}, '{{ addslashes($faktur->no_faktur ?? '') }}', '{{ addslashes($faktur->customer->nama_customer ?? '') }}', {{ (float)($faktur->sisa_piutang ?? 0) }}, '{{ addslashes($faktur->penugasanAktif->petugas_nama ?? '') }}')"
+                                                            @click.stop="openAssign({{ (int)$faktur->id }}, {{ json_encode((string)($faktur->no_faktur ?? '')) }}, {{ json_encode((string)($faktur->customer->nama_customer ?? '')) }}, {{ (float)($faktur->sisa_piutang ?? 0) }}, {{ json_encode((string)($faktur->penugasanAktif->petugas_id ?? '')) }}, {{ json_encode((string)($faktur->penugasanAktif->petugas_nama ?? '')) }})"
                                                             class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] transition cursor-pointer"
                                                             title="Ubah Petugas Penagihan">
                                                         Ubah
@@ -877,14 +882,14 @@
                                         <td class="py-3 px-4 text-center">
                                             <div class="flex items-center justify-center gap-1.5 flex-wrap">
                                                 <button type="button" 
-                                                        @click.stop="openLaporan({{ (int)$tugas->id }}, '{{ addslashes($tugas->no_tugas ?? '') }}', '{{ addslashes($tugas->faktur->no_faktur ?? '') }}', '{{ addslashes($tugas->faktur->customer->nama_customer ?? '') }}', {{ (float)($tugas->faktur->sisa_piutang ?? 0) }}, '{{ addslashes($tugas->petugas_nama ?? '') }}', '{{ $tugas->hasil_kunjungan ?: 'cicilan' }}', '{{ addslashes($tugas->keterangan_hasil ?? '') }}', '{{ $tugas->tanggal_janji_bayar?->format('Y-m-d') ?? '' }}', '{{ $tugas->tanggal_lapor?->format('Y-m-d') ?? '' }}')"
+                                                        @click.stop="openLaporan({{ (int)$tugas->id }}, {{ json_encode((string)($tugas->no_tugas ?? '')) }}, {{ json_encode((string)($tugas->faktur->no_faktur ?? '')) }}, {{ json_encode((string)($tugas->faktur->customer->nama_customer ?? '')) }}, {{ (float)($tugas->faktur->sisa_piutang ?? 0) }}, {{ json_encode((string)($tugas->petugas_nama ?? '')) }}, {{ json_encode((string)($tugas->hasil_kunjungan ?: 'cicilan')) }}, {{ json_encode((string)($tugas->keterangan_hasil ?? '')) }}, {{ json_encode((string)($tugas->tanggal_janji_bayar?->format('Y-m-d') ?? '')) }}, {{ json_encode((string)($tugas->tanggal_lapor?->format('Y-m-d') ?? '')) }})"
                                                         class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] transition cursor-pointer shadow-2xs inline-flex items-center gap-1"
                                                         title="Input Laporan Hasil Kunjungan Lapangan">
                                                     <span class="pointer-events-none"> Lapor Hasil</span>
                                                 </button>
-                                                @if(auth()->user()->hasRole('kasir', 'admin_keuangan', 'administrator'))
+                                                @if(auth()->user()->isManajerKeuangan() || auth()->user()->hasRole('kasir'))
                                                     <button type="button" 
-                                                            @click.stop="openSetoran({{ (int)$tugas->faktur_id }}, {{ (int)$tugas->id }}, '{{ addslashes($tugas->faktur->no_faktur ?? '') }}', '{{ addslashes($tugas->faktur->customer->nama_customer ?? '') }}', {{ (float)($tugas->faktur->sisa_piutang ?? 0) }})"
+                                                            @click.stop="openSetoran({{ (int)$tugas->faktur_id }}, {{ (int)$tugas->id }}, {{ json_encode((string)($tugas->faktur->no_faktur ?? '')) }}, {{ json_encode((string)($tugas->faktur->customer->nama_customer ?? '')) }}, {{ (float)($tugas->faktur->sisa_piutang ?? 0) }})"
                                                             class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition cursor-pointer shadow-2xs inline-flex items-center gap-1"
                                                             title="Input Penerimaan Uang Kas (Kasir)">
                                                         <span class="pointer-events-none">Setor Kas</span>
@@ -1047,14 +1052,14 @@
                                                 Faktur
                                             </a>
                                             <button type="button" 
-                                                    @click.stop="openLaporan({{ (int)$lh->id }}, '{{ addslashes($lh->no_tugas ?? '') }}', '{{ addslashes($lh->faktur->no_faktur ?? '') }}', '{{ addslashes($lh->faktur->customer->nama_customer ?? '') }}', {{ (float)($lh->faktur->sisa_piutang ?? 0) }}, '{{ addslashes($lh->petugas_nama ?? '') }}', '{{ $lh->hasil_kunjungan ?: 'cicilan' }}', '{{ addslashes($lh->keterangan_hasil ?? '') }}', '{{ $lh->tanggal_janji_bayar?->format('Y-m-d') ?? '' }}', '{{ $lh->tanggal_lapor?->format('Y-m-d') ?? '' }}')"
+                                                    @click.stop="openLaporan({{ (int)$lh->id }}, {{ json_encode((string)($lh->no_tugas ?? '')) }}, {{ json_encode((string)($lh->faktur->no_faktur ?? '')) }}, {{ json_encode((string)($lh->faktur->customer->nama_customer ?? '')) }}, {{ (float)($lh->faktur->sisa_piutang ?? 0) }}, {{ json_encode((string)($lh->petugas_nama ?? '')) }}, {{ json_encode((string)($lh->hasil_kunjungan ?: 'cicilan')) }}, {{ json_encode((string)($lh->keterangan_hasil ?? '')) }}, {{ json_encode((string)($lh->tanggal_janji_bayar?->format('Y-m-d') ?? '')) }}, {{ json_encode((string)($lh->tanggal_lapor?->format('Y-m-d') ?? '')) }})"
                                                     class="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-bold transition cursor-pointer"
                                                     title="Update Keterangan Lapangan">
                                                 Edit
                                             </button>
-                                            @if(auth()->user()->hasRole('kasir', 'admin_keuangan', 'administrator'))
+                                            @if(auth()->user()->isManajerKeuangan() || auth()->user()->hasRole('kasir'))
                                                 <button type="button" 
-                                                        @click.stop="openSetoran({{ (int)$lh->faktur_id }}, {{ (int)$lh->id }}, '{{ addslashes($lh->faktur->no_faktur ?? '') }}', '{{ addslashes($lh->faktur->customer->nama_customer ?? '') }}', {{ (float)($lh->faktur->sisa_piutang ?? 0) }})"
+                                                        @click.stop="openSetoran({{ (int)$lh->faktur_id }}, {{ (int)$lh->id }}, {{ json_encode((string)($lh->faktur->no_faktur ?? '')) }}, {{ json_encode((string)($lh->faktur->customer->nama_customer ?? '')) }}, {{ (float)($lh->faktur->sisa_piutang ?? 0) }})"
                                                         class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer shadow-2xs inline-flex items-center gap-1"
                                                         title="Input Penerimaan Uang Kas (Kasir)">
                                                     <span>Input Setoran Kas</span>
@@ -1535,7 +1540,7 @@
             </div>
         </div>
 
-        @if(auth()->user()->hasRole('kasir', 'admin_keuangan', 'administrator'))
+        @if(auth()->user()->isManajerKeuangan() || auth()->user()->hasRole('kasir'))
         <!-- ============================================== -->
         <!-- MODAL 2: FORM INPUT SETORAN INKASO            -->
         <!-- ============================================== -->

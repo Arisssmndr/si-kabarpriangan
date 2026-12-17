@@ -45,6 +45,19 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
+                <span>✓ {{ session('success') }}</span>
+                <button type="button" @click="$el.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 text-sm font-bold">&times;</button>
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between">
+                <span>✕ {{ session('error') }}</span>
+                <button type="button" @click="$el.parentElement.remove()" class="text-rose-500 hover:text-rose-800 text-sm font-bold">&times;</button>
+            </div>
+        @endif
+
         <!-- Tier 2: 4 KPI Summary Cards Standar Divisi Iklan -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -87,6 +100,97 @@
                 </div>
             </div>
         </div>
+
+        @if(isset($siapCairList) && $siapCairList->isNotEmpty())
+            <!-- Antrean Anggaran Disetujui Keuangan (Siap Dicairkan di Kas) -->
+            <div id="panel-siap-cair-kas" class="bg-amber-50/60 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-amber-200/80">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center px-2.5 h-7 rounded-lg bg-amber-400 text-amber-950 text-xs font-black">KAS</span>
+                        <div>
+                            <h2 class="text-sm font-black text-amber-950 uppercase tracking-wider">
+                                Antrean Pengajuan Anggaran Disetujui (Siap Dicairkan di Kas)
+                            </h2>
+                            <p class="text-[11px] text-amber-900/80">
+                                Pengajuan berikut sudah di-ACC Manajer Keuangan dan otomatis masuk ke Kas. Klik <strong>Cairkan &amp; Terbitkan BKK</strong> untuk mencairkan dana dan memotong saldo kas.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-amber-950 border border-amber-500/30">
+                            {{ $siapCairList->count() }} Siap Dicairkan
+                        </span>
+                        <a href="{{ route('kasir.pengeluaran.realisasi-bp') }}"
+                           class="inline-flex items-center px-3 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-950 text-xs font-bold transition">
+                            Buka Meja Kasir (Realisasi BP) &rarr;
+                        </a>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5">
+                    @foreach($siapCairList as $item)
+                        @php
+                            $bpItem = $item->buktiPengeluaran;
+                            $nominalCair = (float) ($item->nominal_disetujui ?: $item->nominal_diajukan);
+                        @endphp
+                        <div class="bg-white border border-amber-200 rounded-xl p-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono text-xs font-black text-slate-900">{{ $item->no_pengajuan }}</span>
+                                    @if($bpItem?->no_bp)
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                                            {{ $bpItem->no_bp }}
+                                        </span>
+                                    @endif
+                                    @if($bpItem?->no_register_anggaran)
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                            {{ $bpItem->no_register_anggaran }}
+                                        </span>
+                                    @endif
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                        {{ $item->nama_divisi }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 font-mono">
+                                        {{ $item->tanggal_pengajuan?->format('d/m/Y') }} &bull; {{ $bpItem?->pemohon ?: ($item->creator->name ?? 'Pemohon') }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-700 leading-snug">
+                                    {{ $item->keterangan }}
+                                    @if($bpItem?->kode_perkiraan)
+                                        <span class="text-[10px] font-mono text-slate-400 ml-1">(COA: {{ $bpItem->kode_perkiraan }})</span>
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                                <div class="text-left lg:text-right">
+                                    <div class="text-[10px] font-bold uppercase text-slate-400">Nominal ACC</div>
+                                    <div class="font-mono text-sm font-black text-blue-950">
+                                        Rp {{ number_format($nominalCair, 0, ',', '.') }}
+                                    </div>
+                                </div>
+
+                                <form id="form-kas-cairkan-{{ $item->id }}" action="{{ route('keuangan.anggaran.cairkan', $item->id) }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="tanggal_cair" value="{{ date('Y-m-d') }}">
+                                    <input type="hidden" name="metode_bayar" value="kas_fisik">
+                                    <button type="button"
+                                            onclick="openKasCairModal({
+                                                formId: 'form-kas-cairkan-{{ $item->id }}',
+                                                noDoc: '{{ $item->no_pengajuan }}{{ $bpItem?->no_bp ? ' / ' . $bpItem->no_bp : '' }}',
+                                                divisi: '{{ addslashes($item->nama_divisi) }}',
+                                                nominalFormatted: 'Rp {{ number_format($nominalCair, 0, ',', '.') }}'
+                                            })"
+                                            class="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 border border-amber-500/30 text-xs font-black transition shadow-2xs cursor-pointer">
+                                        Cairkan &amp; Terbitkan BKK
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         <!-- Tier 3: Toolbar Filter Mutasi Kas Standar Divisi Iklan -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
@@ -217,6 +321,90 @@
                 </div>
             @endif
         </div>
+
+        <!-- Modal Konfirmasi Pencairan BKK dari Buku Kas -->
+        <div id="kas-cair-modal"
+             style="display: none; position: fixed; inset: 0; z-index: 9999; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;"
+             onclick="if(event.target === this) closeKasCairModal()">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg w-full max-w-md overflow-hidden">
+                <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h3 class="text-sm font-black text-amber-950 uppercase tracking-wider">Pencairan Kas &amp; Terbitkan BKK (KO)</h3>
+                    </div>
+                    <button type="button" onclick="closeKasCairModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none cursor-pointer">&times;</button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                        Konfirmasi pencairan dana. Sistem akan otomatis menerbitkan <strong>Bukti Kas Keluar (BKK)</strong> dan memotong saldo Buku Kas secara real-time.
+                    </p>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 font-semibold">No. Dokumen / BP:</span>
+                            <span id="kas-modal-doc" class="font-mono font-bold text-slate-900">-</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 font-semibold">Bidang / Bagian:</span>
+                            <span id="kas-modal-divisi" class="font-bold text-blue-950">-</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1.5 border-t border-slate-200">
+                            <span class="text-slate-500 font-semibold">Nominal Dicairkan:</span>
+                            <span id="kas-modal-nominal" class="font-mono font-black text-blue-700 text-sm">-</span>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Realisasi Kas (BKK)</label>
+                            <input type="date" id="kas-modal-tanggal" value="{{ date('Y-m-d') }}"
+                                   class="w-full rounded-xl border-slate-300 text-xs font-mono font-bold text-slate-900 focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Metode Pengeluaran Kas</label>
+                            <select id="kas-modal-metode"
+                                    class="w-full rounded-xl border-slate-300 text-xs font-bold text-slate-800 focus:border-blue-500 focus:ring-blue-500">
+                                <option value="kas_fisik">Kas Fisik / Kas Tunai Kasir</option>
+                                <option value="transfer_bank">Transfer Rekening Bank</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeKasCairModal()"
+                            class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer">
+                        Batal
+                    </button>
+                    <button type="button" onclick="submitKasCairModal()"
+                            class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border border-amber-500/30 text-xs font-black transition shadow-xs cursor-pointer">
+                        Ya, Cairkan &amp; Terbitkan BKK
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let activeKasCairFormId = null;
+            function openKasCairModal(data) {
+                activeKasCairFormId = data.formId;
+                document.getElementById('kas-modal-doc').textContent = data.noDoc;
+                document.getElementById('kas-modal-divisi').textContent = data.divisi;
+                document.getElementById('kas-modal-nominal').textContent = data.nominalFormatted;
+                document.getElementById('kas-cair-modal').style.display = 'flex';
+            }
+            function closeKasCairModal() {
+                document.getElementById('kas-cair-modal').style.display = 'none';
+                activeKasCairFormId = null;
+            }
+            function submitKasCairModal() {
+                if (!activeKasCairFormId) return;
+                const form = document.getElementById(activeKasCairFormId);
+                if (!form) return;
+                const tgl = form.querySelector('input[name="tanggal_cair"]');
+                const metode = form.querySelector('input[name="metode_bayar"]');
+                if (tgl) tgl.value = document.getElementById('kas-modal-tanggal').value;
+                if (metode) metode.value = document.getElementById('kas-modal-metode').value;
+                form.submit();
+            }
+        </script>
 
     </div>
 </x-app-layout>

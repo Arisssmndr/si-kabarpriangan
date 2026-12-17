@@ -316,7 +316,9 @@
                                         <div x-show="!inlineEditMode">
                                             <span>{{ $c['rab'] > 0 ? 'Rp ' . number_format($c['rab'], 0, ',', '.') : '-' }}</span>
                                             @if(!empty($c['rab_ditetapkan']))
-                                                <span class="block font-sans text-[10px] font-bold text-emerald-700">Ditetapkan Rapat</span>
+                                                <span class="block font-sans text-[10px] font-bold text-emerald-700">✓ Disetujui / Ditetapkan Rapat</span>
+                                            @elseif($c['pengajuan_awal'] > 0)
+                                                <span class="block font-sans text-[10px] font-bold text-amber-700">Menunggu Penetapan / ACC RAB</span>
                                             @endif
                                         </div>
                                         <div x-show="inlineEditMode" x-cloak class="space-y-1">

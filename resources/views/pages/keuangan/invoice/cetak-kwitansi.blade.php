@@ -321,7 +321,7 @@
 
             <!-- 2. TERBILANG -->
             <div class="field-labeled-box box-terbilang">
-                <span class="label-floating" style="background: transparent;">Terbilang</span>
+                <span class="label-floating">Terbilang</span>
                 <div class="val-terbilang">{{ $invoice->terbilang }}</div>
             </div>
 

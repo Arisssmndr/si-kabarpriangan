@@ -44,7 +44,7 @@
                 <a href="{{ route('keuangan.anggaran.tabel.bidang') }}" 
                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 {{ $activeTab === 'bidang' ? 'bg-blue-600 text-white shadow-xs font-extrabold' : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50/50' }}">
                     <span>TABEL BIDANG</span>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold {{ $activeTab === 'bidang' ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-700' }}">17 Bidang</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold {{ $activeTab === 'bidang' ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-700' }}">{{ count($bidangList ?? \App\Models\BuktiPengeluaran::getMaster21Bidang()) }} Bidang</span>
                 </a>
 
                 <!-- Tab 2: Perkiraan Priangan -->
@@ -335,12 +335,12 @@
                                         </td>
                                         <td class="py-4 px-4 text-center">
                                             <div class="inline-flex items-center gap-1">
-                                                <button type="button" 
-                                                        @click="openEdit({{ json_encode($item) }})"
-                                                        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-blue-400 hover:bg-blue-50 text-blue-700 text-[11px] font-bold transition cursor-pointer shadow-2xs">
-                                                    Edit
-                                                </button>
                                                 @if(!empty($item['id']))
+                                                    <button type="button" 
+                                                            @click="openEdit({{ json_encode($item) }})"
+                                                            class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-blue-400 hover:bg-blue-50 text-blue-700 text-[11px] font-bold transition cursor-pointer shadow-2xs">
+                                                        Edit
+                                                    </button>
                                                     <form id="form-del-coa-{{ $item['id'] }}" action="{{ route('keuangan.anggaran.tabel.perkiraan.destroy', $item['id']) }}" method="POST" class="inline">
                                                         @csrf
                                                         @method('DELETE')
@@ -350,6 +350,8 @@
                                                             Hapus
                                                         </button>
                                                     </form>
+                                                @else
+                                                    <span class="text-[10px] text-slate-400 italic">Master Static</span>
                                                 @endif
                                             </div>
                                         </td>

@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online';
+    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,manajer_keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online';
     /**
      * Tampilkan daftar seluruh pengguna & divisi internal dengan filter role & status.
      */
@@ -63,7 +63,7 @@ class UserController extends Controller
             'sirkulasi'      => User::where('role', 'sirkulasi')->count(),
             'faktur'         => User::where('role', 'faktur')->count(),
             'anggaran'       => User::where('role', 'anggaran')->count(),
-            'keuangan'       => User::whereIn('role', ['keuangan', 'admin_keuangan', 'kepala_divisi'])->count(),
+            'keuangan'       => User::whereIn('role', ['keuangan', 'manajer_keuangan', 'admin_keuangan', 'kepala_divisi'])->count(),
             'kasir'          => User::where('role', 'kasir')->count(),
             'petugas_inkaso' => User::whereIn('role', ['petugas_inkaso', 'inkaso'])->count(),
             'billing'        => User::where('role', 'billing')->count(),
@@ -85,8 +85,11 @@ class UserController extends Controller
             'iklan'          => 'Divisi Iklan (Koran, TV, Online)',
             'sirkulasi'      => 'Divisi Sirkulasi (Distribusi & Agen)',
             'faktur'         => 'Divisi Faktur (Penagihan)',
-            'anggaran'       => 'Divisi Anggaran',
-            'keuangan'       => 'Divisi Keuangan',
+            'anggaran'         => 'Divisi Anggaran',
+            'keuangan'         => 'Divisi Keuangan / Manajer Keuangan',
+            'manajer_keuangan' => 'Manajer Keuangan (Kepala Keuangan)',
+            'admin_keuangan'   => 'Admin Keuangan',
+            'kepala_divisi'    => 'Kepala Divisi (Otorisasi Keuangan)',
             'kasir'          => 'Divisi Kasir',
             'petugas_inkaso' => 'Petugas Inkaso (Kolektor Lapangan)',
             'accounting'     => 'Divisi Accounting',
