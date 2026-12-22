@@ -522,7 +522,7 @@
         @endif
 
         <!-- 1. Header Halaman Setoran Iklan (Selaras Header Sirkulasi) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
                 <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
                 <div class="min-w-0">
@@ -530,17 +530,17 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Input Setoran Faktur Iklan
                         </h1>
-                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 shrink-0">
                             Kas Masuk (KI-01)
                         </span>
                     </div>
-                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
                         Input setoran kas faktur iklan &amp; scan QR BSK Inkaso.
                     </p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
                 <button type="button"
                         @click="openManualModal()"
                         class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">

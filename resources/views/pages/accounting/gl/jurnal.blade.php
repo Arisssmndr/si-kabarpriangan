@@ -347,14 +347,14 @@
                             @if($hasDetails)
                                 <tr class="bg-slate-50/40">
                                     <td colspan="9" class="p-3 pl-12">
-                                        <table class="text-xs no-brand-table sub-table" style="width: 1360px; table-layout: fixed;">
+                                        <table class="text-xs no-brand-table sub-table" style="width: 1445px; table-layout: fixed;">
                                             <colgroup>
                                                 <col style="width: 68px;">
                                                 <col style="width: 68px;">
-                                                <col style="width: 155px;">
-                                                <col style="width: 140px;">
+                                                <col style="width: 200px;">
+                                                <col style="width: 190px;">
                                                 <col style="width: 210px;">
-                                                <col style="width: 210px;">
+                                                <col style="width: 200px;">
                                                 <col style="width: 52px;">
                                                 <col style="width: 105px;">
                                                 <col style="width: 105px;">
@@ -387,8 +387,8 @@
                                                     <tr>
                                                         <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $tglEntryFmt }}</td>
                                                         <td class="py-1.5 px-2 font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $tglTrxBaris }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums truncate {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800 font-medium' }}" title="{{ $d->kode_perkiraan }}">{{ $d->kode_perkiraan }}</td>
-                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-700 truncate" title="{{ $d->effective_nomor_bukti }}">{{ $d->effective_nomor_bukti }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums whitespace-nowrap {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800 font-medium' }}">{{ $d->kode_perkiraan }}</td>
+                                                        <td class="py-1.5 px-2 font-mono tabular-nums text-slate-700 whitespace-nowrap">{{ $d->effective_nomor_bukti }}</td>
                                                         <td class="py-1.5 px-2 truncate {{ $isKredit ? 'pl-5 text-slate-500' : 'text-slate-800' }}" title="{{ $d->nama_perkiraan }}">{{ $d->nama_perkiraan }}</td>
                                                         <td class="py-1.5 px-2 truncate {{ $partnerLabel ? 'font-medium text-kp-blue-700' : 'text-slate-400' }}" title="{{ $partnerLabel ?: '-' }}">{{ $partnerLabel ?: '-' }}</td>
                                                         <td class="py-1.5 px-2 text-center font-mono tabular-nums text-slate-600 whitespace-nowrap">{{ $lvlDetail }}</td>

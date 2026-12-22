@@ -10,7 +10,7 @@
                         Data Agen &amp; Sub-Agen
                     </h1>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
-                        Direktori mitra keagenan koran, jatah harian, wilayah drop point, dan saldo piutang.
+                        Direktori mitra keagenan koran, wilayah drop point, dan rute distribusi.
                     </p>
                 </div>
             </div>
@@ -45,7 +45,7 @@
             <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs flex items-center justify-between gap-3 shadow-2xs">
                 <div class="flex items-center gap-2">
                     <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    <span><strong>Mode Baca Divisi Sirkulasi:</strong> Penambahan mitra agen baru, pengubahan tarif, dan plafon piutang dikelola terpusat oleh <strong>Divisi Akuntansi</strong>. Divisi Sirkulasi mengelola Master Rute, Wilayah, dan Klasifikasi.</span>
+                    <span><strong>Mode Baca Divisi Sirkulasi:</strong> Penambahan mitra agen baru dikelola terpusat oleh <strong>Divisi Akuntansi</strong>. Divisi Sirkulasi mengelola Master Rute, Wilayah, dan Klasifikasi.</span>
                 </div>
             </div>
         @endif
@@ -127,8 +127,6 @@
                             <th class="py-3 px-3.5">Wilayah</th>
                             <th class="py-3 px-3.5 text-center">Kode Rute</th>
                             <th class="py-3 px-3.5">Nama Rute Jurusan</th>
-                            <th class="py-3 px-3.5 text-right">Jatah Kirim</th>
-                            <th class="py-3 px-3.5 text-right w-36">Sisa Tagihan</th>
                             <th class="py-3 px-3.5 text-center">Status</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
@@ -179,21 +177,6 @@
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                     {{ $agen->jurusan_nama ?: '-' }}
-                                </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                                    {{ number_format($agen->jatah_default, 0, ',', '.') }} eks
-                                </td>
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    @if($agen->saldo_piutang > 0)
-                                        <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                            <span class="text-slate-400 font-normal select-none">Rp</span>
-                                            <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($agen->saldo_piutang, 0, ',', '.') }}</span>
-                                        </div>
-                                    @else
-                                        <div class="text-right font-mono text-sm text-slate-400 font-normal">
-                                            Rp 0
-                                        </div>
-                                    @endif
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
                                     @if($agen->status === 'aktif')
@@ -303,7 +286,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="14" class="py-12 text-center text-slate-500 font-normal">
+                                <td colspan="12" class="py-12 text-center text-slate-500 font-normal">
                                     Tidak ada data agen yang sesuai dengan kriteria pencarian.
                                 </td>
                             </tr>
@@ -360,10 +343,6 @@
                             <div class="font-semibold text-slate-800" id="detailJurusan">-</div>
                         </div>
                         <div>
-                            <span class="text-slate-500 text-xs">Jatah Default Harian:</span>
-                            <div class="font-bold text-kp-blue-700 font-mono" id="detailJatah">0 eks</div>
-                        </div>
-                        <div>
                             <span class="text-slate-500 text-xs">Kontak / WhatsApp:</span>
                             <div class="font-mono text-slate-700" id="detailTelepon">-</div>
                         </div>
@@ -373,11 +352,6 @@
                 <div class="border border-slate-100 rounded-xl p-3.5 space-y-1.5">
                     <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Alamat Kios / Lokasi</h4>
                     <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100" id="detailAlamat">-</p>
-                </div>
-
-                <div class="border border-slate-100 rounded-xl p-3.5 bg-slate-50/50 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Saldo Piutang Saat Ini</span>
-                    <span class="text-base font-bold text-kp-blue-700 font-mono" id="detailPiutang">Rp 0</span>
                 </div>
             </div>
 
@@ -403,8 +377,8 @@
                     @csrf
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Kode Agen (4 Digit)</label>
-                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" placeholder="Otomatis: {{ $nextKodeAgen ?? '0001' }}" class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono tabular-nums">
+                            <label class="block font-semibold text-slate-700 mb-1">Kode Agen (Otomatis)</label>
+                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" placeholder="Otomatis: {{ $nextKodeAgen ?? 'AGN260001' }}" class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono tabular-nums">
                         </div>
                         <div>
                             <label class="block font-semibold text-slate-700 mb-1">Jenis Agen</label>
@@ -444,15 +418,9 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Jatah Default (Eks)</label>
-                            <input type="number" name="jatah_default" value="100" min="1" required class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
-                        </div>
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon</label>
-                            <input type="text" name="telepon" placeholder="08..." class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
-                        </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon</label>
+                        <input type="text" name="telepon" placeholder="08..." class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -523,15 +491,9 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">Jatah Default (Eks)</label>
-                            <input type="number" name="jatah_default" id="edit_jatah_default" min="0" required class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
-                        </div>
-                        <div>
-                            <label class="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon</label>
-                            <input type="text" name="telepon" id="edit_telepon" class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
-                        </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">No. Kontak / Telepon</label>
+                        <input type="text" name="telepon" id="edit_telepon" class="w-full h-10 px-3 text-sm rounded-xl border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600">
                     </div>
 
                     <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -550,7 +512,7 @@
     <script>
         function openDetailModal(agen) {
             document.getElementById('detailNamaAgen').innerText = agen.nama_agen || '-';
-            document.getElementById('detailKodeAgen').innerText = (agen.kode_agen || '-') + (agen.induk_agen && agen.induk_agen !== '-' ? ' • Induk: ' + agen.induk_agen : '');
+            document.getElementById('detailKodeAgen').innerText = agen.kode_agen || '-';
 
             let jenisLabel = '11 - Agen Besar';
             if (agen.kategori === '99') jenisLabel = '99 - Sub Agen';
@@ -561,10 +523,8 @@
             document.getElementById('detailTglDaftar').innerText = agen.tanggal_daftar || '-';
             document.getElementById('detailWilayah').innerText = (agen.wilayah_kode ? agen.wilayah_kode + ' - ' : '') + (agen.wilayah_nama || '-');
             document.getElementById('detailJurusan').innerText = (agen.jurusan_kode ? 'Drop Point #' + agen.jurusan_kode + ' - ' : '') + (agen.jurusan_nama || '-');
-            document.getElementById('detailJatah').innerText = new Intl.NumberFormat('id-ID').format(agen.jatah_default || 0) + ' eks';
             document.getElementById('detailTelepon').innerText = agen.telepon || '-';
             document.getElementById('detailAlamat').innerText = agen.alamat || '-';
-            document.getElementById('detailPiutang').innerText = 'Rp ' + new Intl.NumberFormat('id-ID').format(agen.saldo_piutang || 0);
 
             document.getElementById('modalDetailAgen').classList.remove('hidden');
         }
@@ -583,7 +543,6 @@
             document.getElementById('edit_alamat').value = agen.alamat || '';
             document.getElementById('edit_wilayah_kode').value = agen.wilayah_kode || '';
             document.getElementById('edit_jurusan_kode').value = agen.jurusan_kode || '';
-            document.getElementById('edit_jatah_default').value = agen.jatah_default ?? 0;
             document.getElementById('edit_telepon').value = agen.telepon && agen.telepon !== '-' ? agen.telepon : '';
             document.getElementById('modalEditAgen').classList.remove('hidden');
         }

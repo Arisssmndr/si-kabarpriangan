@@ -145,11 +145,11 @@
                                                 <span>Surat Jalan Armada</span>
                                             </a>
 
-                                            <a href="{{ route('sirkulasi.jatah.hitung') }}"
+                                            <a href="{{ route('sirkulasi.cetak.pemasaran', ['tab' => 'rekap-jurusan']) }}"
                                                @click="open = false"
                                                class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition">
                                                 <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                                                <span>Kalkulasi Jatah</span>
+                                                <span>Rekap per Jurusan</span>
                                             </a>
                                         </div>
                                     </div>

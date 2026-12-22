@@ -1,5 +1,20 @@
 <x-app-layout>
-    <div class="space-y-5">
+    <div class="space-y-5"
+         x-data="{
+            confirmOpen: false,
+            confirmUrl: '',
+            confirmLabel: '',
+            askNavigate(url, label) {
+                this.confirmUrl = url;
+                this.confirmLabel = label;
+                this.confirmOpen = true;
+            },
+            proceedNavigate() {
+                if (this.confirmUrl) {
+                    window.location.href = this.confirmUrl;
+                }
+            }
+         }">
 
         <!-- Header Halaman -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -19,14 +34,17 @@
 
             <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
                 <a href="{{ route('accounting.sirkulasi.buka-data') }}"
+                   @click.prevent="askNavigate($el.href, 'Buka Kunci Sirkulasi')"
                    class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs transition">
                     <span>Buka Kunci Sirkulasi</span>
                 </a>
                 <a href="{{ route('accounting.iklan.buka-data') }}"
+                   @click.prevent="askNavigate($el.href, 'Buka Kunci Iklan')"
                    class="inline-flex items-center gap-1.5 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition">
                     <span>Buka Kunci Iklan</span>
                 </a>
                 <a href="{{ route('kasir.utilitas.buka-kas') }}"
+                   @click.prevent="askNavigate($el.href, 'Kelola Kasir')"
                    class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs transition">
                     <span>Kelola Kasir</span>
                 </a>
@@ -211,6 +229,11 @@
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center">
                                     <div class="inline-flex items-center gap-1.5">
+                                        <button type="button"
+                                                onclick="showMemoHistoryDetail('{{ addslashes($m->nomor_memo) }}', '{{ $isSrk ? 'Sirkulasi' : ($isKasir ? 'Kasir' : 'Iklan') }}', '{{ $m->tanggal_target ? \Carbon\Carbon::parse($m->tanggal_target)->translatedFormat('d M Y') : '-' }}', '{{ addslashes($m->diketahui_oleh ?: ($m->nama_pemasang ?: ($m->dibukaOleh->name ?? '-'))) }}', '{{ addslashes($m->alasan ?? '-') }}', '{{ $isApproved ? 'Disetujui' : ($isRejected ? 'Ditolak' : 'Menunggu') }}', '{{ addslashes($m->catatan_akuntansi ?? '-') }}')"
+                                                class="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-kp-blue-50 hover:text-kp-blue-700 text-slate-700 text-xs font-semibold shadow-2xs transition cursor-pointer" title="Lihat Detail Memo">
+                                            <span>Detail</span>
+                                        </button>
                                         <a href="{{ route('accounting.memo.cetak', $m->id) }}" target="_blank"
                                            class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Cetak Memo">
                                             <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -248,5 +271,52 @@
             @endif
         </div>
 
+        <!-- Modal Konfirmasi Buka Halaman -->
+        <div x-show="confirmOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" @keydown.escape.window="confirmOpen = false">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="confirmOpen = false"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div class="relative w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 p-6">
+                    <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-slate-900">Konfirmasi Buka Halaman</h3>
+                        <button type="button" @click="confirmOpen = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+                    </div>
+                    <p class="text-sm text-slate-700 mt-4">
+                        Anda yakin ingin membuka halaman <strong x-text="confirmLabel"></strong>?
+                    </p>
+                    <div class="mt-5 flex items-center justify-end gap-2.5">
+                        <button type="button" @click="confirmOpen = false"
+                                class="h-9 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition">
+                            Batal
+                        </button>
+                        <button type="button" @click="proceedNavigate()"
+                                class="h-9 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition">
+                            Ya, Buka
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </x-app-layout>
+
+@push('scripts')
+<script>
+    function showMemoHistoryDetail(nomorMemo, divisi, target, pemohon, alasan, status, catatan) {
+        Swal.fire({
+            title: `<span class="text-base font-bold text-slate-900">${nomorMemo}</span>`,
+            html: `
+                <div class="text-left text-xs space-y-2 mt-2">
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Divisi / Pemohon:</span><span class="font-semibold text-slate-800">${divisi} &bull; ${pemohon}</span></div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Target Tanggal:</span><span class="font-semibold text-slate-800">${target}</span></div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Status:</span><span class="font-bold text-kp-blue-700">${status}</span></div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Alasan Pengajuan:</span><span class="text-slate-700">${alasan}</span></div>
+                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Catatan Akuntansi:</span><span class="text-slate-700">${catatan || '-'}</span></div>
+                </div>
+            `,
+            confirmButtonText: 'Tutup',
+            confirmButtonColor: '#0A72AC',
+        });
+    }
+</script>
+@endpush

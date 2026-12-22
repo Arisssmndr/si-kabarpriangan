@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Sirkulasi;
 
 use App\Http\Controllers\Controller;
+use App\Models\SirkulasiJatahHarian;
 use App\Services\SirkulasiDataService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class JatahCopyController extends Controller
 {
@@ -40,9 +42,10 @@ class JatahCopyController extends Controller
         $copiedMeta = Cache::get('jatah_meta_' . $targetTanggal, []);
 
         $cfg = $this->sirkulasi->getConfig();
-        $hargaEceran = $cfg['harga_eceran'];
+        $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
+        $hargaLangganan = (int) ($cfg['harga_langganan'] ?? 3000);
 
-        $matrixJatah = $daftarAgen->map(function ($agen) use ($copiedMap, $hargaEceran) {
+        $matrixJatah = $daftarAgen->map(function ($agen) use ($copiedMap, $hargaEceran, $hargaLangganan) {
             $row = $copiedMap[$agen->id] ?? null;
             if (!$row) {
                 return null;
@@ -52,8 +55,7 @@ class JatahCopyController extends Controller
             $konsinyasi = (int) ($row['konsinyasi'] ?? 0);
             $gratis = (int) ($row['gratis'] ?? 0);
             $pengenalan = (int) ($row['pengenalan'] ?? 0);
-            $insidentil = (int) ($row['insidentil'] ?? 0);
-            $totalJatah = $langganan + $konsinyasi + $gratis + $pengenalan + $insidentil;
+            $totalJatah = $langganan + $konsinyasi + $gratis + $pengenalan;
 
             return (object)[
                 'agen_id'        => $agen->id,
@@ -67,24 +69,25 @@ class JatahCopyController extends Controller
                 'konsinyasi'     => $konsinyasi,
                 'gratis'         => $gratis,
                 'pengenalan'     => $pengenalan,
-                'insidentil'     => $insidentil,
                 'total_jatah'    => $totalJatah,
-                'estimasi_omset' => $konsinyasi * $hargaEceran,
+                'estimasi_omset' => ($langganan * $hargaLangganan) + ($konsinyasi * $hargaEceran),
                 'status_pola'    => 'Tersalin',
             ];
         })->filter()->values();
 
         $hasCopied = $matrixJatah->isNotEmpty();
         $uncopiedCount = $daftarAgen->filter(fn($agen) => !isset($copiedMap[$agen->id]))->count();
-        $isFullyCopied = $daftarAgen->isNotEmpty() && $uncopiedCount === 0;
 
         $totalLangganan = $matrixJatah->sum('langganan');
         $totalKonsinyasi = $matrixJatah->sum('konsinyasi');
         $totalGratis = $matrixJatah->sum('gratis');
         $totalPengenalan = $matrixJatah->sum('pengenalan');
-        $totalInsidentil = $matrixJatah->sum('insidentil');
         $grandTotalJatah = $matrixJatah->sum('total_jatah');
         $grandTotalOmset = $matrixJatah->sum('estimasi_omset');
+
+        $isFullyCopied = $daftarAgen->isNotEmpty() && $uncopiedCount === 0 && $grandTotalJatah > 0;
+        $sumberHasData = $this->hasNonZeroJatahMap(SirkulasiDataService::getJatahHarianMap($sumberTanggal));
+        $latestSourceDate = $this->findLatestSourceDate($targetTanggal);
 
         return view('pages.sirkulasi.jatah.copy', compact(
             'today',
@@ -97,6 +100,8 @@ class JatahCopyController extends Controller
             'hasCopied',
             'isFullyCopied',
             'uncopiedCount',
+            'sumberHasData',
+            'latestSourceDate',
             'copiedMeta',
             'isTargetLocked',
             'targetLockReason',
@@ -105,7 +110,6 @@ class JatahCopyController extends Controller
             'totalKonsinyasi',
             'totalGratis',
             'totalPengenalan',
-            'totalInsidentil',
             'grandTotalJatah',
             'grandTotalOmset'
         ));
@@ -116,19 +120,11 @@ class JatahCopyController extends Controller
      */
     public function process(Request $request)
     {
-        $today = Carbon::today();
         $sumberTanggal = $request->input('sumber_tanggal', Carbon::today()->toDateString());
         $targetTanggal = $request->input('target_tanggal', Carbon::tomorrow()->toDateString());
         $jurusan = $request->input('jurusan', 'all');
         $action = $request->input('action_type', 'stay_and_print');
-
-        if ($sumberTanggal === $targetTanggal) {
-            return redirect()->route('sirkulasi.jatah.copy', [
-                'sumber_tanggal' => $sumberTanggal,
-                'target_tanggal' => $targetTanggal,
-                'jurusan'        => $jurusan,
-            ])->with('error', 'Tanggal asal dan tanggal tujuan tidak boleh sama.');
-        }
+        $autoLatest = $request->boolean('auto_latest');
 
         $targetLockReason = $this->sirkulasi->getLockReasonTanggalJatah($targetTanggal);
         if ($targetLockReason !== null) {
@@ -139,15 +135,38 @@ class JatahCopyController extends Controller
             ])->with('error', "Salin ditolak: {$targetLockReason} Data oplah tanggal tujuan sudah di-cutoff dan tidak dapat diubah.");
         }
 
-        $sumberCarbon = Carbon::parse($sumberTanggal);
-        $sumberSavedMap = SirkulasiDataService::getJatahHarianMap($sumberTanggal);
+        $latestSourceDate = $this->findLatestSourceDate($targetTanggal);
+        if ($autoLatest) {
+            if (!$latestSourceDate) {
+                return redirect()->route('sirkulasi.jatah.copy', [
+                    'sumber_tanggal' => $sumberTanggal,
+                    'target_tanggal' => $targetTanggal,
+                    'jurusan'        => $jurusan,
+                ])->with('error', "Tidak ditemukan data oplah pada tanggal-tanggal sebelum {$targetTanggal}. Silakan isi terlebih dahulu melalui menu Input Oplah Harian.");
+            }
+            $sumberTanggal = $latestSourceDate;
+        }
 
-        if ($sumberCarbon->gt($today) && empty($sumberSavedMap)) {
+        if ($sumberTanggal === $targetTanggal) {
             return redirect()->route('sirkulasi.jatah.copy', [
                 'sumber_tanggal' => $sumberTanggal,
                 'target_tanggal' => $targetTanggal,
                 'jurusan'        => $jurusan,
-            ])->with('error', "Data jatah tanggal {$sumberTanggal} masih kosong.");
+            ])->with('error', 'Tanggal asal dan tanggal tujuan tidak boleh sama.');
+        }
+
+        $sumberSavedMap = SirkulasiDataService::getJatahHarianMap($sumberTanggal);
+        if (empty($sumberSavedMap) || !$this->hasNonZeroJatahMap($sumberSavedMap)) {
+            $sumberFmt = Carbon::parse($sumberTanggal)->format('d/m/Y');
+            $hint = $latestSourceDate
+                ? ' Data terbaru tersedia pada ' . Carbon::parse($latestSourceDate)->format('d/m/Y') . ' — gunakan tombol "Salin Terbaru" di atas.'
+                : ' Silakan pilih tanggal lain yang sudah memiliki data oplah.';
+
+            return redirect()->route('sirkulasi.jatah.copy', [
+                'sumber_tanggal' => $sumberTanggal,
+                'target_tanggal' => $targetTanggal,
+                'jurusan'        => $jurusan,
+            ])->with('error', "Data oplah tanggal {$sumberFmt} tidak ditemukan atau masih kosong.{$hint}");
         }
 
         $daftarAgen = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif');
@@ -156,33 +175,33 @@ class JatahCopyController extends Controller
         }
 
         $targetSavedMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
-        $agenBelumDisalin = $daftarAgen->filter(fn($agen) => !isset($targetSavedMap[$agen->id]));
-        if ($agenBelumDisalin->isEmpty()) {
+        $targetHasRealData = $this->hasNonZeroJatahMap($targetSavedMap);
+
+        $agenToCopy = $targetHasRealData
+            ? $daftarAgen->filter(fn($agen) => !isset($targetSavedMap[$agen->id]))
+            : $daftarAgen;
+
+        if ($agenToCopy->isEmpty()) {
             return redirect()->route('sirkulasi.jatah.copy', [
                 'sumber_tanggal' => $sumberTanggal,
                 'target_tanggal' => $targetTanggal,
                 'jurusan'        => $jurusan,
-            ])->with('error', "Data jatah untuk tanggal {$targetTanggal} sudah tersedia. Gunakan menu Edit Data Penjualan Koran untuk mengubah alokasi agen tanpa menimpa data yang sudah diedit.");
+            ])->with('error', "Data jatah untuk tanggal {$targetTanggal} sudah tersedia. Gunakan menu Input Oplah Harian untuk mengubah alokasi agen.");
         }
 
-        $cfg = $this->sirkulasi->getConfig();
-        $pctL = $cfg['pct_langganan'];
-        $pctK = $cfg['pct_konsinyasi'];
-        $pctG = $cfg['pct_gratis'];
         $copiedCount = 0;
 
-        foreach ($agenBelumDisalin as $agen) {
+        foreach ($agenToCopy as $agen) {
             $src = $sumberSavedMap[$agen->id] ?? null;
-            if ($sumberCarbon->gt($today) && !$src) {
+            if (!is_array($src)) {
                 continue;
             }
 
             $targetSavedMap[$agen->id] = [
-                'langganan'  => isset($src['langganan']) ? (int) $src['langganan'] : (int) ($agen->jatah_default * $pctL),
-                'konsinyasi' => isset($src['konsinyasi']) ? (int) $src['konsinyasi'] : (int) ($agen->jatah_default * $pctK),
-                'gratis'     => isset($src['gratis']) ? (int) $src['gratis'] : (int) ($agen->jatah_default * $pctG),
-                'pengenalan' => isset($src['pengenalan']) ? (int) $src['pengenalan'] : 0,
-                'insidentil' => isset($src['insidentil']) ? (int) $src['insidentil'] : 0,
+                'langganan'  => (int) ($src['langganan'] ?? 0),
+                'konsinyasi' => (int) ($src['konsinyasi'] ?? 0),
+                'gratis'     => (int) ($src['gratis'] ?? 0),
+                'pengenalan' => (int) ($src['pengenalan'] ?? 0),
             ];
             $copiedCount++;
         }
@@ -192,7 +211,7 @@ class JatahCopyController extends Controller
                 'sumber_tanggal' => $sumberTanggal,
                 'target_tanggal' => $targetTanggal,
                 'jurusan'        => $jurusan,
-            ])->with('error', "Data jatah tanggal {$sumberTanggal} masih kosong.");
+            ])->with('error', "Data jatah tanggal {$sumberTanggal} tidak memiliki alokasi agen untuk rute yang dipilih.");
         }
 
         SirkulasiDataService::saveJatahHarianMap($targetTanggal, $targetSavedMap, auth()->id());
@@ -212,5 +231,36 @@ class JatahCopyController extends Controller
             'target_tanggal' => $targetTanggal,
             'jurusan'        => $jurusan,
         ])->with('success', "Data jatah berhasil disalin dari {$sumberTanggal} ke {$targetTanggal} ({$copiedCount} agen).");
+    }
+
+    protected function hasNonZeroJatahMap(array $map): bool
+    {
+        foreach ($map as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $sum = (int) ($row['langganan'] ?? 0)
+                + (int) ($row['konsinyasi'] ?? 0)
+                + (int) ($row['pengenalan'] ?? 0)
+                + (int) ($row['gratis'] ?? 0);
+            if ($sum > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function findLatestSourceDate(string $beforeDate): ?string
+    {
+        if (!Schema::hasTable('sirkulasi_jatah_harians')) {
+            return null;
+        }
+
+        $latest = SirkulasiJatahHarian::whereDate('tanggal', '<', $beforeDate)
+            ->whereRaw('(langganan + konsinyasi + pengenalan + gratis) > 0')
+            ->max('tanggal');
+
+        return $latest ? Carbon::parse($latest)->toDateString() : null;
     }
 }

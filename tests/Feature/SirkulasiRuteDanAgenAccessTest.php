@@ -39,10 +39,115 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
         $response = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.penjualan'));
 
         $response->assertStatus(200);
-        $response->assertSee('Laporan Penjualan Sirkulasi');
+        $response->assertSee('Laporan Penjualan Koran (Eksemplar)');
         $response->assertDontSee('Barcode QR');
         $response->assertDontSee('showQrModal');
         $response->assertDontSee('qr-svg');
+        $response->assertDontSee('Sisa Piutang');
+
+        $printResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.penjualan.print'));
+        $printResp->assertStatus(200);
+        $printResp->assertSee('LAPORAN PENJUALAN KORAN BULANAN HU. KABAR PRIANGAN');
+        $printResp->assertSee('YANA SUPRIATNA');
+        $printResp->assertSee('MOCH. AI NURDIN');
+    }
+
+    public function test_sirkulasi_dashboard_renders_status_200(): void
+    {
+        Agen::create([
+            'kode_agen' => 'AGN260001',
+            'nama_agen' => 'Agen Dashboard Test',
+            'kategori'  => '11',
+            'wilayah'   => 'Kota Tasikmalaya',
+            'rute_kode' => '01',
+            'status'    => 'aktif',
+        ]);
+
+        $this->actingAs($this->userSirkulasi)
+            ->get(route('sirkulasi.dashboard'))
+            ->assertStatus(200);
+    }
+
+    public function test_jam_cutoff_supports_midnight_00_00_flexibly(): void
+    {
+        $this->assertFalse(\App\Models\SistemConfig::hasTimePassed('00:00', '09:00'));
+        $this->assertFalse(\App\Models\SistemConfig::hasTimePassed('00:00', '23:59'));
+        $this->assertFalse(\App\Models\SistemConfig::hasTimePassed('23:30', '23:00'));
+        $this->assertTrue(\App\Models\SistemConfig::hasTimePassed('17:00', '17:01'));
+
+        $this->actingAs($this->userSirkulasi)
+            ->get(route('sirkulasi.pengaturan.index'))
+            ->assertStatus(200)
+            ->assertDontSee('Preset Cepat');
+    }
+
+    public function test_tutup_buku_harian_uses_real_database_oplah_instead_of_hardcoded_numbers(): void
+    {
+        $agen = Agen::create([
+            'kode_agen' => 'AGN260001',
+            'nama_agen' => 'Agen Tutup Real Test',
+            'kategori'  => '11',
+            'wilayah'   => 'Kota Tasikmalaya',
+            'rute_kode' => '01',
+            'status'    => 'aktif',
+        ]);
+
+        \App\Services\SirkulasiDataService::saveJatahHarianMap('2027-03-05', [
+            $agen->id => ['langganan' => 50, 'konsinyasi' => 30, 'gratis' => 6, 'pengenalan' => 5],
+        ]);
+
+        $resp = $this->actingAs($this->userSirkulasi)
+            ->get(route('sirkulasi.jatah.tutup', ['mode' => 'semua', 'tanggal' => '2027-03-05', 'bulan' => '2027-03']));
+        $resp->assertStatus(200);
+        $resp->assertSee('91 eks');
+        $resp->assertDontSee('12.500 eks');
+        $resp->assertDontSee('185.000 eks');
+    }
+
+    public function test_salin_oplah_harian_rejects_empty_source_and_auto_latest_picks_most_recent_non_empty_date(): void
+    {
+        Cache::forget('locked_harian_2027-02-22');
+        Cache::forget('jatah_harian_2027-02-21');
+        Cache::forget('jatah_harian_2027-02-22');
+
+        $agen = Agen::create([
+            'kode_agen' => 'AGN260001',
+            'nama_agen' => 'Agen Copy Test',
+            'kategori'  => '11',
+            'wilayah'   => 'Kota Tasikmalaya',
+            'rute_kode' => '01',
+            'status'    => 'aktif',
+        ]);
+
+        \App\Services\SirkulasiDataService::saveJatahHarianMap('2027-02-19', [
+            $agen->id => ['langganan' => 10, 'konsinyasi' => 5, 'gratis' => 1, 'pengenalan' => 0],
+        ]);
+        \App\Services\SirkulasiDataService::saveJatahHarianMap('2027-02-20', [
+            $agen->id => ['langganan' => 25, 'konsinyasi' => 15, 'gratis' => 2, 'pengenalan' => 0],
+        ]);
+
+        // 1. Tanggal 21 kosong -> salin manual 21 ke 22 harus ditolak
+        $this->actingAs($this->userSirkulasi)->post(route('sirkulasi.jatah.copy.process'), [
+            'sumber_tanggal' => '2027-02-21',
+            'target_tanggal' => '2027-02-22',
+            'jurusan'        => 'all',
+        ])->assertSessionHas('error');
+
+        $this->assertEmpty(\App\Services\SirkulasiDataService::getJatahHarianMap('2027-02-22'));
+
+        // 2. Salin Terbaru (auto_latest=1) ke 22 harus otomatis ambil dari 20 (bukan 19)
+        $resp = $this->actingAs($this->userSirkulasi)->post(route('sirkulasi.jatah.copy.process'), [
+            'auto_latest'    => '1',
+            'target_tanggal' => '2027-02-22',
+            'jurusan'        => 'all',
+        ]);
+        $this->assertNull(session('error'), (string) session('error'));
+        $resp->assertSessionHas('success');
+
+        $copied = \App\Services\SirkulasiDataService::getJatahHarianMap('2027-02-22');
+        $this->assertSame(25, $copied[$agen->id]['langganan']);
+        $this->assertSame(15, $copied[$agen->id]['konsinyasi']);
+        $this->assertSame(2, $copied[$agen->id]['gratis']);
     }
 
     public function test_sirkulasi_can_manage_master_rute()
@@ -127,9 +232,6 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'jurusan_kode'   => '01',
             'alamat'         => 'Jl. Dr. Sukardjo No. 45 Tasikmalaya',
             'telepon'        => '081234567890',
-            'jatah_default'  => 250,
-            'plafon_piutang' => 10000000,
-            'induk_agen'     => 'Haji Ahmad',
         ]);
 
         $storeResponse->assertRedirect(route('accounting.sirkulasi.agen'));
@@ -137,7 +239,6 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'kode_agen'     => 'AG-11-999',
             'nama_agen'     => 'Agen Baru Akuntansi',
             'kategori'      => '11',
-            'jatah_default' => 250,
         ]);
 
         $agen = Agen::where('kode_agen', 'AG-11-999')->first();
@@ -150,16 +251,12 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'jurusan_kode'   => '01',
             'alamat'         => 'Jl. Baru No. 100',
             'telepon'        => '081234567899',
-            'jatah_default'  => 300,
-            'plafon_piutang' => 15000000,
-            'induk_agen'     => 'Haji Ahmad Edit',
         ]);
 
         $updateResponse->assertRedirect(route('accounting.sirkulasi.agen'));
         $this->assertDatabaseHas('agens', [
             'kode_agen'     => 'AG-11-999',
             'nama_agen'     => 'Agen Akuntansi Sukses',
-            'jatah_default' => 300,
         ]);
 
         // 4. Akuntansi can toggle status
@@ -180,8 +277,6 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'kategori'       => '11',
             'rute_kode'      => '01',
             'wilayah'        => 'Tasikmalaya',
-            'jatah_default'  => 100,
-            'plafon_piutang' => 10000000,
             'saldo_piutang'  => 500000,
             'status'         => 'aktif',
         ]);
@@ -192,8 +287,6 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'kategori'       => '11',
             'rute_kode'      => '02',
             'wilayah'        => 'Garut',
-            'jatah_default'  => 80,
-            'plafon_piutang' => 10000000,
             'saldo_piutang'  => 0,
             'status'         => 'aktif',
         ]);
@@ -238,12 +331,12 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
         ]);
 
         $tabs = [
+            'distribusi-harian',
+            'rekap-harian',
             'agen-besar',
             'sub-agen',
             'rekap-terbit-bulan',
-            'rekap-wilayah',
             'rekap-jurusan',
-            'penerimaan-koran',
             'oplah-tahun',
             'rekap-bln-wilayah',
         ];
@@ -255,8 +348,8 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
                 'tanggal'      => $tglTarget,
             ]));
             $resp->assertStatus(200);
-            $resp->assertSee('Mode Periode:');
             $resp->assertSee('Cetak Laporan Pemasaran');
+            $resp->assertDontSee('Distribusi Koran');
         }
 
         // Verifikasi filter wilayah + pencarian + harian bekerja sekaligus pada tampilan & print
@@ -272,19 +365,27 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
         $filteredResp->assertSee('125 eks'); // 70+40+10+5 dari cache harian
         $filteredResp->assertDontSee('Agen Intan Garut');
 
-        // Verifikasi tab Penerimaan Koran terhubung ke SirkulasiFakturBulanan
-        $penerimaanResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran', [
-            'tab'          => 'penerimaan-koran',
-            'mode_periode' => 'bulanan',
-            'bulan'        => 11,
-            'tahun'        => 2026,
-            'status_bayar' => 'lunas',
+        // Verifikasi judul print Distribusi & Rekapitulasi dinamis sesuai mode_periode
+        $rekapMingguanPrint = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran.print', [
+            'tab'          => 'rekap-harian',
+            'mode_periode' => 'mingguan',
+            'tanggal'      => $tglTarget,
         ]));
-        $penerimaanResp->assertStatus(200);
-        $penerimaanResp->assertSee('FAK-SRK-202611-771');
-        $penerimaanResp->assertSee('Rp 8.358.000');
+        $rekapMingguanPrint->assertStatus(200);
+        $rekapMingguanPrint->assertSee('LAPORAN REKAPITULASI MINGGUAN DISTRIBUSI AGEN BESAR/LANGSUNG HU. KABAR PRIANGAN');
 
-        // Verifikasi halaman Cetak Fleksibel mencetak strictly sesuai filter aktif
+        // Verifikasi cetak rekap harian continuous form dot matrix
+        $rekapPrintResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran.print', [
+            'tab'          => 'rekap-harian',
+            'mode_periode' => 'harian',
+            'tanggal'      => $tglTarget,
+        ]));
+        $rekapPrintResp->assertStatus(200);
+        $rekapPrintResp->assertSee('LAPORAN REKAPITULASI HARIAN DISTRIBUSI AGEN BESAR/LANGSUNG HU. KABAR PRIANGAN');
+        $rekapPrintResp->assertSee('YANA SUPRIATNA');
+        $rekapPrintResp->assertSee('MOCH. AI NURDIN');
+
+        // Verifikasi halaman Cetak Fleksibel mencetak strictly sesuai filter aktif dengan format dot-matrix
         $printResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran.print', [
             'tab'          => 'agen-besar',
             'mode_periode' => 'custom',
@@ -295,55 +396,75 @@ class SirkulasiRuteDanAgenAccessTest extends TestCase
             'q'            => 'Priangan Tasik',
         ]));
         $printResp->assertStatus(200);
-        $printResp->assertSee('LAPORAN AGEN BESAR');
+        $printResp->assertSee('LAPORAN DISTRIBUSI AGEN BESAR HU. KABAR PRIANGAN');
         $printResp->assertSee('Agen Priangan Tasik');
         $printResp->assertDontSee('Agen Intan Garut');
         $printResp->assertSee('125 eks');
+        $printResp->assertSee('YANA SUPRIATNA');
+
+        // Verifikasi sinkronisasi default mode_periode per tab & tampilan web bersih tanpa blok TTD
+        $webRekapResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran', [
+            'tab' => 'rekap-harian',
+        ]));
+        $webRekapResp->assertStatus(200);
+        $webRekapResp->assertSee("mode: 'harian'", false);
+        $webRekapResp->assertDontSee('YANA SUPRIATNA');
+        $webRekapResp->assertDontSee('MOCH. AI NURDIN');
+
+        $webOplahResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran', [
+            'tab' => 'oplah-tahun',
+        ]));
+        $webOplahResp->assertStatus(200);
+        $webOplahResp->assertSee("mode: 'tahunan'", false);
+
+        $printBlnWilResp = $this->actingAs($this->userSirkulasi)->get(route('sirkulasi.cetak.pemasaran.print', [
+            'tab' => 'rekap-bln-wilayah',
+        ]));
+        $printBlnWilResp->assertStatus(200);
+        $printBlnWilResp->assertSee('LAPORAN BULANAN PER WILAYAH HU. KABAR PRIANGAN');
+        $printBlnWilResp->assertSee('YANA SUPRIATNA');
     }
 
     public function test_auto_kode_agen_generates_sequential_four_digits_from_0001(): void
     {
-        // Agen yang ada di DatabaseSeeder memakai format AG-..., jadi auto-number 4 digit mulai dari 0001
+        $yy = now('Asia/Jakarta')->format('y');
         $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
             'kode_agen'     => '',
             'nama_agen'     => 'Agen Urut Pertama',
             'kategori'      => '11',
             'wilayah_kode'  => '01',
             'jurusan_kode'  => '01',
-            'jatah_default' => 100,
         ])->assertRedirect(route('accounting.sirkulasi.agen'));
 
         $this->assertDatabaseHas('agens', [
-            'kode_agen' => '0001',
+            'kode_agen' => "AGN{$yy}0001",
             'nama_agen' => 'Agen Urut Pertama',
         ]);
 
-        // Agen kedua otomatis mendapat 0002
+        // Agen kedua otomatis mendapat AGN{YY}0002
         $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
             'nama_agen'     => 'Agen Urut Kedua',
             'kategori'      => '11',
             'wilayah_kode'  => '01',
             'jurusan_kode'  => '01',
-            'jatah_default' => 120,
         ])->assertRedirect(route('accounting.sirkulasi.agen'));
 
         $this->assertDatabaseHas('agens', [
-            'kode_agen' => '0002',
+            'kode_agen' => "AGN{$yy}0002",
             'nama_agen' => 'Agen Urut Kedua',
         ]);
 
-        // Input angka pendek < 4 digit di-pad otomatis menjadi 4 digit
+        // Input angka pendek 1-4 digit di-pad otomatis menjadi AGN{YY}0005
         $this->actingAs($this->userAccounting)->post(route('accounting.sirkulasi.agen.store'), [
             'kode_agen'     => '5',
             'nama_agen'     => 'Agen Pad Lima',
             'kategori'      => '99',
             'wilayah_kode'  => '01',
             'jurusan_kode'  => '01',
-            'jatah_default' => 50,
         ])->assertRedirect(route('accounting.sirkulasi.agen'));
 
         $this->assertDatabaseHas('agens', [
-            'kode_agen' => '0005',
+            'kode_agen' => "AGN{$yy}0005",
             'nama_agen' => 'Agen Pad Lima',
         ]);
     }

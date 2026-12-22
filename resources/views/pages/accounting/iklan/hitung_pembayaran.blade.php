@@ -18,12 +18,49 @@
             </div>
 
             <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
-                @if($sudahDihitung)
-                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                        <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
+                @if(!$sudahDihitung || ($belumTarikCount ?? 0) > 0)
+                    <form method="POST" action="{{ route('accounting.iklan.tarik-pembayaran') }}">
+                        @csrf
+                        <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
+                        <button type="submit"
+                                @if(($hasOpenShift ?? false))
+                                    onclick="event.preventDefault(); AppAlert.warning({
+                                        title: 'Kasir Belum Tutup Kas',
+                                        message: 'Shift Kasir tanggal {{ \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y') }} masih aktif. Kasir wajib Tutup Kas terlebih dahulu.'
+                                    }); return false;"
+                                @elseif(($isFutureDate ?? false))
+                                    onclick="event.preventDefault(); AppAlert.warning({
+                                        title: 'Belum Masuk Jadwal',
+                                        message: 'Tanggal {{ \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y') }} belum dapat ditarik.'
+                                    }); return false;"
+                                @elseif(($belumTarikCount ?? 0) > 0)
+                                    onclick="return confirmSubmit(this, event, {
+                                        title: 'Tarik Data Kas?',
+                                        text: 'Tarik {{ $belumTarikCount ?? 0 }} penerimaan kas iklan tanggal {{ $tanggalPilihan }} dari Kasir sekarang?',
+                                        theme: 'blue',
+                                        icon: 'journal',
+                                        confirmText: 'Ya, Tarik Data Kas'
+                                    })"
+                                @else
+                                    onclick="event.preventDefault(); AppAlert.warning({
+                                        title: 'Belum Ada Data Kas',
+                                        message: 'Belum ada penerimaan kas iklan baru pada tanggal {{ \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y') }} untuk ditarik.'
+                                    }); return false;"
+                                @endif
+                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>Tarik Data Kas</span>
+                        </button>
+                    </form>
+                @endif
+
+                @if($sudahDihitung && ($belumPostingCount ?? 0) === 0 && ($belumTarikCount ?? 0) === 0)
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5 whitespace-nowrap"
+                         title="Nomor Jurnal: {{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        <span>Sudah Diposting</span>
                     </div>
-                @else
+                @elseif((($belumPostingCount ?? 0) > 0 || (!$sudahDihitung && ($sudahTarikCount ?? 0) > 0)) && !($hasOpenShift ?? false) && !($isFutureDate ?? false))
                     <form method="POST" action="{{ route('accounting.iklan.proses-hitung-pembayaran') }}">
                         @csrf
                         <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
@@ -45,14 +82,64 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
-                <span>{{ session('success') }}</span>
+            <div x-data="{ show: true }" x-show="show" class="bg-white border border-slate-200 border-l-4 border-l-kp-blue-600 rounded-xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-800">
+                    <span class="w-2 h-2 rounded-full bg-kp-blue-600 shrink-0"></span>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 text-base font-bold cursor-pointer">&times;</button>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
-                <span>{{ session('error') }}</span>
+            <div x-data="{ show: true }" x-show="show" class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm font-semibold text-rose-700">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                    <span>{{ session('error') }}</span>
+                </div>
+                <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 text-base font-bold cursor-pointer">&times;</button>
             </div>
+        @endif
+
+        @php
+            $tglAlertLabel = \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y');
+        @endphp
+        @if($isFutureDate ?? false)
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'rose',
+                'title'   => "Belum Masuk Jadwal Penarikan ({$tglAlertLabel})",
+                'message' => "Penerimaan kas tanggal mendatang belum dapat ditarik.",
+            ])
+        @elseif($hasOpenShift ?? false)
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'rose',
+                'title'   => "Kasir Belum Tutup Kas ({$tglAlertLabel})",
+                'message' => "Shift Kasir masih aktif. Penarikan data dibuka setelah Kasir melakukan Tutup Kas.",
+            ])
+        @elseif(($totalTransaksiTanggal ?? 0) === 0)
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'slate',
+                'title'   => "Belum Ada Penerimaan Kas Iklan ({$tglAlertLabel})",
+                'message' => "Belum ada setoran/pelunasan iklan dari Kasir pada tanggal ini.",
+            ])
+        @elseif($sudahDihitung && ($belumPostingCount ?? 0) === 0 && ($belumTarikCount ?? 0) === 0)
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'blue',
+                'title'   => "Sudah Diposting ke Jurnal ({$tglAlertLabel})",
+                'message' => "Semua pembayaran iklan sudah ditarik dari Kasir dan masuk ke Jurnal Umum.",
+                'badge'   => $logHitung?->nomor_jurnal ?? 'Terekam GL',
+            ])
+        @elseif(($belumPostingCount ?? 0) > 0 || (!$sudahDihitung && ($sudahTarikCount ?? 0) > 0))
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'blue',
+                'title'   => "Sudah ditarik ({$tglAlertLabel})",
+                'message' => ($belumPostingCount ?: $sudahTarikCount) . " pembayaran siap dibukukan. Klik Hitung & Posting GL.",
+            ])
+        @else
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'amber',
+                'title'   => "Kasir sudah tutup kas, belum ditarik ({$tglAlertLabel})",
+                'message' => "{$belumTarikCount} pembayaran iklan siap ditarik.",
+            ])
         @endif
 
         <!-- Metric Cards (Report Informasi Pembayaran & Kas Masuk) -->
@@ -133,7 +220,9 @@
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Kwitansi / BKM</th>
+                            <th class="py-3 px-3.5">Ref. BSK</th>
                             <th class="py-3 px-3.5">No. Faktur Ref</th>
+                            <th class="py-3 px-3.5">Riwayat</th>
                             <th class="py-3 px-3.5">Pemasang / Pembayar</th>
                             <th class="py-3 px-3.5">Metode Bayar</th>
                             <th class="py-3 px-3.5 text-right">Potongan PPh 23</th>
@@ -154,28 +243,26 @@
                                 $itemOrder = $fakturStats['by_kas_masuk_id'][$b->id]['pembayaran_ke'] ?? null;
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
-                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
-                                <td class="py-3.5 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">
-                                    <div>{{ $noKwitansi }}</div>
-                                    @if(!empty($b->no_kuitansi_sementara))
-                                        <span class="text-[11px] font-normal text-slate-500">Ref: {{ $b->no_kuitansi_sementara }}</span>
-                                    @endif
-                                </td>
-                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums">
-                                    <div>{{ $noFakturRef }}</div>
+                                <td class="py-3 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>
+                                <td class="py-3 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">{{ $noKwitansi }}</td>
+                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums text-xs">{{ $b->no_kuitansi_sementara ?: '-' }}</td>
+                                <td class="py-3 px-3.5 text-slate-700 font-mono tabular-nums">{{ $noFakturRef }}</td>
+                                <td class="py-3 px-3.5">
                                     @if($fakturStats)
                                         <button type="button"
                                                 onclick="bukaModalRiwayatFaktur({{ json_encode($noFakturRef) }}, {{ json_encode($pembayar) }})"
-                                                class="mt-0.5 inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-kp-blue-700 hover:underline cursor-pointer">
+                                                class="inline-flex items-center gap-1 text-xs font-semibold text-kp-blue-700 hover:underline cursor-pointer">
                                             @if($itemOrder)
-                                                <span>Bayar ke-{{ $itemOrder }}</span>
+                                                <span>Ke-{{ $itemOrder }}</span>
                                                 <span>&bull;</span>
                                             @endif
                                             <span>Lihat {{ $fakturStats['total_count'] }} Riwayat</span>
                                         </button>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-3.5 max-w-xs truncate text-slate-800">{{ $pembayar }}</td>
+                                <td class="py-3 px-3.5 max-w-xs truncate text-slate-800" title="{{ $pembayar }}">{{ $pembayar }}</td>
                                 <td class="py-3 px-3.5">
                                     <span class="px-2 py-0.5 rounded text-xs font-semibold uppercase {{ $metode === 'transfer' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
                                         {{ $metode }}
@@ -200,7 +287,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
+                                <td colspan="10" class="py-8 text-center text-slate-400 text-sm">
                                     Tidak ada data pembayaran iklan pada filter ini.
                                 </td>
                             </tr>

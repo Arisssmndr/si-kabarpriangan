@@ -65,14 +65,8 @@ class AutoTutupSirkulasiHarian extends Command
             }
         }
 
-        // Cek apakah sudah ditutup sebelumnya
-        $isAlreadyClosed = session('locked_harian_' . $targetDate, Cache::get('locked_harian_' . $targetDate, false));
-        if (!$isAlreadyClosed && Schema::hasTable('daily_cutoffs')) {
-            $existing = DailyCutoff::whereDate('tanggal_edisi', $targetDate)->first();
-            if ($existing && $existing->is_closed) {
-                $isAlreadyClosed = true;
-            }
-        }
+        // Cek apakah sudah ditutup sebelumnya di database (daily_cutoffs)
+        $isAlreadyClosed = Schema::hasTable('daily_cutoffs') && DailyCutoff::isDateLocked($targetDate);
 
         if ($isAlreadyClosed) {
             $this->info("Data penjualan harian sirkulasi tanggal {$targetDate} sudah dalam status tertutup.");

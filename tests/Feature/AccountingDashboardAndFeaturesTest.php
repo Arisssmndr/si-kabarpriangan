@@ -281,7 +281,6 @@ class AccountingDashboardAndFeaturesTest extends TestCase
             'accounting.iklan.koreksi',
             'accounting.iklan.buka-data',
             'accounting.iklan.belanja',
-            'accounting.sirkulasi.saldo-awal',
             'accounting.sirkulasi.hitung-penjualan',
             'accounting.sirkulasi.hitung-pembayaran',
             'accounting.sirkulasi.koreksi',
@@ -1066,6 +1065,164 @@ class AccountingDashboardAndFeaturesTest extends TestCase
         $pkt2 = \App\Services\NomorDokumenService::generateFaktur($date, 'PKT');
         $this->assertSame('FK/CTK/2026/12/0004', $ctk4);
         $this->assertSame('FK/PKT/2026/12/0002', $pkt2);
+    }
+
+    public function test_tarik_pembayaran_iklan_wajib_tutup_kas_dan_penomoran_memo_per_divisi(): void
+    {
+        $ym = now()->format('Y/m');
+
+        // 1. Penomoran Memo per divisi independen dari 0001
+        \App\Models\MemoUnlock::create([
+            'nomor_memo'          => \App\Models\MemoUnlock::generateNomorMemoKasir(),
+            'tujuan_divisi'       => 'kasir',
+            'tanggal_target'      => now()->subDay()->toDateString(),
+            'alasan'              => 'Uji kasir 1',
+            'status'              => 'CLOSED',
+            'dibuka_oleh_user_id' => $this->user->id,
+        ]);
+        $this->assertSame("MEMO/IKL/{$ym}/0001", \App\Models\MemoUnlock::generateNomorMemo());
+        $this->assertSame("MEMO/SRK/{$ym}/0001", \App\Models\MemoUnlock::generateNomorMemoSirkulasi());
+        $this->assertSame("MEMO/KAS/{$ym}/0002", \App\Models\MemoUnlock::generateNomorMemoKasir());
+
+        // 2. Tarik Pembayaran Iklan: ditolak saat shift kasir masih open, sukses setelah Tutup Kas
+        $tgl = now()->toDateString();
+        $shift = \App\Models\ShiftKasir::create([
+            'kasir_id'      => $this->user->id,
+            'tanggal_shift' => $tgl,
+            'tgl_shift'     => $tgl,
+            'status'        => 'open',
+            'saldo_awal'    => 100000,
+        ]);
+
+        \App\Models\KasMasuk::create([
+            'no_kuitansi'           => 'KI-01-TEST-TARIK-1',
+            'no_bkm'                => 'KI-01-TEST-TARIK-1',
+            'jenis_dokumen'         => 'BKM',
+            'tanggal_terima'        => $tgl,
+            'tgl_transaksi'         => $tgl,
+            'kode_bagian'           => '01',
+            'kode_perkiraan'        => '1.00.04.01.01.00',
+            'nama_perkiraan'        => 'Piutang Iklan',
+            'terima_dari'           => 'PT Uji Bayar Iklan',
+            'no_faktur_ref'         => 'FK-TEST-BAYAR-01',
+            'tipe_transaksi'        => 'iklan',
+            'metode_bayar'          => 'tunai',
+            'jumlah_diterima'       => 500000,
+            'jumlah_dibayar'        => 500000,
+            'is_pulled_accounting'  => false,
+            'status_tarik_akunting' => false,
+            'kasir_user_id'         => $this->user->id,
+        ]);
+
+        // Saat shift open: halaman menampilkan banner Kasir Belum Tutup Kas dan tidak menampilkan baris sebelum ditarik
+        $resOpen = $this->actingAs($this->user)->get(route('accounting.iklan.hitung-pembayaran', ['tanggal' => $tgl]));
+        $resOpen->assertStatus(200);
+        $resOpen->assertSee('Kasir Belum Tutup Kas');
+        $resOpen->assertDontSee('KI-01-TEST-TARIK-1');
+
+        // Tarik data ditolak saat shift open
+        $resTarikOpen = $this->actingAs($this->user)->post(route('accounting.iklan.tarik-pembayaran'), ['tanggal' => $tgl]);
+        $resTarikOpen->assertSessionHas('error');
+
+        // Kasir Tutup Kas -> Tarik Data sukses -> siap Hitung & Posting GL
+        \App\Models\ShiftKasir::whereDate('tanggal_shift', $tgl)
+            ->orWhereDate('tgl_shift', $tgl)
+            ->update(['status' => 'closed']);
+        $resTarikClosed = $this->actingAs($this->user)->post(route('accounting.iklan.tarik-pembayaran'), ['tanggal' => $tgl]);
+        $this->assertNull(session('error'), 'Unexpected error: ' . (string) session('error'));
+        $resTarikClosed->assertSessionHas('success');
+
+        $resAfterTarik = $this->actingAs($this->user)->get(route('accounting.iklan.hitung-pembayaran', ['tanggal' => $tgl]));
+        $resAfterTarik->assertStatus(200);
+        $resAfterTarik->assertSee('KI-01-TEST-TARIK-1');
+        $resAfterTarik->assertSee('Sudah ditarik');
+
+        $resPost = $this->actingAs($this->user)->post(route('accounting.iklan.proses-hitung-pembayaran'), ['tanggal' => $tgl]);
+        $resPost->assertSessionHas('success');
+
+        $this->assertDatabaseHas('jurnal_umum', [
+            'kode_jurnal_gab' => 'BY_I',
+            'referensi'       => "KAS-IKL/{$tgl}",
+            'status'          => 'posted',
+        ]);
+    }
+
+    public function test_unpulled_iklan_invoice_hidden_from_faktur_kasir_and_belanja_until_accounting_pulls(): void
+    {
+        $tgl = now()->subDay()->toDateString();
+        $fakturUser = \App\Models\User::create([
+            'name'     => 'Faktur Tester',
+            'email'    => 'faktur-visibility@test.local',
+            'password' => bcrypt('password'),
+            'role'     => 'faktur',
+        ]);
+        $kasirUser = \App\Models\User::create([
+            'name'     => 'Kasir Tester',
+            'email'    => 'kasir-visibility@test.local',
+            'password' => bcrypt('password'),
+            'role'     => 'kasir',
+        ]);
+
+        $customer = \App\Models\Customer::create([
+            'kode_customer' => 'CUST-VIS-01',
+            'nama_customer' => 'DUTA COM VISIBILITY',
+            'kategori'      => 'iklan',
+        ]);
+
+        \App\Models\TransaksiKoran::create([
+            'nofakturkoran'               => 'FK-VIS-001',
+            'nama_pemasangkoran'          => 'DUTA COM VISIBILITY',
+            'alamat_pemasangkoran'        => 'Tasikmalaya',
+            'id_iklankoran'               => 1,
+            'sales_iklankoran'            => 'AE 1',
+            'tanggal_transaksikoran'      => $tgl,
+            'tanggal_muatkoran'           => $tgl,
+            'harga_transaksikoran'        => 1000000,
+            'totaltagihan_transaksikoran' => 1120000,
+            'ppn_transaksikoran'          => 120000,
+            'piutang_transaksikoran'      => 1120000,
+            'status_order'                => 'Terbit',
+            'is_pulled_akuntansi'         => false,
+        ]);
+
+        \App\Models\Faktur::create([
+            'no_faktur'           => 'FK-VIS-001',
+            'kategori'            => 'iklan',
+            'tipe_faktur'         => 'reguler',
+            'customer_id'         => $customer->id,
+            'tanggal_faktur'      => $tgl,
+            'jatuh_tempo'         => now()->addDays(14)->toDateString(),
+            'total_tagihan'       => 1120000,
+            'total_terbayar'      => 0,
+            'sisa_piutang'        => 1120000,
+            'status'              => 'belum_bayar',
+            'status_bayar'        => 'belum_bayar',
+            'is_pulled_akuntansi' => false,
+            'created_by'          => $fakturUser->id,
+        ]);
+
+        // Sebelum ditarik Akuntansi: TIDAK muncul di Faktur, Kasir, maupun Belanja Pemasang
+        $this->actingAs($fakturUser)->get(route('keuangan.faktur.index'))
+            ->assertOk()->assertDontSee('FK-VIS-001');
+        $this->actingAs($kasirUser)->get(route('kasir.penerimaan.iklan'))
+            ->assertOk()->assertDontSee('FK-VIS-001');
+        $this->actingAs($this->user)->get(route('accounting.iklan.belanja'))
+            ->assertOk()->assertDontSee('FK-VIS-001');
+
+        // Setelah Akuntansi Tarik Data & Posting GL (JP_I): muncul resmi di Faktur, Kasir, Belanja Pemasang, dan Sub-Ledger
+        $this->actingAs($this->user)->post(route('accounting.iklan.tarik-penjualan'), ['tanggal' => $tgl])
+            ->assertSessionHas('success');
+        $this->actingAs($this->user)->post(route('accounting.iklan.proses-hitung-penjualan'), ['tanggal' => $tgl])
+            ->assertSessionHas('success');
+
+        $this->actingAs($fakturUser)->get(route('keuangan.faktur.index'))
+            ->assertOk()->assertSee('FK-VIS-001');
+        $this->actingAs($kasirUser)->get(route('kasir.penerimaan.iklan'))
+            ->assertOk()->assertSee('FK-VIS-001');
+        $this->actingAs($this->user)->get(route('accounting.iklan.belanja'))
+            ->assertOk()->assertSee('FK-VIS-001');
+        $this->actingAs($this->user)->get(route('accounting.cetak.iklan', ['tab' => 'piutang', 'tgl_mulai' => $tgl, 'tgl_selesai' => $tgl]))
+            ->assertOk()->assertSee('FK-VIS-001');
     }
 }
 

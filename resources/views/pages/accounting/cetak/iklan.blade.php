@@ -45,9 +45,39 @@
             </div>
         </div>
 
-        <!-- 3. Filter Bar Mandiri (Selaras Divisi Iklan: Jenis Sub-Ledger, Preset & Tanggal) -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
-            <form method="GET" action="{{ route('accounting.cetak.iklan') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+        <!-- 3. Filter Bar Fleksibel -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs"
+             x-data="{
+                periodeType: '{{ $periodeType ?? 'bulanan' }}',
+                tglMulai: '{{ $tglMulai }}',
+                tglSelesai: '{{ $tglSelesai }}',
+                bulanVal: '{{ substr((string) $tglMulai, 0, 7) }}',
+                tahunVal: '{{ substr((string) $tglMulai, 0, 4) }}',
+                syncFromBulan() {
+                    if (!this.bulanVal) return;
+                    const [y, m] = this.bulanVal.split('-').map(Number);
+                    const lastDay = new Date(y, m, 0).getDate();
+                    this.tglMulai = `${this.bulanVal}-01`;
+                    this.tglSelesai = `${this.bulanVal}-${String(lastDay).padStart(2, '0')}`;
+                },
+                syncFromTahun() {
+                    if (!this.tahunVal) return;
+                    this.tglMulai = `${this.tahunVal}-01-01`;
+                    this.tglSelesai = `${this.tahunVal}-12-31`;
+                },
+                onPresetChange() {
+                    if (this.periodeType === 'harian') {
+                        this.tglSelesai = this.tglMulai;
+                    } else if (this.periodeType === 'bulanan') {
+                        this.bulanVal = (this.tglMulai || '').slice(0, 7) || '{{ date('Y-m') }}';
+                        this.syncFromBulan();
+                    } else if (this.periodeType === 'tahunan') {
+                        this.tahunVal = (this.tglMulai || '').slice(0, 4) || '{{ date('Y') }}';
+                        this.syncFromTahun();
+                    }
+                }
+             }">
+            <form method="GET" action="{{ route('accounting.cetak.iklan') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div class="sm:col-span-6 lg:col-span-2">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Jenis Sub-Ledger</label>
                     <select name="tab" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
@@ -72,23 +102,48 @@
                 </div>
 
                 <div class="sm:col-span-4 lg:col-span-2">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Preset Periode</label>
-                    <select name="periode_type" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        <option value="harian" {{ ($periodeType ?? '') === 'harian' ? 'selected' : '' }}>Harian</option>
-                        <option value="bulanan" {{ ($periodeType ?? 'bulanan') === 'bulanan' ? 'selected' : '' }}>Bulanan</option>
-                        <option value="tahunan" {{ ($periodeType ?? '') === 'tahunan' ? 'selected' : '' }}>Tahunan</option>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Periode</label>
+                    <select name="periode_type" x-model="periodeType" @change="onPresetChange()" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        <option value="harian">Harian</option>
+                        <option value="bulanan">Bulanan</option>
+                        <option value="tahunan">Tahunan</option>
+                        <option value="custom">Rentang Tanggal</option>
                     </select>
                 </div>
 
-                <div class="sm:col-span-8 lg:col-span-4 grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
-                        <input type="date" name="tgl_mulai" value="{{ $tglMulai }}" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
-                        <input type="date" name="tgl_selesai" value="{{ $tglSelesai }}" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                    </div>
+                <div class="sm:col-span-8 lg:col-span-4">
+                    <template x-if="periodeType === 'bulanan'">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Bulan</label>
+                            <input type="month" x-model="bulanVal" @change="syncFromBulan()" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        </div>
+                    </template>
+                    <template x-if="periodeType === 'harian'">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Tanggal</label>
+                            <input type="date" x-model="tglMulai" @change="tglSelesai = tglMulai" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        </div>
+                    </template>
+                    <template x-if="periodeType === 'tahunan'">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Tahun</label>
+                            <input type="number" min="2020" max="2099" x-model="tahunVal" @change="syncFromTahun()" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                        </div>
+                    </template>
+                    <template x-if="periodeType === 'custom'">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
+                                <input type="date" x-model="tglMulai" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Sampai Tanggal</label>
+                                <input type="date" x-model="tglSelesai" class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            </div>
+                        </div>
+                    </template>
+                    <input type="hidden" name="tgl_mulai" :value="tglMulai">
+                    <input type="hidden" name="tgl_selesai" :value="tglSelesai">
                 </div>
 
                 <div class="sm:col-span-12 lg:col-span-2 flex items-center gap-2">
@@ -324,48 +379,6 @@
                     </tfoot>
                 </table>
             </div>
-
-            <!-- Rekap Pembayaran Berdasarkan Asal Bulan Penjualan (Sesuai Foto DOS 12.22.42) -->
-            @if($tab === 'pembayaran' && !empty($rekapAsalBulan))
-                <div class="p-5 border-t border-slate-200 bg-slate-50/50">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 mb-1">
-                        Rekap Pembayaran Iklan HU. Kabar Priangan (Berdasarkan Asal Bulan Penjualan)
-                    </h4>
-                    <p class="text-xs text-slate-500 mb-3">Distribusi setoran kasir bulan berjalan untuk melunasi faktur iklan berjalan dan piutang bulan-bulan sebelumnya.</p>
-                    <div class="max-w-md border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
-                        <table class="w-full text-xs whitespace-nowrap">
-                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs uppercase tracking-wider whitespace-nowrap">
-                                <tr>
-                                    <th class="py-3 px-3 text-left">Asal Bulan Faktur</th>
-                                    <th class="py-3 px-3 text-center">Jml Transaksi</th>
-                                    <th class="py-3 px-3 text-right">Jumlah Penerimaan</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                @php $sumRekap = 0; $countRekap = 0; @endphp
-                                @foreach($rekapAsalBulan as $m)
-                                    @php 
-                                        $sumRekap += $m['total']; 
-                                        $countRekap += $m['count'];
-                                    @endphp
-                                    <tr class="hover:bg-slate-50/60">
-                                        <td class="py-3 px-3 font-semibold text-slate-800">{{ $m['label'] }}</td>
-                                        <td class="py-3 px-3 text-center text-slate-500">{{ $m['count'] }}</td>
-                                        <td class="py-3 px-3 text-right font-mono font-bold text-slate-900">Rp {{ number_format($m['total'], 0, ',', '.') }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot class="bg-kp-blue-50/80 font-bold border-t border-slate-200">
-                                <tr>
-                                    <td class="py-3 px-3 text-slate-900 uppercase">TOTAL KESELURUHAN</td>
-                                    <td class="py-3 px-3 text-center font-mono">{{ $countRekap }}</td>
-                                    <td class="py-3 px-3 text-right font-mono text-kp-blue-700">Rp {{ number_format($sumRekap, 0, ',', '.') }}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-            @endif
         </div>
 
     </div>

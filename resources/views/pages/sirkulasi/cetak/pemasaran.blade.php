@@ -46,18 +46,26 @@
     </style>
 
     @php
+        $modeKata = match ($modePeriode) {
+            'harian'   => 'Harian',
+            'mingguan' => 'Mingguan',
+            'bulanan'  => 'Bulanan',
+            'tahunan'  => 'Tahunan',
+            default    => '',
+        };
+        $modePrefix = $modeKata !== '' ? " {$modeKata}" : '';
         $tabsPemasaran = [
-            'agen-besar'         => ['label' => 'Agen Besar', 'full' => 'Laporan Agen Besar'],
-            'sub-agen'           => ['label' => 'Sub Agen', 'full' => 'Laporan Sub Agen & Kios'],
-            'rekap-terbit-bulan' => ['label' => 'Rekap Harian', 'full' => 'Rekap Penjualan Harian'],
-            'rekap-wilayah'      => ['label' => 'Per Wilayah', 'full' => 'Laporan Penjualan per Wilayah'],
-            'rekap-jurusan'      => ['label' => 'Per Jurusan', 'full' => 'Laporan per Rute Jurusan'],
-            'penerimaan-koran'   => ['label' => 'Penerimaan Koran', 'full' => 'Laporan Penerimaan Koran'],
-            'oplah-tahun'        => ['label' => 'Oplah Tahunan', 'full' => 'Laporan Penjualan Koran Tahunan'],
-            'rekap-bln-wilayah'  => ['label' => 'Bulanan Wilayah', 'full' => 'Laporan Bulanan per Wilayah'],
+            'distribusi-harian'  => ['label' => 'Distribusi', 'full' => "Laporan Distribusi{$modePrefix} Agen", 'default_mode' => 'harian'],
+            'rekap-harian'       => ['label' => 'Rekapitulasi', 'full' => "Laporan Rekapitulasi{$modePrefix} Distribusi", 'default_mode' => 'harian'],
+            'agen-besar'         => ['label' => 'Agen Besar', 'full' => 'Laporan Agen Besar', 'default_mode' => 'bulanan'],
+            'sub-agen'           => ['label' => 'Sub Agen', 'full' => 'Laporan Sub Agen & Kios', 'default_mode' => 'bulanan'],
+            'rekap-terbit-bulan' => ['label' => 'Rekap Harian', 'full' => 'Rekap Distribusi Harian', 'default_mode' => 'harian'],
+            'rekap-jurusan'      => ['label' => 'Per Jurusan', 'full' => 'Laporan per Rute Jurusan', 'default_mode' => 'bulanan'],
+            'oplah-tahun'        => ['label' => 'Oplah Tahunan', 'full' => 'Laporan Oplah Koran Tahunan', 'default_mode' => 'tahunan'],
+            'rekap-bln-wilayah'  => ['label' => 'Bulanan Wilayah', 'full' => 'Laporan Bulanan per Wilayah', 'default_mode' => 'bulanan'],
         ];
-        $activeMeta = $tabsPemasaran[$tab] ?? ['label' => 'Laporan Pemasaran', 'full' => 'Laporan Pemasaran Sirkulasi'];
-        $activeQuery = request()->except(['tab']);
+        $activeMeta = $tabsPemasaran[$tab] ?? ['label' => 'Laporan Pemasaran', 'full' => 'Laporan Pemasaran Sirkulasi', 'default_mode' => 'bulanan'];
+        $activeQuery = request()->only(['tanggal', 'bulan', 'tahun', 'dari', 'sampai', 'wilayah', 'jurusan', 'q']);
     @endphp
 
     <div class="space-y-4">
@@ -92,7 +100,10 @@
                 @foreach($tabsPemasaran as $tabKey => $tabMeta)
                     @php
                         $isActiveTab = ($tab === $tabKey);
-                        $tabUrl = route('sirkulasi.cetak.pemasaran', array_merge($activeQuery, ['tab' => $tabKey]));
+                        $tabUrl = route('sirkulasi.cetak.pemasaran', array_merge($activeQuery, [
+                            'tab' => $tabKey,
+                            'mode_periode' => $tabMeta['default_mode'],
+                        ]));
                     @endphp
                     <a href="{{ $tabUrl }}"
                        class="inline-flex items-center h-9 px-3.5 rounded-lg text-xs sm:text-[13px] border whitespace-nowrap transition-all duration-150 {{ $isActiveTab ? 'bg-[#0E527B] border-[#0E527B] text-white font-semibold shadow-xs' : 'bg-white border-slate-200 text-slate-700 hover:border-[#0E527B]/50 hover:text-[#0E527B] hover:bg-sky-50/50 font-medium shadow-2xs' }}">
@@ -222,24 +233,11 @@
                         </select>
                     </div>
 
-                    @if($tab === 'penerimaan-koran')
-                        <div class="sm:col-span-2">
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status Bayar</label>
-                            <select name="status_bayar"
-                                    class="w-full h-11 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                                <option value="all" {{ $statusBayarFilter === 'all' ? 'selected' : '' }}>Semua Status</option>
-                                <option value="lunas" {{ $statusBayarFilter === 'lunas' ? 'selected' : '' }}>Lunas</option>
-                                <option value="sebagian" {{ $statusBayarFilter === 'sebagian' ? 'selected' : '' }}>Sebagian</option>
-                                <option value="belum_bayar" {{ $statusBayarFilter === 'belum_bayar' ? 'selected' : '' }}>Belum Bayar</option>
-                            </select>
-                        </div>
-                    @else
-                        <div class="sm:col-span-2">
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Agen</label>
-                            <input type="text" name="q" value="{{ $searchQ }}" placeholder="Kode / nama agen..."
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-                    @endif
+                    <div class="sm:col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Cari Agen</label>
+                        <input type="text" name="q" value="{{ $searchQ }}" placeholder="Kode / nama agen..."
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    </div>
 
                     <!-- Tombol Tampilkan & Reset -->
                     <div class="sm:col-span-2 flex items-center gap-2">

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Sirkulasi;
 
 use App\Http\Controllers\Controller;
+use App\Models\SirkulasiJatahHarian;
 use App\Services\SirkulasiDataService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class LaporanPenjualanController extends Controller
 {
@@ -14,66 +16,82 @@ class LaporanPenjualanController extends Controller
     }
 
     /**
-     * Laporan Penjualan (Rekapitulasi bulanan ke Keuangan/Faktur).
+     * Laporan Distribusi & Penjualan Eksemplar Bulanan Sirkulasi (murni eksemplar, tanpa retur/piutang/nominal).
      */
     public function index(Request $request)
     {
-        $cfg = $this->sirkulasi->getConfig();
-        $hargaBesar = $cfg['harga_agen_besar'];
-        $hargaEceran = $cfg['harga_eceran'];
+        return view('pages.sirkulasi.cetak.penjualan', $this->resolveData($request));
+    }
 
+    /**
+     * Halaman Cetak Khusus Continuous Form Dot-Matrix Laporan Penjualan Koran.
+     */
+    public function print(Request $request)
+    {
+        return view('pages.sirkulasi.cetak.penjualan_print', $this->resolveData($request));
+    }
+
+    protected function resolveData(Request $request): array
+    {
         $bulanPilihan = $request->input('bulan', Carbon::now()->format('Y-m'));
-        $daftarAgen = $this->sirkulasi->getDaftarAgen();
-        $periodStr = str_replace('-', '', $bulanPilihan);
-        $tanggalFaktur = Carbon::parse($bulanPilihan . '-01')->endOfMonth();
-        $jatuhTempo = (clone $tanggalFaktur)->addDays(14);
+        $startMonth = Carbon::parse($bulanPilihan . '-01')->startOfMonth()->toDateString();
+        $endMonth = Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString();
 
-        $rekapPenjualan = $daftarAgen->map(function ($agen) use ($periodStr, $tanggalFaktur, $jatuhTempo, $hargaBesar, $hargaEceran) {
-            $kirim = $agen->jatah_default * 30;
-            $retur = (int) ($kirim * 0.022);
-            $nett = $kirim - $retur;
-            $harga = $agen->kategori === '11' ? $hargaBesar : $hargaEceran;
-            $nilaiTagihan = $nett * $harga;
-            $noFaktur = sprintf('FKT-SRK-%s-%03d', $periodStr, $agen->id);
+        $daftarAgen = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif')->values();
+
+        $aggByAgen = [];
+        if (Schema::hasTable('sirkulasi_jatah_harians')) {
+            $rows = SirkulasiJatahHarian::whereBetween('tanggal', [$startMonth, $endMonth])
+                ->selectRaw('agen_id, SUM(langganan) as langganan, SUM(konsinyasi) as konsinyasi, SUM(pengenalan) as pengenalan, SUM(gratis) as gratis')
+                ->groupBy('agen_id')
+                ->get();
+            foreach ($rows as $r) {
+                $aggByAgen[(int) $r->agen_id] = [
+                    'langganan'  => (int) $r->langganan,
+                    'konsinyasi' => (int) $r->konsinyasi,
+                    'pengenalan' => (int) $r->pengenalan,
+                    'gratis'     => (int) $r->gratis,
+                ];
+            }
+        }
+
+        $rekapPenjualan = $daftarAgen->map(function ($agen) use ($aggByAgen) {
+            $row = $aggByAgen[$agen->id] ?? ['langganan' => 0, 'konsinyasi' => 0, 'pengenalan' => 0, 'gratis' => 0];
+            $totalKirim = $row['langganan'] + $row['konsinyasi'] + $row['pengenalan'] + $row['gratis'];
 
             return (object)[
-                'id'             => $agen->id,
-                'no_faktur'      => $noFaktur,
-                'kode_agen'      => $agen->kode_agen,
-                'nama_agen'      => $agen->nama_agen,
-                'alamat'         => $agen->alamat,
-                'telepon'        => $agen->telepon,
-                'wilayah'        => $agen->wilayah_nama,
-                'jurusan'        => $agen->jurusan_nama,
-                'kategori'       => $agen->kategori,
-                'kirim'          => $kirim,
-                'retur'          => $retur,
-                'nett_sales'     => $nett,
-                'harga_satuan'   => $harga,
-                'nilai_tagihan'  => $nilaiTagihan,
-                'harga_bayar'    => $nilaiTagihan,
-                'saldo_piutang'  => $agen->saldo_piutang,
-                'status_bayar'   => $agen->status === 'aktif' ? 'Lancar' : 'Terkunci',
-                'tanggal_faktur' => $tanggalFaktur,
-                'jatuh_tempo'    => $jatuhTempo,
+                'id'           => $agen->id,
+                'kode_agen'    => $agen->kode_agen,
+                'nama_agen'    => $agen->nama_agen,
+                'alamat'       => $agen->alamat,
+                'telepon'      => $agen->telepon,
+                'wilayah'      => $agen->wilayah_nama,
+                'kota'         => $agen->kota ?? '-',
+                'jurusan'      => $agen->jurusan_nama,
+                'kategori'     => $agen->kategori,
+                'langganan'    => $row['langganan'],
+                'konsinyasi'   => $row['konsinyasi'],
+                'pengenalan'   => $row['pengenalan'],
+                'gratis'       => $row['gratis'],
+                'kirim'        => $totalKirim,
             ];
         });
 
+        $totalLangganan = $rekapPenjualan->sum('langganan');
+        $totalKonsinyasi = $rekapPenjualan->sum('konsinyasi');
+        $totalPengenalan = $rekapPenjualan->sum('pengenalan');
+        $totalGratis = $rekapPenjualan->sum('gratis');
         $totalKirim = $rekapPenjualan->sum('kirim');
-        $totalRetur = $rekapPenjualan->sum('retur');
-        $totalNett = $rekapPenjualan->sum('nett_sales');
-        $totalTagihan = $rekapPenjualan->sum('nilai_tagihan');
-        $totalSaldoPiutang = $rekapPenjualan->sum('saldo_piutang');
 
-        return view('pages.sirkulasi.cetak.penjualan', compact(
+        return compact(
             'bulanPilihan',
             'rekapPenjualan',
-            'totalKirim',
-            'totalRetur',
-            'totalNett',
-            'totalTagihan',
-            'totalSaldoPiutang'
-        ));
+            'totalLangganan',
+            'totalKonsinyasi',
+            'totalPengenalan',
+            'totalGratis',
+            'totalKirim'
+        );
     }
 
     /**

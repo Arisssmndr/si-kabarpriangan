@@ -57,13 +57,26 @@ class SistemConfig extends Model
     }
 
     /**
+     * Cek apakah jam saat ini (Asia/Jakarta) sudah melewati jam cut-off.
+     * Catatan: '00:00' atau '24:00' dimaknai sebagai batas akhir hari ini (jam 12 malam),
+     * sehingga selama tanggal hari ini belum berganti, tidak dianggap lewat cut-off.
+     */
+    public static function hasTimePassed(string $cutoffTime, ?string $nowHm = null): bool
+    {
+        $cutoffTime = trim($cutoffTime);
+        if ($cutoffTime === '' || $cutoffTime === '00:00' || $cutoffTime === '24:00') {
+            return false;
+        }
+        $now = $nowHm ?? now('Asia/Jakarta')->format('H:i');
+        return $now >= $cutoffTime;
+    }
+
+    /**
      * Cek apakah saat ini sudah melewati jam cutoff iklan harian.
      */
     public static function isPastCutoff(): bool
     {
-        $cutoffTime = self::getJamCutoff();
-        $now = now('Asia/Jakarta')->format('H:i');
-        return $now >= $cutoffTime;
+        return self::hasTimePassed(self::getJamCutoff());
     }
 
     /**
@@ -79,8 +92,6 @@ class SistemConfig extends Model
      */
     public static function isPastCutoffSirkulasi(): bool
     {
-        $cutoffTime = self::getJamCutoffSirkulasi();
-        $now = now('Asia/Jakarta')->format('H:i');
-        return $now >= $cutoffTime;
+        return self::hasTimePassed(self::getJamCutoffSirkulasi());
     }
 }

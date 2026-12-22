@@ -64,7 +64,6 @@ class AccountingCetakTest extends TestCase
             'sirkulasi.tabel.jenis-agen',
             'sirkulasi.jatah.edit',
             'sirkulasi.jatah.copy',
-            'sirkulasi.jatah.hitung',
             'sirkulasi.jatah.tutup',
             'sirkulasi.cetak.pemasaran',
             'sirkulasi.cetak.penjualan',

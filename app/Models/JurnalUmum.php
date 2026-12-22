@@ -245,27 +245,64 @@ class JurnalUmum extends Model
 
     /**
      * Generate Nomor Jurnal Urut Standar berbasis Master GAB (Race-Safe): {KODE_GAB}/YYYY/MM/XXXX
-     * Reset nomor urut ke 0001 setiap pergantian bulan per masing-masing GAB.
+     * Nomor urut berurutan global lintas seluruh jenis jurnal (GAB) dalam satu bulan,
+     * dan otomatis reset ke 0001 setiap pergantian bulan.
      */
     public static function generateNomorJurnal(?string $date = null, ?string $kodeGab = null): string
     {
         $d = $date ? \Carbon\Carbon::parse($date) : now();
         $gabRow = JurnalGabMaster::resolveByKode($kodeGab ?: 'TR_L');
         $gabPrefix = strtoupper(trim((string) ($gabRow['kode_gab'] ?? ($kodeGab ?: 'TR_L'))));
-        $prefix = $gabPrefix . '/' . $d->format('Y/m') . '/';
+        $ymPath = $d->format('Y/m');
+        $prefix = $gabPrefix . '/' . $ymPath . '/';
 
-        $last = self::where('no_jurnal', 'like', $prefix . '%')
+        $monthStart = $d->copy()->startOfMonth()->toDateString();
+        $monthEnd = $d->copy()->endOfMonth()->toDateString();
+
+        $rows = self::where(function ($q) use ($monthStart, $monthEnd, $ymPath) {
+            $q->whereBetween('tanggal', [$monthStart, $monthEnd])
+                ->orWhere('no_jurnal', 'like', '%/' . $ymPath . '/%');
+        })
             ->lockForUpdate()
-            ->orderByDesc('no_jurnal')
-            ->orderByDesc('id')
-            ->first();
+            ->get(['no_jurnal', 'no_urut_jurnal']);
 
-        $seq = 1;
-        if ($last && preg_match('/(\d+)$/', $last->no_jurnal, $m)) {
-            $seq = ((int) $m[1]) + 1;
+        $maxSeq = 0;
+        foreach ($rows as $row) {
+            $seqRow = (int) ($row->no_urut_jurnal ?? 0);
+            if ($seqRow <= 0 && !empty($row->no_jurnal)) {
+                $seqRow = (int) (static::extractNoUrutFromNoJurnal($row->no_jurnal) ?? 0);
+            }
+            if ($seqRow > $maxSeq) {
+                $maxSeq = $seqRow;
+            }
         }
 
+        $seq = $maxSeq + 1;
+
         return $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Filter query agar hanya menampilkan transaksi/faktur yang sudah resmi diposting ke Jurnal Umum (status = posted).
+     */
+    public static function applyPostedGlFilter($query, string $column, string $kodeGab = 'JP_I')
+    {
+        return $query->where(function ($q) use ($column, $kodeGab) {
+            $q->whereExists(function ($sub) use ($column, $kodeGab) {
+                $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                    ->from('jurnal_umum')
+                    ->where('jurnal_umum.status', 'posted')
+                    ->where('jurnal_umum.kode_jurnal_gab', $kodeGab)
+                    ->whereColumn('jurnal_umum.referensi', $column);
+            })->orWhereExists(function ($sub) use ($column, $kodeGab) {
+                $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                    ->from('jurnal_umum_detail')
+                    ->join('jurnal_umum', 'jurnal_umum.id', '=', 'jurnal_umum_detail.jurnal_umum_id')
+                    ->where('jurnal_umum.status', 'posted')
+                    ->where('jurnal_umum.kode_jurnal_gab', $kodeGab)
+                    ->whereColumn('jurnal_umum_detail.nomor_bukti', $column);
+            });
+        });
     }
 }
 

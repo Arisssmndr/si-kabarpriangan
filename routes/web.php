@@ -28,7 +28,6 @@ use App\Http\Controllers\Sirkulasi\AlamatAgenController as SirkulasiAlamatAgenCo
 use App\Http\Controllers\Sirkulasi\DashboardController as SirkulasiDashboardController;
 use App\Http\Controllers\Sirkulasi\JatahCopyController as SirkulasiJatahCopyController;
 use App\Http\Controllers\Sirkulasi\JatahEditController as SirkulasiJatahEditController;
-use App\Http\Controllers\Sirkulasi\JatahHitungController as SirkulasiJatahHitungController;
 use App\Http\Controllers\Sirkulasi\JatahTutupController as SirkulasiJatahTutupController;
 use App\Http\Controllers\Sirkulasi\JenisAgenController as SirkulasiJenisAgenController;
 use App\Http\Controllers\Sirkulasi\LaporanPemasaranController as SirkulasiLaporanPemasaranController;
@@ -409,6 +408,7 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::post('/hitung-penjualan', [AccountingKartuIklanController::class, 'prosesIklanHitungPenjualan'])->name('hitung-penjualan.proses');
         Route::post('/proses-hitung-penjualan', [AccountingKartuIklanController::class, 'prosesIklanHitungPenjualan'])->name('proses-hitung-penjualan');
         Route::get('/hitung-pembayaran', [AccountingKartuIklanController::class, 'iklanHitungPembayaran'])->name('hitung-pembayaran');
+        Route::post('/tarik-pembayaran', [AccountingKartuIklanController::class, 'tarikIklanPembayaran'])->name('tarik-pembayaran');
         Route::post('/hitung-pembayaran', [AccountingKartuIklanController::class, 'prosesIklanHitungPembayaran'])->name('hitung-pembayaran.proses');
         Route::post('/proses-hitung-pembayaran', [AccountingKartuIklanController::class, 'prosesIklanHitungPembayaran'])->name('proses-hitung-pembayaran');
         Route::get('/koreksi', [AccountingKartuIklanController::class, 'iklanKoreksi'])->name('koreksi');
@@ -428,12 +428,11 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
 
     // 2. Kartu Sirkulasi
     Route::prefix('sirkulasi')->name('sirkulasi.')->group(function () {
-        Route::get('/saldo-awal', [AccountingKartuSirkulasiController::class, 'sirkulasiSaldoAwal'])->name('saldo-awal');
-        Route::post('/saldo-awal', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiSaldoAwal'])->name('saldo-awal.proses');
         Route::get('/hitung-penjualan', [AccountingKartuSirkulasiController::class, 'sirkulasiHitungPenjualan'])->name('hitung-penjualan');
         Route::post('/tarik-penjualan', [AccountingKartuSirkulasiController::class, 'tarikSirkulasiPenjualan'])->name('tarik-penjualan');
         Route::post('/hitung-penjualan', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiHitungPenjualan'])->name('hitung-penjualan.proses');
         Route::get('/hitung-pembayaran', [AccountingKartuSirkulasiController::class, 'sirkulasiHitungPembayaran'])->name('hitung-pembayaran');
+        Route::post('/tarik-pembayaran', [AccountingKartuSirkulasiController::class, 'tarikSirkulasiPembayaran'])->name('tarik-pembayaran');
         Route::post('/hitung-pembayaran', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiHitungPembayaran'])->name('hitung-pembayaran.proses');
         Route::get('/koreksi', [AccountingKartuSirkulasiController::class, 'sirkulasiKoreksi'])->name('koreksi');
         Route::post('/koreksi', [AccountingKartuSirkulasiController::class, 'storeSirkulasiKoreksi'])->name('koreksi.store');
@@ -564,8 +563,14 @@ Route::middleware(['auth', 'role:sirkulasi,accounting,administrator'])->prefix('
     // 1. MENU TABEL (Master Data)
     Route::prefix('tabel')->name('tabel.')->group(function () {
         Route::get('/wilayah', [SirkulasiWilayahController::class, 'index'])->name('wilayah');
+        Route::post('/wilayah', [SirkulasiWilayahController::class, 'store'])->name('wilayah.store');
+        Route::put('/wilayah/{kode}', [SirkulasiWilayahController::class, 'update'])->name('wilayah.update');
+        Route::delete('/wilayah/{kode}', [SirkulasiWilayahController::class, 'destroy'])->name('wilayah.destroy');
         Route::get('/pengepakan', [SirkulasiPengepakanController::class, 'index'])->name('pengepakan');
         Route::get('/jenis-agen', [SirkulasiJenisAgenController::class, 'index'])->name('jenis-agen');
+        Route::post('/jenis-agen', [SirkulasiJenisAgenController::class, 'store'])->name('jenis-agen.store');
+        Route::put('/jenis-agen/{kode}', [SirkulasiJenisAgenController::class, 'update'])->name('jenis-agen.update');
+        Route::delete('/jenis-agen/{kode}', [SirkulasiJenisAgenController::class, 'destroy'])->name('jenis-agen.destroy');
         Route::get('/rute', [SirkulasiRuteController::class, 'index'])->name('rute');
         Route::post('/rute', [SirkulasiRuteController::class, 'store'])->name('rute.store');
         Route::put('/rute/{id}', [SirkulasiRuteController::class, 'update'])->name('rute.update');
@@ -582,6 +587,8 @@ Route::middleware(['auth', 'role:sirkulasi,accounting,administrator'])->prefix('
     Route::prefix('jatah')->name('jatah.')->group(function () {
         Route::get('/edit', [SirkulasiJatahEditController::class, 'index'])->name('edit');
         Route::post('/edit', [SirkulasiJatahEditController::class, 'store'])->name('edit.store');
+        Route::post('/edit/add-agen', [SirkulasiJatahEditController::class, 'addAgen'])->name('edit.add-agen');
+        Route::delete('/edit/remove-agen', [SirkulasiJatahEditController::class, 'removeAgen'])->name('edit.remove-agen');
         Route::get('/copy', [SirkulasiJatahCopyController::class, 'index'])->name('copy');
         Route::post('/copy', [SirkulasiJatahCopyController::class, 'process'])->name('copy.process');
         Route::get('/tutup', [SirkulasiJatahTutupController::class, 'index'])->name('tutup');
@@ -591,8 +598,6 @@ Route::middleware(['auth', 'role:sirkulasi,accounting,administrator'])->prefix('
         Route::get('/memo/{id}/cetak', [SirkulasiJatahTutupController::class, 'cetakMemo'])->name('memo.cetak');
         Route::get('/tutup/harian', fn() => redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'harian']))->name('tutup.harian');
         Route::get('/tutup/bulanan', fn() => redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan']))->name('tutup.bulanan');
-        Route::get('/hitung', [SirkulasiJatahHitungController::class, 'index'])->name('hitung');
-        Route::post('/hitung', [SirkulasiJatahHitungController::class, 'process'])->name('hitung.process');
 
         // Aliases untuk backward compatibility jika diperlukan
         Route::get('/harian', fn() => redirect()->route('sirkulasi.jatah.edit'))->name('harian');
@@ -604,6 +609,7 @@ Route::middleware(['auth', 'role:sirkulasi,accounting,administrator'])->prefix('
         Route::get('/pemasaran', [SirkulasiLaporanPemasaranController::class, 'index'])->name('pemasaran');
         Route::get('/pemasaran/cetak', [SirkulasiLaporanPemasaranController::class, 'print'])->name('pemasaran.print');
         Route::get('/penjualan', [SirkulasiLaporanPenjualanController::class, 'index'])->name('penjualan');
+        Route::get('/penjualan/cetak', [SirkulasiLaporanPenjualanController::class, 'print'])->name('penjualan.print');
         Route::get('/faktur/{kode_agen?}', [SirkulasiLaporanPenjualanController::class, 'faktur'])->name('faktur');
         Route::get('/nota-distribusi', [SirkulasiNotaDistribusiController::class, 'index'])->name('nota-distribusi');
         Route::get('/alamat-agen', [SirkulasiAlamatAgenController::class, 'index'])->name('alamat-agen');

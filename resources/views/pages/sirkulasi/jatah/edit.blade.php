@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="space-y-5" x-data="{ showMemoModal: false }">
+    <div class="space-y-5" x-data="{ showMemoModal: false, showAddAgenModal: false }">
 
         <!-- Header Halaman -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -20,6 +20,15 @@
                 <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-slate-50 border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs">
                     <span>Cut-Off Harian: <strong class="font-mono text-slate-900">{{ $jamCutoffSirkulasi ?? '17:00' }} WIB</strong></span>
                 </div>
+
+                @if(empty($isCutoffLocked) && !empty($availableAgenToAdd) && $availableAgenToAdd->isNotEmpty())
+                    <button type="button"
+                            @click="showAddAgenModal = true"
+                            class="inline-flex items-center gap-1.5 h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tambah Agen</span>
+                    </button>
+                @endif
 
                 @if(empty($isCutoffLocked) && !empty($canManageCutoff))
                     @if(!empty($hasJatahData))
@@ -235,7 +244,7 @@
 
         @if($hasJatahData)
             <!-- KPI Ringkasan Jatah (60-30-10) -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Langganan</span>
                     <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums"><span id="kpi-langganan">{{ number_format($totalLangganan, 0, ',', '.') }}</span> <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
@@ -251,10 +260,6 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pengenalan</span>
                     <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums"><span id="kpi-pengenalan">{{ number_format($totalPengenalan ?? 0, 0, ',', '.') }}</span> <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Insidentil</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums"><span id="kpi-insidentil">{{ number_format($totalInsidentil, 0, ',', '.') }}</span> <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
                 </div>
                 <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs col-span-2 sm:col-span-1">
                     <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Total Jatah</span>
@@ -278,11 +283,18 @@
                         <p class="text-sm text-slate-500 max-w-md mx-auto mt-1.5">
                             Salin data jatah dari edisi sebelumnya untuk mulai mengatur jumlah koran tiap agen.
                         </p>
-                        <div class="mt-6">
+                        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
                             <a href="{{ route('sirkulasi.jatah.copy', ['sumber_tanggal' => $prevTanggal, 'target_tanggal' => $targetTanggal, 'jurusan' => $jurusanPilihan]) }}"
                                class="inline-flex items-center justify-center h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-sm font-bold rounded-xl shadow-xs transition duration-150 cursor-pointer">
                                 Salin Jatah Sebelumnya
                             </a>
+                            @if(empty($isCutoffLocked) && !empty($availableAgenToAdd) && $availableAgenToAdd->isNotEmpty())
+                                <button type="button"
+                                        @click="showAddAgenModal = true"
+                                        class="inline-flex items-center justify-center h-11 px-6 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 text-sm font-bold rounded-xl shadow-xs transition duration-150 cursor-pointer">
+                                    + Tambah Agen Manual
+                                </button>
+                            @endif
                         </div>
                     </div>
                 @else
@@ -299,15 +311,18 @@
                                 <th class="py-3 px-3.5 text-center w-28">Konsinyasi</th>
                                 <th class="py-3 px-3.5 text-center w-28">Gratis</th>
                                 <th class="py-3 px-3.5 text-center w-28">Pengenalan</th>
-                                <th class="py-3 px-3.5 text-center w-28">Insidentil</th>
                                 <th class="py-3 px-3.5 text-right">Total Kirim</th>
                                 <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
+                                <th class="py-3 px-2 text-center w-10"></th>
                                 <th class="py-3 px-3.5 text-center w-10"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                             @foreach($matrixJatah->values() as $idx => $item)
-                                <tr class="jatah-row hover:bg-slate-50/80 transition" data-agen-id="{{ $item->agen_id }}">
+                                <tr class="jatah-row hover:bg-slate-50/80 transition"
+                                    data-agen-id="{{ $item->agen_id }}"
+                                    data-harga-langganan="{{ (int) ($item->tarif_langganan ?? 3000) }}"
+                                    data-harga-eceran="{{ (int) ($item->tarif_eceran ?? ($hargaEceran ?? 3000)) }}">
                                     <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
                                         {{ $idx + 1 }}
                                     </td>
@@ -351,13 +366,6 @@
                                             <input type="number" name="jatah[{{ $item->agen_id }}][pengenalan]" value="{{ $item->pengenalan }}" data-field="pengenalan" data-original="{{ $item->pengenalan }}" data-base-border="border-slate-300" min="0" class="jatah-input w-20 h-9 text-center text-sm rounded-lg border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono font-semibold text-slate-900 transition">
                                         @endif
                                     </td>
-                                    <td class="py-3 px-2.5 text-center">
-                                        @if(!empty($isCutoffLocked))
-                                            <span class="font-mono font-semibold text-slate-800">{{ number_format($item->insidentil, 0, ',', '.') }}</span>
-                                        @else
-                                            <input type="number" name="jatah[{{ $item->agen_id }}][insidentil]" value="{{ $item->insidentil }}" data-field="insidentil" data-original="{{ $item->insidentil }}" data-base-border="border-slate-300" min="0" class="jatah-input w-20 h-9 text-center text-sm rounded-lg border-slate-300 focus:border-kp-blue-600 focus:ring-kp-blue-600 font-mono font-semibold text-slate-900 transition">
-                                        @endif
-                                    </td>
                                     <td class="row-total-eks py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">
                                         {{ number_format($item->total_jatah, 0, ',', '.') }} eks
                                     </td>
@@ -366,6 +374,29 @@
                                             <span class="text-slate-400 font-normal select-none">Rp</span>
                                             <span class="row-omset-val font-semibold text-kp-blue-700 tabular-nums">{{ number_format($item->estimasi_omset, 0, ',', '.') }}</span>
                                         </div>
+                                    </td>
+                                    <td class="py-3.5 px-2 text-center">
+                                        @if(empty($isCutoffLocked))
+                                            <button type="button"
+                                                    title="Hapus dari Tanggal Ini"
+                                                    onclick="AppAlert.confirm({
+                                                        title: 'Hapus Agen dari Tanggal Ini?',
+                                                        text: 'Agen {{ addslashes($item->nama_agen) }} tidak akan dikirim &amp; tidak dicetak di nota tanggal {{ \Carbon\Carbon::parse($targetTanggal)->format('d/m/Y') }}. Data master agen &amp; piutang tetap aman.',
+                                                        theme: 'rose',
+                                                        icon: 'trash',
+                                                        confirmText: 'Ya, Hapus dari Tanggal Ini',
+                                                        onConfirm: function() {
+                                                            const f = document.getElementById('formRemoveAgenHarian');
+                                                            document.getElementById('removeAgenIdInput').value = '{{ $item->agen_id }}';
+                                                            f.submit();
+                                                        }
+                                                    })"
+                                                    class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                </svg>
+                                            </button>
+                                        @endif
                                     </td>
                                     <td class="py-3.5 px-3.5 text-center"
                                         x-data="{ open: false }"
@@ -419,9 +450,9 @@
                                 <td id="foot-total-konsinyasi" class="py-3.5 px-3 text-center font-mono text-kp-blue-700 tabular-nums">{{ number_format($totalKonsinyasi, 0, ',', '.') }}</td>
                                 <td id="foot-total-gratis" class="py-3.5 px-3 text-center font-mono tabular-nums">{{ number_format($totalGratis, 0, ',', '.') }}</td>
                                 <td id="foot-total-pengenalan" class="py-3.5 px-3 text-center font-mono tabular-nums">{{ number_format($totalPengenalan ?? 0, 0, ',', '.') }}</td>
-                                <td id="foot-total-insidentil" class="py-3.5 px-3 text-center font-mono tabular-nums">{{ number_format($totalInsidentil, 0, ',', '.') }}</td>
                                 <td id="foot-grand-total-eks" class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">{{ number_format($grandTotalJatah, 0, ',', '.') }} eks</td>
                                 <td id="foot-grand-total-omset" class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">Rp {{ number_format($grandTotalOmset, 0, ',', '.') }}</td>
+                                <td></td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -536,6 +567,79 @@
             </div>
         </div>
 
+        <!-- Hidden Form Hapus Agen Khusus Tanggal Ini -->
+        <form id="formRemoveAgenHarian" method="POST" action="{{ route('sirkulasi.jatah.edit.remove-agen') }}" class="hidden">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="tanggal_target" value="{{ $targetTanggal }}">
+            <input type="hidden" name="agen_id" id="removeAgenIdInput" value="">
+        </form>
+
+        <!-- Modal Tambah Agen Khusus Tanggal Ini -->
+        @if(empty($isCutoffLocked) && !empty($availableAgenToAdd) && $availableAgenToAdd->isNotEmpty())
+            <div x-cloak
+                 x-show="showAddAgenModal"
+                 class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+                <div @click.outside="showAddAgenModal = false"
+                     class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Tambah Agen Pengiriman</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Edisi {{ \Carbon\Carbon::parse($targetTanggal)->translatedFormat('d F Y') }}</p>
+                        </div>
+                        <button type="button" @click="showAddAgenModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('sirkulasi.jatah.edit.add-agen') }}"
+                          onsubmit="return confirmSubmit(this, event, { title: 'Tambahkan Agen?', text: 'Tambahkan agen ini ke daftar pengiriman tanggal {{ \Carbon\Carbon::parse($targetTanggal)->format('d/m/Y') }}?', theme: 'blue', icon: 'info', confirmText: 'Ya, Tambahkan' })"
+                          class="space-y-4">
+                        @csrf
+                        <input type="hidden" name="tanggal_target" value="{{ $targetTanggal }}">
+
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pilih Agen <span class="text-rose-500">*</span></label>
+                            <select name="agen_id" required data-placeholder="Cari kode atau nama agen..." class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900">
+                                <option value="">Pilih agen...</option>
+                                @foreach($availableAgenToAdd as $ag)
+                                    <option value="{{ $ag->id }}">{{ $ag->kode_agen }} — {{ $ag->nama_agen }} ({{ $ag->wilayah_nama }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Langganan</label>
+                                <input type="number" name="langganan" min="0" value="0" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Konsinyasi</label>
+                                <input type="number" name="konsinyasi" min="0" value="0" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Gratis</label>
+                                <input type="number" name="gratis" min="0" value="0" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Pengenalan</label>
+                                <input type="number" name="pengenalan" min="0" value="0" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900">
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                            <button type="button" @click="showAddAgenModal = false" class="h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl transition cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="submit" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer">
+                                Simpan ke Tanggal Ini
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
     </div>
 
     @push('scripts')
@@ -569,7 +673,6 @@
                     konsinyasi: 0,
                     gratis: 0,
                     pengenalan: 0,
-                    insidentil: 0,
                 };
                 let grandTotalEks = 0;
                 let grandTotalOmset = 0;
@@ -577,8 +680,11 @@
 
                 rows.forEach((row) => {
                     let rowEks = 0;
+                    let rowLangganan = 0;
                     let rowKonsinyasi = 0;
                     let rowHasChange = false;
+                    const rowHargaLangganan = parsePositiveInt(row.dataset.hargaLangganan ?? 3000);
+                    const rowHargaEceran = parsePositiveInt(row.dataset.hargaEceran ?? hargaEceran);
 
                     const rowInputs = row.querySelectorAll('input.jatah-input');
                     rowInputs.forEach((inp) => {
@@ -604,6 +710,9 @@
                         if (field && Object.prototype.hasOwnProperty.call(totals, field)) {
                             totals[field] += current;
                         }
+                        if (field === 'langganan') {
+                            rowLangganan = current;
+                        }
                         if (field === 'konsinyasi') {
                             rowKonsinyasi = current;
                         }
@@ -614,7 +723,7 @@
                         changedRowCount++;
                     }
 
-                    const rowOmset = rowKonsinyasi * hargaEceran;
+                    const rowOmset = (rowLangganan * rowHargaLangganan) + (rowKonsinyasi * rowHargaEceran);
                     grandTotalEks += rowEks;
                     grandTotalOmset += rowOmset;
 
@@ -634,7 +743,6 @@
                 setText('foot-total-konsinyasi', formatId(totals.konsinyasi));
                 setText('foot-total-gratis', formatId(totals.gratis));
                 setText('foot-total-pengenalan', formatId(totals.pengenalan));
-                setText('foot-total-insidentil', formatId(totals.insidentil));
                 setText('foot-grand-total-eks', formatId(grandTotalEks) + ' eks');
                 setText('foot-grand-total-omset', 'Rp ' + formatId(grandTotalOmset));
 
@@ -643,7 +751,6 @@
                 setText('kpi-konsinyasi', formatId(totals.konsinyasi));
                 setText('kpi-gratis', formatId(totals.gratis));
                 setText('kpi-pengenalan', formatId(totals.pengenalan));
-                setText('kpi-insidentil', formatId(totals.insidentil));
                 setText('kpi-grand-total', formatId(grandTotalEks));
 
                 // Update Sticky Save Bar

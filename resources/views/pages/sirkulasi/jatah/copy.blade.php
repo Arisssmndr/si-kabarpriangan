@@ -15,7 +15,7 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0 flex-wrap sm:flex-nowrap">
+            <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
                 @if(!empty($isTargetLocked))
                     <button type="button" disabled
                             title="{{ $targetLockReason ?? 'Tanggal tujuan sudah ditutup / terkunci' }}"
@@ -24,6 +24,25 @@
                         <span>Terkunci</span>
                     </button>
                 @elseif(!$isFullyCopied)
+                    @if(!empty($latestSourceDate))
+                        <form method="POST"
+                              action="{{ route('sirkulasi.jatah.copy.process') }}"
+                              onsubmit="this.querySelector('[name=target_tanggal]').value = document.getElementById('inputTargetTanggal').value; this.querySelector('[name=jurusan]').value = document.getElementById('selectJurusanCopy').value;">
+                            @csrf
+                            <input type="hidden" name="action_type" value="stay">
+                            <input type="hidden" name="auto_latest" value="1">
+                            <input type="hidden" name="sumber_tanggal" value="{{ $latestSourceDate }}">
+                            <input type="hidden" name="target_tanggal" value="{{ $targetTanggal }}">
+                            <input type="hidden" name="jurusan" value="{{ $jurusanPilihan }}">
+                            <button type="submit"
+                                    title="Otomatis menyalin dari tanggal terbaru yang memiliki data ({{ \Carbon\Carbon::parse($latestSourceDate)->format('d/m/Y') }})"
+                                    class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                                <span>Salin Terbaru ({{ \Carbon\Carbon::parse($latestSourceDate)->format('d/m') }})</span>
+                            </button>
+                        </form>
+                    @endif
+
                     <form method="POST"
                           action="{{ route('sirkulasi.jatah.copy.process') }}"
                           onsubmit="this.querySelector('[name=sumber_tanggal]').value = document.getElementById('inputSumberTanggal').value; this.querySelector('[name=target_tanggal]').value = document.getElementById('inputTargetTanggal').value; this.querySelector('[name=jurusan]').value = document.getElementById('selectJurusanCopy').value;">
@@ -33,7 +52,8 @@
                         <input type="hidden" name="target_tanggal" value="{{ $targetTanggal }}">
                         <input type="hidden" name="jurusan" value="{{ $jurusanPilihan }}">
                         <button type="submit"
-                                class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                                title="Menyalin sesuai tanggal asal yang dipilih pada filter Dari Tanggal"
+                                class="inline-flex items-center gap-2 h-10 px-4 {{ !empty($latestSourceDate) ? 'bg-white hover:bg-slate-50 border border-slate-300 text-slate-700' : 'bg-kp-blue-600 hover:bg-kp-blue-700 text-white' }} text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" /></svg>
                             <span>Copy Jatah</span>
                         </button>
@@ -71,9 +91,11 @@
             </div>
         @endif
 
-        <!-- Panel Filter Tanggal & Rute (Standar Divisi Iklan dengan Tombol Terapkan, 60-30-10) -->
+        <!-- Panel Filter & Eksekusi Salin Oplah (60-30-10) -->
         <div class="print:hidden bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-            <form method="GET" action="{{ route('sirkulasi.jatah.copy') }}" class="flex flex-col lg:flex-row lg:items-end gap-3">
+            <form method="POST" action="{{ route('sirkulasi.jatah.copy.process') }}" class="flex flex-col lg:flex-row lg:items-end gap-3">
+                @csrf
+                <input type="hidden" name="action_type" value="stay">
                 <div class="w-full lg:w-44 shrink-0">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Dari Tanggal</label>
                     <input type="date" id="inputSumberTanggal" name="sumber_tanggal" value="{{ $sumberTanggal }}" required
@@ -115,6 +137,18 @@
             </form>
         </div>
 
+        @if(!$isTargetLocked && !$isFullyCopied && !$sumberHasData)
+            <div class="print:hidden p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs sm:text-sm text-amber-900 flex items-center gap-2.5 shadow-2xs">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span>
+                    Data oplah tanggal sumber <strong>{{ \Carbon\Carbon::parse($sumberTanggal)->format('d/m/Y') }}</strong> tidak ditemukan / masih kosong.
+                    @if(!empty($latestSourceDate))
+                        Tanggal terbaru yang memiliki data adalah <strong>{{ \Carbon\Carbon::parse($latestSourceDate)->format('d/m/Y') }}</strong> — klik tombol <strong>Salin Terbaru ({{ \Carbon\Carbon::parse($latestSourceDate)->format('d/m') }})</strong> di atas untuk menyalin otomatis.
+                    @endif
+                </span>
+            </div>
+        @endif
+
         @if(!empty($isTargetLocked))
             <div class="print:hidden p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs">
                 <div class="flex items-center gap-2.5">
@@ -142,36 +176,20 @@
         @endif
 
         @if(!$hasCopied)
-            <!-- State Kosong Simpel & Bersih Tanpa Ikon -->
+            <!-- State Kosong Simpel & Bersih -->
             <div class="bg-white border border-slate-200/90 rounded-2xl px-6 py-12 sm:py-16 text-center shadow-xs">
                 <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200/70 mb-3">
                     Target: {{ \Carbon\Carbon::parse($targetTanggal)->translatedFormat('d F Y') }}
                 </span>
-                <h3 class="text-lg font-bold text-slate-900 tracking-tight">Data Jatah Belum Disalin</h3>
+                <h3 class="text-lg font-bold text-slate-900 tracking-tight">Belum Ada Data Oplah pada Tanggal Target</h3>
                 @if(!empty($isTargetLocked))
                     <p class="text-sm text-slate-500 max-w-md mx-auto mt-1.5">
                         {{ $targetLockReason ?? 'Tanggal tujuan sudah ditutup dan tidak dapat diubah.' }}
                     </p>
                 @else
                     <p class="text-sm text-slate-500 max-w-md mx-auto mt-1.5">
-                        Salin pembagian koran dari tanggal <strong class="text-slate-700 font-semibold">{{ \Carbon\Carbon::parse($sumberTanggal)->translatedFormat('d F Y') }}</strong> untuk mengisi edisi ini.
+                        Pilih <strong>Dari Tanggal</strong> dan <strong>Ke Tanggal</strong> di atas lalu klik <strong>Terapkan</strong> untuk menyalin, atau gunakan tombol <strong>Salin Terbaru</strong> di kanan atas.
                     </p>
-                    <div class="mt-6">
-                        <form method="POST"
-                              action="{{ route('sirkulasi.jatah.copy.process') }}"
-                              onsubmit="this.querySelector('[name=sumber_tanggal]').value = document.getElementById('inputSumberTanggal').value; this.querySelector('[name=target_tanggal]').value = document.getElementById('inputTargetTanggal').value; this.querySelector('[name=jurusan]').value = document.getElementById('selectJurusanCopy').value;"
-                              class="inline-block">
-                            @csrf
-                            <input type="hidden" name="action_type" value="stay">
-                            <input type="hidden" name="sumber_tanggal" value="{{ $sumberTanggal }}">
-                            <input type="hidden" name="target_tanggal" value="{{ $targetTanggal }}">
-                            <input type="hidden" name="jurusan" value="{{ $jurusanPilihan }}">
-                            <button type="submit"
-                                    class="inline-flex items-center justify-center h-11 px-6 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-sm font-bold rounded-xl shadow-xs transition duration-150 cursor-pointer">
-                                Salin Jatah Sekarang
-                            </button>
-                        </form>
-                    </div>
                 @endif
             </div>
         @else
@@ -208,7 +226,7 @@
             </div>
 
             <!-- KPI Ringkasan Matriks Hasil Copy (60-30-10) -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 print:grid print:grid-cols-6 print:gap-2 print:mb-3">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 print:grid print:grid-cols-5 print:gap-2 print:mb-3">
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs print:p-2 print:border-slate-300 print:rounded-none">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Langganan</span>
                     <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums print:text-sm">{{ number_format($totalLangganan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
@@ -224,10 +242,6 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs print:p-2 print:border-slate-300 print:rounded-none">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Pengenalan</span>
                     <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums print:text-sm">{{ number_format($totalPengenalan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-                </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs print:p-2 print:border-slate-300 print:rounded-none">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Insidentil</span>
-                    <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums print:text-sm">{{ number_format($totalInsidentil, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
                 </div>
                 <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs col-span-2 sm:col-span-1 print:col-span-1 print:p-2 print:border-slate-300 print:rounded-none print:bg-slate-50">
                     <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block print:text-slate-800">Total Jatah</span>
@@ -250,7 +264,6 @@
                                 <th class="py-3 px-3.5 text-right print:py-1.5 print:px-2">Konsinyasi</th>
                                 <th class="py-3 px-3.5 text-right print:py-1.5 print:px-2">Gratis</th>
                                 <th class="py-3 px-3.5 text-right print:py-1.5 print:px-2">Pengenalan</th>
-                                <th class="py-3 px-3.5 text-right print:py-1.5 print:px-2">Insidentil</th>
                                 <th class="py-3 px-3.5 text-right print:py-1.5 print:px-2">Total Kirim</th>
                                 <th class="py-3 px-3.5 text-right w-36 print:py-1.5 print:px-2">Total Tagihan</th>
                                 <th class="py-3 px-3.5 text-center print:py-1.5 print:px-2">Status</th>
@@ -286,9 +299,6 @@
                                     </td>
                                     <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 print:py-1.5 print:px-2">
                                         {{ number_format($item->pengenalan, 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 print:py-1.5 print:px-2">
-                                        {{ number_format($item->insidentil, 0, ',', '.') }}
                                     </td>
                                     <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums print:py-1.5 print:px-2 print:text-[10.5px]">
                                         {{ number_format($item->total_jatah, 0, ',', '.') }} eks
@@ -356,7 +366,6 @@
                                 <td class="py-3.5 px-3.5 text-right font-mono text-kp-blue-700 tabular-nums print:text-slate-900 print:py-2 print:px-2">{{ number_format($totalKonsinyasi, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums print:py-2 print:px-2">{{ number_format($totalGratis, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums print:py-2 print:px-2">{{ number_format($totalPengenalan, 0, ',', '.') }}</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums print:py-2 print:px-2">{{ number_format($totalInsidentil, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums print:py-2 print:px-2">{{ number_format($grandTotalJatah, 0, ',', '.') }} eks</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums print:text-slate-900 print:py-2 print:px-2">Rp {{ number_format($grandTotalOmset, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-center text-slate-400 print:hidden">-</td>

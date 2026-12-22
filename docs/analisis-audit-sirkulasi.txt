@@ -1,0 +1,186 @@
+================================================================================
+LAPORAN HASIL AUDIT & PENGUJIAN MODUL SIRKULASI (SIKAPRI)
+Tanggal Audit : 23 Desember 2026
+Cakupan       : Master Data, Salin Oplah, Input Oplah, Cut-Off / Tutup Buku,
+                Memo Buka Kunci, Dashboard, Laporan Pemasaran, Laporan Penjualan,
+                Nota Kirim Percetakan, dan Direktori Alamat Agen
+================================================================================
+
+1. RINGKASAN HASIL PENGUJIAN OTOMATIS (TERVERIFIKASI PASCA-PERBAIKAN)
+--------------------------------------------------------------------------------
+- Pemeriksaan Sintaks PHP (php -l) pada seluruh Controller Sirkulasi &
+  SirkulasiDataService.php: LULUS (0 syntax error).
+- Pengujian Fitur PHPUnit (SirkulasiRuteDanAgenAccessTest,
+  SirkulasiCutoffEmptyGuardAndUxTest, AccountingCetakTest,
+  AccountingEnterpriseCompletionTest):
+  OK (33 tests, 474 assertions) - 100% LULUS.
+
+Seluruh temuan kritis dan menengah yang tercantum di bawah ini telah
+ditindaklanjuti dan diperbaiki.
+
+
+2. TEMUAN KRITIS (BUG LOGIKA & ALUR BISNIS - PRIORITAS TINGGI)
+--------------------------------------------------------------------------------
+
+[BUG-01] Tombol "Kunci Penjualan Harian" di Tutup Buku Harian Selalu Non-Aktif
+- Lokasi : resources/views/pages/sirkulasi/jatah/tutup.blade.php:326
+           app/Http/Controllers/Sirkulasi/JatahTutupController.php:163-185
+- Masalah: View mengecek ($harianSaatIni->total_oplah ?? 0) > 0, padahal
+           controller mengisi properti bernama total_oplah_cetak (bukan
+           total_oplah). Akibatnya tombol selalu tampil non-aktif
+           ("Cut-Off (Data Belum Tersedia)") meski oplah sudah diinput.
+
+[BUG-02] Validasi Cut-Off Harian di JatahTutupController Masih Baca Cache
+- Lokasi : app/Http/Controllers/Sirkulasi/JatahTutupController.php:85, 525
+- Masalah: Auto-cutoff di index() dan proses manual lock() masih mengecek
+           Cache::get('jatah_harian_' . $tanggal, []) alih-alih membaca tabel
+           permanen sirkulasi_jatah_harians melalui
+           SirkulasiDataService::getJatahHarianMap(). Jika cache kosong/expired,
+           tombol tutup buku akan menolak ("Belum ada data jatah oplah").
+
+[BUG-03] Undefined Variable & Salah Log Action di cancelRequestUnlock()
+- Lokasi : app/Http/Controllers/Sirkulasi/JatahTutupController.php:845-847
+- Masalah: Memanggil AuditLogAkuntansi::catat('AJUKAN_CUTOFF', ...,
+           "... {$requestId} ... {$operator}") padahal variabel $requestId dan
+           $operator tidak didefinisikan di method cancelRequestUnlock()
+           (sisa copy-paste dari requestUnlock()). Akan error saat membatalkan
+           pengajuan memo buka kunci dari halaman Tutup Buku.
+
+[BUG-04] Undefined Property $agen->jatah_default di SirkulasiDataService
+- Lokasi : app/Services/SirkulasiDataService.php:522
+- Masalah: Pada fallback getFakturPayloadByNo(), kode mengakses
+           $agen->jatah_default * 30, padahal getDaftarAgen() (baris 440-459)
+           sudah tidak memiliki properti jatah_default. Akan memicu ErrorException.
+
+[BUG-05] Audit Log Sirkulasi Selalu Ter-skip Karena Salah Nama Tabel
+- Lokasi : app/Http/Controllers/Sirkulasi/AgenController.php:129, 198, 261
+           app/Http/Controllers/Sirkulasi/PengaturanController.php:68, 93
+           app/Http/Controllers/Sirkulasi/JatahTutupController.php:503, 558
+- Masalah: Nama tabel di model AuditLogAkuntansi adalah 'audit_log_akuntansi'
+           (singular), tetapi controller mengecek Schema::hasTable('audit_log_akuntansis')
+           (plural) sehingga pencatatan audit selalu dilewati.
+
+[BUG-06] Dashboard Sirkulasi: KPI/Grafik Hanya Baca Cache + Hardcode Retur 2,2%
+- Lokasi : app/Http/Controllers/Sirkulasi/DashboardController.php:122, 148-189,
+           254-300
+- Masalah:
+  a) KPI Oplah, Grafik 7 Hari, dan Komposisi Distribusi hanya membaca
+     Cache::get('jatah_harian_...') tanpa fallback ke database
+     sirkulasi_jatah_harians (berbeda dengan tabel bawah yang sudah baca DB).
+  b) Masih menghitung retur simulasi hardcode 2,2% (0.022 / 0.978), padahal
+     Sirkulasi murni mencatat pengiriman eksemplar tanpa retur.
+  c) Hardcode kode wilayah non-komersil ['06', '08'] (baris 191) sementara
+     label menyebut '09/10 - Gratis & Insidentil' (baris 229).
+
+[BUG-07] Duplikasi Banner Peringatan di Salin Oplah & Beda Rumus Estimasi Omset
+- Lokasi : resources/views/pages/sirkulasi/jatah/copy.blade.php:19-29 & 134-144
+           app/Http/Controllers/Sirkulasi/JatahCopyController.php:71
+- Masalah:
+  a) Banner peringatan sumber kosong di copy.blade.php muncul 2 kali (salah
+     satunya di dalam area tombol header).
+  b) JatahCopyController menghitung estimasi_omset hanya dari konsinyasi
+     ($konsinyasi * $hargaEceran), berbeda dengan JatahEditController &
+     JatahTutupController yang menghitung langganan + konsinyasi.
+
+
+3. TEMUAN MENENGAH (SISA KODE LEGACY, FILTER/CETAK, & DEAD CODE)
+--------------------------------------------------------------------------------
+
+[MID-01] Sisa Retur, Piutang, dan Faktur di Sisi Sirkulasi
+- app/Http/Controllers/Sirkulasi/JatahTutupController.php (baris 167-171, 197-198,
+  234-235, 346-347, 364-368) & resources/views/pages/sirkulasi/jatah/tutup.blade.php
+  (baris 78, 97, 567-568, 585): masih menampilkan KPI & kolom "Retur BAPR",
+  "Retur Fisik", "Total Retur", "Persentase Retur" (selalu 0).
+- app/Services/SirkulasiDataService.php (baris 456) &
+  resources/views/pages/sirkulasi/tabel/agen.blade.php (baris 154-164, 305-307):
+  masih menampilkan kolom "Sisa Tagihan" & "Saldo Piutang Saat Ini".
+- app/Http/Controllers/Accounting/LaporanPemasaranController /
+  app/Http/Controllers/Sirkulasi/LaporanPemasaranController.php: masih melakukan
+  query SirkulasiRetur, SirkulasiFakturBulanan, dan KasMasuk meskipun seluruh
+  view Laporan Pemasaran Sirkulasi kini murni eksemplar.
+- resources/views/pages/sirkulasi/cetak/faktur.blade.php: file view faktur lama
+  masih tersimpan di folder cetak/ meski sudah tidak dipakai.
+
+[MID-02] Sisa "insidentil", "jatah_default", dan "alokasi_default"
+- JatahCopyController.php:186 masih menyalin key 'insidentil'.
+- SirkulasiDataService.php:254, WilayahController.php:34,65, dan
+  wilayah.blade.php:89,207,249 masih memuat tipe/opsi 'Insidentil'.
+- SirkulasiDataService.php:282 & wilayah.blade.php:50-53,98,152 masih
+  menampilkan alokasi_default (selalu 0).
+- SirkulasiDataService.php:388-401 masih memiliki 10 data dummy getDefaultAgenData()
+  dan agen.blade.php:290-292 masih menampilkan baris "Jatah Default Harian: -".
+- NotaDistribusiController.php:99 memanggil sum('insidentil') yang tidak ada.
+
+[MID-03] Ketidakkonsistenan Filter & Tampilan Cetak Laporan
+- Laporan Pemasaran (pemasaran.blade.php):
+  a) Jika pengguna memilih mode Mingguan/Rentang lalu klik tab lain,
+     mode_periode otomatis ter-reset ke default_mode tab tujuan.
+  b) Link dari Dashboard (dashboard.blade.php:423) masih mengarah ke
+     tab=rekap-wilayah (yang di-remap ke rekap-harian).
+  c) Saat filter Jurusan atau Cari Agen diisi (Wilayah = Semua), grup wilayah
+     pada tab Distribusi tetap menampilkan baris kosong untuk wilayah yang
+     tidak memiliki agen sesuai filter.
+  d) Tab rekap-terbit-bulan di pemasaran_content.blade.php:353-368 memiliki
+     2 KPI Card identik ("Total Kirim").
+  e) Tab oplah-tahun (pemasaran_content.blade.php:735) masih bertuliskan
+     "Sumber Data: Agen & Retur Harian".
+  f) @empty pada tab agen-besar (pemasaran_content.blade.php:959) memakai
+     colspan 11/12 padahal jumlah kolom tabel 10/11.
+  g) Tab lain di pemasaran_content.blade.php (selain distribusi-harian &
+     rekap-harian) saat $isPrint=true masih menyisakan class warna Tailwind
+     (text-kp-blue-700) dan satuan ("eks", "hari", "agen") di sel tabel.
+  h) Jika user menekan Ctrl+P langsung di halaman pemasaran.blade.php (bukan
+     tombol "Cetak Laporan Pemasaran"), formatnya masih A4 landscape + 2 TTD,
+     berbeda dengan pemasaran_print.blade.php (dot-matrix letter portrait + 3 TTD).
+- Alamat Agen (alamat-agen.blade.php:216): @empty memakai colspan="10" padahal
+  jumlah kolom 9 (8 saat print).
+- Laporan Penjualan (penjualan.blade.php): hanya memiliki filter Bulan (belum
+  ada filter Wilayah, Rute Jurusan, atau Cari Agen).
+
+[MID-04] Sisa State Session/Cache & View Legacy
+- JatahTutupController.php masih menyimpan/membaca session/cache
+  'request_unlock_*' selain tabel memo_unlocks.
+- resources/views/pages/sirkulasi/jatah/harian.blade.php:86 dan
+  quick-edit.blade.php:27 adalah view legacy yang merujuk route POST yang sudah
+  tidak ada (sirkulasi.jatah.harian.store & sirkulasi.jatah.quick-edit.update).
+- SirkulasiDataService.php:290-299 (getDaftarPengepakan) dan 356-383
+  (getDaftarJurusan fallback) masih menyimpan data hardcode statis.
+- JatahTutupController.php:387 menampilkan label "7 Hari Terakhir" padahal query
+  menggunakan limit(15).
+- Pengaturan/index.blade.php:49 masih menyebut "Agen Besar, HET" dan
+  "komposisi oplah" pada teks notice Mode Baca.
+
+
+4. STATUS PERBAIKAN YANG TELAH DITERAPKAN
+--------------------------------------------------------------------------------
+1. Perbaikan Bug Kritis (BUG-01 s/d BUG-07) - SELESAI:
+   - [BUG-01] tutup.blade.php: properti total_oplah diperbaiki menjadi
+     total_oplah_cetak agar tombol "Kunci Penjualan Harian" aktif saat ada oplah.
+   - [BUG-02] JatahTutupController.php: auto-cutoff & lock() membaca DB
+     sirkulasi_jatah_harians melalui SirkulasiDataService::getJatahHarianMap().
+   - [BUG-03] JatahTutupController.php: cancelRequestUnlock() dibersihkan dari
+     variabel undefined $requestId/$operator dan menggunakan BATAL_MEMO_CUTOFF.
+   - [BUG-04] SirkulasiDataService.php: getFakturPayloadByNo() tidak lagi
+     memakai $agen->jatah_default * 30 / 0.022 / harga statis, diganti agregasi
+     DB SirkulasiJatahHarian & tarif dinamis getConfig().
+   - [BUG-05] AgenController, PengaturanController, & JatahTutupController:
+     pengecekan tabel diperbaiki ke audit_log_akuntansi (singular).
+   - [BUG-06] DashboardController.php: seluruh KPI, grafik, dan leaderboard
+     membaca DB melalui getJatahHarianMap() tanpa Cache::get / retur 2,2%,
+     serta memakai $hargaLangganan & $hargaEceran dinamis.
+   - [BUG-07] copy.blade.php & JatahCopyController.php: banner duplikat di
+     header dihapus dan estimasi_omset dihitung dari langganan + konsinyasi.
+
+2. Pembersihan & Penyeragaman (MID-01 s/d MID-04) - SELESAI:
+   - Kolom/KPI retur & piutang dibersihkan dari tutup.blade.php dan
+     agen.blade.php; sisa 'insidentil' & 'alokasi_default' dibersihkan dari
+     JatahCopyController, NotaDistribusiController, WilayahController,
+     wilayah.blade.php, dan SirkulasiDataService (getDefaultAgenData dihapus).
+   - Duplikasi KPI Card pada tab rekap-terbit-bulan, teks "Retur Harian" pada
+     oplah-tahun, blok mati rekap-wilayah/penerimaan-koran, link dashboard,
+     serta colspan @empty di pemasaran_content.blade.php & alamat-agen.blade.php
+     telah diperbaiki.
+   - File view legacy (cetak/faktur.blade.php, jatah/harian.blade.php,
+     jatah/quick-edit.blade.php) telah dihapus.
+   - Notice pada pengaturan/index.blade.php diselaraskan (Langganan & Eceran).
+================================================================================

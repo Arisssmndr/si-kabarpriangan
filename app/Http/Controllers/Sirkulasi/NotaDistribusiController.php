@@ -19,12 +19,6 @@ class NotaDistribusiController extends Controller
      */
     public function index(Request $request)
     {
-        $cfg = $this->sirkulasi->getConfig();
-        $isiBendel = $cfg['isi_bendel'];
-        $pctL = $cfg['pct_langganan'];
-        $pctK = $cfg['pct_konsinyasi'];
-        $pctG = $cfg['pct_gratis'];
-
         $today = Carbon::today();
         $tanggalDistribusi = $request->input('tanggal', Carbon::tomorrow()->toDateString());
         $jurusanPilihan = $request->input('jurusan', 'all');
@@ -32,7 +26,7 @@ class NotaDistribusiController extends Controller
         $carbonTarget = Carbon::parse($tanggalDistribusi);
         $isFutureDate = $carbonTarget->gt($today);
 
-        $savedJatahMap = Cache::get('jatah_harian_' . $tanggalDistribusi, []);
+        $savedJatahMap = SirkulasiDataService::getJatahHarianMap($tanggalDistribusi);
         $daftarAgen = $this->sirkulasi->getDaftarAgen()
             ->where('status', 'aktif')
             ->when($jurusanPilihan !== 'all', fn($col) => $col->where('jurusan_kode', $jurusanPilihan))
@@ -48,23 +42,21 @@ class NotaDistribusiController extends Controller
             ->sortBy(fn($a) => sprintf('%s-%06d', $a->jurusan_kode ?? '99', $a->id))
             ->values();
 
-        $inisialWilayahMap = [
-            '01' => 'T', '02' => 'G', '03' => 'C', '04' => 'B',
-            '05' => 'S', '06' => 'P', '07' => 'BDG', '08' => 'I',
-        ];
+        $inisialWilayahMap = $this->sirkulasi->getDaftarWilayah()
+            ->mapWithKeys(fn ($w) => [$w->kode => $w->inisial])
+            ->all();
 
-        $notaItems = $daftarAgen->map(function ($agen) use ($savedJatahMap, $isFutureDate, $inisialWilayahMap, $isiBendel, $pctL, $pctK, $pctG) {
+        $notaItems = $daftarAgen->map(function ($agen) use ($savedJatahMap, $inisialWilayahMap) {
             $custom = $savedJatahMap[$agen->id] ?? null;
-            if ($isFutureDate && !$custom) {
+            if (!$custom) {
                 return null;
             }
 
-            $langganan  = isset($custom['langganan']) ? (int) $custom['langganan'] : (int) ($agen->jatah_default * $pctL);
-            $eceran     = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : (int) ($agen->jatah_default * $pctK);
-            $gratis     = isset($custom['gratis']) ? (int) $custom['gratis'] : (int) ($agen->jatah_default * $pctG);
+            $langganan  = isset($custom['langganan']) ? (int) $custom['langganan'] : 0;
+            $eceran     = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : 0;
+            $gratis     = isset($custom['gratis']) ? (int) $custom['gratis'] : 0;
             $perkenalan = isset($custom['pengenalan']) ? (int) $custom['pengenalan'] : 0;
-            $insidentil = isset($custom['insidentil']) ? (int) $custom['insidentil'] : 0;
-            $totalEks   = $langganan + $eceran + $gratis + $perkenalan + $insidentil;
+            $totalEks   = $langganan + $eceran + $gratis + $perkenalan;
 
             if ($totalEks <= 0) {
                 return null;
@@ -85,10 +77,7 @@ class NotaDistribusiController extends Controller
                 'eceran'          => $eceran,
                 'gratis'          => $gratis,
                 'perkenalan'      => $perkenalan,
-                'insidentil'      => $insidentil,
                 'total_eks'       => $totalEks,
-                'bendel_50'       => intdiv($totalEks, $isiBendel),
-                'sisa_ecer'       => $totalEks % $isiBendel,
             ];
         })->filter()->values();
 
@@ -100,9 +89,6 @@ class NotaDistribusiController extends Controller
         $totalEceran     = $notaItems->sum('eceran');
         $totalGratis     = $notaItems->sum('gratis');
         $totalPerkenalan = $notaItems->sum('perkenalan');
-        $totalInsidentil = $notaItems->sum('insidentil');
-        $totalBendel     = $notaItems->sum('bendel_50');
-        $totalLepas      = $notaItems->sum('sisa_ecer');
 
         return view('pages.sirkulasi.cetak.nota-distribusi', compact(
             'tanggalDistribusi',
@@ -116,11 +102,7 @@ class NotaDistribusiController extends Controller
             'totalLangganan',
             'totalEceran',
             'totalGratis',
-            'totalPerkenalan',
-            'totalInsidentil',
-            'totalBendel',
-            'totalLepas',
-            'isiBendel'
+            'totalPerkenalan'
         ));
     }
 }

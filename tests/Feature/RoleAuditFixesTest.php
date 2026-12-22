@@ -292,6 +292,7 @@ class RoleAuditFixesTest extends TestCase
             'jumlahbayar_transaksikoran'  => 0,
             'piutang_transaksikoran'      => 1000000,
             'status_order'                => 'Menunggu_Bayar',
+            'is_pulled_akuntansi'         => true,
         ]);
 
         $faktur = Faktur::create([
@@ -306,7 +307,7 @@ class RoleAuditFixesTest extends TestCase
             'sisa_piutang'        => 1000000,
             'status'              => 'belum_bayar',
             'status_bayar'        => 'belum_bayar',
-            'is_pulled_akuntansi' => false,
+            'is_pulled_akuntansi' => true,
             'created_by'          => $accountingUser->id,
         ]);
 

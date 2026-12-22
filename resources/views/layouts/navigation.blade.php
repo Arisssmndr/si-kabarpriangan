@@ -778,18 +778,12 @@
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Buka Kunci Iklan</span>
                         @if($pendingIklanCount > 0)
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingIklanCount }}</span>
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingIklanCount }}</span>
                         @endif
                     </a>
 
                     <!-- 2. PIUTANG & PENJUALAN SIRKULASI -->
                     <div class="pt-2.5 pb-1 px-2 text-[10px] font-bold tracking-wider text-sky-200/80 uppercase">Piutang Sirkulasi</div>
-
-                    @php $isSub = request()->routeIs('accounting.sirkulasi.saldo-awal*'); @endphp
-                    <a href="{{ route('accounting.sirkulasi.saldo-awal') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Saldo Awal Piutang</span>
-                    </a>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.hitung-penjualan*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.hitung-penjualan') }}" 
@@ -827,7 +821,7 @@
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Buka Kunci Sirkulasi</span>
                         @if($pendingSirkulasiCount > 0)
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingSirkulasiCount }}</span>
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingSirkulasiCount }}</span>
                         @endif
                     </a>
 
@@ -890,7 +884,7 @@
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Buka Kunci Kasir</span>
                         @if($pendingKasirReopenCount > 0)
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingKasirReopenCount }}</span>
+                            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingKasirReopenCount }}</span>
                         @endif
                     </a>
 
@@ -1063,12 +1057,6 @@
                     <a href="{{ route('sirkulasi.jatah.tutup') }}" 
                        class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
                         <span class="truncate">Tutup Buku Harian</span>
-                    </a>
-
-                    @php $isSub = request()->routeIs('sirkulasi.jatah.hitung*'); @endphp
-                    <a href="{{ route('sirkulasi.jatah.hitung') }}" 
-                       class="group flex items-center justify-between px-3 py-1.5 text-xs rounded-lg transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-xs' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}">
-                        <span class="truncate">Kalkulasi Penjualan</span>
                     </a>
 
                     <!-- 3. LAPORAN & CETAK -->
@@ -2330,7 +2318,7 @@
                             <span x-show="!sidebarCollapsed" class="truncate">Buka Kunci Iklan</span>
                         </div>
                         @if($pendingIklanCount > 0)
-                            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingIklanCount }}</span>
+                            <span x-show="!sidebarCollapsed" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingIklanCount }}</span>
                         @endif
                     </a>
                 </div>
@@ -2343,19 +2331,6 @@
                         </span>
                     </div>
                     <div x-show="sidebarCollapsed" class="my-2 border-t border-white/10 mx-2"></div>
-
-                    @php $isSub = request()->routeIs('accounting.sirkulasi.saldo-awal*'); @endphp
-                    <a href="{{ route('accounting.sirkulasi.saldo-awal') }}" 
-                       :title="sidebarCollapsed ? 'Saldo Awal Piutang' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Saldo Awal Piutang</span>
-                        </div>
-                    </a>
 
                     @php $isSub = request()->routeIs('accounting.sirkulasi.hitung-penjualan*'); @endphp
                     <a href="{{ route('accounting.sirkulasi.hitung-penjualan') }}" 
@@ -2428,7 +2403,7 @@
                             <span x-show="!sidebarCollapsed" class="truncate">Buka Kunci Sirkulasi</span>
                         </div>
                         @if($pendingSirkulasiCount > 0)
-                            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingSirkulasiCount }}</span>
+                            <span x-show="!sidebarCollapsed" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingSirkulasiCount }}</span>
                         @endif
                     </a>
 
@@ -2562,7 +2537,7 @@
                             <span x-show="!sidebarCollapsed" class="truncate">Buka Kunci Kasir</span>
                         </div>
                         @if($pendingKasirReopenCount > 0)
-                            <span x-show="!sidebarCollapsed" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white shadow-xs">{{ $pendingKasirReopenCount }}</span>
+                            <span x-show="!sidebarCollapsed" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none shrink-0 shadow-xs" style="width: 20px; height: 20px;">{{ $pendingKasirReopenCount }}</span>
                         @endif
                     </a>
                 </div>
@@ -2885,19 +2860,6 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                             </svg>
                             <span x-show="!sidebarCollapsed" class="truncate">Tutup Buku Harian</span>
-                        </div>
-                    </a>
-
-                    @php $isSub = request()->routeIs('sirkulasi.jatah.hitung*'); @endphp
-                    <a href="{{ route('sirkulasi.jatah.hitung') }}" 
-                       :title="sidebarCollapsed ? 'Kalkulasi Penjualan' : ''"
-                       class="group flex items-center px-3 py-2 text-xs rounded-xl transition-all duration-150 {{ $isSub ? 'bg-white text-[#0E527B] font-bold shadow-md' : 'text-sky-100 hover:text-white hover:bg-white/10 font-semibold' }}"
-                       :class="sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'">
-                        <div class="flex items-center gap-2.5 min-w-0" :class="sidebarCollapsed ? 'justify-center' : ''">
-                            <svg class="w-4 h-4 shrink-0 transition-colors {{ $isSub ? 'text-[#0E527B]' : 'text-sky-200 group-hover:text-white' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                            </svg>
-                            <span x-show="!sidebarCollapsed" class="truncate">Kalkulasi Penjualan</span>
                         </div>
                     </a>
                 </div>

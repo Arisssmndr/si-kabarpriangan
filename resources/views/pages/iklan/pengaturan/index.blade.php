@@ -102,7 +102,7 @@
                                 <input type="time" name="jam_cutoff_iklan"
                                        value="{{ old('jam_cutoff_iklan', $settings['jam_cutoff_iklan']) }}" required
                                        class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <p class="text-[11px] text-slate-500 mt-1.5">Batas jam harian penerimaan order &amp; penarikan Akuntansi.</p>
+                                <p class="text-[11px] text-slate-500 mt-1.5">Batas jam harian penerimaan order &amp; penarikan Akuntansi (bebas atur format 24 jam, misal 00:00 untuk jam 12 malam).</p>
                             </div>
                         </div>
                     </div>

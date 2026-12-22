@@ -1931,9 +1931,14 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
             ->assertSee('Approve Inkaso')
             ->assertSee(route('kasir.penerimaan.iklan.approve-inkaso'));
 
+        // Sebelum di-scan di Kasir, notif Approve Inkaso harus 0 dan belum masuk antrean
         $this->actingAs($kasir)->getJson(route('kasir.penerimaan.inkaso.badge-counts'))
             ->assertStatus(200)
-            ->assertJsonPath('iklan_pending', 1);
+            ->assertJsonPath('iklan_pending', 0);
+
+        $this->actingAs($kasir)->get(route('kasir.penerimaan.iklan.approve-inkaso'))
+            ->assertStatus(200)
+            ->assertDontSee('BSK-INK-20261125-0001');
 
         // 2. Endpoint scan-iklan maupun scan-queue mengenali BSK Inkaso (tidak lagi 404 "Faktur iklan tidak ditemukan")
         $scanApi = $this->actingAs($kasir)->getJson(route('kasir.api.scan-iklan', ['barcode' => 'BSK-INK-20261125-0001']));
@@ -1948,6 +1953,11 @@ class InkasoMobileAndKasirApprovalTest extends TestCase
         $stageResp->assertStatus(200)
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.kategori', 'iklan');
+
+        // Setelah di-scan di Kasir, notif Approve Inkaso baru menjadi 1
+        $this->actingAs($kasir)->getJson(route('kasir.penerimaan.inkaso.badge-counts'))
+            ->assertStatus(200)
+            ->assertJsonPath('iklan_pending', 1);
 
         // Halaman tunggal Approve Inkaso Iklan langsung menampilkan Tunggu Approve dan Riwayat Approve sekaligus
         $this->actingAs($kasir)->get(route('kasir.penerimaan.iklan.approve-inkaso'))

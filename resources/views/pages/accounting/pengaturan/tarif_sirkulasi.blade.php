@@ -61,8 +61,8 @@
                 </div>
             @endif
 
-            <!-- 3 Kartu Pengaturan (60-30-10) -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5 items-start">
+            <!-- 2 Kartu Pengaturan (60-30-10) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5 items-start">
 
                 <!-- 1. Tarif Harga Koran Per Eksemplar -->
                 <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
@@ -99,41 +99,13 @@
                                 <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none">/ eks</span>
                             </div>
                         </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Harga Agen Besar (Kat. 11) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-xs text-slate-400 font-mono pointer-events-none">Rp</span>
-                                <input type="text" name="sirkulasi_harga_agen_besar"
-                                       value="{{ number_format((int) old('sirkulasi_harga_agen_besar', $settings['harga_agen_besar']), 0, ',', '.') }}"
-                                       onkeyup="formatTarifRp(this)" required
-                                       class="w-full h-11 pl-10 pr-14 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none">/ eks</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                HET Cover <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-xs text-slate-400 font-mono pointer-events-none">Rp</span>
-                                <input type="text" name="sirkulasi_harga_cover_het"
-                                       value="{{ number_format((int) old('sirkulasi_harga_cover_het', $settings['harga_cover_het']), 0, ',', '.') }}"
-                                       onkeyup="formatTarifRp(this)" required
-                                       class="w-full h-11 pl-10 pr-14 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none">/ eks</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
-                <!-- 2. Operasional, Retur & Cut-Off -->
+                <!-- 2. Operasional & Cut-Off -->
                 <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h2 class="text-sm font-bold text-slate-900">Operasional &amp; Retur</h2>
+                        <h2 class="text-sm font-bold text-slate-900">Operasional &amp; Cut-Off</h2>
                         <span class="px-2 py-0.5 rounded-md text-xs font-semibold {{ $isPastCutoff ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">
                             {{ $isPastCutoff ? 'Cut-Off Lewat' : 'Bisa Input' }}
                         </span>
@@ -142,72 +114,12 @@
                     <div class="space-y-3.5">
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Jam Cut-Off Harian <span class="text-rose-500">*</span>
+                                Jam Cut-Off Harian (WIB) <span class="text-rose-500">*</span>
                             </label>
                             <input type="time" name="sirkulasi_jam_cutoff"
                                    value="{{ old('sirkulasi_jam_cutoff', $settings['jam_cutoff']) }}" required
                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Isi per Ikat (Bendel) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" min="10" max="500" name="sirkulasi_isi_bendel"
-                                       value="{{ old('sirkulasi_isi_bendel', $settings['isi_bendel']) }}" required
-                                       class="w-full h-11 px-3.5 pr-20 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none">eks / ikat</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Batas Toleransi Retur (%) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" step="0.5" min="0" max="100" name="sirkulasi_batas_retur_persen"
-                                       value="{{ old('sirkulasi_batas_retur_persen', $settings['batas_retur_persen']) }}" required
-                                       class="w-full h-11 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 pointer-events-none">%</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. Rasio Default Oplah -->
-                <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h2 class="text-sm font-bold text-slate-900">Rasio Default Oplah</h2>
-                        <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Total 100%</span>
-                    </div>
-
-                    <div class="space-y-3.5">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Langganan (%) <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_langganan"
-                                   value="{{ old('sirkulasi_rasio_langganan', $settings['rasio_langganan']) }}" required
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Eceran / Konsinyasi (%) <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_konsinyasi"
-                                   value="{{ old('sirkulasi_rasio_konsinyasi', $settings['rasio_konsinyasi']) }}" required
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-kp-blue-700 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">
-                                Gratis / Insidentil / Perkenalan (%) <span class="text-rose-500">*</span>
-                            </label>
-                            <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_gratis"
-                                   value="{{ old('sirkulasi_rasio_gratis', $settings['rasio_gratis']) }}" required
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <p class="text-[11px] text-slate-500 mt-1.5">Bebas atur jam berapa saja (format 24 jam, misal 00:00 untuk jam 12 malam / akhir hari).</p>
                         </div>
                     </div>
                 </div>

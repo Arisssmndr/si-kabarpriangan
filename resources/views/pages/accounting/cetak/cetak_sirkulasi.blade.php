@@ -222,13 +222,13 @@
                             @if($tab === 'penjualan' || $tab === 'peredaran')
                                 @php
                                     $rc = $perAgenCalc[$row->id] ?? null;
-                                    $eksTotal = $rc ? $rc['eks_total'] : (($row->jatah_default ?? 0) * ($estimasiHari ?? 30));
-                                    $nomTotal = $rc ? $rc['nominal'] : ($eksTotal * ($hargaKoran ?? 3000));
+                                    $eksTotal = $rc ? $rc['eks_total'] : 0;
+                                    $nomTotal = $rc ? $rc['nominal'] : 0;
                                 @endphp
                                 <td class="font-mono font-bold">{{ $row->kode_agen }}</td>
                                 <td>{{ $row->nama_agen }}</td>
-                                <td>{{ $row->wilayah ?: 'Tasikmalaya' }}</td>
-                                <td class="text-center font-mono">{{ number_format($row->jatah_default ?? 0) }} eks</td>
+                                <td>{{ $row->wilayah ?: 'Kota Tasikmalaya' }}</td>
+                                <td class="text-center font-mono">-</td>
                                 <td class="text-right font-mono">{{ number_format($eksTotal) }} eks</td>
                                 <td class="text-right font-mono font-bold">{{ number_format($nomTotal, 0, ',', '.') }}</td>
                             @elseif($tab === 'pembayaran')

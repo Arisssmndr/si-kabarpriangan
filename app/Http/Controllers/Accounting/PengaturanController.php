@@ -38,10 +38,10 @@ class PengaturanController extends Controller
         if ($request->filled('q')) {
             $q = trim($request->q);
             $query->where(function ($sub) use ($q) {
-                $sub->where('kode_perkiraan', 'like', "%{$q}%")
-                    ->orWhere('nama_perkiraan', 'like', "%{$q}%")
-                    ->orWhere('kode_bidang', 'like', "%{$q}%")
-                    ->orWhere('nama_bidang', 'like', "%{$q}%");
+                $sub->where('kode_perkiraan', $q)
+                    ->orWhere('nama_perkiraan', $q)
+                    ->orWhere('kode_bidang', $q)
+                    ->orWhere('nama_bidang', $q);
             });
         }
 
@@ -776,61 +776,36 @@ class PengaturanController extends Controller
         $cleanNumber = fn ($val) => (int) preg_replace('/[^0-9]/', '', (string) $val);
 
         $request->merge([
-            'sirkulasi_harga_agen_besar' => $cleanNumber($request->input('sirkulasi_harga_agen_besar')),
             'sirkulasi_harga_eceran'     => $cleanNumber($request->input('sirkulasi_harga_eceran')),
             'sirkulasi_harga_langganan'  => $cleanNumber($request->input('sirkulasi_harga_langganan')),
-            'sirkulasi_harga_cover_het'  => $cleanNumber($request->input('sirkulasi_harga_cover_het')),
         ]);
 
         $validated = $request->validate([
-            'sirkulasi_harga_agen_besar'   => 'required|integer|min:100',
             'sirkulasi_harga_eceran'       => 'required|integer|min:100',
             'sirkulasi_harga_langganan'    => 'required|integer|min:100',
-            'sirkulasi_harga_cover_het'    => 'required|integer|min:100',
-            'sirkulasi_isi_bendel'         => 'required|integer|min:10|max:500',
             'sirkulasi_jam_cutoff'         => 'required|date_format:H:i',
-            'sirkulasi_batas_retur_persen' => 'required|numeric|min:0|max:100',
-            'sirkulasi_rasio_langganan'    => 'required|numeric|min:0|max:100',
-            'sirkulasi_rasio_konsinyasi'   => 'required|numeric|min:0|max:100',
-            'sirkulasi_rasio_gratis'       => 'required|numeric|min:0|max:100',
         ]);
 
-        $totalRasio = (float) $validated['sirkulasi_rasio_langganan']
-            + (float) $validated['sirkulasi_rasio_konsinyasi']
-            + (float) $validated['sirkulasi_rasio_gratis'];
-
-        if (abs($totalRasio - 100) > 0.01) {
-            return back()->withInput()->withErrors([
-                'sirkulasi_rasio_langganan' => "Total rasio oplah (Langganan + Konsinyasi + Gratis) harus tepat 100% (saat ini {$totalRasio}%).",
-            ]);
-        }
-
         $labels = [
-            'sirkulasi_harga_agen_besar'   => 'Tarif nett Agen Besar (Kategori 11) per eksemplar',
             'sirkulasi_harga_eceran'       => 'Tarif jual konsinyasi/eceran koran per eksemplar',
             'sirkulasi_harga_langganan'    => 'Tarif langganan rutin per eksemplar',
-            'sirkulasi_harga_cover_het'    => 'Harga Eceran Tertinggi (HET) cover koran',
-            'sirkulasi_isi_bendel'         => 'Jumlah eksemplar per ikat/bendel pengepakan percetakan',
             'sirkulasi_jam_cutoff'         => 'Batas waktu (Cut-Off) input oplah distribusi harian',
-            'sirkulasi_batas_retur_persen' => 'Batas toleransi maksimal retur konsinyasi agen (%)',
-            'sirkulasi_rasio_langganan'    => 'Persentase rasio default jatah Langganan (%)',
-            'sirkulasi_rasio_konsinyasi'   => 'Persentase rasio default jatah Konsinyasi (%)',
-            'sirkulasi_rasio_gratis'       => 'Persentase rasio default jatah Gratis (%)',
         ];
 
         foreach ($validated as $key => $val) {
             SistemConfig::set($key, $val, $labels[$key] ?? null);
         }
 
+        \App\Services\SirkulasiDataService::reopenAutoClosedTodayIfNeeded($validated['sirkulasi_jam_cutoff']);
+
         AuditLogAkuntansi::catat(
             'UPDATE_TARIF_SIRKULASI',
             'MASTER',
             sprintf(
-                'Pembaruan Tarif Sirkulasi oleh Akuntansi: Langganan Rp %s, Eceran Rp %s, Agen Besar Rp %s, HET Rp %s',
+                'Pembaruan Tarif Sirkulasi oleh Akuntansi: Langganan Rp %s, Eceran Rp %s, Cut-Off %s WIB',
                 number_format($validated['sirkulasi_harga_langganan'], 0, ',', '.'),
                 number_format($validated['sirkulasi_harga_eceran'], 0, ',', '.'),
-                number_format($validated['sirkulasi_harga_agen_besar'], 0, ',', '.'),
-                number_format($validated['sirkulasi_harga_cover_het'], 0, ',', '.')
+                $validated['sirkulasi_jam_cutoff']
             )
         );
 

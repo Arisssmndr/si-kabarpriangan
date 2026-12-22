@@ -19,14 +19,19 @@
 
             <div class="flex items-center gap-2 shrink-0">
                 @if($sudahDihitung)
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5 whitespace-nowrap"
+                         title="Nomor Jurnal: {{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        <span>Sudah Diposting</span>
+                    </div>
+                @elseif($sudahDitarik ?? false)
                     <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                        <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
+                        <span>Sudah Ditarik</span>
                     </div>
                 @else
-                    <div class="text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span>Belum Dihitung</span>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-600 bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 flex items-center gap-1.5 whitespace-nowrap">
+                        <span>Belum Ditarik</span>
                     </div>
                 @endif
             </div>
@@ -110,24 +115,42 @@
             <div class="text-sm text-slate-600">
                 Penerimaan setoran kasir sirkulasi tanggal <span class="font-mono tabular-nums font-bold text-slate-900">{{ \Carbon\Carbon::parse($tanggalPilihan)->isoFormat('D MMMM Y') }}</span>
             </div>
-            <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
                 @if(!$sudahDihitung)
-                    <form method="POST" action="{{ route('accounting.sirkulasi.hitung-pembayaran.proses') }}">
+                    <form method="POST" action="{{ route('accounting.sirkulasi.tarik-pembayaran') }}">
                         @csrf
                         <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
-                        <button type="submit" 
+                        <button type="submit"
                                 onclick="return confirmSubmit(this, event, {
-                                    title: 'Posting Kas/Bank Sirkulasi?',
-                                    text: 'Posting setoran kas/bank sirkulasi tanggal {{ $tanggalPilihan }}? Jurnal pelunasan piutang koran akan dibentuk ke GL.',
+                                    title: 'Tarik Data Kas Sirkulasi?',
+                                    text: 'Tarik data kas masuk sirkulasi tanggal {{ $tanggalPilihan }} sekarang?',
                                     theme: 'blue',
                                     icon: 'journal',
-                                    confirmText: 'Ya, Hitung &amp; Posting'
+                                    confirmText: 'Ya, Tarik Data'
                                 })"
-                                class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                            <span>Hitung &amp; Posting GL</span>
+                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            <span>{{ ($sudahDitarik ?? false) ? 'Tarik Ulang Data' : 'Tarik Data' }}</span>
                         </button>
                     </form>
+                    @if($sudahDitarik ?? false)
+                        <form method="POST" action="{{ route('accounting.sirkulasi.hitung-pembayaran.proses') }}">
+                            @csrf
+                            <input type="hidden" name="tanggal" value="{{ $tanggalPilihan }}">
+                            <button type="submit" 
+                                    onclick="return confirmSubmit(this, event, {
+                                        title: 'Posting Kas/Bank Sirkulasi?',
+                                        text: 'Posting setoran kas/bank sirkulasi tanggal {{ $tanggalPilihan }}? Jurnal pelunasan piutang koran akan dibentuk ke GL.',
+                                        theme: 'blue',
+                                        icon: 'journal',
+                                        confirmText: 'Ya, Hitung &amp; Posting'
+                                    })"
+                                    class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                                <span>Hitung &amp; Posting GL</span>
+                            </button>
+                        </form>
+                    @endif
                 @else
                     <span class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl">
                         <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>

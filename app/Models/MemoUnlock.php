@@ -98,11 +98,15 @@ class MemoUnlock extends Model
         $nextNumber = 1;
         if ($lastMemo && preg_match('/(\d{3,4})$/', $lastMemo->nomor_memo, $matches)) {
             $nextNumber = ((int) $matches[1]) + 1;
-        } else {
-            $nextNumber = self::whereYear('created_at', $year)->count() + 1;
         }
 
-        return $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+        $candidate = $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+        while (self::where('nomor_memo', $candidate)->exists()) {
+            $nextNumber++;
+            $candidate = $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+        }
+
+        return $candidate;
     }
 
     /**

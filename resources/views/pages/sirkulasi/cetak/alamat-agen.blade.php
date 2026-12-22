@@ -168,7 +168,6 @@
                             <th class="py-3 px-3.5">Wilayah</th>
                             <th class="py-3 px-3.5">Rute Jurusan</th>
                             <th class="py-3 px-3.5">Kontak / Telp</th>
-                            <th class="py-3 px-3.5 text-right">Jatah Kirim</th>
                             <th class="print:hidden py-3 px-3.5 text-center w-10"></th>
                         </tr>
                     </thead>
@@ -189,9 +188,6 @@
                                 <td class="py-3.5 px-3.5 text-slate-700 font-normal">{{ $agen->wilayah_nama }}</td>
                                 <td class="py-3.5 px-3.5 font-mono text-slate-600 font-normal">Rute {{ $agen->jurusan_kode }}</td>
                                 <td class="py-3.5 px-3.5 font-mono text-slate-700 font-normal">{{ $agen->telepon ?: '-' }}</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                                    {{ number_format($agen->jatah_default, 0, ',', '.') }}
-                                </td>
                                 <td class="print:hidden py-3.5 px-3.5 text-center"
                                     x-data="{ open: false }"
                                     :class="{ 'relative z-50': open }">
@@ -230,7 +226,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="py-12 text-center text-slate-500 font-normal">
+                                <td colspan="9" class="py-12 text-center text-slate-500 font-normal">
                                     Tidak ada data agen yang cocok dengan filter yang dipilih.
                                 </td>
                             </tr>
@@ -239,11 +235,8 @@
                     @if($agenList->isNotEmpty())
                         <tfoot class="bg-slate-50 font-semibold text-slate-900 border-t-2 border-slate-200 text-sm whitespace-nowrap">
                             <tr>
-                                <td colspan="8" class="py-3.5 px-3.5 text-right uppercase text-xs font-bold text-slate-700">Total Jatah ({{ $agenList->count() }} Agen):</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">
-                                    {{ number_format($agenList->sum('jatah_default'), 0, ',', '.') }}
-                                </td>
-                                <td class="print:hidden"></td>
+                                <td colspan="8" class="py-3.5 px-3.5 text-right uppercase text-xs font-bold text-slate-700">Total Agen Terdaftar:</td>
+                                <td class="print:hidden text-right font-mono font-bold text-kp-blue-700 tabular-nums">{{ $agenList->count() }} Agen</td>
                             </tr>
                         </tfoot>
                     @endif

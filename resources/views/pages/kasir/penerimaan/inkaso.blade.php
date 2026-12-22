@@ -301,9 +301,10 @@
                         </div>
 
                         <div>
-                            <label class="block font-semibold text-slate-700 mb-1.5 text-sm">Catatan Verifikasi</label>
-                            <input type="text" name="catatan_kasir" value="Uang fisik cocok dan diterima kasir."
-                                   placeholder="Catatan penerimaan kasir..."
+                            <label class="block font-semibold text-slate-700 mb-1.5 text-sm">Catatan Verifikasi (Catatan Inkaso)</label>
+                            <input type="text" name="catatan_kasir"
+                                   :value="(modalData.keterangan_angsuran && modalData.keterangan_angsuran !== '-') ? modalData.keterangan_angsuran : ''"
+                                   placeholder="Catatan dari petugas inkaso..."
                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
                         </div>
                     </div>

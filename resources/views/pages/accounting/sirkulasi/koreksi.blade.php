@@ -161,13 +161,16 @@
                         <tr>
                             <th class="py-3 px-3.5 text-center w-12">No</th>
                             <th class="py-3 px-3.5">No. Bukti CN</th>
+                            <th class="py-3 px-3.5">No. Jurnal GL</th>
                             <th class="py-3 px-3.5">Nama Agen</th>
-                            <th class="py-3 px-3.5">Periode Tagihan</th>
+                            <th class="py-3 px-3.5">Periode</th>
                             <th class="py-3 px-3.5">Tgl CN</th>
-                            <th class="py-3 px-3.5 text-right">Sisa Langganan</th>
-                            <th class="py-3 px-3.5 text-right">Sisa Eceran</th>
-                            <th class="py-3 px-3.5 text-right">Total Nilai CN</th>
-                            <th class="py-3 px-3.5">Keterangan / BAPR</th>
+                            <th class="py-3 px-3.5 text-right">Eks Langganan</th>
+                            <th class="py-3 px-3.5 text-right">CN Langganan</th>
+                            <th class="py-3 px-3.5 text-right">Eks Eceran</th>
+                            <th class="py-3 px-3.5 text-right">CN Eceran</th>
+                            <th class="py-3 px-3.5 text-right">Total CN</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
                     </thead>
@@ -177,14 +180,11 @@
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal font-mono tabular-nums">
                                     {{ $daftarCn->firstItem() + $key }}
                                 </td>
-                                <td class="py-3.5 px-3.5">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="px-1.5 py-0.5 rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 text-xs font-bold">CN</span>
-                                        <span class="font-mono tabular-nums font-bold text-kp-blue-700 text-sm">{{ $cn->nomor_bukti }}</span>
-                                    </div>
-                                    @if($cn->jurnal)
-                                        <span class="block text-xs text-slate-500 font-mono tabular-nums mt-0.5">Jurnal: {{ $cn->jurnal->no_jurnal }}</span>
-                                    @endif
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums font-bold text-kp-blue-700 text-sm">
+                                    {{ $cn->nomor_bukti }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono tabular-nums text-slate-600">
+                                    {{ $cn->jurnal?->no_jurnal ?? '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $cn->nama_entitas }}
@@ -195,21 +195,17 @@
                                 <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($cn->tanggal)->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">
-                                    @if(($cn->eksemplar_langganan ?? 0) > 0 || ($cn->nominal_koreksi_langganan ?? 0) > 0)
-                                        <span class="font-semibold text-slate-900 block">Rp {{ number_format($cn->nominal_koreksi_langganan ?? 0, 0, ',', '.') }}</span>
-                                        <span class="text-xs text-slate-500">{{ number_format($cn->eksemplar_langganan ?? 0, 0, ',', '.') }} eks</span>
-                                    @else
-                                        <span class="text-slate-400">-</span>
-                                    @endif
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-slate-700">
+                                    {{ ($cn->eksemplar_langganan ?? 0) > 0 ? number_format($cn->eksemplar_langganan, 0, ',', '.') . ' eks' : '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">
-                                    @if(($cn->eksemplar_eceran ?? 0) > 0 || ($cn->nominal_koreksi_eceran ?? 0) > 0)
-                                        <span class="font-semibold text-slate-900 block">Rp {{ number_format($cn->nominal_koreksi_eceran ?? 0, 0, ',', '.') }}</span>
-                                        <span class="text-xs text-slate-500">{{ number_format($cn->eksemplar_eceran ?? 0, 0, ',', '.') }} eks</span>
-                                    @else
-                                        <span class="text-slate-400">-</span>
-                                    @endif
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-slate-900 font-semibold">
+                                    {{ ($cn->nominal_koreksi_langganan ?? 0) > 0 ? 'Rp ' . number_format($cn->nominal_koreksi_langganan, 0, ',', '.') : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-slate-700">
+                                    {{ ($cn->eksemplar_eceran ?? 0) > 0 ? number_format($cn->eksemplar_eceran, 0, ',', '.') . ' eks' : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums text-slate-900 font-semibold">
+                                    {{ ($cn->nominal_koreksi_eceran ?? 0) > 0 ? 'Rp ' . number_format($cn->nominal_koreksi_eceran, 0, ',', '.') : '-' }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-kp-blue-700">
                                     Rp {{ number_format($cn->nominal_koreksi, 0, ',', '.') }}
@@ -257,7 +253,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="py-12 text-center text-slate-500 text-sm">
+                                <td colspan="13" class="py-12 text-center text-slate-500 text-sm">
                                     Belum ada data penerbitan nota kredit retur sirkulasi.
                                 </td>
                             </tr>
@@ -412,7 +408,15 @@
                 </div>
 
                 <!-- Form Input Retur -->
-                <form method="POST" action="{{ route('accounting.sirkulasi.koreksi.store') }}" class="flex flex-col flex-1 min-h-0">
+                <form method="POST" action="{{ route('accounting.sirkulasi.koreksi.store') }}"
+                      onsubmit="return confirmSubmit(this, event, {
+                          title: 'Simpan Nota Kredit Retur?',
+                          text: 'Data retur akan langsung mengurangi piutang agen dan diposting ke Jurnal Umum (CN_S). Pastikan data sudah benar.',
+                          theme: 'blue',
+                          icon: 'journal',
+                          confirmText: 'Ya, Simpan Retur'
+                      })"
+                      class="flex flex-col flex-1 min-h-0">
                     @csrf
 
                     <div class="p-6 space-y-4 text-sm overflow-y-auto flex-1">

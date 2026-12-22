@@ -95,21 +95,8 @@ class FakturController extends Controller
     {
         $existingNos = Faktur::pluck('no_faktur')->toArray();
 
-        // 1. Sinkronisasi Paket Iklan Multi-Kanal terlebih dahulu (1 Induk Faktur Paket)
-        if (\Illuminate\Support\Facades\Schema::hasTable('paket_iklan')) {
-            $pakets = \App\Models\PaketIklan::whereNotNull('nofaktur_paket')
-                ->where('nofaktur_paket', '!=', '')
-                ->whereNotIn('nofaktur_paket', $existingNos)
-                ->get();
-            foreach ($pakets as $pk) {
-                \App\Services\FakturSyncService::syncFromPaketIklan($pk);
-                $existingNos[] = $pk->nofaktur_paket;
-            }
-        }
-
-        // 2. Sinkronisasi Iklan Koran mandiri (kecualikan anak paket)
+        // 1. Sinkronisasi Iklan Koran (termasuk rincian dalam paket)
         $korans = TransaksiKoran::with('pelanggan')
-            ->whereNull('paket_id')
             ->whereNotNull('nofakturkoran')
             ->where('nofakturkoran', '!=', '')
             ->whereNotIn('nofakturkoran', $existingNos)
@@ -119,9 +106,8 @@ class FakturController extends Controller
             \App\Services\FakturSyncService::syncFromTransaksi($k, 'koran');
         }
 
-        // 3. Sinkronisasi Iklan Online mandiri (kecualikan anak paket)
+        // 2. Sinkronisasi Iklan Online (termasuk rincian dalam paket)
         $onlines = TransaksiOnline::with('pelanggan')
-            ->whereNull('paket_id')
             ->whereNotNull('nofakturonline')
             ->where('nofakturonline', '!=', '')
             ->whereNotIn('nofakturonline', $existingNos)
@@ -131,9 +117,8 @@ class FakturController extends Controller
             \App\Services\FakturSyncService::syncFromTransaksi($o, 'online');
         }
 
-        // 4. Sinkronisasi Priangan TV mandiri (kecualikan anak paket)
+        // 3. Sinkronisasi Priangan TV (termasuk rincian dalam paket)
         $priangans = TransaksiPriangan::with('pelanggan')
-            ->whereNull('paket_id')
             ->whereNotNull('nofakturpriangan')
             ->where('nofakturpriangan', '!=', '')
             ->whereNotIn('nofakturpriangan', $existingNos)
@@ -204,10 +189,16 @@ class FakturController extends Controller
         $dariTanggal = $request->get('dari_tanggal', $now->copy()->startOfMonth()->toDateString());
         $sampaiTanggal = $request->get('sampai_tanggal', $now->copy()->endOfMonth()->toDateString());
 
-        // Base Query Khusus Divisi Iklan (dengan Guard Penahanan Data saat Dibuka Accounting)
-        $query = $this->applyAccountingHoldGuard(
-            Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])->where('kategori', 'iklan'),
-            $holdContext
+        // Base Query Khusus Divisi Iklan (hanya faktur resmi yang sudah ditarik & diposting ke Jurnal Umum)
+        $query = \App\Models\JurnalUmum::applyPostedGlFilter(
+            $this->applyAccountingHoldGuard(
+                Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
+                    ->where('kategori', 'iklan')
+                    ->where('is_pulled_akuntansi', true),
+                $holdContext
+            ),
+            'faktur.no_faktur',
+            'JP_I'
         );
 
         // Pencarian teks global
@@ -326,7 +317,14 @@ class FakturController extends Controller
         );
 
         // Metrik Ringkas KPI Iklan
-        $baseIklan = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'iklan'), $holdContext);
+        $baseIklan = \App\Models\JurnalUmum::applyPostedGlFilter(
+            $this->applyAccountingHoldGuard(
+                Faktur::where('kategori', 'iklan')->where('is_pulled_akuntansi', true),
+                $holdContext
+            ),
+            'faktur.no_faktur',
+            'JP_I'
+        );
         $totalFakturCount   = (clone $baseIklan)->count();
         $totalTagihanSum    = (float) (clone $baseIklan)->sum('total_tagihan');
         $totalTerbayarSum   = (float) (clone $baseIklan)->sum('total_terbayar');
@@ -1077,9 +1075,15 @@ class FakturController extends Controller
     public function sirkulasiIndex(Request $request)
     {
         $holdContext = $this->getAccountingHoldContext();
-        $query = $this->applyAccountingHoldGuard(
-            Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])->where('kategori', 'sirkulasi'),
-            $holdContext
+        $query = \App\Models\JurnalUmum::applyPostedGlFilter(
+            $this->applyAccountingHoldGuard(
+                Faktur::with(['customer', 'creator', 'penugasanAktif.petugas'])
+                    ->where('kategori', 'sirkulasi')
+                    ->where('is_pulled_akuntansi', true),
+                $holdContext
+            ),
+            'faktur.no_faktur',
+            'JP_S'
         );
 
         // Filter Status Pembayaran
@@ -1116,7 +1120,14 @@ class FakturController extends Controller
             $fakturs->pluck('no_faktur')->all()
         );
 
-        $baseSirkulasi = $this->applyAccountingHoldGuard(Faktur::where('kategori', 'sirkulasi'), $holdContext);
+        $baseSirkulasi = \App\Models\JurnalUmum::applyPostedGlFilter(
+            $this->applyAccountingHoldGuard(
+                Faktur::where('kategori', 'sirkulasi')->where('is_pulled_akuntansi', true),
+                $holdContext
+            ),
+            'faktur.no_faktur',
+            'JP_S'
+        );
         $totalSirkulasiCount    = (clone $baseSirkulasi)->count();
         $totalSirkulasiTagihan  = (float) (clone $baseSirkulasi)->sum('total_tagihan');
         $totalSirkulasiTerbayar = (float) (clone $baseSirkulasi)->sum('total_terbayar');

@@ -92,9 +92,6 @@ class AgenController extends Controller
             'jurusan_kode'   => 'required|string',
             'alamat'         => 'nullable|string|max:255',
             'telepon'        => 'nullable|string|max:50',
-            'jatah_default'  => 'required|integer|min:0',
-            'plafon_piutang' => 'nullable|numeric|min:0',
-            'induk_agen'     => 'nullable|string|max:150',
         ]);
 
         $kategori = $request->input('kategori', '11');
@@ -111,13 +108,10 @@ class AgenController extends Controller
             [
                 'nama_agen'      => $request->nama_agen,
                 'kategori'       => $kategori,
-                'induk_agen'     => $request->input('induk_agen') ?: '-',
                 'rute_kode'      => $request->jurusan_kode,
                 'wilayah'        => $wilayahNama,
                 'alamat'         => $request->input('alamat') ?: ('Wilayah ' . $wilayahNama),
                 'telepon'        => $request->input('telepon') ?: '-',
-                'jatah_default'  => $isNonAktif ? 0 : (int) $request->jatah_default,
-                'plafon_piutang' => (float) ($request->input('plafon_piutang', 5000000)),
                 'saldo_piutang'  => 0,
                 'status'         => $isNonAktif ? 'nonaktif' : 'aktif',
             ]
@@ -135,7 +129,7 @@ class AgenController extends Controller
         ];
         Cache::put('sirkulasi_agen_meta', $metaMap, now()->addDays(30));
 
-        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansis')) {
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
             AuditLogAkuntansi::catat('TAMBAH_AGEN', 'SIRKULASI', "Penambahan agen koran fisik baru: {$agen->kode_agen} - {$agen->nama_agen}");
         }
 
@@ -162,9 +156,6 @@ class AgenController extends Controller
             'jurusan_kode'   => 'required|string',
             'alamat'         => 'nullable|string|max:255',
             'telepon'        => 'nullable|string|max:50',
-            'jatah_default'  => 'required|integer|min:0',
-            'plafon_piutang' => 'nullable|numeric|min:0',
-            'induk_agen'     => 'nullable|string|max:150',
         ]);
 
         $kategori = $request->input('kategori', $agen->kategori);
@@ -177,13 +168,10 @@ class AgenController extends Controller
         $agen->update([
             'nama_agen'      => $request->nama_agen,
             'kategori'       => $kategori,
-            'induk_agen'     => $request->input('induk_agen') ?: '-',
             'rute_kode'      => $request->jurusan_kode,
             'wilayah'        => $wilayahNama,
             'alamat'         => $request->input('alamat') ?: $agen->alamat,
             'telepon'        => $request->input('telepon') ?: '-',
-            'jatah_default'  => $isNonAktif ? 0 : (int) $request->jatah_default,
-            'plafon_piutang' => (float) ($request->input('plafon_piutang', $agen->plafon_piutang)),
             'status'         => $isNonAktif ? 'nonaktif' : 'aktif',
         ]);
 
@@ -199,7 +187,7 @@ class AgenController extends Controller
         ]);
         Cache::put('sirkulasi_agen_meta', $metaMap, now()->addDays(30));
 
-        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansis')) {
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
             AuditLogAkuntansi::catat('EDIT_AGEN', 'SIRKULASI', "Perubahan data agen: {$agen->kode_agen} - {$agen->nama_agen}");
         }
 
@@ -223,20 +211,16 @@ class AgenController extends Controller
 
         if ($agen->status === 'aktif' && $agen->kategori !== '00') {
             $meta['kategori_asli'] = $agen->kategori;
-            $meta['jatah_asli'] = $agen->jatah_default;
             $agen->update([
-                'status'        => 'nonaktif',
-                'kategori'      => '00',
-                'jatah_default' => 0,
+                'status'   => 'nonaktif',
+                'kategori' => '00',
             ]);
             $msg = "Agen {$agen->kode_agen} ({$agen->nama_agen}) dinonaktifkan (00 - Agen Non Aktif). Histori piutang tetap tersimpan.";
         } else {
             $restoredKategori = $meta['kategori_asli'] ?? (str_contains($agen->kode_agen, '-99-') ? '99' : '11');
-            $restoredJatah = $meta['jatah_asli'] ?? ($agen->jatah_default > 0 ? $agen->jatah_default : 100);
             $agen->update([
-                'status'        => 'aktif',
-                'kategori'      => $restoredKategori,
-                'jatah_default' => $restoredJatah,
+                'status'   => 'aktif',
+                'kategori' => $restoredKategori,
             ]);
             $msg = "Agen {$agen->kode_agen} ({$agen->nama_agen}) berhasil diaktifkan kembali.";
         }
@@ -261,9 +245,8 @@ class AgenController extends Controller
 
         if ((float) $agen->saldo_piutang > 0) {
             $agen->update([
-                'status'        => 'nonaktif',
-                'kategori'      => '00',
-                'jatah_default' => 0,
+                'status'   => 'nonaktif',
+                'kategori' => '00',
             ]);
             return redirect()->route('sirkulasi.tabel.agen')
                 ->with('success', "Agen {$agen->nama_agen} masih memiliki saldo piutang Rp " . number_format($agen->saldo_piutang, 0, ',', '.') . ". Sesuai standar akuntansi, status agen dialihkan ke 00 - Non-Aktif (Soft Delete).");
@@ -277,7 +260,7 @@ class AgenController extends Controller
 
         $agen->delete();
 
-        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansis')) {
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
             AuditLogAkuntansi::catat('HAPUS_AGEN', 'SIRKULASI', "Penghapusan data agen tanpa saldo piutang: {$kode} - {$nama}");
         }
 

@@ -9,13 +9,10 @@
             kode_agen: '',
             nama_agen: '',
             kategori: '11',
-            induk_agen: '',
             wilayah_kode: '01',
             jurusan_kode: '01',
             alamat: '',
-            telepon: '',
-            jatah_default: 100,
-            plafon_piutang: 5000000
+            telepon: ''
         }
     }">
 
@@ -174,8 +171,6 @@
                             <th class="py-3 px-3.5">Klasifikasi</th>
                             <th class="py-3 px-3.5">Wilayah</th>
                             <th class="py-3 px-3.5">Rute Armada</th>
-                            <th class="py-3 px-3.5 text-right">Jatah</th>
-                            <th class="py-3 px-3.5 text-right w-36">Plafon Kredit</th>
                             <th class="py-3 px-3.5 text-right w-36">Saldo Piutang</th>
                             <th class="py-3 px-3.5 text-center">Status</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
@@ -223,15 +218,6 @@
                                 </td>
                                 <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                     {{ $agen->rute_kode }} - {{ optional($jurusanList->firstWhere('kode', $agen->rute_kode))->nama_jurusan ?? 'Rute Standar' }}
-                                </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-medium text-slate-800">
-                                    {{ number_format($agen->jatah_default, 0, ',', '.') }} eks
-                                </td>
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
-                                        <span class="text-slate-400 font-normal select-none">Rp</span>
-                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($agen->plafon_piutang, 0, ',', '.') }}</span>
-                                    </div>
                                 </td>
                                 <td class="py-3.5 px-3.5 whitespace-nowrap">
                                     <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
@@ -297,13 +283,10 @@
                                                             kode_agen: @js($agen->kode_agen),
                                                             nama_agen: @js($agen->nama_agen),
                                                             kategori: @js($agen->kategori),
-                                                            induk_agen: @js($agen->induk_agen),
                                                             wilayah_kode: @js(optional($wilayahList->firstWhere('nama', $agen->wilayah))->kode ?? '01'),
                                                             jurusan_kode: @js($agen->rute_kode ?? '01'),
                                                             alamat: @js($agen->alamat ?? ''),
-                                                            telepon: @js($agen->telepon ?? ''),
-                                                            jatah_default: {{ (int) $agen->jatah_default }},
-                                                            plafon_piutang: {{ (float) $agen->plafon_piutang }}
+                                                            telepon: @js($agen->telepon ?? '')
                                                         };
                                                         showEditModal = true;
                                                     "
@@ -378,20 +361,22 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Registrasi Mitra Agen Baru</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Penetapan klasifikasi tarif, rute distribusi, dan limit plafon kredit.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Penetapan klasifikasi tarif dan wilayah pemasaran agen.</p>
                     </div>
                     <button type="button" @click="showTambahModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
-                <form method="POST" action="{{ route('accounting.sirkulasi.agen.store') }}" class="space-y-4">
+                <form method="POST" action="{{ route('accounting.sirkulasi.agen.store') }}"
+                      onsubmit="return confirmSubmit(this, event, { title: 'Simpan Data Agen Baru?', text: 'Pastikan kode agen, nama agen, wilayah, dan data lainnya sudah sesuai sebelum disimpan.', theme: 'blue', icon: 'info', confirmText: 'Ya, Simpan' })"
+                      class="space-y-4">
                     @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Agen (4 Digit Berurutan)</label>
-                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" placeholder="Otomatis: {{ $nextKodeAgen ?? '0001' }}"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kode Agen (Otomatis)</label>
+                            <input type="text" name="kode_agen" value="{{ $nextKodeAgen ?? '' }}" readonly
+                                   class="w-full h-11 px-3.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-600 cursor-not-allowed">
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Agen / Kios / Toko <span class="text-rose-500">*</span></label>
@@ -400,17 +385,10 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Penanggung Jawab / Induk Agen</label>
-                            <input type="text" name="induk_agen" placeholder="Nama pemilik atau agen induk"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
-                            <input type="text" name="telepon" placeholder="08xxxxxxxxxx"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
+                        <input type="text" name="telepon" placeholder="08xxxxxxxxxx"
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -437,19 +415,6 @@
                                     <option value="{{ $jur->kode }}">{{ $jur->kode }} - {{ $jur->nama_jurusan }}</option>
                                 @endforeach
                             </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
-                            <input type="number" name="jatah_default" min="0" required value="100"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Plafon Kredit Piutang (Rp)</label>
-                            <input type="number" name="plafon_piutang" min="0" value="5000000"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
@@ -490,14 +455,16 @@
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Edit Data Agen: <span class="font-mono tabular-nums text-kp-blue-700" x-text="editData.kode_agen"></span></h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Perubahan klasifikasi tarif, rute distribusi, atau limit kredit.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Perubahan klasifikasi tarif, wilayah pemasaran, atau rute distribusi.</p>
                     </div>
                     <button type="button" @click="showEditModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
-                <form method="POST" :action="'{{ url('/accounting/sirkulasi/agen') }}/' + editData.id" class="space-y-4">
+                <form method="POST" :action="'{{ url('/accounting/sirkulasi/agen') }}/' + editData.id"
+                      onsubmit="return confirmSubmit(this, event, { title: 'Simpan Perubahan Agen?', text: 'Pastikan perubahan data agen sudah sesuai sebelum disimpan.', theme: 'blue', icon: 'info', confirmText: 'Ya, Simpan Perubahan' })"
+                      class="space-y-4">
                     @csrf
                     @method('PUT')
 
@@ -514,17 +481,10 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Penanggung Jawab / Induk Agen</label>
-                            <input type="text" name="induk_agen" x-model="editData.induk_agen"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
-                            <input type="text" name="telepon" x-model="editData.telepon"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Telepon / WhatsApp</label>
+                        <input type="text" name="telepon" x-model="editData.telepon"
+                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -551,19 +511,6 @@
                                     <option value="{{ $jur->kode }}">{{ $jur->kode }} - {{ $jur->nama_jurusan }}</option>
                                 @endforeach
                             </select>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Default Jatah (Eksemplar) <span class="text-rose-500">*</span></label>
-                            <input type="number" name="jatah_default" min="0" required x-model="editData.jatah_default"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">Plafon Kredit Piutang (Rp)</label>
-                            <input type="number" name="plafon_piutang" min="0" x-model="editData.plafon_piutang"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono tabular-nums font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         </div>
                     </div>
 
@@ -626,17 +573,6 @@
                             <strong class="text-slate-900 font-mono tabular-nums" x-text="activeAgen.rute_kode"></strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs">Jatah Default</span>
-                            <strong class="text-slate-900 font-mono tabular-nums" x-text="activeAgen.jatah_default + ' eks'"></strong>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                        <div>
-                            <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs">Plafon Kredit</span>
-                            <strong class="text-slate-900 font-mono tabular-nums" x-text="'Rp ' + Number(activeAgen.plafon_piutang || 0).toLocaleString('id-ID')"></strong>
-                        </div>
-                        <div>
                             <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs">Saldo Piutang</span>
                             <strong class="text-kp-blue-700 font-mono tabular-nums font-bold" x-text="'Rp ' + Number(activeAgen.saldo_piutang || 0).toLocaleString('id-ID')"></strong>
                         </div>
@@ -648,9 +584,9 @@
                     </div>
 
                     <div>
-                        <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs mb-1">Kontak Penanggung Jawab</span>
+                        <span class="text-slate-400 block uppercase font-mono tabular-nums text-xs mb-1">Nomor Telepon / WhatsApp</span>
                         <p class="text-slate-800 p-3 bg-slate-50 rounded-xl border border-slate-200">
-                            Nama: <strong x-text="activeAgen.induk_agen || '-'"></strong> &bull; Telepon: <strong x-text="activeAgen.telepon || '-'"></strong>
+                            <strong x-text="activeAgen.telepon || '-'"></strong>
                         </p>
                     </div>
                 </div>

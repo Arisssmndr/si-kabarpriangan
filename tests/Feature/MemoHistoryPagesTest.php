@@ -174,6 +174,8 @@ class MemoHistoryPagesTest extends TestCase
         $responseSrk = $this->actingAs($this->sirkulasiUser)->get(route('sirkulasi.jatah.memo.cetak', $memoSrk->id));
         $responseSrk->assertStatus(200);
         $responseSrk->assertSee('Harian Umum Kabar Priangan');
+        $responseSrk->assertSee('Jl. dr. Soekardjo No. 70');
+        $responseSrk->assertSee('MEMO INTERNAL');
         $responseSrk->assertSee('MEMO/SRK/2026/11/0003');
 
         $memoAcc = MemoUnlock::create([
@@ -189,7 +191,14 @@ class MemoHistoryPagesTest extends TestCase
         $responseAcc = $this->actingAs($this->accountingUser)->get(route('accounting.memo.cetak', $memoAcc->id));
         $responseAcc->assertStatus(200);
         $responseAcc->assertSee('Harian Umum Kabar Priangan');
+        $responseAcc->assertSee('Jl. dr. Soekardjo No. 70');
         $responseAcc->assertSee('MEMO/IKL/2026/11/0003');
+
+        $responseIkl = $this->actingAs($this->iklanUser)->get(route('iklan.cutoff.memo-unlock.cetak', $memoAcc->id));
+        $responseIkl->assertStatus(200);
+        $responseIkl->assertSee('Harian Umum Kabar Priangan');
+        $responseIkl->assertSee('Jl. dr. Soekardjo No. 70');
+        $responseIkl->assertSee('MEMO/IKL/2026/11/0003');
 
         $memoKas = MemoUnlock::create([
             'nomor_memo'          => 'MEMO/KAS/2026/11/0003',
@@ -204,6 +213,7 @@ class MemoHistoryPagesTest extends TestCase
         $responseKas = $this->actingAs($this->kasirUser)->get(route('kasir.memo.cetak', $memoKas->id));
         $responseKas->assertStatus(200);
         $responseKas->assertSee('Harian Umum Kabar Priangan');
+        $responseKas->assertSee('Jl. dr. Soekardjo No. 70');
         $responseKas->assertSee('MEMO/KAS/2026/11/0003');
     }
 
@@ -243,6 +253,74 @@ class MemoHistoryPagesTest extends TestCase
         $this->assertDatabaseHas('memo_unlocks', [
             'tujuan_divisi'    => 'kasir',
             'status_akuntansi' => 'APPROVED',
+            'status'           => 'OPEN',
         ]);
+
+        // 3. Kasir Tutup Kas kembali -> shift closed dan memo_unlocks otomatis CLOSED
+        $resClosing = $this->actingAs($this->kasirUser)->post(route('kasir.utilitas.closing.store'), [
+            'pecahan_100k' => 10,
+        ]);
+        $resClosing->assertRedirect(route('kasir.dashboard'));
+        $resClosing->assertSessionHas('success');
+
+        $this->assertDatabaseHas('memo_unlocks', [
+            'tujuan_divisi'    => 'kasir',
+            'status_akuntansi' => 'APPROVED',
+            'status'           => 'CLOSED',
+        ]);
+        $this->assertSame('closed', $shift->fresh()->status);
+    }
+
+    public function test_sirkulasi_memo_lifecycle_request_approve_and_close(): void
+    {
+        $tgl = now()->toDateString();
+        \Illuminate\Support\Facades\Cache::put('jatah_harian_' . $tgl, ['sample_agen' => ['langganan' => 10, 'eceran' => 5]], now()->addHour());
+
+        // 1. Sirkulasi kunci jatah harian
+        $resLock = $this->actingAs($this->sirkulasiUser)->post(route('sirkulasi.jatah.tutup.lock'), [
+            'mode'    => 'harian',
+            'action'  => 'lock',
+            'tanggal' => $tgl,
+        ]);
+        $resLock->assertRedirect();
+        $resLock->assertSessionHas('success');
+
+        // 2. Sirkulasi ajukan memo buka oplah
+        $resReq = $this->actingAs($this->sirkulasiUser)->post(route('sirkulasi.jatah.tutup.lock'), [
+            'mode'               => 'harian',
+            'action'             => 'request_unlock',
+            'tanggal'            => $tgl,
+            'kategori_alasan'    => 'Koreksi Jatah Agen',
+            'alasan'             => 'Penyesuaian oplah agen Tasikmalaya',
+            'estimasi_eksemplar' => 25,
+            'estimasi_nominal'   => 125000,
+        ]);
+        $resReq->assertRedirect();
+        $resReq->assertSessionHas('success');
+
+        $memo = MemoUnlock::forDivision('sirkulasi')->whereDate('tanggal_target', $tgl)->latest('id')->firstOrFail();
+        $this->assertSame('PENDING', $memo->status_akuntansi);
+        $this->assertStringStartsWith('MEMO/SRK/', $memo->nomor_memo);
+
+        // 3. Akuntansi menyetujui memo buka kunci Sirkulasi
+        $resApprove = $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.buka-data.proses'), [
+            'memo_id' => $memo->id,
+        ]);
+        $resApprove->assertRedirect();
+        $resApprove->assertSessionHas('success');
+
+        $memo->refresh();
+        $this->assertSame('APPROVED', $memo->status_akuntansi);
+        $this->assertSame('OPEN', $memo->status);
+
+        // 4. Akuntansi menutup kembali kunci Sirkulasi setelah revisi selesai
+        $resTutup = $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.buka-data.tutup'), [
+            'memo_id' => $memo->id,
+        ]);
+        $resTutup->assertRedirect();
+        $resTutup->assertSessionHas('success');
+
+        $memo->refresh();
+        $this->assertSame('CLOSED', $memo->status);
     }
 }

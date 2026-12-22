@@ -45,7 +45,7 @@
 
             @if($readOnlyTarif)
                 <div class="p-3.5 bg-kp-blue-50/70 border border-kp-blue-200 text-kp-blue-900 rounded-xl text-xs sm:text-sm flex items-center gap-2 shadow-2xs">
-                    <span><strong>Mode Baca Divisi Sirkulasi:</strong> Pengaturan harga per eksemplar (Langganan, Eceran, Agen Besar, HET) dan komposisi oplah dikelola terpusat oleh Divisi Akuntansi melalui menu <em>Tarif Sirkulasi</em>.</span>
+                    <span><strong>Mode Baca Divisi Sirkulasi:</strong> Pengaturan harga per eksemplar (Langganan &amp; Eceran) dan jam cut-off dikelola terpusat oleh Divisi Akuntansi melalui menu <em>Tarif Sirkulasi</em>.</span>
                 </div>
             @endif
 
@@ -75,8 +75,8 @@
                 </div>
             @endif
 
-            <!-- 3 Kartu Pengaturan Bersih & Simpel (60-30-10) -->
-            <fieldset {{ $readOnlyTarif ? 'disabled' : '' }} class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+            <!-- 2 Kartu Pengaturan Bersih & Simpel (60-30-10) -->
+            <fieldset {{ $readOnlyTarif ? 'disabled' : '' }} class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
 
                 <!-- 1. Tarif Koran -->
                 <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
@@ -104,40 +104,12 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Harga Agen Besar <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-xs text-slate-400 font-mono pointer-events-none">Rp</span>
-                                <input type="text" name="sirkulasi_harga_agen_besar"
-                                       value="{{ number_format((int) old('sirkulasi_harga_agen_besar', $settings['harga_agen_besar']), 0, ',', '.') }}"
-                                       onkeyup="formatRupiahSirkulasi(this)" required
-                                       class="w-full h-10 pl-9 pr-14 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">/ eks</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
                                 Harga Langganan <span class="text-rose-500">*</span>
                             </label>
                             <div class="relative flex items-center">
                                 <span class="absolute left-3.5 text-xs text-slate-400 font-mono pointer-events-none">Rp</span>
                                 <input type="text" name="sirkulasi_harga_langganan"
                                        value="{{ number_format((int) old('sirkulasi_harga_langganan', $settings['harga_langganan']), 0, ',', '.') }}"
-                                       onkeyup="formatRupiahSirkulasi(this)" required
-                                       class="w-full h-10 pl-9 pr-14 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">/ eks</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                HET (Cover) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <span class="absolute left-3.5 text-xs text-slate-400 font-mono pointer-events-none">Rp</span>
-                                <input type="text" name="sirkulasi_harga_cover_het"
-                                       value="{{ number_format((int) old('sirkulasi_harga_cover_het', $settings['harga_cover_het']), 0, ',', '.') }}"
                                        onkeyup="formatRupiahSirkulasi(this)" required
                                        class="w-full h-10 pl-9 pr-14 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
                                 <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">/ eks</span>
@@ -156,96 +128,15 @@
                     </div>
 
                     <div class="space-y-3.5">
-                        <div x-data="{ cutoffVal: '{{ old('sirkulasi_jam_cutoff', $settings['jam_cutoff']) }}' }">
+                        <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Jam Cut-Off Harian <span class="text-rose-500">*</span>
+                                Jam Cut-Off Harian (WIB) <span class="text-rose-500">*</span>
                             </label>
                             <input type="time"
                                    name="sirkulasi_jam_cutoff"
-                                   x-model="cutoffVal"
                                    value="{{ old('sirkulasi_jam_cutoff', $settings['jam_cutoff']) }}" required
                                    class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                            
-                            <!-- Preset Cepat -->
-                            <div class="grid grid-cols-5 gap-1.5 mt-2">
-                                <button type="button" @click="cutoffVal = '14:00'" class="py-1 rounded-lg border text-xs font-mono font-bold transition text-center cursor-pointer" :class="cutoffVal === '14:00' ? 'bg-kp-blue-600 text-white border-kp-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">14:00</button>
-                                <button type="button" @click="cutoffVal = '16:00'" class="py-1 rounded-lg border text-xs font-mono font-bold transition text-center cursor-pointer" :class="cutoffVal === '16:00' ? 'bg-kp-blue-600 text-white border-kp-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">16:00</button>
-                                <button type="button" @click="cutoffVal = '17:00'" class="py-1 rounded-lg border text-xs font-mono font-bold transition text-center cursor-pointer" :class="cutoffVal === '17:00' ? 'bg-kp-blue-600 text-white border-kp-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">17:00</button>
-                                <button type="button" @click="cutoffVal = '18:00'" class="py-1 rounded-lg border text-xs font-mono font-bold transition text-center cursor-pointer" :class="cutoffVal === '18:00' ? 'bg-kp-blue-600 text-white border-kp-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">18:00</button>
-                                <button type="button" @click="cutoffVal = '20:00'" class="py-1 rounded-lg border text-xs font-mono font-bold transition text-center cursor-pointer" :class="cutoffVal === '20:00' ? 'bg-kp-blue-600 text-white border-kp-blue-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'">20:00</button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Isi per Ikat (Bendel) <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" min="10" max="500" name="sirkulasi_isi_bendel"
-                                       value="{{ old('sirkulasi_isi_bendel', $settings['isi_bendel']) }}" required
-                                       class="w-full h-10 px-3.5 pr-16 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">eks / ikat</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Batas Retur <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" step="0.5" min="0" max="100" name="sirkulasi_batas_retur_persen"
-                                       value="{{ old('sirkulasi_batas_retur_persen', $settings['batas_retur_persen']) }}" required
-                                       class="w-full h-10 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">%</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 3. Rasio Default Oplah -->
-                <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                        <h2 class="text-sm font-bold text-slate-900">Rasio Default Oplah</h2>
-                        <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                            Total 100%
-                        </span>
-                    </div>
-
-                    <div class="space-y-3.5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Langganan <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_langganan"
-                                       value="{{ old('sirkulasi_rasio_langganan', $settings['rasio_langganan']) }}" required
-                                       class="w-full h-10 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">%</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Konsinyasi <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_konsinyasi"
-                                       value="{{ old('sirkulasi_rasio_konsinyasi', $settings['rasio_konsinyasi']) }}" required
-                                       class="w-full h-10 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-kp-blue-700 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">%</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                Gratis / Terbit <span class="text-rose-500">*</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input type="number" step="1" min="0" max="100" name="sirkulasi_rasio_gratis"
-                                       value="{{ old('sirkulasi_rasio_gratis', $settings['rasio_gratis']) }}" required
-                                       class="w-full h-10 px-3.5 pr-9 bg-white border border-slate-300 rounded-xl text-sm font-bold font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-500/20 transition shadow-2xs">
-                                <span class="absolute right-3.5 text-xs text-slate-400 font-normal pointer-events-none">%</span>
-                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1.5">Bebas atur jam berapa saja (format 24 jam, misal 00:00 untuk jam 12 malam / akhir hari).</p>
                         </div>
                     </div>
                 </div>

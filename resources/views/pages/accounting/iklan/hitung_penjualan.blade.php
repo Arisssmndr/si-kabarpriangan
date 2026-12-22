@@ -59,9 +59,10 @@
                 @endif
 
                 @if($sudahDihitung)
-                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5">
-                        <svg class="w-4 h-4 text-kp-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                        <span>Sudah Dihitung ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }})</span>
+                    <div class="text-xs sm:text-sm font-semibold text-kp-blue-700 bg-kp-blue-50 px-3 py-2 rounded-xl border border-kp-blue-200 flex items-center gap-1.5 whitespace-nowrap"
+                         title="Nomor Jurnal: {{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                        <span>Sudah Diposting</span>
                     </div>
                 @elseif(($sudahTarikCount ?? 0) > 0 && ($isCutoffPassedForDate ?? false))
                     <form method="POST" action="{{ route('accounting.iklan.proses-hitung-penjualan') }}">
@@ -85,13 +86,21 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
-                <span>{{ session('success') }}</span>
+            <div x-data="{ show: true }" x-show="show" class="bg-white border border-slate-200 border-l-4 border-l-kp-blue-600 rounded-xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm font-semibold text-slate-800">
+                    <span class="w-2 h-2 rounded-full bg-kp-blue-600 shrink-0"></span>
+                    <span>{{ session('success') }}</span>
+                </div>
+                <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 text-base font-bold cursor-pointer">&times;</button>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-semibold flex items-center justify-between shadow-2xs">
-                <span>{{ session('error') }}</span>
+            <div x-data="{ show: true }" x-show="show" class="bg-white border border-slate-200 border-l-4 border-l-rose-500 rounded-xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-sm font-semibold text-rose-700">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                    <span>{{ session('error') }}</span>
+                </div>
+                <button type="button" @click="show = false" class="text-slate-400 hover:text-slate-600 text-base font-bold cursor-pointer">&times;</button>
             </div>
         @endif
 
@@ -99,35 +108,42 @@
             $tglAlertLabel = \Carbon\Carbon::parse($tanggalPilihan)->format('d/m/Y');
         @endphp
         @if(!($isCutoffPassedForDate ?? false))
-            <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
-                <span>Tanggal {{ $tglAlertLabel }}: Belum cut-off (Cut-Off {{ $jamCutoff ?? '14:00' }} WIB). Data belum bisa ditarik.</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'rose',
+                'title'   => "Belum cut-off ({$tglAlertLabel})",
+                'message' => "Penarikan data dibuka setelah pukul " . ($jamCutoff ?? '14:00') . " WIB.",
+            ])
         @elseif(($totalTransaksiTanggal ?? 0) === 0)
-            <div class="p-3.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-xl text-sm font-medium flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-                <span>Tanggal {{ $tglAlertLabel }}: Belum ada transaksi muat.</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'slate',
+                'title'   => "Belum Ada Transaksi ({$tglAlertLabel})",
+                'message' => "Tidak ada jadwal muat iklan pada tanggal ini.",
+            ])
         @elseif($sudahDihitung && ($belumTarikCount ?? 0) === 0)
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
-                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                <span>Tanggal {{ $tglAlertLabel }}: Sudah ditarik &amp; diposting ke GL ({{ $logHitung?->nomor_jurnal ?? 'Terekam GL' }}).</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'blue',
+                'title'   => "Sudah Diposting ke Jurnal ({$tglAlertLabel})",
+                'message' => "Semua transaksi sudah ditarik dan masuk ke Jurnal Umum.",
+                'badge'   => $logHitung?->nomor_jurnal ?? 'Terekam GL',
+            ])
         @elseif(($belumTarikCount ?? 0) === 0)
-            <div class="p-3.5 bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 rounded-xl text-sm font-semibold flex items-center gap-2">
-                <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                <span>Tanggal {{ $tglAlertLabel }}: Sudah ditarik ({{ $sudahTarikCount ?? 0 }} transaksi). Siap Hitung &amp; Posting GL.</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'blue',
+                'title'   => "Sudah ditarik ({$tglAlertLabel})",
+                'message' => ($sudahTarikCount ?? 0) . " transaksi. Siap Hitung & Posting GL.",
+            ])
         @elseif(($sudahTarikCount ?? 0) > 0)
-            <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-semibold flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-                <span>Tanggal {{ $tglAlertLabel }}: Ada {{ $belumTarikCount }} transaksi baru yang belum ditarik.</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'amber',
+                'title'   => "Ada Transaksi Baru ({$tglAlertLabel})",
+                'message' => "{$belumTarikCount} transaksi baru siap ditarik.",
+            ])
         @else
-            <div class="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm font-semibold flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-                <span>Tanggal {{ $tglAlertLabel }}: Sudah cut-off, belum ditarik ({{ $belumTarikCount }} transaksi siap ditarik).</span>
-            </div>
+            @include('pages.accounting.partials.status_banner', [
+                'tone'    => 'amber',
+                'title'   => "Sudah cut-off, belum ditarik ({$tglAlertLabel})",
+                'message' => "{$belumTarikCount} transaksi siap ditarik.",
+            ])
         @endif
 
         <!-- Metric Cards (Report Info di Atas Filter) -->

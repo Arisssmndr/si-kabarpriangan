@@ -38,7 +38,10 @@ class JatahTutupController extends Controller
 
         $tanggalPilihan = $request->input('tanggal', Carbon::today()->toDateString());
         $carbonTanggal = Carbon::parse($tanggalPilihan);
-        $isLockedHarian = session('locked_harian_' . $tanggalPilihan, Cache::get('locked_harian_' . $tanggalPilihan, false));
+        $cutoffRow = Schema::hasTable('daily_cutoffs')
+            ? DailyCutoff::with('closedBy')->whereDate('tanggal_edisi', $tanggalPilihan)->first()
+            : null;
+        $isLockedHarian = (bool) ($cutoffRow && $cutoffRow->is_closed);
         $permintaanBukaHarian = session('request_unlock_harian_' . $tanggalPilihan, Cache::get('request_unlock_harian_' . $tanggalPilihan, null));
 
         $hasApprovedMemo = false;
@@ -53,13 +56,8 @@ class JatahTutupController extends Controller
                     $isLockedHarian = false;
                     $permintaanBukaHarian = null;
                     $hasApprovedMemo = true;
-                    session()->forget(['request_unlock_harian_' . $tanggalPilihan, 'locked_harian_' . $tanggalPilihan]);
-                    Cache::forget('request_unlock_harian_' . $tanggalPilihan);
-                    Cache::forget('locked_harian_' . $tanggalPilihan);
                 } elseif ($dbMemoHarian->isRejected() || $dbMemoHarian->isClosedCompleted()) {
                     $permintaanBukaHarian = null;
-                    session()->forget('request_unlock_harian_' . $tanggalPilihan);
-                    Cache::forget('request_unlock_harian_' . $tanggalPilihan);
                 } elseif ($dbMemoHarian->isPending() && !$permintaanBukaHarian) {
                     $permintaanBukaHarian = (object)[
                         'id'                 => $dbMemoHarian->nomor_memo,
@@ -80,21 +78,16 @@ class JatahTutupController extends Controller
             }
         }
 
-        if (!$isLockedHarian && Schema::hasTable('daily_cutoffs')) {
-            $cutoffRow = DailyCutoff::whereDate('tanggal_edisi', $tanggalPilihan)->first();
-            if ($cutoffRow && $cutoffRow->is_closed) {
-                $isLockedHarian = true;
-            }
-        }
-
         $jamCutoffSirkulasi = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
-        $isToday = ($tanggalPilihan === Carbon::today()->toDateString());
-        $isPastCutoffToday = Carbon::now()->format('H:i') >= $jamCutoffSirkulasi;
+        $isToday = ($tanggalPilihan === Carbon::now('Asia/Jakarta')->toDateString());
+        $isPastCutoffToday = class_exists(SistemConfig::class)
+            ? SistemConfig::hasTimePassed($jamCutoffSirkulasi)
+            : (Carbon::now('Asia/Jakarta')->format('H:i') >= $jamCutoffSirkulasi);
 
         if (!$isLockedHarian && !$hasApprovedMemo) {
-            $savedJatahTarget = Cache::get('jatah_harian_' . $tanggalPilihan, []);
+            $savedJatahTarget = SirkulasiDataService::getJatahHarianMap($tanggalPilihan);
             if (!empty($savedJatahTarget)) {
-                if (($isToday && $isPastCutoffToday) || ($tanggalPilihan < Carbon::today()->toDateString())) {
+                if (($isToday && $isPastCutoffToday) || ($tanggalPilihan < Carbon::now('Asia/Jakarta')->toDateString())) {
                     SirkulasiDataService::executeTutupHarian($tanggalPilihan, "Sistem Otomatis (Cut-Off {$jamCutoffSirkulasi} WIB)");
                     $isLockedHarian = true;
                 }
@@ -128,20 +121,65 @@ class JatahTutupController extends Controller
             return "{$c->format('d')} {$b} {$c->format('Y')}";
         };
 
-        $closedAtHarian = $isLockedHarian ? session('locked_at_' . $tanggalPilihan, Cache::get('locked_at_' . $tanggalPilihan, Carbon::now()->format('Y-m-d H:i:s'))) : null;
-        $closedByHarian = $isLockedHarian ? session('locked_by_' . $tanggalPilihan, Cache::get('locked_by_' . $tanggalPilihan, auth()->user()?->name ?? 'Manager Sirkulasi')) : null;
+        $closedAtHarian = ($isLockedHarian && $cutoffRow && $cutoffRow->closed_at)
+            ? Carbon::parse($cutoffRow->closed_at)->format('Y-m-d H:i:s')
+            : ($isLockedHarian ? Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s') : null);
+        $closedByHarian = ($isLockedHarian && $cutoffRow)
+            ? ($cutoffRow->closedBy?->name ?? 'Sistem / Admin Sirkulasi')
+            : ($isLockedHarian ? (auth()->user()?->name ?? 'Manager Sirkulasi') : null);
+
+        $cfg = $this->sirkulasi->getConfig();
+        $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
+        $hargaLangganan = (int) ($cfg['harga_langganan'] ?? 3000);
+
+        $harianMap = SirkulasiDataService::getJatahHarianMap($tanggalPilihan);
+        $daftarAgenAktif = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif');
+        $agenById = $daftarAgenAktif->keyBy('id');
+
+        $harianOplah = 0;
+        $harianBerbayar = 0;
+        $harianOmset = 0;
+        $aggPerRute = [];
+
+        foreach ($harianMap as $agId => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $l = (int) ($row['langganan'] ?? 0);
+            $k = (int) ($row['konsinyasi'] ?? 0);
+            $p = (int) ($row['pengenalan'] ?? 0);
+            $g = (int) ($row['gratis'] ?? 0);
+            $tot = $l + $k + $p + $g;
+            if ($tot <= 0) {
+                continue;
+            }
+
+            $omsetRow = ($l * $hargaLangganan) + ($k * $hargaEceran);
+            $harianOplah += $tot;
+            $harianBerbayar += ($l + $k);
+            $harianOmset += $omsetRow;
+
+            $ag = $agenById->get((int) $agId);
+            $ruteKode = $ag->jurusan_kode ?? '01';
+            if (!isset($aggPerRute[$ruteKode])) {
+                $aggPerRute[$ruteKode] = ['oplah' => 0, 'berbayar' => 0, 'omset' => 0];
+            }
+            $aggPerRute[$ruteKode]['oplah'] += $tot;
+            $aggPerRute[$ruteKode]['berbayar'] += ($l + $k);
+            $aggPerRute[$ruteKode]['omset'] += $omsetRow;
+        }
 
         $harianSaatIni = (object)[
             'tanggal'          => $formatIndo($tanggalPilihan),
             'tanggal_singkat'  => $formatSingkat($tanggalPilihan),
             'tanggal_key'      => $tanggalPilihan,
-            'total_oplah_cetak'=> 12500,
-            'total_terjual'    => 12230,
-            'total_retur_eks'  => 270,
-            'rasio_retur'      => 2.16,
-            'omset_kotor'      => 37500000,
-            'potongan_retur'   => 810000,
-            'omset_bersih'     => 36690000,
+            'total_oplah_cetak'=> $harianOplah,
+            'total_terjual'    => $harianBerbayar,
+            'total_retur_eks'  => 0,
+            'rasio_retur'      => 0,
+            'omset_kotor'      => $harianOmset,
+            'potongan_retur'   => 0,
+            'omset_bersih'     => $harianOmset,
             'is_locked'        => $isLockedHarian,
             'status'           => $isLockedHarian ? 'LOCKED' : 'OPEN',
             'status_label'     => $isLockedHarian
@@ -155,56 +193,75 @@ class JatahTutupController extends Controller
             'is_past_cutoff'   => $isPastCutoffToday,
         ];
 
-        $cfg = $this->sirkulasi->getConfig();
-        $hargaEceran = $cfg['harga_eceran'];
         $jurusanList = $this->sirkulasi->getDaftarJurusan();
-        $rekapJurusanHarian = $jurusanList->map(function ($j) use ($isLockedHarian, $hargaEceran) {
-            $oplah = $j->alokasi_oplah ?? 1000;
+        $rekapJurusanHarian = $jurusanList->map(function ($j) use ($isLockedHarian, $aggPerRute) {
             $kode = $j->kode ?? $j->kode_jurusan ?? '01';
-            $retur = (int) round($oplah * (0.015 + ((abs(crc32($kode))) % 10) / 1000));
-            $terjual = $oplah - $retur;
-            $omset = $terjual * $hargaEceran;
+            $stat = $aggPerRute[$kode] ?? ['oplah' => 0, 'berbayar' => 0, 'omset' => 0];
             return (object)[
                 'kode'    => $kode,
                 'nama'    => $j->nama_jurusan ?? ('Jurusan ' . $kode),
                 'wilayah' => $j->titik_tujuan ?? '-',
-                'oplah'   => $oplah,
-                'terjual' => $terjual,
-                'retur'   => $retur,
-                'rasio'   => number_format(($retur / ($oplah ?: 1)) * 100, 2),
-                'omset'   => $omset,
+                'oplah'   => $stat['oplah'],
+                'terjual' => $stat['berbayar'],
+                'retur'   => 0,
+                'rasio'   => '0.00',
+                'omset'   => $stat['omset'],
                 'status'  => $isLockedHarian ? 'TERKUNCI' : 'VALID',
             ];
         });
 
-        $riwayatClosingHarian = collect([
-            (object)['tanggal' => $formatIndo(Carbon::parse($tanggalPilihan)->subDays(1)), 'tanggal_key' => Carbon::parse($tanggalPilihan)->subDays(1)->toDateString(), 'total_oplah_cetak' => 12450, 'total_terjual' => 12190, 'total_retur_eks' => 260, 'rasio_retur' => 2.09, 'total_omset_bersih' => 36570000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi & Kasir', 'closed_at' => Carbon::parse($tanggalPilihan)->subDays(1)->toDateString() . ' 18:45:12', 'closed_by' => 'Supervisor Distribusi'],
-            (object)['tanggal' => $formatIndo(Carbon::parse($tanggalPilihan)->subDays(2)), 'tanggal_key' => Carbon::parse($tanggalPilihan)->subDays(2)->toDateString(), 'total_oplah_cetak' => 12300, 'total_terjual' => 12050, 'total_retur_eks' => 250, 'rasio_retur' => 2.03, 'total_omset_bersih' => 36150000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi & Kasir', 'closed_at' => Carbon::parse($tanggalPilihan)->subDays(2)->toDateString() . ' 18:30:20', 'closed_by' => 'Supervisor Distribusi'],
-            (object)['tanggal' => $formatIndo(Carbon::parse($tanggalPilihan)->subDays(3)), 'tanggal_key' => Carbon::parse($tanggalPilihan)->subDays(3)->toDateString(), 'total_oplah_cetak' => 13000, 'total_terjual' => 12690, 'total_retur_eks' => 310, 'rasio_retur' => 2.38, 'total_omset_bersih' => 38070000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi & Kasir', 'closed_at' => Carbon::parse($tanggalPilihan)->subDays(3)->toDateString() . ' 19:10:05', 'closed_by' => 'Manager Sirkulasi'],
-            (object)['tanggal' => $formatIndo(Carbon::parse($tanggalPilihan)->subDays(4)), 'tanggal_key' => Carbon::parse($tanggalPilihan)->subDays(4)->toDateString(), 'total_oplah_cetak' => 14200, 'total_terjual' => 13850, 'total_retur_eks' => 350, 'rasio_retur' => 2.46, 'total_omset_bersih' => 41550000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi & Kasir', 'closed_at' => Carbon::parse($tanggalPilihan)->subDays(4)->toDateString() . ' 19:00:00', 'closed_by' => 'Manager Sirkulasi'],
-            (object)['tanggal' => $formatIndo(Carbon::parse($tanggalPilihan)->subDays(5)), 'tanggal_key' => Carbon::parse($tanggalPilihan)->subDays(5)->toDateString(), 'total_oplah_cetak' => 12800, 'total_terjual' => 12520, 'total_retur_eks' => 280, 'rasio_retur' => 2.19, 'total_omset_bersih' => 37560000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi & Kasir', 'closed_at' => Carbon::parse($tanggalPilihan)->subDays(5)->toDateString() . ' 18:35:10', 'closed_by' => 'Supervisor Distribusi'],
-        ]);
+        $riwayatClosingHarian = collect([]);
+        if (Schema::hasTable('daily_cutoffs')) {
+            $closedDays = DailyCutoff::with('closedBy')
+                ->where('is_closed', true)
+                ->where('catatan', 'like', '%Sirkulasi%')
+                ->orderByDesc('tanggal_edisi')
+                ->limit(15)
+                ->get();
 
-        if ($isLockedHarian) {
-            $riwayatClosingHarian->prepend((object)[
-                'tanggal'           => $harianSaatIni->tanggal,
-                'tanggal_key'       => $harianSaatIni->tanggal_key,
-                'total_oplah_cetak' => $harianSaatIni->total_oplah_cetak,
-                'total_terjual'     => $harianSaatIni->total_terjual,
-                'total_retur_eks'   => $harianSaatIni->total_retur_eks,
-                'rasio_retur'       => $harianSaatIni->rasio_retur,
-                'total_omset_bersih'=> $harianSaatIni->omset_bersih,
-                'status'            => 'LOCKED',
-                'status_label'      => 'Ready to Pull Akunting',
-                'closed_at'         => $harianSaatIni->closed_at,
-                'closed_by'         => $harianSaatIni->closed_by,
-            ]);
+            foreach ($closedDays as $cd) {
+                $tglStr = Carbon::parse($cd->tanggal_edisi)->toDateString();
+                $dayMap = SirkulasiDataService::getJatahHarianMap($tglStr);
+                $dOplah = 0;
+                $dBerbayar = 0;
+                $dOmset = 0;
+                foreach ($dayMap as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $l = (int) ($row['langganan'] ?? 0);
+                    $k = (int) ($row['konsinyasi'] ?? 0);
+                    $p = (int) ($row['pengenalan'] ?? 0);
+                    $g = (int) ($row['gratis'] ?? 0);
+                    $dOplah += ($l + $k + $p + $g);
+                    $dBerbayar += ($l + $k);
+                    $dOmset += ($l * $hargaLangganan) + ($k * $hargaEceran);
+                }
+
+                $isPulled = Schema::hasTable('log_hitung_akuntansi')
+                    && \App\Models\LogHitungAkuntansi::sudahDihitung('penjualan_sirkulasi_harian', $tglStr);
+
+                $riwayatClosingHarian->push((object)[
+                    'tanggal'            => $formatIndo($tglStr),
+                    'tanggal_key'        => $tglStr,
+                    'total_oplah_cetak'  => $dOplah,
+                    'total_terjual'      => $dBerbayar,
+                    'total_retur_eks'    => 0,
+                    'rasio_retur'        => 0,
+                    'total_omset_bersih' => $dOmset,
+                    'status'             => $isPulled ? 'PULLED' : 'LOCKED',
+                    'status_label'       => $isPulled ? 'Telah Diproses Akuntansi' : 'Ready to Pull Akunting',
+                    'closed_at'          => $cd->closed_at ? Carbon::parse($cd->closed_at)->format('Y-m-d H:i:s') : '-',
+                    'closed_by'          => $cd->closedBy?->name ?? 'Sistem / Admin Sirkulasi',
+                ]);
+            }
         }
 
         $bulanPilihan = $request->input('bulan', Carbon::now()->format('Y-m'));
         $carbonBulan = Carbon::parse($bulanPilihan . '-01');
-        $isLockedBulanan = session('locked_bulanan_' . $bulanPilihan, Cache::get('locked_bulanan_' . $bulanPilihan, false));
-        $permintaanBukaBulanan = session('request_unlock_bulanan_' . $bulanPilihan, Cache::get('request_unlock_bulanan_' . $bulanPilihan, null));
+        $bulananLockMeta = SirkulasiDataService::getBulananLockMeta($bulanPilihan);
+        $isLockedBulanan = $bulananLockMeta !== null;
+        $permintaanBukaBulanan = null;
 
         if (Schema::hasTable('memo_unlocks')) {
             $targetDateBulanCheck = $carbonBulan->copy()->endOfMonth()->toDateString();
@@ -218,14 +275,9 @@ class JatahTutupController extends Controller
                 if ($dbMemoBulanan->isOpenActive()) {
                     $isLockedBulanan = false;
                     $permintaanBukaBulanan = null;
-                    session()->forget(['request_unlock_bulanan_' . $bulanPilihan, 'locked_bulanan_' . $bulanPilihan]);
-                    Cache::forget('request_unlock_bulanan_' . $bulanPilihan);
-                    Cache::forget('locked_bulanan_' . $bulanPilihan);
                 } elseif ($dbMemoBulanan->isRejected() || $dbMemoBulanan->isClosedCompleted()) {
                     $permintaanBukaBulanan = null;
-                    session()->forget('request_unlock_bulanan_' . $bulanPilihan);
-                    Cache::forget('request_unlock_bulanan_' . $bulanPilihan);
-                } elseif ($dbMemoBulanan->isPending() && !$permintaanBukaBulanan) {
+                } elseif ($dbMemoBulanan->isPending()) {
                     $permintaanBukaBulanan = (object)[
                         'id'                 => $dbMemoBulanan->nomor_memo,
                         'mode'               => 'bulanan',
@@ -245,49 +297,86 @@ class JatahTutupController extends Controller
             }
         }
 
-        $riwayatClosingBulanan = collect([
-            (object)['periode' => 'September 2026', 'periode_key' => '2026-09', 'total_oplah_cetak' => 375000, 'total_retur_eks' => 7420, 'rasio_retur' => 1.98, 'total_omset_bersih' => 1029224000, 'status' => 'LOCKED', 'status_label' => 'Ready to Pull Akunting', 'closed_at' => '2026-09-30 23:59:00', 'closed_by' => 'Manager Sirkulasi'],
-            (object)['periode' => 'Agustus 2026', 'periode_key' => '2026-08', 'total_oplah_cetak' => 387500, 'total_retur_eks' => 8150, 'rasio_retur' => 2.10, 'total_omset_bersih' => 1062180000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi', 'closed_at' => '2026-08-31 23:59:00', 'closed_by' => 'Manager Sirkulasi'],
-            (object)['periode' => 'Juli 2026', 'periode_key' => '2026-07', 'total_oplah_cetak' => 382000, 'total_retur_eks' => 7900, 'rasio_retur' => 2.07, 'total_omset_bersih' => 1047300000, 'status' => 'PULLED', 'status_label' => 'Telah Diproses Akuntansi', 'closed_at' => '2026-07-31 23:59:00', 'closed_by' => 'Manager Sirkulasi'],
-        ]);
+        $bulanStart = $carbonBulan->copy()->startOfMonth()->toDateString();
+        $bulanEnd = $carbonBulan->copy()->endOfMonth()->toDateString();
+        $bulananOplah = 0;
+        $bulananBerbayar = 0;
+        $bulananOmset = 0;
+
+        if (Schema::hasTable('sirkulasi_jatah_harians')) {
+            $aggBulan = \App\Models\SirkulasiJatahHarian::whereBetween('tanggal', [$bulanStart, $bulanEnd])
+                ->selectRaw('COALESCE(SUM(langganan),0) as l, COALESCE(SUM(konsinyasi),0) as k, COALESCE(SUM(pengenalan),0) as p, COALESCE(SUM(gratis),0) as g')
+                ->first();
+            if ($aggBulan) {
+                $bL = (int) $aggBulan->l;
+                $bK = (int) $aggBulan->k;
+                $bP = (int) $aggBulan->p;
+                $bG = (int) $aggBulan->g;
+                $bulananOplah = $bL + $bK + $bP + $bG;
+                $bulananBerbayar = $bL + $bK;
+                $bulananOmset = ($bL * $hargaLangganan) + ($bK * $hargaEceran);
+            }
+        }
+
+        $riwayatClosingBulanan = collect([]);
+        if (Schema::hasTable('sistem_configs')) {
+            $lockedBulanRows = SistemConfig::where('key', 'like', 'sirkulasi_locked_bulanan_%')
+                ->orderByDesc('key')
+                ->get();
+            foreach ($lockedBulanRows as $lbr) {
+                $pKey = str_replace('sirkulasi_locked_bulanan_', '', $lbr->key);
+                $meta = json_decode((string) $lbr->value, true) ?: [];
+                $cBln = Carbon::parse($pKey . '-01');
+                $bS = $cBln->copy()->startOfMonth()->toDateString();
+                $bE = $cBln->copy()->endOfMonth()->toDateString();
+                $rOplah = 0;
+                $rOmset = 0;
+                if (Schema::hasTable('sirkulasi_jatah_harians')) {
+                    $agg = \App\Models\SirkulasiJatahHarian::whereBetween('tanggal', [$bS, $bE])
+                        ->selectRaw('COALESCE(SUM(langganan),0) as l, COALESCE(SUM(konsinyasi),0) as k, COALESCE(SUM(pengenalan),0) as p, COALESCE(SUM(gratis),0) as g')
+                        ->first();
+                    if ($agg) {
+                        $rOplah = (int) $agg->l + (int) $agg->k + (int) $agg->p + (int) $agg->g;
+                        $rOmset = ((int) $agg->l * $hargaLangganan) + ((int) $agg->k * $hargaEceran);
+                    }
+                }
+                $riwayatClosingBulanan->push((object)[
+                    'periode'            => $cBln->translatedFormat('F Y'),
+                    'periode_key'        => $pKey,
+                    'total_oplah_cetak'  => $rOplah,
+                    'total_retur_eks'    => 0,
+                    'rasio_retur'        => 0,
+                    'total_omset_bersih' => $rOmset,
+                    'status'             => 'LOCKED',
+                    'status_label'       => 'Ready to Pull Akunting',
+                    'closed_at'          => $meta['closed_at'] ?? '-',
+                    'closed_by'          => $meta['closed_by'] ?? 'Manager Sirkulasi',
+                ]);
+            }
+        }
 
         $periodeSaatIni = (object)[
             'periode'           => $carbonBulan->translatedFormat('F Y'),
             'periode_key'       => $bulanPilihan,
-            'total_oplah_cetak' => 185000,
-            'total_terjual'     => 180950,
-            'total_retur_eks'   => 4050,
-            'rasio_retur'       => 2.19,
-            'omset_kotor'       => 518000000,
-            'potongan_retur'    => 12150000,
-            'omset_bersih'      => 505850000,
+            'total_oplah_cetak' => $bulananOplah,
+            'total_terjual'     => $bulananBerbayar,
+            'total_retur_eks'   => 0,
+            'rasio_retur'       => 0,
+            'omset_kotor'       => $bulananOmset,
+            'potongan_retur'    => 0,
+            'omset_bersih'      => $bulananOmset,
             'is_locked'         => $isLockedBulanan,
             'status'            => $isLockedBulanan ? 'LOCKED' : 'OPEN',
             'status_label'      => $isLockedBulanan
                 ? ($permintaanBukaBulanan ? 'Terkunci (Menunggu Persetujuan Akuntansi)' : 'Ready to Pull Akunting (Terkunci)')
                 : 'Operasional Aktif (Belum Tutup Buku)',
-            'closed_at'         => $isLockedBulanan ? session('locked_at_bulan_' . $bulanPilihan, Cache::get('locked_at_bulan_' . $bulanPilihan, Carbon::now()->format('Y-m-d H:i:s'))) : null,
-            'closed_by'         => $isLockedBulanan ? session('locked_by_bulan_' . $bulanPilihan, Cache::get('locked_by_bulan_' . $bulanPilihan, auth()->user()?->name ?? 'Manager Sirkulasi')) : null,
+            'closed_at'         => $isLockedBulanan ? ($bulananLockMeta['closed_at'] ?? Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s')) : null,
+            'closed_by'         => $isLockedBulanan ? ($bulananLockMeta['closed_by'] ?? 'Manager Sirkulasi') : null,
             'permintaan_buka'   => $permintaanBukaBulanan,
         ];
 
-        if ($isLockedBulanan) {
-            $riwayatClosingBulanan->prepend((object)[
-                'periode'           => $periodeSaatIni->periode,
-                'periode_key'       => $periodeSaatIni->periode_key,
-                'total_oplah_cetak' => $periodeSaatIni->total_oplah_cetak,
-                'total_retur_eks'   => $periodeSaatIni->total_retur_eks,
-                'rasio_retur'       => $periodeSaatIni->rasio_retur,
-                'total_omset_bersih'=> $periodeSaatIni->omset_bersih,
-                'status'            => 'LOCKED',
-                'status_label'      => 'Ready to Pull Akunting',
-                'closed_at'         => $periodeSaatIni->closed_at,
-                'closed_by'         => $periodeSaatIni->closed_by,
-            ]);
-        }
-
         $riwayatClosing = $riwayatClosingBulanan;
-        $semuaPermintaanBuka = collect(session('semua_permintaan_buka', Cache::get('semua_permintaan_buka', [])));
+        $semuaPermintaanBuka = collect([]);
 
         if (Schema::hasTable('memo_unlocks')) {
             $dbMemos = MemoUnlock::forDivision('sirkulasi')
@@ -435,7 +524,7 @@ class JatahTutupController extends Controller
                     }
                 }
 
-                if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansis')) {
+                if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
                     AuditLogAkuntansi::catat('BUKA_KUNCI', 'SIRKULASI', "Otorisasi buka kunci data penjualan harian sirkulasi tanggal {$tanggal} oleh {$operator}");
                 }
 
@@ -455,7 +544,7 @@ class JatahTutupController extends Controller
                     ->with('success', "Kunci Data Penjualan Harian Tanggal {$formatTanggal} ({$tanggal}) berhasil DIBUKA oleh Akuntansi. Staf Sirkulasi sekarang dapat menginput transaksi penjualan susulan.");
             }
 
-            $savedJatah = Cache::get('jatah_harian_' . $tanggal, []);
+            $savedJatah = SirkulasiDataService::getJatahHarianMap($tanggal);
             if (empty($savedJatah)) {
                 return redirect()->back()
                     ->with('error', "Cut-Off Gagal: Belum ada data jatah oplah pada edisi {$formatTanggal} ({$tanggal}). Silakan lakukan Salin Jatah atau Edit Jatah terlebih dahulu sebelum melakukan Cut-Off.");
@@ -483,14 +572,7 @@ class JatahTutupController extends Controller
                     ->with('error', "Akses Ditolak: Sesuai SOP, transaksi yang telah ditutup HANYA DAPAT DIBUKA KEMBALI OLEH BAGIAN AKUNTANSI. Silakan ajukan permohonan buka kunci ke Bagian Akuntansi.");
             }
 
-            session()->forget('locked_bulanan_' . $periode);
-            session()->forget('locked_at_bulan_' . $periode);
-            session()->forget('locked_by_bulan_' . $periode);
-            session()->forget('request_unlock_bulanan_' . $periode);
-            Cache::forget('locked_bulanan_' . $periode);
-            Cache::forget('locked_at_bulan_' . $periode);
-            Cache::forget('locked_by_bulan_' . $periode);
-            Cache::forget('request_unlock_bulanan_' . $periode);
+            SirkulasiDataService::clearBulananLockedInDb($periode);
 
             if (Schema::hasTable('memo_unlocks')) {
                 MemoUnlock::whereDate('tanggal_target', $targetDateBulan)
@@ -523,12 +605,7 @@ class JatahTutupController extends Controller
                 ->with('success', "Kunci Data Penjualan Periode Bulanan {$formatPeriode} berhasil DIBUKA oleh Akuntansi.");
         }
 
-        session()->put('locked_bulanan_' . $periode, true);
-        session()->put('locked_at_bulan_' . $periode, Carbon::now()->format('Y-m-d H:i:s'));
-        session()->put('locked_by_bulan_' . $periode, $operator);
-        Cache::put('locked_bulanan_' . $periode, true, now()->addDays(7));
-        Cache::put('locked_at_bulan_' . $periode, Carbon::now()->format('Y-m-d H:i:s'), now()->addDays(7));
-        Cache::put('locked_by_bulan_' . $periode, $operator, now()->addDays(7));
+        SirkulasiDataService::setBulananLockedInDb($periode, $operator);
 
         if (Schema::hasTable('memo_unlocks')) {
             MemoUnlock::whereDate('tanggal_target', $targetDateBulan)
@@ -646,7 +723,7 @@ class JatahTutupController extends Controller
         }
         $formatPeriode = Carbon::parse($periode . '-01')->translatedFormat('F Y');
         $targetDateBulan = Carbon::parse($periode . '-01')->endOfMonth()->toDateString();
-        $isLocked = session('locked_bulanan_' . $periode, Cache::get('locked_bulanan_' . $periode, false));
+        $isLocked = SirkulasiDataService::isBulananLockedInDb($periode);
 
         if (!$isLocked) {
             return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
@@ -710,8 +787,9 @@ class JatahTutupController extends Controller
         session()->put('semua_permintaan_buka', $semua);
         Cache::put('semua_permintaan_buka', $semua, now()->addDays(7));
 
-        if (Schema::hasTable('audit_log_akuntansi')) {
-            AuditLogAkuntansi::catat('AJUKAN_CUTOFF', 'SIRKULASI', "Pengajuan Memo Buka Cut-Off Sirkulasi Bulanan {$requestId} untuk periode {$periode} oleh {$operator}");
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
+            $operator = auth()->user()?->name ?? 'Staf Sirkulasi';
+            AuditLogAkuntansi::catat('BATAL_MEMO_CUTOFF', 'SIRKULASI', "Pembatalan pengajuan Memo Buka Cut-Off Sirkulasi Bulanan periode {$periode} oleh {$operator}");
         }
 
         return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
@@ -765,8 +843,9 @@ class JatahTutupController extends Controller
         session()->put('semua_permintaan_buka', $semua);
         Cache::put('semua_permintaan_buka', $semua, now()->addDays(7));
 
-        if (Schema::hasTable('audit_log_akuntansi')) {
-            AuditLogAkuntansi::catat('AJUKAN_CUTOFF', 'SIRKULASI', "Pengajuan Memo Buka Cut-Off Sirkulasi Bulanan {$requestId} untuk periode {$periode} oleh {$operator}");
+        if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
+            $operator = auth()->user()?->name ?? 'Staf Sirkulasi';
+            AuditLogAkuntansi::catat('BATAL_MEMO_CUTOFF', 'SIRKULASI', "Pembatalan pengajuan Memo Buka Cut-Off Sirkulasi Bulanan periode {$periode} oleh {$operator}");
         }
 
         return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])

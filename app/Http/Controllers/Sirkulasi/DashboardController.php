@@ -104,40 +104,32 @@ class DashboardController extends Controller
         $subAgen = $aktifAgens->where('kategori', '99');
 
         $cfg = $this->sirkulasi->getConfig();
-        $hargaBesar = $cfg['harga_agen_besar'];
-        $hargaEceran = $cfg['harga_eceran'];
-        $pctL = $cfg['pct_langganan'];
-        $pctK = $cfg['pct_konsinyasi'];
+        $hargaLangganan = (int) ($cfg['harga_langganan'] ?? 3000);
+        $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
 
-        $dailyStatsForAgens = static function (Collection $agens, string $dateStr, array $cachedMap) use ($hargaBesar, $hargaEceran, $pctL, $pctK): array {
+        $dailyStatsForAgens = static function (Collection $agens, array $jatahMap) use ($hargaLangganan, $hargaEceran): array {
             $kirim = 0;
-            $retur = 0;
             $omset = 0;
             $langganan = 0;
             $konsinyasi = 0;
             $gratis = 0;
 
             foreach ($agens as $ag) {
-                $custom = $cachedMap[$ag->id] ?? null;
+                $custom = $jatahMap[$ag->id] ?? null;
                 if ($custom) {
                     $l = (int) ($custom['langganan'] ?? 0);
                     $k = (int) ($custom['konsinyasi'] ?? 0);
-                    $g = (int) ($custom['gratis'] ?? 0) + (int) ($custom['pengenalan'] ?? 0) + (int) ($custom['insidentil'] ?? 0);
+                    $g = (int) ($custom['gratis'] ?? 0) + (int) ($custom['pengenalan'] ?? 0);
                     $jatahHari = $l + $k + $g;
                 } else {
-                    $jatahHari = (int) $ag->jatah_default;
-                    $l = (int) ($jatahHari * $pctL);
-                    $k = (int) ($jatahHari * $pctK);
-                    $g = max(0, $jatahHari - $l - $k);
+                    $jatahHari = 0;
+                    $l = 0;
+                    $k = 0;
+                    $g = 0;
                 }
 
-                $retHari = (int) round($jatahHari * 0.022);
-                $nettHari = max(0, $jatahHari - $retHari);
-                $harga = $ag->kategori === '11' ? $hargaBesar : $hargaEceran;
-
                 $kirim += $jatahHari;
-                $retur += $retHari;
-                $omset += $nettHari * $harga;
+                $omset += ($l * $hargaLangganan) + ($k * $hargaEceran);
                 $langganan += $l;
                 $konsinyasi += $k;
                 $gratis += $g;
@@ -145,8 +137,8 @@ class DashboardController extends Controller
 
             return [
                 'kirim'      => $kirim,
-                'retur'      => $retur,
-                'nett'       => max(0, $kirim - $retur),
+                'retur'      => 0,
+                'nett'       => $kirim,
                 'omset'      => $omset,
                 'langganan'  => $langganan,
                 'konsinyasi' => $konsinyasi,
@@ -154,17 +146,16 @@ class DashboardController extends Controller
             ];
         };
 
-        $baseHarianBesar = $dailyStatsForAgens($agenBesar, $todayStr, []);
-        $baseHarianSub = $dailyStatsForAgens($subAgen, $todayStr, []);
-
-        $todayCache = Cache::get('jatah_harian_' . $todayStr, []);
-        $todayStatsBesar = !empty($todayCache) ? $dailyStatsForAgens($agenBesar, $todayStr, $todayCache) : $baseHarianBesar;
-        $todayStatsSub = !empty($todayCache) ? $dailyStatsForAgens($subAgen, $todayStr, $todayCache) : $baseHarianSub;
+        $todayMap = SirkulasiDataService::getJatahHarianMap($todayStr);
+        $todayStatsBesar = $dailyStatsForAgens($agenBesar, $todayMap);
+        $todayStatsSub = $dailyStatsForAgens($subAgen, $todayMap);
+        $baseHarianBesar = $todayStatsBesar;
+        $baseHarianSub = $todayStatsSub;
 
         $oplahHarian = $todayStatsBesar['kirim'] + $todayStatsSub['kirim'];
-        $totalReturHarian = $todayStatsBesar['retur'] + $todayStatsSub['retur'];
+        $totalReturHarian = 0;
         $penjualanHariIni = $todayStatsBesar['omset'] + $todayStatsSub['omset'];
-        $efektivitasDistribusi = $oplahHarian > 0 ? round((($oplahHarian - $totalReturHarian) / $oplahHarian) * 100, 1) : 100.0;
+        $efektivitasDistribusi = 100.0;
 
         $totalKirimPeriode = 0;
         $totalRetur = 0;
@@ -176,21 +167,24 @@ class DashboardController extends Controller
         $porsiLangganan = 0;
         $porsiKonsinyasi = 0;
         $porsiGratis = 0;
+        $dayMapCache = [$todayStr => $todayMap];
 
         $cursor = Carbon::parse($startDate);
         $endCursor = Carbon::parse($endDate);
         while ($cursor->lte($endCursor)) {
             $dStr = $cursor->toDateString();
-            $cachedDay = Cache::get('jatah_harian_' . $dStr, []);
-            $stBesar = !empty($cachedDay) ? $dailyStatsForAgens($agenBesar, $dStr, $cachedDay) : $baseHarianBesar;
-            $stSub = !empty($cachedDay) ? $dailyStatsForAgens($subAgen, $dStr, $cachedDay) : $baseHarianSub;
+            if (!isset($dayMapCache[$dStr])) {
+                $dayMapCache[$dStr] = SirkulasiDataService::getJatahHarianMap($dStr);
+            }
+            $dayMap = $dayMapCache[$dStr];
+            $stBesar = $dailyStatsForAgens($agenBesar, $dayMap);
+            $stSub = $dailyStatsForAgens($subAgen, $dayMap);
 
             $omsetBesar += $stBesar['omset'];
             $omsetSub += $stSub['omset'];
             $eksBesarPeriode += $stBesar['kirim'];
             $eksSubPeriode += $stSub['kirim'];
             $totalKirimPeriode += $stBesar['kirim'] + $stSub['kirim'];
-            $totalRetur += $stBesar['retur'] + $stSub['retur'];
             $totalTerjualPeriode += $stBesar['nett'] + $stSub['nett'];
             $porsiLangganan += $stBesar['langganan'] + $stSub['langganan'];
             $porsiKonsinyasi += $stBesar['konsinyasi'] + $stSub['konsinyasi'];
@@ -199,9 +193,9 @@ class DashboardController extends Controller
             $cursor->addDay();
         }
 
-        $wilayahNonKomersil = $wilayahList->whereIn('kode', ['06', '08']);
-        $eksNonKomersilHarian = (int) $wilayahNonKomersil->sum('alokasi_default');
-        $eksNonKomersilPeriode = $eksNonKomersilHarian * $daysInRange;
+        $wilayahNonKomersil = $wilayahList->whereIn('kode', ['09', '10']);
+        $eksNonKomersilHarian = $todayStatsBesar['gratis'] + $todayStatsSub['gratis'];
+        $eksNonKomersilPeriode = $porsiGratis;
 
         $totalOmset = $omsetBesar + $omsetSub;
 
@@ -230,7 +224,7 @@ class DashboardController extends Controller
                 'omzet'     => $omsetBesar,
                 'kirim_eks' => $eksBesarPeriode,
                 'piutang'   => $piutangBesar,
-                'info_ops'  => 'Tarif standar: Rp ' . number_format($hargaBesar, 0, ',', '.') . ' / eks &bull; Harian: ' . number_format($baseHarianBesar['kirim'], 0, ',', '.') . ' eks',
+                'info_ops'  => 'Tarif standar: Rp ' . number_format($hargaLangganan, 0, ',', '.') . ' / eks &bull; Harian: ' . number_format($baseHarianBesar['kirim'], 0, ',', '.') . ' eks',
                 'route_new' => 'sirkulasi.jatah.edit',
                 'route_tx'  => route('sirkulasi.tabel.agen', ['kategori' => '11']),
             ],
@@ -247,14 +241,14 @@ class DashboardController extends Controller
                 'route_tx'  => route('sirkulasi.tabel.agen', ['kategori' => '99']),
             ],
             'khusus' => [
-                'nama'      => '06/08 - Gratis & Insidentil',
+                'nama'      => 'Gratis & Perkenalan',
                 'count'     => $wilayahNonKomersil->sum('total_agen'),
                 'unit'      => 'Titik',
                 'percent'   => $pctNonKomersil,
                 'omzet'     => 0,
                 'kirim_eks' => $eksNonKomersilPeriode,
                 'piutang'   => 0,
-                'info_ops'  => 'Bukti iklan, redaksi & suplemen &bull; Harian: ' . number_format($eksNonKomersilHarian, 0, ',', '.') . ' eks',
+                'info_ops'  => 'Bukti iklan, redaksi &amp; perkenalan &bull; Harian: ' . number_format($eksNonKomersilHarian, 0, ',', '.') . ' eks',
                 'route_new' => 'sirkulasi.cetak.pemasaran',
                 'route_tx'  => route('sirkulasi.tabel.wilayah'),
             ],
@@ -280,9 +274,9 @@ class DashboardController extends Controller
                 $mCur = $mStart->copy();
                 while ($mCur->lte($mEnd)) {
                     $d = $mCur->toDateString();
-                    $cMap = Cache::get('jatah_harian_' . $d, []);
-                    $stB = !empty($cMap) ? $dailyStatsForAgens($agenBesar, $d, $cMap) : $baseHarianBesar;
-                    $stS = !empty($cMap) ? $dailyStatsForAgens($subAgen, $d, $cMap) : $baseHarianSub;
+                    $cMap = $dayMapCache[$d] ?? SirkulasiDataService::getJatahHarianMap($d);
+                    $stB = $dailyStatsForAgens($agenBesar, $cMap);
+                    $stS = $dailyStatsForAgens($subAgen, $cMap);
                     $mOmsetBesar += $stB['omset'];
                     $mOmsetSub += $stS['omset'];
                     $mCur->addDay();
@@ -294,11 +288,8 @@ class DashboardController extends Controller
             }
         } elseif ($range === 'today' || $daysInRange === 1) {
             $dailyLabels = [$now->translatedFormat('d M Y')];
-            $cMap = Cache::get('jatah_harian_' . $todayStr, []);
-            $stB = !empty($cMap) ? $dailyStatsForAgens($agenBesar, $todayStr, $cMap) : $baseHarianBesar;
-            $stS = !empty($cMap) ? $dailyStatsForAgens($subAgen, $todayStr, $cMap) : $baseHarianSub;
-            $dailyBesar[] = $stB['omset'];
-            $dailySub[] = $stS['omset'];
+            $dailyBesar[] = $todayStatsBesar['omset'];
+            $dailySub[] = $todayStatsSub['omset'];
         } else {
             $curDay = Carbon::parse($startDate);
             $endDay = Carbon::parse($endDate);
@@ -306,9 +297,9 @@ class DashboardController extends Controller
             while ($curDay->lte($endDay)) {
                 $d = $curDay->toDateString();
                 $dailyLabels[] = $curDay->translatedFormat('d M');
-                $cMap = Cache::get('jatah_harian_' . $d, []);
-                $stB = !empty($cMap) ? $dailyStatsForAgens($agenBesar, $d, $cMap) : $baseHarianBesar;
-                $stS = !empty($cMap) ? $dailyStatsForAgens($subAgen, $d, $cMap) : $baseHarianSub;
+                $cMap = $dayMapCache[$d] ?? SirkulasiDataService::getJatahHarianMap($d);
+                $stB = $dailyStatsForAgens($agenBesar, $cMap);
+                $stS = $dailyStatsForAgens($subAgen, $cMap);
                 $dailyBesar[] = $stB['omset'];
                 $dailySub[] = $stS['omset'];
                 $curDay->addDay();
@@ -318,16 +309,31 @@ class DashboardController extends Controller
         $chartTitle = 'Grafik Tren Penjualan Koran (' . $rangeTitle . ')';
         $chartSub = 'Nilai estimasi penjualan Agen Besar (11) dan Sub Agen (99) periode ' . strtolower($rangeTitle) . ' (' . $rangeSub . ')';
 
-        $wilayahLeaderboard = $wilayahList->map(function ($w) use ($daysInRange, $hargaBesar) {
-            $oplahPeriode = (int) $w->alokasi_default * $daysInRange;
-            $estimasiOmset = $w->tipe === 'Non-Komersil (Gratis)' ? 0 : (int) ($oplahPeriode * 0.978) * $hargaBesar;
+        $wilayahLeaderboard = $wilayahList->map(function ($w) use ($aktifAgens, $dayMapCache, $hargaLangganan, $hargaEceran, $daysInRange) {
+            $agIds = $aktifAgens->where('wilayah_kode', $w->kode)->pluck('id')->all();
+            $oplahPeriode = 0;
+            $estimasiOmset = 0;
+            foreach ($dayMapCache as $dMap) {
+                foreach ($agIds as $aid) {
+                    $row = $dMap[$aid] ?? null;
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $l = (int) ($row['langganan'] ?? 0);
+                    $k = (int) ($row['konsinyasi'] ?? 0);
+                    $p = (int) ($row['pengenalan'] ?? 0);
+                    $g = (int) ($row['gratis'] ?? 0);
+                    $oplahPeriode += ($l + $k + $p + $g);
+                    $estimasiOmset += ($l * $hargaLangganan) + ($k * $hargaEceran);
+                }
+            }
 
             return (object) [
                 'kode'           => $w->kode,
                 'nama'           => $w->nama,
                 'tipe'           => $w->tipe,
                 'total_agen'     => (int) $w->total_agen,
-                'alokasi_harian' => (int) $w->alokasi_default,
+                'alokasi_harian' => (int) round($oplahPeriode / max(1, $daysInRange)),
                 'oplah_periode'  => $oplahPeriode,
                 'estimasi_omset' => $estimasiOmset,
             ];
@@ -341,33 +347,44 @@ class DashboardController extends Controller
         ];
 
         $bulanKey = Carbon::parse($endDate)->format('Y-m');
-        $periodCode = str_replace('-', '', $bulanKey);
+        $periodStart = Carbon::parse($startDate)->toDateString();
+        $periodEnd = Carbon::parse($endDate)->toDateString();
 
-        $recentFaktur = $aktifAgens->take(8)->map(function ($agen) use ($daysInRange, $periodCode, $hargaBesar, $hargaEceran) {
-            $kirim = (int) $agen->jatah_default * $daysInRange;
-            $retur = (int) round($kirim * 0.022);
-            $nett = max(0, $kirim - $retur);
-            $harga = $agen->kategori === '11' ? $hargaBesar : $hargaEceran;
-            $tagihan = $nett * $harga;
-            $noFaktur = sprintf('FKT-SRK-%s-%03d', $periodCode, $agen->id);
+        $jatahAgg = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('sirkulasi_jatah_harians')) {
+            $jatahRows = \App\Models\SirkulasiJatahHarian::whereBetween('tanggal', [$periodStart, $periodEnd])
+                ->selectRaw('agen_id, SUM(langganan) as langganan, SUM(konsinyasi) as konsinyasi, SUM(pengenalan) as pengenalan, SUM(gratis) as gratis')
+                ->groupBy('agen_id')
+                ->get();
+            foreach ($jatahRows as $jr) {
+                $jatahAgg[(int) $jr->agen_id] = [
+                    'langganan'  => (int) $jr->langganan,
+                    'konsinyasi' => (int) $jr->konsinyasi,
+                    'pengenalan' => (int) $jr->pengenalan,
+                    'gratis'     => (int) $jr->gratis,
+                ];
+            }
+        }
+
+        $recentFaktur = $aktifAgens->map(function ($agen) use ($jatahAgg) {
+            $agg = $jatahAgg[$agen->id] ?? ['langganan' => 0, 'konsinyasi' => 0, 'pengenalan' => 0, 'gratis' => 0];
+            $kirim = $agg['langganan'] + $agg['konsinyasi'] + $agg['pengenalan'] + $agg['gratis'];
 
             return (object) [
-                'id'            => $agen->id,
-                'no_faktur'     => $noFaktur,
-                'kode_agen'     => $agen->kode_agen,
-                'nama_agen'     => $agen->nama_agen,
-                'kategori'      => $agen->kategori,
-                'wilayah_nama'  => $agen->wilayah_nama,
-                'jurusan_kode'  => $agen->jurusan_kode,
-                'jurusan_nama'  => $agen->jurusan_nama,
-                'kirim'         => $kirim,
-                'retur'         => $retur,
-                'nett'          => $nett,
-                'tagihan'       => $tagihan,
-                'saldo_piutang' => (int) $agen->saldo_piutang,
-                'status'        => (int) $agen->saldo_piutang <= 0 ? 'Lunas' : 'Piutang',
+                'id'           => $agen->id,
+                'kode_agen'    => $agen->kode_agen,
+                'nama_agen'    => $agen->nama_agen,
+                'kategori'     => $agen->kategori,
+                'wilayah_nama' => $agen->wilayah_nama,
+                'jurusan_kode' => $agen->jurusan_kode,
+                'jurusan_nama' => $agen->jurusan_nama,
+                'langganan'    => $agg['langganan'],
+                'konsinyasi'   => $agg['konsinyasi'],
+                'pengenalan'   => $agg['pengenalan'],
+                'gratis'       => $agg['gratis'],
+                'kirim'        => $kirim,
             ];
-        })->values();
+        })->sortByDesc('kirim')->take(8)->values();
 
         $kalenderService = app(KalenderNasionalService::class);
         $kalenderAwal = $kalenderService->getKalenderBulan((int) date('Y'), (int) date('n'));

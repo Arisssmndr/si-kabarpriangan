@@ -71,8 +71,9 @@ class SirkulasiCutoffEmptyGuardAndUxTest extends TestCase
         ]));
 
         $response->assertStatus(200);
-        $response->assertSee('Data Jatah Belum Disalin');
-        $response->assertSee('Salin Jatah Sekarang');
+        $response->assertSee('Belum Ada Data Oplah pada Tanggal Target');
+        $response->assertDontSee('Salin Jatah Sekarang');
+        $response->assertSee('Terapkan');
         $response->assertSee('is-sirkulasi-view', false);
     }
 
@@ -84,7 +85,6 @@ class SirkulasiCutoffEmptyGuardAndUxTest extends TestCase
             'sirkulasi.jatah.edit',
             'sirkulasi.jatah.copy',
             'sirkulasi.jatah.tutup',
-            'sirkulasi.jatah.hitung',
             'sirkulasi.cetak.pemasaran',
             'sirkulasi.cetak.penjualan',
             'sirkulasi.cetak.nota-distribusi',
@@ -148,6 +148,7 @@ class SirkulasiCutoffEmptyGuardAndUxTest extends TestCase
 
         $response->assertRedirect(route('sirkulasi.jatah.tutup', ['mode' => 'harian', 'tanggal' => $targetDate]));
         $response->assertSessionHas('success');
-        $this->assertTrue(Cache::get('locked_harian_' . $targetDate, false));
+        $this->assertTrue(\App\Models\DailyCutoff::isDateLocked($targetDate));
+        $this->assertDatabaseHas('daily_cutoffs', ['is_closed' => true]);
     }
 }

@@ -668,52 +668,44 @@ class AccountingService
         $hasConfig = Schema::hasTable('sistem_configs');
         $getCfg = fn (string $key, mixed $default) => $hasConfig ? SistemConfig::get($key, $default) : $default;
 
-        $rasioL = (float) $getCfg('sirkulasi_rasio_langganan', 60);
-        $rasioK = (float) $getCfg('sirkulasi_rasio_konsinyasi', 35);
-        $rasioG = (float) $getCfg('sirkulasi_rasio_gratis', 5);
-        $sumR = max(1, $rasioL + $rasioK + $rasioG);
-
         return [
-            'harga_agen_besar' => max(0, (int) $getCfg('sirkulasi_harga_agen_besar', 2800)),
-            'harga_eceran'     => max(0, (int) $getCfg('sirkulasi_harga_eceran', 3000)),
-            'harga_langganan'  => max(0, (int) $getCfg('sirkulasi_harga_langganan', 3000)),
-            'harga_cover_het'  => max(0, (int) $getCfg('sirkulasi_harga_cover_het', 3500)),
-            'pct_langganan'    => $rasioL / $sumR,
-            'pct_konsinyasi'   => $rasioK / $sumR,
-            'pct_gratis'       => $rasioG / $sumR,
+            'harga_eceran'    => max(0, (int) $getCfg('sirkulasi_harga_eceran', 3000)),
+            'harga_langganan' => max(0, (int) $getCfg('sirkulasi_harga_langganan', 3000)),
         ];
     }
 
     /**
-     * Hitung omset harian satu agen dari jatah custom (Cache) atau komposisi default SistemConfig.
+     * Hitung omset harian satu agen dari jatah custom (Cache/DB).
      */
     public function hitungNilaiJatahAgenHarian(Agen $agen, ?array $custom, array $pricing): array
     {
-        $l = isset($custom['langganan']) ? (int) $custom['langganan'] : (int) ($agen->jatah_default * $pricing['pct_langganan']);
-        $k = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : (int) ($agen->jatah_default * $pricing['pct_konsinyasi']);
-        $g = isset($custom['gratis']) ? (int) $custom['gratis'] : (int) ($agen->jatah_default * $pricing['pct_gratis']);
+        $l = isset($custom['langganan']) ? (int) $custom['langganan'] : 0;
+        $k = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : 0;
+        $g = isset($custom['gratis']) ? (int) $custom['gratis'] : 0;
         $p = isset($custom['pengenalan']) ? (int) $custom['pengenalan'] : 0;
-        $i = isset($custom['insidentil']) ? (int) $custom['insidentil'] : 0;
 
-        $isAgenBesar = (string) ($agen->kategori ?? '') === '11';
-        $tarifJual = $isAgenBesar ? $pricing['harga_agen_besar'] : $pricing['harga_eceran'];
+        $tarifJual = $pricing['harga_eceran'];
         $tarifLangganan = $pricing['harga_langganan'];
 
         // Hanya Langganan ($l) dan Eceran/Konsinyasi ($k) yang bernilai rupiah;
-        // Insidentil ($i), Perkenalan ($p), dan Gratis ($g) dihitung non-tagihan (Rp 0).
+        // Perkenalan ($p) dan Gratis ($g) dihitung non-tagihan (Rp 0).
         $eksemplarBerbayar = $l + $k;
-        $totalEks = $l + $k + $g + $p + $i;
+        $totalEks = $l + $k + $g + $p;
         $nominalLangganan = $l * $tarifLangganan;
         $nominalEceran = $k * $tarifJual;
         $nominal = $nominalLangganan + $nominalEceran;
+        $komisiAgen = 0;
 
         return [
             'eks_total'         => $totalEks,
             'eks_berbayar'      => $eksemplarBerbayar,
             'eks_langganan'     => $l,
             'eks_eceran'        => $k,
+            'eks_gratis'        => $g,
+            'eks_pengenalan'    => $p,
             'nominal_langganan' => $nominalLangganan,
             'nominal_eceran'    => $nominalEceran,
+            'komisi_agen'       => $komisiAgen,
             'nominal'           => $nominal,
         ];
     }
@@ -721,48 +713,88 @@ class AccountingService
     /**
      * Hitung rekap omset Sirkulasi dalam rentang tanggal (membaca jatah harian tersimpan atau proyeksi aktif).
      */
-    public function hitungOmsetSirkulasiRange(string $startDate, string $endDate): array
+    public function hitungOmsetSirkulasiRange(string $startDate, string $endDate, array $excludeDates = []): array
     {
         $pricing = $this->getSirkulasiPricing();
-        $daftarAgen = Agen::where('status', 'aktif')->orderBy('nama_agen')->get();
+        $daftarAgenAll = Agen::where('status', 'aktif')->orderBy('nama_agen')->get();
         $perAgen = [];
-        foreach ($daftarAgen as $agen) {
-            $perAgen[$agen->id] = [
-                'eks_total'         => 0,
-                'eks_berbayar'      => 0,
-                'eks_langganan'     => 0,
-                'eks_eceran'        => 0,
-                'nominal_langganan' => 0.0,
-                'nominal_eceran'    => 0.0,
-                'nominal'           => 0.0,
-            ];
-        }
 
+        $excludeLookup = !empty($excludeDates) ? array_flip($excludeDates) : [];
         $cursor = Carbon::parse($startDate);
         $end = Carbon::parse($endDate);
         $hari = 0;
+        $rincianHarian = [];
 
         while ($cursor->lte($end)) {
             $tglStr = $cursor->toDateString();
+            if (isset($excludeLookup[$tglStr])) {
+                $cursor->addDay();
+                continue;
+            }
             $savedMap = SirkulasiDataService::getJatahHarianMap($tglStr);
-            foreach ($daftarAgen as $agen) {
-                $calc = $this->hitungNilaiJatahAgenHarian($agen, $savedMap[$agen->id] ?? null, $pricing);
+            foreach ($daftarAgenAll as $agen) {
+                if (!isset($savedMap[$agen->id])) {
+                    continue;
+                }
+                $calc = $this->hitungNilaiJatahAgenHarian($agen, $savedMap[$agen->id], $pricing);
+                if ($calc['eks_total'] <= 0) {
+                    continue;
+                }
+                if (!isset($perAgen[$agen->id])) {
+                    $perAgen[$agen->id] = [
+                        'eks_total'         => 0,
+                        'eks_berbayar'      => 0,
+                        'eks_langganan'     => 0,
+                        'eks_eceran'        => 0,
+                        'eks_gratis'        => 0,
+                        'eks_pengenalan'    => 0,
+                        'nominal_langganan' => 0.0,
+                        'nominal_eceran'    => 0.0,
+                        'komisi_agen'       => 0.0,
+                        'nominal'           => 0.0,
+                    ];
+                }
                 $perAgen[$agen->id]['eks_total'] += $calc['eks_total'];
                 $perAgen[$agen->id]['eks_berbayar'] += $calc['eks_berbayar'];
                 $perAgen[$agen->id]['eks_langganan'] += $calc['eks_langganan'];
                 $perAgen[$agen->id]['eks_eceran'] += $calc['eks_eceran'];
+                $perAgen[$agen->id]['eks_gratis'] += $calc['eks_gratis'];
+                $perAgen[$agen->id]['eks_pengenalan'] += $calc['eks_pengenalan'];
                 $perAgen[$agen->id]['nominal_langganan'] += $calc['nominal_langganan'];
                 $perAgen[$agen->id]['nominal_eceran'] += $calc['nominal_eceran'];
+                $perAgen[$agen->id]['komisi_agen'] += $calc['komisi_agen'];
                 $perAgen[$agen->id]['nominal'] += $calc['nominal'];
+
+                $rincianHarian[] = [
+                    'tanggal'           => $tglStr,
+                    'agen_id'           => $agen->id,
+                    'kode_agen'         => $agen->kode_agen,
+                    'nama_agen'         => $agen->nama_agen,
+                    'wilayah'           => $agen->wilayah ?: '-',
+                    'eks_langganan'     => $calc['eks_langganan'],
+                    'nominal_langganan' => $calc['nominal_langganan'],
+                    'eks_eceran'        => $calc['eks_eceran'],
+                    'nominal_eceran'    => $calc['nominal_eceran'],
+                    'eks_gratis'        => $calc['eks_gratis'],
+                    'eks_pengenalan'    => $calc['eks_pengenalan'],
+                    'komisi_agen'       => $calc['komisi_agen'],
+                    'eks_total'         => $calc['eks_total'],
+                    'nominal'           => $calc['nominal'],
+                ];
             }
             $hari++;
             $cursor->addDay();
         }
 
+        $daftarAgen = $daftarAgenAll
+            ->filter(fn ($agen) => isset($perAgen[$agen->id]) && $perAgen[$agen->id]['eks_total'] > 0)
+            ->values();
+
         return [
             'pricing'        => $pricing,
             'daftar_agen'    => $daftarAgen,
             'per_agen'       => $perAgen,
+            'rincian_harian' => $rincianHarian,
             'hari'           => $hari,
             'total_eks'      => array_sum(array_column($perAgen, 'eks_total')),
             'total_berbayar' => array_sum(array_column($perAgen, 'eks_berbayar')),
@@ -1137,24 +1169,15 @@ class AccountingService
             + (float) $daftarTv->sum('totaltagihan_transaksipriangan');
         $operatorId = $userId ?? (auth()->id() ?? 1);
 
-        DB::transaction(function () use ($tanggal, $daftarKoran, $daftarOnline, $daftarTv, $pakets, $paketIds, $totalBaru, $totalNominal, $operatorId) {
+        DB::transaction(function () use ($tanggal, $daftarKoran, $daftarOnline, $daftarTv, $totalBaru, $totalNominal, $operatorId) {
             foreach ($daftarKoran as $tk) {
-                if (empty($tk->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($tk, 'koran', true);
-                }
+                FakturSyncService::syncFromTransaksi($tk, 'koran', true);
             }
             foreach ($daftarOnline as $to) {
-                if (empty($to->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($to, 'online', true);
-                }
+                FakturSyncService::syncFromTransaksi($to, 'online', true);
             }
             foreach ($daftarTv as $tt) {
-                if (empty($tt->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($tt, 'tv', true);
-                }
-            }
-            foreach ($pakets as $paket) {
-                FakturSyncService::syncFromPaketIklan($paket, true);
+                FakturSyncService::syncFromTransaksi($tt, 'tv', true);
             }
 
             $now = Carbon::now();
@@ -1166,9 +1189,6 @@ class AccountingService
             }
             if ($daftarTv->isNotEmpty()) {
                 TransaksiPriangan::whereIn('id', $daftarTv->pluck('id'))->update(['is_pulled_akuntansi' => true, 'pulled_at' => $now]);
-            }
-            if ($paketIds->isNotEmpty()) {
-                PaketIklan::whereIn('id', $paketIds)->update(['is_pulled_akuntansi' => true, 'pulled_at' => $now]);
             }
 
             LogHitungAkuntansi::updateOrCreate(
@@ -1371,8 +1391,7 @@ class AccountingService
         $allFakturNos = array_values(array_filter(array_unique(array_merge(
             $daftarKoran->pluck('nofakturkoran')->all(),
             $daftarOnline->pluck('nofakturonline')->all(),
-            $daftarTv->pluck('nofakturpriangan')->all(),
-            $pakets->pluck('nofaktur_paket')->all()
+            $daftarTv->pluck('nofakturpriangan')->all()
         ))));
 
         $nominalUangMuka = 0.0;
@@ -1398,36 +1417,26 @@ class AccountingService
             $gabIklan = JurnalUmum::deriveKodeGab('iklan', 'auto', "MUAT/{$tanggal}");
             $tglEntry = now()->toDateString();
 
-            // Sinkronkan terlebih dahulu seluruh faktur agar detail jurnal berelasi langsung ke record Faktur
+            // Sinkronkan terlebih dahulu seluruh faktur satuan (Koran, Online, TV) agar 1 Faktur = 1 Jurnal
             foreach ($daftarKoran as $tk) {
-                if (empty($tk->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($tk, 'koran', true);
-                }
+                FakturSyncService::syncFromTransaksi($tk, 'koran', true);
             }
             foreach ($daftarOnline as $to) {
-                if (empty($to->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($to, 'online', true);
-                }
+                FakturSyncService::syncFromTransaksi($to, 'online', true);
             }
             foreach ($daftarTv as $tt) {
-                if (empty($tt->paket_id)) {
-                    FakturSyncService::syncFromTransaksi($tt, 'tv', true);
-                }
-            }
-            foreach ($pakets as $paket) {
-                FakturSyncService::syncFromPaketIklan($paket, true);
+                FakturSyncService::syncFromTransaksi($tt, 'tv', true);
             }
 
-            $paketsById = $pakets->keyBy('id');
             $fakturNoList = [];
             foreach ($daftarKoran as $tk) {
-                $fakturNoList[] = $tk->paket_id ? ($paketsById[$tk->paket_id]->nofaktur_paket ?? $tk->nofakturkoran) : $tk->nofakturkoran;
+                $fakturNoList[] = $tk->nofakturkoran;
             }
             foreach ($daftarOnline as $to) {
-                $fakturNoList[] = $to->paket_id ? ($paketsById[$to->paket_id]->nofaktur_paket ?? $to->nofakturonline) : $to->nofakturonline;
+                $fakturNoList[] = $to->nofakturonline;
             }
             foreach ($daftarTv as $tt) {
-                $fakturNoList[] = $tt->paket_id ? ($paketsById[$tt->paket_id]->nofaktur_paket ?? $tt->nofakturpriangan) : $tt->nofakturpriangan;
+                $fakturNoList[] = $tt->nofakturpriangan;
             }
             $fakturNoList = array_values(array_filter(array_unique($fakturNoList)));
             $fakturByNo = !empty($fakturNoList)
@@ -1456,7 +1465,7 @@ class AccountingService
             $groupedByFaktur = [];
             $sisaUmPool = $nominalUangMuka;
             $collectOrderEntries = function ($items, array $akunPendapatan, string $bidang, string $fieldTagihan, string $fieldPpn, string $fieldNoFak, string $fieldTglMuat, string $fieldTglTrx, string $fieldPemasang, string $modelClass, ?string $jenisRel = null) use (
-                &$groupedByFaktur, &$sisaUmPool, &$umByFaktur, $paketsById, $fakturByNo, $tanggal, $akunPiutangIklan, $akunUangMukaIklan, $akunPpnKeluaran
+                &$groupedByFaktur, &$sisaUmPool, &$umByFaktur, $fakturByNo, $tanggal, $akunPiutangIklan, $akunUangMukaIklan, $akunPpnKeluaran
             ): void {
                 foreach ($items as $item) {
                     $tagihan = max(0.0, (float) ($item->{$fieldTagihan} ?? 0));
@@ -1467,9 +1476,7 @@ class AccountingService
                     $dpp = max(0.0, $tagihan - $ppn);
 
                     $rawFak = (string) ($item->{$fieldNoFak} ?? '');
-                    $noBukti = ($item->paket_id && $paketsById->has($item->paket_id))
-                        ? (string) ($paketsById[$item->paket_id]->nofaktur_paket ?: $rawFak)
-                        : ($rawFak ?: "MUAT/{$tanggal}");
+                    $noBukti = $rawFak ?: "MUAT/{$tanggal}";
                     $tglOrder = $item->{$fieldTglMuat}
                         ? Carbon::parse($item->{$fieldTglMuat})->toDateString()
                         : ($item->{$fieldTglTrx} ? Carbon::parse($item->{$fieldTglTrx})->toDateString() : $tanggal);
@@ -2142,7 +2149,7 @@ class AccountingService
                     ]);
                 }
 
-                LogHitungAkuntansi::where('jenis', 'pembayaran_iklan')
+                LogHitungAkuntansi::whereIn('jenis', ['pembayaran_iklan', 'tarik_pembayaran_iklan'])
                     ->whereDate('tanggal_transaksi', $cleanDate)
                     ->where('status', 'sukses')
                     ->update(['status' => 'batal_dibuka']);
@@ -2290,38 +2297,141 @@ class AccountingService
 
         $koran = TransaksiKoran::where('nofakturkoran', $noFaktur)->first();
         if ($koran) {
-            if (!empty($koran->paket_id)) {
-                $parentPaket = PaketIklan::find($koran->paket_id);
-                if ($parentPaket) {
-                    return !((bool) $parentPaket->is_pulled_akuntansi);
-                }
-            }
             return !((bool) $koran->is_pulled_akuntansi);
         }
 
         $online = TransaksiOnline::where('nofakturonline', $noFaktur)->first();
         if ($online) {
-            if (!empty($online->paket_id)) {
-                $parentPaket = PaketIklan::find($online->paket_id);
-                if ($parentPaket) {
-                    return !((bool) $parentPaket->is_pulled_akuntansi);
-                }
-            }
             return !((bool) $online->is_pulled_akuntansi);
         }
 
         $tv = TransaksiPriangan::where('nofakturpriangan', $noFaktur)->first();
         if ($tv) {
-            if (!empty($tv->paket_id)) {
-                $parentPaket = PaketIklan::find($tv->paket_id);
-                if ($parentPaket) {
-                    return !((bool) $parentPaket->is_pulled_akuntansi);
-                }
-            }
             return !((bool) $tv->is_pulled_akuntansi);
         }
 
         return false;
+    }
+
+    /**
+     * Tarik Data Pembayaran Iklan dari Kasir (Staging sebelum Hitung & Posting GL).
+     * Wajib menunggu Kasir melakukan Tutup Kas (tidak ada shift open/aktif).
+     */
+    public function tarikPembayaranIklan(string $tanggal, ?int $userId = null, bool $force = false): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $periodeKey = Carbon::parse($cleanDate)->format('Y-m');
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return [
+                'success' => false,
+                'message' => "Periode {$periodeKey} sudah ditutup (terkunci). Penarikan data ditolak.",
+            ];
+        }
+
+        $todayStr = now('Asia/Jakarta')->toDateString();
+        if (!$force && $cleanDate > $todayStr) {
+            $tglFmt = Carbon::parse($cleanDate)->format('d/m/Y');
+            return [
+                'success' => false,
+                'message' => "Tanggal {$tglFmt} belum dapat ditarik.",
+            ];
+        }
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
+                ->where('status', 'OPEN')
+                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->whereIn('tujuan_divisi', ['kasir', 'iklan'])
+                ->exists();
+            if ($hasOpenMemo) {
+                return [
+                    'success' => false,
+                    'message' => "Transaksi kasir/iklan tanggal {$cleanDate} sedang dalam status Buka Data (OPEN). Selesaikan koreksi & Tutup Kas terlebih dahulu.",
+                ];
+            }
+        }
+
+        $hasOpenShift = ShiftKasir::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_shift', $cleanDate)
+                  ->orWhereDate('tgl_shift', $cleanDate);
+            })
+            ->whereIn('status', ['open', 'aktif'])
+            ->exists();
+
+        if ($hasOpenShift) {
+            $tglFmt = Carbon::parse($cleanDate)->format('d/m/Y');
+            return [
+                'success' => false,
+                'message' => "Kasir tanggal {$tglFmt} belum Tutup Kas. Penarikan pembayaran hanya dapat dilakukan setelah shift kasir ditutup.",
+            ];
+        }
+
+        $daftarBelumTarik = $this->kasMasukAktif()
+            ->where(function ($q) {
+                $q->where('is_pulled_accounting', false)
+                  ->orWhereNull('is_pulled_accounting');
+            })
+            ->where(function ($q) {
+                $q->where('status_tarik_akunting', false)
+                  ->orWhereNull('status_tarik_akunting');
+            })
+            ->where(function ($q) {
+                $q->where('kode_bagian', '01')
+                  ->orWhere('tipe_transaksi', 'iklan');
+            })
+            ->where(function ($q) use ($cleanDate) {
+                $q->whereDate('tgl_transaksi', $cleanDate)
+                  ->orWhereDate('tanggal_terima', $cleanDate);
+            })
+            ->get()
+            ->filter(fn ($km) => (float) ($km->jumlah_dibayar ?? 0) > 0)
+            ->values();
+
+        if ($daftarBelumTarik->isEmpty()) {
+            $totalAktif = $this->kasMasukAktif()
+                ->where(fn ($q) => $q->where('kode_bagian', '01')->orWhere('tipe_transaksi', 'iklan'))
+                ->where(fn ($q) => $q->whereDate('tgl_transaksi', $cleanDate)->orWhereDate('tanggal_terima', $cleanDate))
+                ->where('jumlah_dibayar', '>', 0)
+                ->count();
+
+            return [
+                'success' => false,
+                'message' => $totalAktif > 0
+                    ? "Semua data pembayaran iklan tanggal {$cleanDate} sudah ditarik."
+                    : "Belum ada penerimaan kas iklan pada tanggal {$cleanDate} untuk ditarik.",
+            ];
+        }
+
+        $totalNominal = (float) $daftarBelumTarik->sum('jumlah_dibayar');
+        $totalCount = $daftarBelumTarik->count();
+        $operatorId = $userId ?? (auth()->id() ?? 1);
+
+        DB::transaction(function () use ($cleanDate, $daftarBelumTarik, $totalCount, $totalNominal, $operatorId) {
+            KasMasuk::whereIn('id', $daftarBelumTarik->pluck('id'))
+                ->update(['status_tarik_akunting' => true]);
+
+            LogHitungAkuntansi::updateOrCreate(
+                ['jenis' => 'tarik_pembayaran_iklan', 'tanggal_transaksi' => $cleanDate],
+                [
+                    'total_faktur'  => $totalCount,
+                    'total_nominal' => $totalNominal,
+                    'status'        => 'sukses',
+                    'user_id'       => $operatorId,
+                    'catatan'       => "Tarik data pembayaran iklan dari Kasir ({$totalCount} kuitansi).",
+                ]
+            );
+
+            AuditLogAkuntansi::catat(
+                'TARIK_PEMBAYARAN',
+                'IKLAN',
+                "Tarik data pembayaran iklan tanggal {$cleanDate} ({$totalCount} kuitansi, Rp " . number_format($totalNominal, 0, ',', '.') . ')'
+            );
+        });
+
+        return [
+            'success' => true,
+            'message' => "Berhasil menarik {$totalCount} pembayaran iklan tanggal {$cleanDate}. Silakan lanjutkan Hitung & Posting GL.",
+        ];
     }
 
     /**
@@ -2699,6 +2809,110 @@ class AccountingService
     }
 
     /**
+     * Tarik Data Pembayaran Sirkulasi dari Kasir (Staging sebelum Hitung & Posting GL).
+     * Wajib menunggu Kasir melakukan Tutup Kas (tidak ada shift open/aktif).
+     */
+    public function tarikPembayaranSirkulasi(string $tanggal, ?int $userId = null): array
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $periodeKey = Carbon::parse($cleanDate)->format('Y-m');
+
+        if (PeriodeAkuntansi::isPeriodeLocked($periodeKey)) {
+            return [
+                'success' => false,
+                'message' => "Periode {$periodeKey} sudah ditutup (terkunci). Penarikan data kas sirkulasi ditolak.",
+            ];
+        }
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
+                ->where('status', 'OPEN')
+                ->whereIn('status_akuntansi', ['APPROVED', 'OPEN', 'DISETUJUI'])
+                ->whereIn('tujuan_divisi', ['kasir', 'sirkulasi'])
+                ->exists();
+            if ($hasOpenMemo) {
+                return [
+                    'success' => false,
+                    'message' => "Transaksi kasir/sirkulasi tanggal {$cleanDate} sedang dalam status Buka Kunci (OPEN). Selesaikan koreksi & Tutup Kas ulang terlebih dahulu.",
+                ];
+            }
+        }
+
+        $hasOpenShift = ShiftKasir::where(function ($q) use ($cleanDate) {
+                $q->whereDate('tanggal_shift', $cleanDate)
+                  ->orWhereDate('tgl_shift', $cleanDate);
+            })
+            ->whereIn('status', ['open', 'aktif'])
+            ->exists();
+
+        if ($hasOpenShift) {
+            return [
+                'success' => false,
+                'message' => "Kasir tanggal {$cleanDate} belum Tutup Kas. Data kas sirkulasi baru bisa ditarik setelah Tutup Kas.",
+            ];
+        }
+
+        $daftarSetoran = $this->kasMasukAktif()
+            ->where(function ($q) {
+                $q->where('is_pulled_accounting', false)
+                  ->orWhereNull('is_pulled_accounting');
+            })
+            ->where(function ($q) {
+                $q->where('kode_bagian', '02')
+                  ->orWhere('tipe_transaksi', 'sirkulasi');
+            })
+            ->where(function ($q) use ($cleanDate) {
+                $q->whereDate('tgl_transaksi', $cleanDate)
+                  ->orWhereDate('tanggal_terima', $cleanDate);
+            })
+            ->get()
+            ->filter(fn ($km) => (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0) > 0)
+            ->values();
+
+        if ($daftarSetoran->isEmpty()) {
+            $sudahAda = $this->kasMasukAktif()
+                ->where('is_pulled_accounting', true)
+                ->where(fn ($q) => $q->where('kode_bagian', '02')->orWhere('tipe_transaksi', 'sirkulasi'))
+                ->where(fn ($q) => $q->whereDate('tgl_transaksi', $cleanDate)->orWhereDate('tanggal_terima', $cleanDate))
+                ->exists();
+
+            return [
+                'success' => false,
+                'message' => $sudahAda
+                    ? "Semua setoran kas sirkulasi tanggal {$cleanDate} sudah ditarik & diposting."
+                    : "Belum ada setoran kas sirkulasi pada tanggal {$cleanDate} untuk ditarik.",
+            ];
+        }
+
+        $totalNominal = (float) $daftarSetoran->sum(fn ($km) => (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0));
+        $operatorId = $userId ?? (auth()->id() ?? 1);
+
+        LogHitungAkuntansi::updateOrCreate(
+            ['jenis' => 'tarik_pembayaran_sirkulasi', 'tanggal_transaksi' => $cleanDate],
+            [
+                'bulan_periode' => (int) Carbon::parse($cleanDate)->month,
+                'tahun_periode' => (int) Carbon::parse($cleanDate)->year,
+                'total_faktur'  => $daftarSetoran->count(),
+                'total_nominal' => $totalNominal,
+                'status'        => 'sukses',
+                'user_id'       => $operatorId,
+                'catatan'       => "Tarik data kas sirkulasi ({$daftarSetoran->count()} bukti).",
+            ]
+        );
+
+        AuditLogAkuntansi::catat(
+            'TARIK_DATA',
+            'KAS_SIRKULASI',
+            "Tarik data kas sirkulasi tanggal {$cleanDate} ({$daftarSetoran->count()} bukti, Rp " . number_format($totalNominal, 0, ',', '.') . ")."
+        );
+
+        return [
+            'success' => true,
+            'message' => "Berhasil menarik {$daftarSetoran->count()} bukti kas sirkulasi tanggal {$cleanDate}. Silakan lanjutkan Hitung & Posting GL.",
+        ];
+    }
+
+    /**
      * Penarikan & Pembentukan Jurnal Penerimaan Setoran Sirkulasi dari Kasir (Hybrid Enterprise).
      */
     public function prosesHitungPembayaranSirkulasi(string $tanggal, ?int $userId = null, bool $isAuto = false): array
@@ -2767,6 +2981,21 @@ class AccountingService
                 'message' => "Shift Kasir untuk tanggal {$cleanDate} masih AKTIF (belum ditutup). Sesuai standar operasional, penarikan setoran sirkulasi HANYA dapat dilakukan setelah kasir melakukan Tutup Kasir (Closing Shift).",
                 'jurnal'  => null,
             ];
+        }
+
+        if (!$isAuto) {
+            $sudahTarikKas = LogHitungAkuntansi::where('jenis', 'tarik_pembayaran_sirkulasi')
+                ->whereDate('tanggal_transaksi', $cleanDate)
+                ->where('status', 'sukses')
+                ->exists();
+
+            if (!$sudahTarikKas) {
+                return [
+                    'success' => false,
+                    'message' => "Data kas sirkulasi tanggal {$cleanDate} belum ditarik. Klik Tarik Data terlebih dahulu.",
+                    'jurnal'  => null,
+                ];
+            }
         }
 
         $totalSetoran = (float) $daftarSetoran->sum(fn ($km) => (float) ($km->jumlah_dibayar ?? $km->jumlah_diterima ?? 0));

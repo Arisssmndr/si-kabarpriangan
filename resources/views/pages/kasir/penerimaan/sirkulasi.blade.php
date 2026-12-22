@@ -970,8 +970,6 @@
                             <th class="py-3 px-3.5 text-center">Kategori</th>
                             <th class="py-3 px-3.5 text-center">Rute</th>
                             <th class="py-3 px-3.5">Wilayah</th>
-                            <th class="py-3 px-3.5 text-right">Jatah Eks</th>
-                            <th class="py-3 px-3.5 text-right w-36">Plafon Piutang</th>
                             <th class="py-3 px-3.5 text-right w-36">Terbayar (Ditarik)</th>
                             <th class="py-3 px-3.5 text-right w-40">Saldo Piutang Koran</th>
                             <th class="py-3 px-3.5 text-center">Status Piutang</th>
@@ -1009,15 +1007,6 @@
                             </td>
                             <td class="py-3.5 px-3.5 text-slate-600 font-normal">
                                 {{ $agen->wilayah ?? '-' }}
-                            </td>
-                            <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 font-normal">
-                                {{ number_format($agen->jatah_default) }} eks
-                            </td>
-                            <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
-                                    <span class="text-slate-400 font-normal select-none">Rp</span>
-                                    <span class="font-normal text-slate-700 tabular-nums">{{ number_format($agen->plafon_piutang, 0, ',', '.') }}</span>
-                                </div>
                             </td>
                             <td class="py-3.5 px-3.5 whitespace-nowrap">
                                 <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">

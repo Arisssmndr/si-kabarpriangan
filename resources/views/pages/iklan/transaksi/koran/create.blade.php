@@ -1452,17 +1452,23 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pemasang <span class="text-rose-500">*</span></label>
                             <input type="text" id="memo_nama_pemasang" placeholder="Nama klien atau instansi"
+                                   oninput="clearMemoFieldError('memo_nama_pemasang')"
                                    class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <p id="err_memo_nama_pemasang" class="hidden mt-1 text-[11px] font-medium text-rose-600">Nama pemasang wajib diisi.</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Diajukan Oleh <span class="text-rose-500">*</span></label>
                             <input type="text" id="memo_pengaju" value="{{ auth()->user()->name ?? 'Front Office' }}" placeholder="Nama Sales / Petugas FO"
+                                   oninput="clearMemoFieldError('memo_pengaju')"
                                    class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <p id="err_memo_pengaju" class="hidden mt-1 text-[11px] font-medium text-rose-600">Nama pengaju wajib diisi.</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Terbit</label>
                             <input type="date" id="memo_tanggal_target" value="{{ $todayDateStr }}"
+                                   oninput="clearMemoFieldError('memo_tanggal_target')"
                                    class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-mono font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                            <p id="err_memo_tanggal_target" class="hidden mt-1 text-[11px] font-medium text-rose-600">Tanggal terbit wajib diisi.</p>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Urgensi <span class="text-rose-500">*</span></label>
@@ -1480,7 +1486,9 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Penyetuju <span class="text-rose-500">*</span></label>
                         <input type="text" id="memo_diketahui_oleh" value="Shinta Dewi, SH., M.H." placeholder="Nama penyetuju"
+                               oninput="clearMemoFieldError('memo_diketahui_oleh')"
                                class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-normal text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                        <p id="err_memo_diketahui_oleh" class="hidden mt-1 text-[11px] font-medium text-rose-600">Nama penyetuju wajib diisi.</p>
                         <input type="hidden" id="memo_spesifikasi_iklan" value="">
                         <input type="hidden" id="memo_estimasi_nominal" value="0">
                     </div>
@@ -1488,7 +1496,9 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1.5">Alasan Urgensi <span class="text-rose-500">*</span></label>
                         <textarea id="memo_alasan" rows="2" placeholder="Jelaskan alasan pemuatan melewati jam cut-off..."
+                                  oninput="clearMemoFieldError('memo_alasan')"
                                   class="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600"></textarea>
+                        <p id="err_memo_alasan" class="hidden mt-1 text-[11px] font-medium text-rose-600">Alasan urgensi wajib diisi.</p>
                     </div>
 
                     <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -3152,13 +3162,20 @@
 
             // Cek apakah tanggal terkunci Cut-Off (otomatis ditolak kecuali ajukan Memo Digital ke Akuntansi)
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(
-                    `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB). Ajukan memo buka jadwal jika perlu.`,
-                    'warning',
-                    'Jadwal Ditutup (Cut-Off)'
-                );
-                openModalMemoCutoff(dateStr);
                 renderCalendar();
+                if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.confirm === 'function') {
+                    window.AppAlert.confirm({
+                        title: 'Jadwal Cut-Off Ditutup',
+                        text: `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati jam cut-off (${configJamCutoff} WIB). Ajukan memo buka jadwal?`,
+                        theme: 'amber',
+                        icon: 'warning',
+                        confirmText: 'Ajukan Memo',
+                        cancelText: 'Tutup',
+                        onConfirm: () => openModalMemoCutoff(dateStr)
+                    });
+                } else {
+                    openModalMemoCutoff(dateStr);
+                }
                 return;
             }
 
@@ -3230,9 +3247,30 @@
             modal.classList.remove('hidden');
         }
 
+        function setMemoFieldError(fieldId, hasError) {
+            const el = document.getElementById(fieldId);
+            const errEl = document.getElementById('err_' + fieldId);
+            if (!el) return;
+            if (hasError) {
+                el.classList.remove('border-slate-300');
+                el.classList.add('border-rose-500', 'ring-2', 'ring-rose-500/20');
+                if (errEl) errEl.classList.remove('hidden');
+            } else {
+                el.classList.remove('border-rose-500', 'ring-2', 'ring-rose-500/20');
+                el.classList.add('border-slate-300');
+                if (errEl) errEl.classList.add('hidden');
+            }
+        }
+
+        function clearMemoFieldError(fieldId) {
+            setMemoFieldError(fieldId, false);
+        }
+
         function closeModalMemoCutoff() {
             const modal = document.getElementById('modalMemoCutoff');
             if (modal) modal.classList.add('hidden');
+            ['memo_nama_pemasang', 'memo_pengaju', 'memo_tanggal_target', 'memo_diketahui_oleh', 'memo_alasan']
+                .forEach(id => setMemoFieldError(id, false));
         }
 
         function submitMemoCutoffAjax() {
@@ -3246,8 +3284,24 @@
             const alasan = document.getElementById('memo_alasan')?.value?.trim();
             const diketahuiOleh = document.getElementById('memo_diketahui_oleh')?.value?.trim();
 
-            if (!tanggalTarget || !namaPemasang || !alasan) {
-                showCustomToast('Nama pemasang, tanggal terbit, dan alasan urgensi wajib diisi pada Memo!', 'warning', 'Memo Belum Lengkap');
+            const checks = [
+                { id: 'memo_nama_pemasang', invalid: !namaPemasang },
+                { id: 'memo_pengaju', invalid: !pengaju },
+                { id: 'memo_tanggal_target', invalid: !tanggalTarget },
+                { id: 'memo_diketahui_oleh', invalid: !diketahuiOleh },
+                { id: 'memo_alasan', invalid: !alasan },
+            ];
+
+            let firstInvalidId = null;
+            checks.forEach(item => {
+                setMemoFieldError(item.id, item.invalid);
+                if (item.invalid && !firstInvalidId) {
+                    firstInvalidId = item.id;
+                }
+            });
+
+            if (firstInvalidId) {
+                document.getElementById(firstInvalidId)?.focus();
                 return;
             }
 
@@ -3280,7 +3334,7 @@
             .then(data => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.textContent = 'Kirim Memo ke Akuntansi & Buka Kunci';
+                    btn.textContent = 'Kirim Memo';
                 }
 
                 if (data.status === 'success') {
@@ -3303,21 +3357,32 @@
                     updatePanelInfoTanggal(tanggalTarget);
                     closeModalMemoCutoff();
 
-                    showCustomToast(
-                        `${data.message} <a href="${data.cetak_url}" target="_blank" class="underline font-bold text-kp-blue-700 ml-1">Lihat / Cetak Memo &rarr;</a>`,
-                        'success',
-                        'Memo Terkirim ke Akuntansi'
-                    );
+                    if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.success === 'function') {
+                        window.AppAlert.success({
+                            title: 'Memo Terkirim',
+                            message: data.message || 'Memo berhasil dikirim ke Divisi Akuntansi.'
+                        });
+                    }
                 } else {
-                    showCustomToast(data.message || 'Gagal menyimpan Memo Digital.', 'error', 'Gagal');
+                    if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.error === 'function') {
+                        window.AppAlert.error({
+                            title: 'Gagal Mengirim Memo',
+                            message: data.message || 'Gagal menyimpan Memo Digital.'
+                        });
+                    }
                 }
             })
             .catch(err => {
                 if (btn) {
                     btn.disabled = false;
-                    btn.textContent = 'Kirim Memo ke Akuntansi & Buka Kunci';
+                    btn.textContent = 'Kirim Memo';
                 }
-                showCustomToast('Terjadi kesalahan jaringan: ' + err.message, 'error', 'Koneksi');
+                if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.error === 'function') {
+                    window.AppAlert.error({
+                        title: 'Koneksi Bermasalah',
+                        message: 'Terjadi kesalahan jaringan: ' + err.message
+                    });
+                }
             });
         }
 

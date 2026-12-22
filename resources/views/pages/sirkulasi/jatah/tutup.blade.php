@@ -70,40 +70,32 @@
         <!-- 2. RINGKASAN KPI (METRICS RIBBON — TERPISAH MANDIRI)           -->
         <!-- ============================================================== -->
         @if($mode === 'bulanan')
-            <div class="print:hidden grid grid-cols-2 md:grid-cols-4 gap-3.5">
+            <div class="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Cetak Bulanan</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Oplah Bulanan</span>
                     <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_oplah_cetak, 0, ',', '.') }} eks</div>
                 </div>
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Koran Terjual</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Berbayar</span>
                     <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_terjual, 0, ',', '.') }} eks</div>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Retur BAPR ({{ $periodeSaatIni->rasio_retur }}%)</span>
-                    <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_retur_eks, 0, ',', '.') }} eks</div>
-                </div>
                 <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Omset Bersih</span>
+                    <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Nilai Distribusi</span>
                     <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($periodeSaatIni->omset_bersih, 0, ',', '.') }}</div>
                 </div>
             </div>
         @else
-            <div class="print:hidden grid grid-cols-2 md:grid-cols-4 gap-3.5">
+            <div class="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Cetak Harian</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Oplah Harian</span>
                     <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($harianSaatIni->total_oplah_cetak, 0, ',', '.') }} eks</div>
                 </div>
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Koran Terjual</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Berbayar</span>
                     <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($harianSaatIni->total_terjual, 0, ',', '.') }} eks</div>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Retur Fisik ({{ $harianSaatIni->rasio_retur }}%)</span>
-                    <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($harianSaatIni->total_retur_eks, 0, ',', '.') }} eks</div>
-                </div>
                 <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
-                    <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Omset Bersih</span>
+                    <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Nilai Distribusi</span>
                     <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($harianSaatIni->omset_bersih, 0, ',', '.') }}</div>
                 </div>
             </div>
@@ -213,14 +205,9 @@
                 <!-- Bar Status & Aksi Kunci Penjualan Harian (Terpisah Mandiri) -->
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <span class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-600 flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                            </span>
-                            <div>
-                                <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Penjualan Harian</span>
-                                <h2 class="text-base font-bold text-slate-900 mt-0.5">{{ $harianSaatIni->tanggal }}</h2>
-                            </div>
+                        <div>
+                            <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Penjualan Harian</span>
+                            <h2 class="text-base font-bold text-slate-900 mt-0.5">{{ $harianSaatIni->tanggal }}</h2>
                         </div>
 
                         <!-- Status & Tombol Aksi Harian -->
@@ -271,7 +258,7 @@
                                     <span>Terbuka</span>
                                 </span>
 
-                                @if(($harianSaatIni->total_oplah ?? 0) > 0)
+                                @if(($harianSaatIni->total_oplah_cetak ?? 0) > 0)
                                     <form method="POST" action="{{ route('sirkulasi.jatah.tutup.lock') }}">
                                         @csrf
                                         <input type="hidden" name="mode" value="harian">
@@ -348,156 +335,11 @@
                     @endif
                 </div>
 
-                <!-- Rincian Rekapitulasi Edisi Harian per Jurusan -->
-                <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-                    <div class="px-4 py-3.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1" />
-                            </svg>
-                            <h3 class="text-sm font-bold text-slate-900">Rekap Edisi per Jurusan</h3>
-                        </div>
-                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono">
-                            {{ $rekapJurusanHarian->count() }} Jurusan
-                        </span>
-                    </div>
-
-                    <div class="overflow-x-auto min-h-[220px]">
-                        <table class="w-full text-left text-sm border-collapse">
-                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
-                                <tr>
-                                    <th class="py-3 px-3.5 w-16 text-center">Kode Rute</th>
-                                    <th class="py-3 px-3.5">Nama Rute Jurusan</th>
-                                    <th class="py-3 px-3.5">Lokasi Tujuan</th>
-                                    <th class="py-3 px-3.5 text-right">Total Kirim</th>
-                                    <th class="py-3 px-3.5 text-right">Koran Terjual</th>
-                                    <th class="py-3 px-3.5 text-right">Total Retur</th>
-                                    <th class="py-3 px-3.5 text-center">Persentase Retur</th>
-                                    <th class="py-3 px-3.5 text-right w-40">Total Penjualan</th>
-                                    <th class="py-3 px-3.5 text-center">Status</th>
-                                    <th class="print:hidden py-3 px-3.5 text-center w-10"></th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                                @foreach($rekapJurusanHarian as $rj)
-                                    <tr class="hover:bg-slate-50/80 transition">
-                                        <td class="py-3.5 px-3.5 text-center font-mono font-bold text-kp-blue-700">
-                                            {{ $rj->kode }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 font-semibold text-slate-900">
-                                            {{ $rj->nama }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-slate-600 font-normal max-w-[240px] truncate" title="{{ $rj->wilayah }}">
-                                            {{ $rj->wilayah }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                                            {{ number_format($rj->oplah, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-kp-blue-700 tabular-nums">
-                                            {{ number_format($rj->terjual, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
-                                            {{ number_format($rj->retur, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-center">
-                                            <span class="inline-block px-2 py-0.5 rounded-md font-mono text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 tabular-nums">
-                                                {{ $rj->rasio }}%
-                                            </span>
-                                        </td>
-                                        <td class="py-3.5 px-3.5">
-                                            <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
-                                                <span class="text-slate-400 font-normal select-none">Rp</span>
-                                                <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($rj->omset, 0, ',', '.') }}</span>
-                                            </div>
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-center">
-                                            <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium {{ $rj->status === 'TERKUNCI' ? 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
-                                                {{ $rj->status === 'TERKUNCI' ? 'Terkunci' : 'Valid' }}
-                                            </span>
-                                        </td>
-                                        <td class="print:hidden py-3.5 px-3.5 text-center"
-                                            x-data="{ open: false }"
-                                            :class="{ 'relative z-50': open }">
-                                            <div class="relative inline-block text-left" @click.outside="open = false">
-                                                <button type="button"
-                                                        @click="open = !open"
-                                                        class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-none cursor-pointer"
-                                                        :class="{ 'text-slate-900 bg-slate-100': open }"
-                                                        title="Pilihan Aksi">
-                                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                                                        <circle cx="12" cy="5" r="1.5" />
-                                                        <circle cx="12" cy="12" r="1.5" />
-                                                        <circle cx="12" cy="19" r="1.5" />
-                                                    </svg>
-                                                </button>
-
-                                                <div x-cloak
-                                                     x-show="open"
-                                                     x-transition:enter="transition ease-out duration-150"
-                                                     x-transition:enter-start="opacity-0 scale-95"
-                                                     x-transition:enter-end="opacity-100 scale-100"
-                                                     x-transition:leave="transition ease-in duration-100"
-                                                     x-transition:leave-start="opacity-100 scale-100"
-                                                     x-transition:leave-end="opacity-0 scale-95"
-                                                     class="absolute right-0 {{ $loop->remaining < 2 && $loop->count > 2 ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-48 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 focus:outline-none text-left">
-
-                                                    <a href="{{ route('sirkulasi.cetak.nota-distribusi', ['jurusan' => $rj->kode, 'tanggal' => $tanggalPilihan]) }}"
-                                                       @click="open = false"
-                                                       class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition">
-                                                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                        <span>Surat Jalan Rute</span>
-                                                    </a>
-
-                                                    <a href="{{ route('sirkulasi.jatah.edit', ['tanggal' => $tanggalPilihan, 'jurusan' => $rj->kode]) }}"
-                                                       @click="open = false"
-                                                       class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition">
-                                                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        <span>Lihat Matriks Rute</span>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot class="bg-slate-50 font-semibold text-slate-900 border-t-2 border-slate-200 text-sm whitespace-nowrap">
-                                <tr>
-                                    <td colspan="3" class="py-3.5 px-3.5 uppercase text-xs font-bold text-slate-700">
-                                        Total Edisi Harian
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono font-bold tabular-nums">
-                                        {{ number_format($rekapJurusanHarian->sum('oplah'), 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">
-                                        {{ number_format($rekapJurusanHarian->sum('terjual'), 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono font-bold tabular-nums">
-                                        {{ number_format($rekapJurusanHarian->sum('retur'), 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-center font-mono text-xs font-bold tabular-nums">
-                                        {{ number_format(($rekapJurusanHarian->sum('retur') / ($rekapJurusanHarian->sum('oplah') ?: 1)) * 100, 2) }}%
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">
-                                        Rp {{ number_format($rekapJurusanHarian->sum('omset'), 0, ',', '.') }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-center">
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                            <span>Valid</span>
-                                        </span>
-                                    </td>
-                                    <td class="print:hidden"></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-
                 <!-- Riwayat Penutupan Penjualan Harian -->
                 <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                     <div class="px-4 py-3.5 border-b border-slate-200 bg-white flex items-center justify-between">
                         <h3 class="text-sm font-bold text-slate-900">Riwayat Penutupan Harian</h3>
-                        <span class="text-xs font-medium text-slate-500">7 Hari Terakhir</span>
+                        <span class="text-xs font-medium text-slate-500">15 Hari Terakhir</span>
                     </div>
 
                     <div class="overflow-x-auto min-h-[200px]">
@@ -506,10 +348,8 @@
                                 <tr>
                                     <th class="py-3 px-3.5">Tanggal Edisi</th>
                                     <th class="py-3 px-3.5 text-right">Total Kirim</th>
-                                    <th class="py-3 px-3.5 text-right">Koran Terjual</th>
-                                    <th class="py-3 px-3.5 text-right">Total Retur</th>
-                                    <th class="py-3 px-3.5 text-center">Persentase Retur</th>
-                                    <th class="py-3 px-3.5 text-right w-40">Total Penjualan</th>
+                                    <th class="py-3 px-3.5 text-right">Oplah Berbayar</th>
+                                    <th class="py-3 px-3.5 text-right w-40">Nilai Distribusi</th>
                                     <th class="py-3 px-3.5 text-center">Status</th>
                                     <th class="py-3 px-3.5">Waktu Tutup Buku</th>
                                     <th class="py-3 px-3.5">Otorisator</th>
@@ -517,7 +357,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                                @foreach($riwayatClosingHarian as $rc)
+                                @forelse($riwayatClosingHarian as $rc)
                                     <tr class="hover:bg-slate-50/80 transition {{ $rc->tanggal_key === $tanggalPilihan ? 'bg-kp-blue-50/40' : '' }}">
                                         <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                             {{ $rc->tanggal }}
@@ -527,12 +367,6 @@
                                         </td>
                                         <td class="py-3.5 px-3.5 text-right text-kp-blue-700 font-mono font-semibold tabular-nums">
                                             {{ number_format($rc->total_terjual, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
-                                            {{ number_format($rc->total_retur_eks, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-center font-mono text-xs">
-                                            <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">{{ $rc->rasio_retur }}%</span>
                                         </td>
                                         <td class="py-3.5 px-3.5">
                                             <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
@@ -587,7 +421,11 @@
                                             </div>
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="8" class="py-8 text-center text-sm text-slate-400">Belum ada riwayat penutupan harian.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -601,21 +439,17 @@
         @if($mode === 'bulanan' || $mode === 'semua')
             <div class="space-y-4">
                 @if($mode === 'semua')
-                    <div class="print:hidden grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                    <div class="print:hidden grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Cetak Bulanan</span>
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Oplah Bulanan</span>
                             <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_oplah_cetak, 0, ',', '.') }} eks</div>
                         </div>
                         <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Koran Terjual</span>
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Oplah Berbayar</span>
                             <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_terjual, 0, ',', '.') }} eks</div>
                         </div>
-                        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Retur BAPR ({{ $periodeSaatIni->rasio_retur }}%)</span>
-                            <div class="text-lg font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($periodeSaatIni->total_retur_eks, 0, ',', '.') }} eks</div>
-                        </div>
                         <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
-                            <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Omset Bersih</span>
+                            <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Nilai Distribusi</span>
                             <div class="text-lg font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">Rp {{ number_format($periodeSaatIni->omset_bersih, 0, ',', '.') }}</div>
                         </div>
                     </div>
@@ -624,14 +458,9 @@
                 <!-- Bar Status & Aksi Kunci Penjualan Bulanan (Terpisah Mandiri) -->
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <span class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-600 flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                            </span>
-                            <div>
-                                <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Penjualan Bulanan</span>
-                                <h2 class="text-base font-bold text-slate-900 mt-0.5">{{ $periodeSaatIni->periode }}</h2>
-                            </div>
+                        <div>
+                            <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Penjualan Bulanan</span>
+                            <h2 class="text-base font-bold text-slate-900 mt-0.5">{{ $periodeSaatIni->periode }}</h2>
                         </div>
 
                         <!-- Status & Tombol Aksi Bulanan -->
@@ -744,9 +573,7 @@
                                 <tr>
                                     <th class="py-3 px-3.5">Periode Bulan</th>
                                     <th class="py-3 px-3.5 text-right">Total Kirim</th>
-                                    <th class="py-3 px-3.5 text-right">Total Retur</th>
-                                    <th class="py-3 px-3.5 text-center">Persentase Retur</th>
-                                    <th class="py-3 px-3.5 text-right w-40">Total Penjualan</th>
+                                    <th class="py-3 px-3.5 text-right w-40">Nilai Distribusi</th>
                                     <th class="py-3 px-3.5 text-center">Status</th>
                                     <th class="py-3 px-3.5">Waktu Tutup Buku</th>
                                     <th class="py-3 px-3.5">Otorisator</th>
@@ -754,19 +581,13 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                                @foreach($riwayatClosingBulanan as $rc)
+                                @forelse($riwayatClosingBulanan as $rc)
                                     <tr class="hover:bg-slate-50/80 transition {{ $rc->periode_key === $bulanPilihan ? 'bg-kp-blue-50/40' : '' }}">
                                         <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                             {{ $rc->periode }}
                                         </td>
                                         <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">
                                             {{ number_format($rc->total_oplah_cetak, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
-                                            {{ number_format($rc->total_retur_eks, 0, ',', '.') }}
-                                        </td>
-                                        <td class="py-3.5 px-3.5 text-center font-mono text-xs">
-                                            <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">{{ $rc->rasio_retur }}%</span>
                                         </td>
                                         <td class="py-3.5 px-3.5">
                                             <div class="flex justify-between items-center gap-2 max-w-[135px] ml-auto font-mono text-sm">
@@ -821,138 +642,14 @@
                                             </div>
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="7" class="py-8 text-center text-sm text-slate-400">Belum ada riwayat penutupan bulanan.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-        @endif
-
-        @if(isset($semuaPermintaanBuka) && $semuaPermintaanBuka->isNotEmpty())
-            <!-- Riwayat Pengajuan Pembukaan Transaksi ke Divisi Akuntansi -->
-            <div class="print:hidden bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-                <div class="px-4 py-3.5 border-b border-slate-200 bg-white flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                        </svg>
-                        <h3 class="text-sm font-bold text-slate-900">Pengajuan Buka Kunci ke Akuntansi</h3>
-                    </div>
-                    <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono">
-                        {{ $semuaPermintaanBuka->count() }} Pengajuan
-                    </span>
-                </div>
-
-                <div class="overflow-x-auto min-h-[180px]">
-                    <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
-                            <tr>
-                                <th class="py-3 px-3.5">No. Tiket</th>
-                                <th class="py-3 px-3.5">Target</th>
-                                <th class="py-3 px-3.5">Kategori</th>
-                                <th class="py-3 px-3.5">Alasan</th>
-                                <th class="py-3 px-3.5 text-right">Perkiraan Nilai</th>
-                                <th class="py-3 px-3.5">Pemohon</th>
-                                <th class="py-3 px-3.5 text-center">Status</th>
-                                <th class="py-3 px-3.5 text-center w-10"></th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
-                            @foreach($semuaPermintaanBuka as $req)
-                                <tr class="hover:bg-slate-50/80 transition">
-                                    <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
-                                        {{ $req->id }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 font-semibold text-slate-900">
-                                        {{ $req->target_label }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-slate-700">
-                                        {{ $req->kategori_alasan }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-slate-600 max-w-[240px] truncate" title="{{ $req->alasan }}">
-                                        {{ $req->alasan }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono text-sm tabular-nums">
-                                        @if(!empty($req->estimasi_eksemplar))
-                                            {{ number_format($req->estimasi_eksemplar) }} eks
-                                        @elseif(!empty($req->estimasi_nominal))
-                                            Rp {{ number_format($req->estimasi_nominal, 0, ',', '.') }}
-                                        @else
-                                            -
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-slate-700">
-                                        {{ $req->pemohon }}
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-center">
-                                        @if($req->status === 'APPROVED')
-                                            <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                Disetujui
-                                            </span>
-                                        @else
-                                            <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                                                Menunggu
-                                            </span>
-                                        @endif
-                                    </td>
-                                    <td class="py-3.5 px-3.5 text-center"
-                                        x-data="{ open: false }"
-                                        :class="{ 'relative z-50': open }">
-                                        <div class="relative inline-block text-left" @click.outside="open = false">
-                                            <button type="button"
-                                                    @click="open = !open"
-                                                    class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-none cursor-pointer"
-                                                    :class="{ 'text-slate-900 bg-slate-100': open }"
-                                                    title="Pilihan Aksi">
-                                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                                                    <circle cx="12" cy="5" r="1.5" />
-                                                    <circle cx="12" cy="12" r="1.5" />
-                                                    <circle cx="12" cy="19" r="1.5" />
-                                                </svg>
-                                            </button>
-
-                                            <div x-cloak
-                                                 x-show="open"
-                                                 x-transition:enter="transition ease-out duration-150"
-                                                 x-transition:enter-start="opacity-0 scale-95"
-                                                 x-transition:enter-end="opacity-100 scale-100"
-                                                 x-transition:leave="transition ease-in duration-100"
-                                                 x-transition:leave-start="opacity-100 scale-100"
-                                                 x-transition:leave-end="opacity-0 scale-95"
-                                                 class="absolute right-0 {{ $loop->remaining < 2 && $loop->count > 2 ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-44 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 focus:outline-none text-left">
-
-                                                @if($req->status === 'PENDING')
-                                                    <form method="POST" action="{{ route('sirkulasi.jatah.tutup.cancel-request-unlock') }}" onsubmit="return confirmSubmit(this, event, {
-                                                        title: 'Batalkan Pengajuan?',
-                                                        text: 'Batalkan pengajuan memo ini?',
-                                                        theme: 'rose',
-                                                        icon: 'cancel',
-                                                        confirmText: 'Ya, Batalkan'
-                                                    })">
-                                                        @csrf
-                                                        <input type="hidden" name="mode" value="{{ $req->mode }}">
-                                                        <input type="hidden" name="{{ $req->mode === 'harian' ? 'tanggal' : 'periode' }}" value="{{ $req->target }}">
-                                                        <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition text-left cursor-pointer">
-                                                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
-                                                            <span>Batalkan Pengajuan</span>
-                                                        </button>
-                                                    </form>
-                                                @else
-                                                    <a href="{{ route('sirkulasi.jatah.tutup', ['mode' => $req->mode, ($req->mode === 'harian' ? 'tanggal' : 'bulan') => $req->target]) }}"
-                                                       @click="open = false"
-                                                       class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition">
-                                                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-                                                        <span>Lihat Data</span>
-                                                    </a>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
                 </div>
             </div>
         @endif

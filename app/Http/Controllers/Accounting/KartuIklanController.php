@@ -300,11 +300,48 @@ class KartuIklanController extends Controller
             ->whereDate('tanggal_transaksi', $tanggalPilihan)
             ->first();
 
+        $todayStr = Carbon::today('Asia/Jakarta')->toDateString();
+        $isFutureDate = $tanggalPilihan > $todayStr;
+        $hasOpenShift = \App\Models\ShiftKasir::where(function ($sub) use ($tanggalPilihan) {
+                $sub->whereDate('tanggal_shift', $tanggalPilihan)
+                    ->orWhereDate('tgl_shift', $tanggalPilihan);
+            })
+            ->whereIn('status', ['open', 'aktif'])
+            ->exists();
+
+        $baseTanggalQuery = $this->accountingService->kasMasukAktif()
+            ->where(function ($queryScope) {
+                $queryScope->where('kode_bagian', '01')
+                           ->orWhere('tipe_transaksi', 'iklan');
+            })
+            ->where(function ($queryDate) use ($tanggalPilihan) {
+                $queryDate->whereDate('tgl_transaksi', $tanggalPilihan)
+                          ->orWhereDate('tanggal_terima', $tanggalPilihan);
+            })
+            ->where('jumlah_dibayar', '>', 0);
+
+        $totalTransaksiTanggal = (clone $baseTanggalQuery)->count();
+        $belumTarikCount = (clone $baseTanggalQuery)
+            ->where(fn ($sub) => $sub->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting'))
+            ->where(fn ($sub) => $sub->where('status_tarik_akunting', false)->orWhereNull('status_tarik_akunting'))
+            ->count();
+        $sudahTarikCount = (clone $baseTanggalQuery)
+            ->where(fn ($sub) => $sub->where('status_tarik_akunting', true)->orWhere('is_pulled_accounting', true))
+            ->count();
+        $belumPostingCount = (clone $baseTanggalQuery)
+            ->where('status_tarik_akunting', true)
+            ->where(fn ($sub) => $sub->where('is_pulled_accounting', false)->orWhereNull('is_pulled_accounting'))
+            ->count();
+
         $q = trim((string) $request->input('q', ''));
         $metode = $request->input('metode', 'all');
 
         $query = $this->accountingService->kasMasukAktif()
             ->with('transaksiKoran')
+            ->where(function ($sub) {
+                $sub->where('status_tarik_akunting', true)
+                    ->orWhere('is_pulled_accounting', true);
+            })
             ->where(function ($queryScope) {
                 $queryScope->where('kode_bagian', '01')
                            ->orWhere('tipe_transaksi', 'iklan');
@@ -370,8 +407,28 @@ class KartuIklanController extends Controller
             'totalNettoKas',
             'q',
             'metode',
-            'installmentMap'
+            'installmentMap',
+            'isFutureDate',
+            'hasOpenShift',
+            'totalTransaksiTanggal',
+            'belumTarikCount',
+            'sudahTarikCount',
+            'belumPostingCount'
         ));
+    }
+
+    public function tarikIklanPembayaran(Request $request)
+    {
+        $tanggal = $request->input('tanggal', Carbon::today()->toDateString());
+        $result = $this->accountingService->tarikPembayaranIklan($tanggal, auth()->id(), false);
+
+        if (!$result['success']) {
+            return redirect()->route('accounting.iklan.hitung-pembayaran', ['tanggal' => $tanggal])
+                ->with('error', $result['message']);
+        }
+
+        return redirect()->route('accounting.iklan.hitung-pembayaran', ['tanggal' => $tanggal])
+            ->with('success', $result['message']);
     }
 
     public function prosesIklanHitungPembayaran(Request $request)
@@ -1347,7 +1404,8 @@ class KartuIklanController extends Controller
         $dari = $request->input('dari');
         $sampai = $request->input('sampai');
 
-        $builder = TransaksiKoran::where('status_order', '!=', 'Batal');
+        $builder = TransaksiKoran::where('status_order', '!=', 'Batal')
+            ->where('is_pulled_akuntansi', true);
 
         if ($query) {
             $builder->where(function ($q) use ($query) {
@@ -1377,11 +1435,12 @@ class KartuIklanController extends Controller
 
         $riwayat = $builder->latest('tanggal_muatkoran')->paginate(20)->withQueryString();
 
+        $baseStatsQuery = TransaksiKoran::where('status_order', '!=', 'Batal')->where('is_pulled_akuntansi', true);
         $stats = [
-            'total_transaksi' => TransaksiKoran::where('status_order', '!=', 'Batal')->count(),
-            'total_omset'     => (float) TransaksiKoran::where('status_order', '!=', 'Batal')->sum('totaltagihan_transaksikoran'),
-            'total_piutang'   => (float) TransaksiKoran::where('status_order', '!=', 'Batal')->sum('piutang_transaksikoran'),
-            'total_lunas'     => TransaksiKoran::where('status_order', '!=', 'Batal')->where('piutang_transaksikoran', '<=', 0)->count(),
+            'total_transaksi' => (clone $baseStatsQuery)->count(),
+            'total_omset'     => (float) (clone $baseStatsQuery)->sum('totaltagihan_transaksikoran'),
+            'total_piutang'   => (float) (clone $baseStatsQuery)->sum('piutang_transaksikoran'),
+            'total_lunas'     => (clone $baseStatsQuery)->where('piutang_transaksikoran', '<=', 0)->count(),
         ];
 
         return view('pages.accounting.iklan.belanja', compact('riwayat', 'query', 'kategori', 'statusBayar', 'dari', 'sampai', 'stats'));

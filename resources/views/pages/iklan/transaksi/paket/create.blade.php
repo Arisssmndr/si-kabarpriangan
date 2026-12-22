@@ -2658,7 +2658,12 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
+                if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.warning === 'function') {
+                    window.AppAlert.warning({
+                        title: 'Jadwal Ditutup (Cut-Off)',
+                        message: `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati jam cut-off (${configJamCutoff} WIB).`
+                    });
+                }
                 renderCalendarCtk();
                 return;
             }
@@ -3041,7 +3046,12 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
+                if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.warning === 'function') {
+                    window.AppAlert.warning({
+                        title: 'Jadwal Ditutup (Cut-Off)',
+                        message: `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati jam cut-off (${configJamCutoff} WIB).`
+                    });
+                }
                 renderCalendarOnl();
                 return;
             }
@@ -3459,7 +3469,12 @@
             }
 
             if (isDateCutoffLocked(dateStr)) {
-                showCustomToast(`Tanggal ${formatIndoDate(dateStr, false)} sudah melewati batas jam (${configJamCutoff} WIB).`, 'warning', 'Jadwal Ditutup (Cut-Off)');
+                if (typeof window.AppAlert !== 'undefined' && typeof window.AppAlert.warning === 'function') {
+                    window.AppAlert.warning({
+                        title: 'Jadwal Ditutup (Cut-Off)',
+                        message: `Tanggal ${formatIndoDate(dateStr, false)} sudah melewati jam cut-off (${configJamCutoff} WIB).`
+                    });
+                }
                 renderCalendarTv();
                 return;
             }

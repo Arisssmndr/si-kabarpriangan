@@ -80,6 +80,10 @@
                 overflow: hidden !important;
             }
 
+            .nota-hidden-print {
+                display: none !important;
+            }
+
             .nota-row {
                 display: flex !important;
                 flex-direction: row !important;
@@ -99,8 +103,11 @@
             }
 
             .nota-wilayah-box {
-                width: 58px !important;
-                height: 58px !important;
+                min-width: 58px !important;
+                width: auto !important;
+                max-width: 105px !important;
+                min-height: 58px !important;
+                padding: 3px 6px !important;
                 flex-shrink: 0 !important;
                 border: 2.5px solid #000000 !important;
                 display: flex !important;
@@ -108,6 +115,7 @@
                 align-items: center !important;
                 justify-content: center !important;
                 text-align: center !important;
+                word-break: break-word !important;
             }
 
             .nota-breakdown-table {
@@ -162,7 +170,17 @@
 
                 @if($notaItems->isNotEmpty())
                     <button type="button"
-                            onclick="window.print()"
+                            id="btnCetakTerpilih"
+                            onclick="printSelectedNotas()"
+                            disabled
+                            class="inline-flex items-center gap-2 h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span>Cetak Terpilih (<span id="selectedNotaCount">0</span>)</span>
+                    </button>
+                    <button type="button"
+                            onclick="printAllNotas()"
                             class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
                         <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -177,7 +195,7 @@
         <!-- ============================================================== -->
         <!-- 2. RINGKASAN KPI HARIAN (60-30-10 — HANYA TAMPIL DI LAYAR)      -->
         <!-- ============================================================== -->
-        <div class="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Nota</span>
                 <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalNota, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">agen</span></p>
@@ -194,11 +212,7 @@
                 <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Gratis &amp; Promo</span>
                 <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalGratis + $totalPerkenalan, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
             </div>
-            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Insidentil</span>
-                <p class="text-xl font-bold text-slate-900 mt-1 font-mono tabular-nums">{{ number_format($totalInsidentil, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-slate-400">eks</span></p>
-            </div>
-            <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs">
+            <div class="bg-kp-blue-50 border border-kp-blue-200 rounded-xl p-4 shadow-xs col-span-2 sm:col-span-1">
                 <span class="text-xs font-semibold text-kp-blue-700 uppercase tracking-wider block">Total Cetak</span>
                 <p class="text-xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">{{ number_format($totalEksemplar, 0, ',', '.') }} <span class="text-xs font-sans font-normal text-kp-blue-600">eks</span></p>
             </div>
@@ -305,6 +319,9 @@
                     <table class="w-full text-left text-sm border-collapse">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
+                                <th class="py-3 px-3.5 w-10 text-center">
+                                    <input type="checkbox" id="selectAllNota" onchange="toggleAllNotas(this)" class="w-4 h-4 rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 cursor-pointer" title="Pilih Semua Nota">
+                                </th>
                                 <th class="py-3 px-3.5 w-12 text-center">No</th>
                                 <th class="py-3 px-3.5">Kode Agen</th>
                                 <th class="py-3 px-3.5">Kode Perkiraan</th>
@@ -317,16 +334,16 @@
                                 <th class="py-3 px-3.5 text-right">Eceran</th>
                                 <th class="py-3 px-3.5 text-right">Gratis</th>
                                 <th class="py-3 px-3.5 text-right">Pengenalan</th>
-                                <th class="py-3 px-3.5 text-right">Insidentil</th>
                                 <th class="py-3 px-3.5 text-right">Total Kirim</th>
-                                <th class="py-3 px-3.5 text-right">Kemasan Ikat ({{ '@' . ($isiBendel ?? 50) }})</th>
-                                <th class="py-3 px-3.5 text-right">Eceran Lepas</th>
                                 <th class="py-3 px-3.5 text-center w-10"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                             @foreach($notaItems->values() as $idx => $item)
                                 <tr class="hover:bg-slate-50/80 transition">
+                                    <td class="py-3.5 px-3.5 text-center">
+                                        <input type="checkbox" value="{{ $item->agen_id }}" onchange="updateSelectedNotaCount()" class="nota-checkbox w-4 h-4 rounded border-slate-300 text-kp-blue-600 focus:ring-kp-blue-600 cursor-pointer">
+                                    </td>
                                     <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">{{ $idx + 1 }}</td>
                                     <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">{{ $item->kode_agen }}</td>
                                     <td class="py-3.5 px-3.5 font-mono text-xs text-slate-500">{{ $item->kode_perkiraan }}</td>
@@ -343,10 +360,7 @@
                                     <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-kp-blue-700 bg-kp-blue-50/40 tabular-nums">{{ number_format($item->eceran, 0, ',', '.') }}</td>
                                     <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($item->gratis, 0, ',', '.') }}</td>
                                     <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($item->perkenalan, 0, ',', '.') }}</td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($item->insidentil, 0, ',', '.') }}</td>
                                     <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">{{ number_format($item->total_eks, 0, ',', '.') }}</td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">{{ number_format($item->bendel_50, 0, ',', '.') }}</td>
-                                    <td class="py-3.5 px-3.5 text-right font-mono text-slate-600 tabular-nums">{{ number_format($item->sisa_ecer, 0, ',', '.') }}</td>
                                     <td class="py-3.5 px-3.5 text-center"
                                         x-data="{ open: false }"
                                         :class="{ 'relative z-50': open }">
@@ -380,6 +394,13 @@
                                                     <span>Ubah di Edit Jatah</span>
                                                 </a>
 
+                                                <button type="button"
+                                                        @click="open = false; printSingleNota('{{ $item->agen_id }}')"
+                                                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition text-left cursor-pointer">
+                                                    <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                                                    <span>Cetak Nota Ini</span>
+                                                </button>
+
                                                 <a href="{{ route('sirkulasi.tabel.agen', ['search' => $item->kode_agen]) }}"
                                                    @click="open = false"
                                                    class="flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-kp-blue-50 hover:text-kp-blue-700 rounded-lg transition">
@@ -394,15 +415,12 @@
                         </tbody>
                         <tfoot class="border-t-2 border-slate-200 font-semibold bg-slate-50 text-slate-900 text-sm whitespace-nowrap">
                             <tr>
-                                <td colspan="8" class="py-3.5 px-3.5 text-right uppercase text-xs font-bold text-slate-700">Total Cetak Harian:</td>
+                                <td colspan="9" class="py-3.5 px-3.5 text-right uppercase text-xs font-bold text-slate-700">Total Cetak Harian:</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalLangganan, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono text-kp-blue-700 tabular-nums">{{ number_format($totalEceran, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalGratis, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalPerkenalan, 0, ',', '.') }}</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalInsidentil, 0, ',', '.') }}</td>
                                 <td class="py-3.5 px-3.5 text-right font-mono font-bold text-kp-blue-700 tabular-nums">{{ number_format($totalEksemplar, 0, ',', '.') }}</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalBendel, 0, ',', '.') }}</td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">{{ number_format($totalLepas, 0, ',', '.') }}</td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -418,7 +436,7 @@
                             @php
                                 $nomorUrut = ($pageIndex * 6) + $loop->iteration;
                             @endphp
-                            <div class="nota-slip bg-white">
+                            <div class="nota-slip bg-white" data-agen-id="{{ $item->agen_id }}">
                                 <!-- Baris Header Slip: Judul & Metadata Edisi / No. Urut -->
                                 <div class="nota-row" style="border-bottom: 2px solid #000000; padding-bottom: 3px;">
                                     <div>
@@ -484,11 +502,6 @@
                                                 <td>:</td>
                                                 <td style="text-align: right; min-width: 38px;">{{ number_format($item->perkenalan, 0, ',', '.') }}</td>
                                             </tr>
-                                            <tr>
-                                                <td>INSIDENTIL</td>
-                                                <td>:</td>
-                                                <td style="text-align: right; min-width: 38px;">{{ number_format($item->insidentil, 0, ',', '.') }}</td>
-                                            </tr>
                                         </tbody>
                                     </table>
 
@@ -507,4 +520,63 @@
         @endif
 
     </div>
+
+    @push('scripts')
+    <script>
+        function updateSelectedNotaCount() {
+            const boxes = Array.from(document.querySelectorAll('.nota-checkbox'));
+            const checked = boxes.filter(b => b.checked);
+            const countEl = document.getElementById('selectedNotaCount');
+            const btnEl = document.getElementById('btnCetakTerpilih');
+            const selectAllEl = document.getElementById('selectAllNota');
+            if (countEl) countEl.textContent = String(checked.length);
+            if (btnEl) btnEl.disabled = checked.length === 0;
+            if (selectAllEl) selectAllEl.checked = boxes.length > 0 && checked.length === boxes.length;
+        }
+
+        function toggleAllNotas(master) {
+            document.querySelectorAll('.nota-checkbox').forEach(b => {
+                b.checked = master.checked;
+            });
+            updateSelectedNotaCount();
+        }
+
+        function applyNotaPrintFilter(selectedIds) {
+            const allowed = selectedIds ? new Set(selectedIds.map(String)) : null;
+            document.querySelectorAll('.nota-slip').forEach(slip => {
+                const id = String(slip.dataset.agenId || '');
+                slip.classList.toggle('nota-hidden-print', Boolean(allowed && !allowed.has(id)));
+            });
+            document.querySelectorAll('.nota-continuous-page').forEach(page => {
+                const visibleSlips = Array.from(page.querySelectorAll('.nota-slip')).filter(s => !s.classList.contains('nota-hidden-print'));
+                page.classList.toggle('nota-hidden-print', visibleSlips.length === 0);
+            });
+        }
+
+        function restoreAllNotasAfterPrint() {
+            document.querySelectorAll('.nota-hidden-print').forEach(el => {
+                el.classList.remove('nota-hidden-print');
+            });
+        }
+
+        function printAllNotas() {
+            applyNotaPrintFilter(null);
+            window.print();
+        }
+
+        function printSelectedNotas() {
+            const ids = Array.from(document.querySelectorAll('.nota-checkbox:checked')).map(b => b.value);
+            if (ids.length === 0) return;
+            applyNotaPrintFilter(ids);
+            window.print();
+        }
+
+        function printSingleNota(agenId) {
+            applyNotaPrintFilter([agenId]);
+            window.print();
+        }
+
+        window.addEventListener('afterprint', restoreAllNotasAfterPrint);
+    </script>
+    @endpush
 </x-app-layout>

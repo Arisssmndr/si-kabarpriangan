@@ -401,6 +401,16 @@ class AccountingEnterpriseCompletionTest extends TestCase
             'status'        => 'aktif',
         ]);
 
+        \App\Models\SirkulasiJatahHarian::create([
+            'tanggal'    => now()->toDateString(),
+            'agen_id'    => $agen->id,
+            'langganan'  => 10,
+            'konsinyasi' => 0,
+            'pengenalan' => 0,
+            'gratis'     => 0,
+        ]);
+        app(\App\Services\SirkulasiDataService::class)->executeTutupHarian(now()->toDateString(), 'Test Sirkulasi');
+
         // Terbitkan CN-SIR untuk agen ini
         $this->actingAs($this->accountingUser)->post(route('accounting.sirkulasi.koreksi.store'), [
             'agen_id'          => $agen->id,
@@ -709,8 +719,8 @@ class AccountingEnterpriseCompletionTest extends TestCase
         // Cek halaman daftar CN & cetak CN merender rincian terpisah cleanly
         $this->actingAs($this->accountingUser)->get(route('accounting.sirkulasi.koreksi'))
             ->assertStatus(200)
-            ->assertSee('Sisa Langganan')
-            ->assertSee('Sisa Eceran')
+            ->assertSee('CN Langganan')
+            ->assertSee('CN Eceran')
             ->assertSee($cn->no_bukti);
 
         $this->actingAs($this->accountingUser)->get(route('accounting.sirkulasi.koreksi.cetak', $cn->id))
@@ -736,27 +746,25 @@ class AccountingEnterpriseCompletionTest extends TestCase
         ])->assertSessionHas('success');
 
         $agen = \App\Models\Agen::create([
-            'kode_agen'     => '0101',
+            'kode_agen'     => 'AGN260101',
             'nama_agen'     => 'Agen BAPR Dinamis',
-            'wilayah'       => 'Tasikmalaya',
+            'wilayah'       => 'Kota Tasikmalaya',
             'kategori'      => '12',
-            'jatah_default' => 0,
             'saldo_piutang' => 0,
             'status'        => 'aktif',
         ]);
 
-        // 2. Insidentil, pengenalan, dan gratis tidak dihitung ke nilai tagihan
+        // 2. Pengenalan dan gratis tidak dihitung ke nilai tagihan (hanya langganan & konsinyasi)
         $svc = app(\App\Services\AccountingService::class);
         $pricing = $svc->getSirkulasiPricing();
         $nilai = $svc->hitungNilaiJatahAgenHarian($agen, [
             'langganan'  => 10,
             'konsinyasi' => 5,
-            'insidentil' => 15,
             'pengenalan' => 10,
             'gratis'     => 5,
         ], $pricing);
 
-        $this->assertEquals(45, $nilai['eks_total']);
+        $this->assertEquals(30, $nilai['eks_total']);
         $this->assertEquals(15, $nilai['eks_berbayar']);
         $this->assertEquals(21000.0, (float) $nilai['nominal_langganan']);
         $this->assertEquals(11500.0, (float) $nilai['nominal_eceran']);
@@ -773,6 +781,8 @@ class AccountingEnterpriseCompletionTest extends TestCase
             'pengenalan' => 10,
             'gratis'     => 5,
         ]);
+
+        app(\App\Services\SirkulasiDataService::class)->executeTutupHarian(now()->toDateString(), 'Test Sirkulasi');
 
         $this->actingAs($this->accountingUser)
             ->post(route('accounting.sirkulasi.tarik-penjualan'), ['bulan' => $bulan])

@@ -3,617 +3,418 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Faktur Sirkulasi Bulanan - {{ $faktur->no_faktur }}</title>
+    <title>Faktur Sirkulasi Bulanan — {{ $faktur->no_faktur }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        @page {
+            size: A4 portrait;
+            margin: 12mm 20mm 14mm 20mm;
         }
+
         body {
-            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-            font-size: 12px;
-            color: #0f172a;
-            background: #f8fafc;
-            padding: 24px;
+            background: #e2e8f0;
+            color: #000000;
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 24px 16px;
         }
-        .container {
-            max-width: 820px;
+
+        .word-sheet {
+            width: 210mm;
+            min-height: 297mm;
             margin: 0 auto;
             background: #ffffff;
-            padding: 32px 36px;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            padding: 12mm 20mm 14mm 20mm;
+            box-sizing: border-box;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.35;
+            color: #000000;
         }
-        .no-print {
-            max-width: 820px;
-            margin: 0 auto 16px auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+
+        .kop-table {
+            width: 100%;
+            border-collapse: collapse;
         }
-        .btn-print {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 18px;
-            background: #0A72AC;
-            color: #ffffff;
+
+        .kop-table td {
+            vertical-align: middle;
             border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 12px;
-            cursor: pointer;
-            text-decoration: none;
+            padding: 0;
         }
-        .btn-print:hover {
-            background: #085a88;
+
+        .kop-divider {
+            border-top: 2.5px solid #000000;
+            border-bottom: 1px solid #000000;
+            height: 2px;
+            margin: 6px 0 10px 0;
         }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 14px;
-            background: #f1f5f9;
-            color: #475569;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 500;
-            cursor: pointer;
-            text-decoration: none;
-        }
-        .btn-back:hover {
-            background: #e2e8f0;
-        }
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 2.5px solid #0A72AC;
-            padding-bottom: 14px;
-            margin-bottom: 20px;
-        }
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-        .header-left img {
-            height: 48px;
-            width: auto;
-        }
-        .company-title {
-            font-size: 16px;
-            font-weight: 800;
-            color: #0A72AC;
-            letter-spacing: -0.2px;
-        }
-        .company-sub {
-            font-size: 10px;
-            color: #475569;
-            margin-top: 2px;
-            line-height: 1.3;
-        }
-        .header-right {
-            text-align: right;
-        }
+
         .doc-title {
-            font-size: 15px;
-            font-weight: 800;
-            color: #0f172a;
-            letter-spacing: -0.3px;
-        }
-        .doc-no {
-            font-family: monospace;
-            font-size: 13px;
-            font-weight: 700;
-            color: #0A72AC;
-            margin-top: 3px;
-        }
-        .badge-status {
-            display: inline-block;
-            margin-top: 4px;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 9px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-        .badge-lunas { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-        .badge-sebagian { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-        .badge-belum { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
-
-        .meta-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            padding: 12px 16px;
-            margin-bottom: 20px;
-        }
-        .meta-col table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .meta-col td {
-            padding: 3px 0;
-            vertical-align: top;
-            font-size: 11px;
-        }
-        .meta-label {
-            width: 110px;
-            color: #64748b;
-            font-weight: 500;
-        }
-        .meta-sep {
-            width: 12px;
-            color: #94a3b8;
-        }
-        .meta-val {
-            color: #0f172a;
-            font-weight: 600;
-        }
-
-        .section-title {
-            font-size: 12px;
-            font-weight: 700;
-            color: #0f172a;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .table-data {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        .table-data th {
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            padding: 7px 10px;
-            font-size: 10px;
-            font-weight: 700;
-            color: #334155;
-            text-align: left;
-            text-transform: uppercase;
-        }
-        .table-data td {
-            border: 1px solid #cbd5e1;
-            padding: 8px 10px;
-            font-size: 11px;
-            color: #1e293b;
-        }
-        .text-right { text-align: right !important; }
-        .text-center { text-align: center !important; }
-        .font-mono { font-family: monospace; }
-        .font-bold { font-weight: 700; }
-
-        .total-box {
-            background: #f8fafc;
-            border: 1.5px solid #0A72AC;
-            border-radius: 6px;
-            padding: 14px 18px;
-            margin-bottom: 20px;
-        }
-        .total-grid {
-            display: grid;
-            grid-template-columns: 1.2fr 0.8fr;
-            gap: 16px;
-            align-items: center;
-        }
-        .terbilang-box {
-            font-style: italic;
-            color: #334155;
-            line-height: 1.4;
-            font-size: 11px;
-            border-right: 1px dashed #cbd5e1;
-            padding-right: 16px;
-        }
-        .nominal-summary table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        .nominal-summary td {
-            padding: 3px 0;
-            font-size: 11px;
-        }
-        .nominal-summary .grand-total td {
-            padding-top: 6px;
-            border-top: 1.5px solid #0A72AC;
-            font-size: 13px;
-            font-weight: 800;
-            color: #0A72AC;
-        }
-
-        .signatures {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 20px;
-            margin-top: 28px;
             text-align: center;
+            margin: 0 0 10px 0;
         }
-        .sig-block {
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            padding: 12px 10px;
-            background: #ffffff;
-        }
-        .sig-title {
-            font-size: 10px;
-            font-weight: 700;
-            color: #64748b;
+
+        .doc-title .judul {
+            font-size: 12pt;
+            font-weight: bold;
             text-transform: uppercase;
-            margin-bottom: 50px;
+            letter-spacing: 0.6px;
+            text-decoration: underline;
         }
-        .sig-name {
-            font-weight: 700;
-            font-size: 11px;
-            color: #0f172a;
-            border-top: 1px solid #cbd5e1;
-            padding-top: 6px;
-        }
-        .sig-sub {
-            font-size: 9px;
-            color: #64748b;
+
+        .doc-title .nomor {
+            font-size: 10.5pt;
             margin-top: 2px;
         }
 
-        /* Lampiran Harian */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 8px;
+            font-size: 9.5pt;
+        }
+
+        .info-table td {
+            border: none;
+            padding: 1.5px 0;
+            vertical-align: top;
+        }
+
+        .head-rule {
+            border-bottom: 1.5px solid #000000;
+            margin: 4px 0 8px 0;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0 10px 0;
+            font-size: 9.5pt;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid #000000;
+            padding: 4.5px 6px;
+            vertical-align: top;
+            text-align: left;
+            color: #000000;
+            background: #ffffff !important;
+        }
+
+        .data-table th {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8.8pt;
+        }
+
+        .terbilang-line {
+            border: 1px solid #000000;
+            padding: 6px 8px;
+            margin: 8px 0 10px 0;
+            font-size: 9.5pt;
+        }
+
+        .sig-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            font-size: 9.5pt;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .sig-table td {
+            border: none;
+            text-align: center;
+            vertical-align: top;
+            padding: 0 4px;
+            width: 25%;
+        }
+
+        .sig-space {
+            height: 44px;
+        }
+
         .page-break {
             page-break-before: always;
-            margin-top: 32px;
-            border-top: 2px dashed #cbd5e1;
-            padding-top: 24px;
+            break-before: page;
+            padding-top: 6px;
         }
-        .lampiran-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 12px;
-        }
-        .table-lampiran {
+
+        .daily-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 9.5px;
+            margin-top: 8px;
+            font-size: 8.5pt;
         }
-        .table-lampiran th {
-            background: #f1f5f9;
-            border: 1px solid #cbd5e1;
-            padding: 5px 6px;
-            font-weight: 700;
-            color: #334155;
-            text-align: center;
+
+        .daily-table th,
+        .daily-table td {
+            border: 1px solid #000000;
+            padding: 3px 5px;
+            color: #000000;
+            background: #ffffff !important;
         }
-        .table-lampiran td {
-            border: 1px solid #e2e8f0;
-            padding: 4px 6px;
-            color: #1e293b;
+
+        .daily-table th {
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 8pt;
         }
 
         @media print {
             body {
-                background: #ffffff;
-                padding: 0;
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
             }
-            .container {
-                border: none;
-                box-shadow: none;
-                padding: 0;
-                max-width: 100%;
-            }
+
             .no-print {
                 display: none !important;
             }
-            .page-break {
-                page-break-before: always;
-                border-top: none;
-                padding-top: 0;
-                margin-top: 0;
+
+            .word-sheet {
+                width: 100% !important;
+                min-height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Tombol Navigasi & Print (Hanya Tampil di Layar) -->
-    <div class="no-print">
-        <a href="{{ route('accounting.sirkulasi.faktur-bulanan', ['bulan' => $faktur->periode_bulan]) }}" class="btn-back">
-            &larr; Kembali ke Daftar Faktur Bulanan
-        </a>
-        <div style="display: flex; gap: 8px;">
-            <button onclick="window.print()" class="btn-print">
-                <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                Cetak Lembar Faktur & Lampiran
+    <!-- Toolbar Layar -->
+    <div class="mx-auto mb-5 flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs no-print" style="max-width: 210mm;">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono">
+                {{ $faktur->no_faktur }}
+            </span>
+            <span class="text-sm font-semibold text-slate-800 truncate">
+                Faktur Tagihan Sirkulasi Bulanan
+            </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ route('accounting.sirkulasi.faktur-bulanan') }}"
+               class="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center transition">
+                Kembali
+            </a>
+            <button type="button" onclick="window.print()"
+                    class="h-9 px-4 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold inline-flex items-center shadow-xs transition cursor-pointer">
+                Cetak Faktur (A4)
             </button>
         </div>
     </div>
 
-    <div class="container">
-        <!-- 1. HEADER RESMI PERUSAHAAN (KOP KORPORAT) -->
-        <div class="header">
-            <div class="header-left">
-                <img src="{{ asset('kabarpriangan.png') }}" alt="Logo Kabar Priangan">
-                <div>
-                    <div class="company-title">PT BERKAH PIKIRAN RAKYAT</div>
-                    <div class="company-sub">
-                        <strong>HARIAN UMUM KABAR PRIANGAN</strong> &bull; Grup Pikiran Rakyat<br>
-                        Jl. Pancasila No. 34 Tasikmalaya 46112 &bull; Telp. (0265) 331444, 331445<br>
-                        NPWP: 01.996.152.4-425.000 &bull; Divisi Keuangan & Akuntansi
+    @php
+        $periodeNama = \Carbon\Carbon::parse($faktur->periode_bulan . '-01')->locale('id')->translatedFormat('F Y');
+        $tglFakturFmt = \Carbon\Carbon::parse($faktur->tanggal_faktur)->locale('id')->translatedFormat('d F Y');
+        $jatuhTempoFmt = \Carbon\Carbon::parse($faktur->jatuh_tempo)->locale('id')->translatedFormat('d F Y');
+        if (!function_exists('terbilangFaktur')) {
+            function terbilangFaktur($angka) {
+                $angka = (int) abs((float) $angka);
+                $baca = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+                if ($angka < 12) return ' ' . $baca[$angka];
+                if ($angka < 20) return terbilangFaktur($angka - 10) . ' Belas';
+                if ($angka < 100) return terbilangFaktur((int) floor($angka / 10)) . ' Puluh' . terbilangFaktur($angka % 10);
+                if ($angka < 200) return ' Seratus' . terbilangFaktur($angka - 100);
+                if ($angka < 1000) return terbilangFaktur((int) floor($angka / 100)) . ' Ratus' . terbilangFaktur($angka % 100);
+                if ($angka < 2000) return ' Seribu' . terbilangFaktur($angka - 1000);
+                if ($angka < 1000000) return terbilangFaktur((int) floor($angka / 1000)) . ' Ribu' . terbilangFaktur($angka % 1000);
+                if ($angka < 1000000000) return terbilangFaktur((int) floor($angka / 1000000)) . ' Juta' . terbilangFaktur($angka % 1000000);
+                return terbilangFaktur((int) floor($angka / 1000000000)) . ' Milyar' . terbilangFaktur($angka % 1000000000);
+            }
+        }
+    @endphp
+
+    <!-- Lembar Dokumen Standar Word (A4, Arial, Margin 12mm 20mm 14mm 20mm) -->
+    <div class="word-sheet">
+
+        <!-- Kop Surat Resmi -->
+        <table class="kop-table">
+            <tr>
+                <td style="width: 78px; text-align: left; padding-right: 10px;">
+                    <img src="{{ asset('kabarpriangan.png') }}" alt="Logo Kabar Priangan" style="height: 68px; width: auto; display: block;">
+                </td>
+                <td style="text-align: center;">
+                    <div style="font-size: 12pt; font-weight: bold; letter-spacing: 0.3px; line-height: 1.25; text-transform: uppercase;">PT. Berkah Pikiran Rakyat</div>
+                    <div style="font-size: 13.5pt; font-weight: bold; letter-spacing: 0.4px; line-height: 1.25; text-transform: uppercase;">Harian Umum Kabar Priangan</div>
+                    <div style="font-size: 7.8pt; line-height: 1.35; margin-top: 2px; white-space: nowrap;">
+                        Jl. dr. Soekardjo No. 70 (Simpang Cimulu), Kel. Tawangsari, Kec. Tawang, Kota Tasikmalaya 46112
                     </div>
-                </div>
-            </div>
-            <div class="header-right">
-                <div class="doc-title">FAKTUR SIRKULASI BULANAN</div>
-                <div class="doc-no">{{ $faktur->no_faktur }}</div>
-                <div>
-                    @if($faktur->status_pembayaran === 'lunas')
-                        <span class="badge-status badge-lunas">&#10003; LUNAS</span>
-                    @elseif($faktur->status_pembayaran === 'sebagian')
-                        <span class="badge-status badge-sebagian">&bull; TERBAYAR SEBAGIAN</span>
-                    @else
-                        <span class="badge-status badge-belum">&bull; BELUM LUNAS</span>
-                    @endif
-                </div>
-            </div>
+                    <div style="font-size: 7.8pt; line-height: 1.35; white-space: nowrap;">
+                        Telp. Redaksi (0265) 7525756 &bull; Iklan/Sirkulasi (0265) 335300 &bull; E-mail: hukabarpriangan@gmail.com
+                    </div>
+                </td>
+            </tr>
+        </table>
+        <div class="kop-divider"></div>
+
+        <!-- Judul Dokumen -->
+        <div class="doc-title">
+            <div class="judul">FAKTUR TAGIHAN SIRKULASI BULANAN</div>
+            <div class="nomor">Nomor: {{ $faktur->no_faktur }}</div>
         </div>
 
-        <!-- 2. DATA IDENTITAS & PERIODE PENAGIHAN -->
-        <div class="meta-grid">
-            <div class="meta-col">
-                <table>
-                    <tr>
-                        <td class="meta-label">Ditagihkan Kepada</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">{{ $faktur->nama_agen }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Kode / ID Agen</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val font-mono">{{ $faktur->kode_agen }} (ID: {{ $faktur->agen_id }})</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Klasifikasi Agen</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">{{ $faktur->agen && $faktur->agen->kategori === '11' ? 'Agen Utama (Besar)' : 'Sub-Agen / Pengecer' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Wilayah / Rute</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">{{ $faktur->agen->wilayah ?? '-' }} / {{ $faktur->agen->rute_kode ?? 'R-01' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Alamat / HP</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">{{ $faktur->agen->alamat ?? '-' }} ({{ $faktur->agen->telepon ?? '-' }})</td>
-                    </tr>
-                </table>
-            </div>
+        <!-- Informasi Agen & Tagihan -->
+        <table class="info-table">
+            <tr>
+                <td style="width: 112px;">Ditagihkan Kepada</td>
+                <td style="width: 10px;">:</td>
+                <td style="width: 44%;"><strong>{{ $faktur->nama_agen }}</strong></td>
+                <td style="width: 105px;">Periode Tagihan</td>
+                <td style="width: 10px;">:</td>
+                <td><strong>{{ $periodeNama }}</strong></td>
+            </tr>
+            <tr>
+                <td>Kode Agen</td>
+                <td>:</td>
+                <td>{{ $faktur->kode_agen }}</td>
+                <td>Tanggal Faktur</td>
+                <td>:</td>
+                <td>{{ $tglFakturFmt }}</td>
+            </tr>
+            <tr>
+                <td>Klasifikasi</td>
+                <td>:</td>
+                <td>{{ $faktur->agen && $faktur->agen->kategori === '11' ? 'Agen Utama (Besar)' : 'Sub-Agen / Pengecer' }}</td>
+                <td>Jatuh Tempo</td>
+                <td>:</td>
+                <td><strong>{{ $jatuhTempoFmt }}</strong></td>
+            </tr>
+            <tr>
+                <td>Wilayah / Rute</td>
+                <td>:</td>
+                <td>{{ $faktur->agen->wilayah ?? ($faktur->wilayah ?? '-') }}</td>
+                <td>Status Bayar</td>
+                <td>:</td>
+                <td>{{ strtoupper(str_replace('_', ' ', (string) $faktur->status_pembayaran)) }}</td>
+            </tr>
+            <tr>
+                <td>Alamat / Telp</td>
+                <td>:</td>
+                <td colspan="4">{{ $faktur->agen->alamat ?? '-' }} ({{ $faktur->agen->telepon ?? '-' }})</td>
+            </tr>
+        </table>
 
-            <div class="meta-col">
-                <table>
-                    <tr>
-                        <td class="meta-label">Periode Tagihan</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">
-                            {{ \Carbon\Carbon::parse($faktur->periode_bulan . '-01')->translatedFormat('F Y') }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Tanggal Faktur</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">
-                            {{ \Carbon\Carbon::parse($faktur->tanggal_faktur)->translatedFormat('d F Y') }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Jatuh Tempo</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val" style="color: #b91c1c;">
-                            {{ \Carbon\Carbon::parse($faktur->jatuh_tempo)->translatedFormat('d F Y') }}
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">No. Ref BAPR</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val font-mono">{{ $faktur->no_bapr ?: '-' }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Metode Billing</td>
-                        <td class="meta-sep">:</td>
-                        <td class="meta-val">Konsolidasi 1 Bulan Kalender (End-of-Month)</td>
-                    </tr>
-                </table>
-            </div>
-        </div>
+        <div class="head-rule"></div>
 
-        <!-- 3. TABEL REKONSILIASI PENJUALAN SIRKULASI -->
-        <div class="section-title">
-            <span>Rekonsiliasi Distribusi & Tagihan Koran Bersih</span>
-            <span style="font-size: 10px; color: #64748b; font-weight: normal;">Standar PSAK Industri Pers</span>
-        </div>
-
-        <table class="table-data">
+        <!-- Tabel Rekonsiliasi Tagihan Bulanan -->
+        <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 35px;" class="text-center">No</th>
-                    <th>Deskripsi Layanan Sirkulasi</th>
-                    <th style="width: 100px;" class="text-center">Volume (Eks)</th>
-                    <th style="width: 110px;" class="text-right">Tarif Dasar</th>
-                    <th style="width: 140px;" class="text-right">Jumlah Rupiah</th>
+                    <th style="width: 28px; text-align: center;">No</th>
+                    <th>Uraian Tagihan Sirkulasi</th>
+                    <th style="width: 85px; text-align: right;">Volume (Eks)</th>
+                    <th style="width: 90px; text-align: right;">Tarif Rata-rata</th>
+                    <th style="width: 120px; text-align: right;">Jumlah (Rp)</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td class="text-center font-bold">1</td>
+                    <td style="text-align: center;">1</td>
                     <td>
-                        <strong>Pengiriman Koran Harian Kabar Priangan (Gross Delivery)</strong><br>
-                        <span style="font-size: 10px; color: #64748b;">
-                            Akumulasi pengiriman subuh selama bulan {{ \Carbon\Carbon::parse($faktur->periode_bulan . '-01')->translatedFormat('F Y') }} (Lihat lembar lampiran rincian harian)
-                        </span>
+                        <strong>Pengiriman Koran Harian Kabar Priangan (Akumulasi Bulanan)</strong><br>
+                        <span style="font-size: 8.5pt;">Akumulasi pengiriman berbayar (Langganan &amp; Eceran) periode {{ $periodeNama }}</span>
                     </td>
-                    <td class="text-center font-mono font-bold">{{ number_format($faktur->total_oplah_kirim, 0, ',', '.') }} eks</td>
-                    <td class="text-right font-mono">Rp {{ number_format($faktur->tarif_per_eks, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono font-bold">Rp {{ number_format($faktur->total_tagihan_kotor, 0, ',', '.') }}</td>
+                    <td style="text-align: right; font-weight: bold;">{{ number_format($faktur->total_oplah_kirim, 0, ',', '.') }} eks</td>
+                    <td style="text-align: right;">Rp {{ number_format($faktur->tarif_per_eks, 0, ',', '.') }}</td>
+                    <td style="text-align: right; font-weight: bold;">Rp {{ number_format($faktur->total_tagihan_kotor, 0, ',', '.') }}</td>
                 </tr>
-
                 <tr>
-                    <td class="text-center font-bold">2</td>
+                    <td style="text-align: center;">2</td>
                     <td>
-                        <strong>Koreksi Retur Koran Tidak Terjual (Credit Note Retur)</strong><br>
-                        <span style="font-size: 10px; color: #64748b;">
-                            Verifikasi fisik retur edisi berjalan disetujui Bagian Akuntansi (No. BAPR: {{ $faktur->no_bapr ?: 'N/A' }})
-                        </span>
+                        <strong>Koreksi Retur / Nota Kredit Sirkulasi (CN_S)</strong><br>
+                        <span style="font-size: 8.5pt;">Potongan retur edisi berjalan yang disetujui Bagian Akuntansi</span>
                     </td>
-                    <td class="text-center font-mono font-bold" style="color: #b91c1c;">
-                        -{{ number_format($faktur->total_retur_eks, 0, ',', '.') }} eks
-                    </td>
-                    <td class="text-right font-mono">Rp {{ number_format($faktur->tarif_per_eks, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono font-bold" style="color: #b91c1c;">
-                        (Rp {{ number_format($faktur->total_potongan_retur, 0, ',', '.') }})
-                    </td>
+                    <td style="text-align: right;">-{{ number_format($faktur->total_retur_eks, 0, ',', '.') }} eks</td>
+                    <td style="text-align: right;">Rp {{ number_format($faktur->tarif_per_eks, 0, ',', '.') }}</td>
+                    <td style="text-align: right;">(Rp {{ number_format($faktur->total_potongan_retur, 0, ',', '.') }})</td>
                 </tr>
-
-                <tr style="background: #f8fafc;">
-                    <td colspan="2" style="font-weight: 700; text-transform: uppercase;">
-                        Total Volume Terjual Bersih (Net Sold Copies)
-                    </td>
-                    <td class="text-center font-mono font-bold" style="color: #0A72AC;">
-                        {{ number_format($faktur->oplah_bersih, 0, ',', '.') }} eks
-                    </td>
-                    <td colspan="2" class="text-right font-mono text-xs text-slate-500">
-                        Oplah Kirim Kotor dikurangi Retur Disetujui
+                <tr>
+                    <td colspan="2" style="font-weight: bold; text-align: right;">TOTAL VOLUME BERSIH &amp; TAGIHAN BERSIH</td>
+                    <td style="text-align: right; font-weight: bold;">{{ number_format($faktur->oplah_bersih, 0, ',', '.') }} eks</td>
+                    <td></td>
+                    <td style="text-align: right; font-weight: bold;">Rp {{ number_format($faktur->total_tagihan_bersih, 0, ',', '.') }}</td>
+                </tr>
+                @if((float) $faktur->total_terbayar > 0)
+                    <tr>
+                        <td colspan="4" style="text-align: right;">Total Setoran Kas / Pembayaran Diterima</td>
+                        <td style="text-align: right;">Rp {{ number_format($faktur->total_terbayar, 0, ',', '.') }}</td>
+                    </tr>
+                @endif
+                <tr>
+                    <td colspan="4" style="font-weight: bold; text-align: right;">SISA SALDO TAGIHAN / PIUTANG</td>
+                    <td style="text-align: right; font-weight: bold;">
+                        {{ (float) $faktur->sisa_piutang <= 0 ? 'LUNAS (Rp 0)' : 'Rp ' . number_format($faktur->sisa_piutang, 0, ',', '.') }}
                     </td>
                 </tr>
             </tbody>
         </table>
 
-        <!-- 4. RINGKASAN TOTAL TAGIHAN BERSIH & TERBILANG -->
-        <div class="total-box">
-            <div class="total-grid">
-                <div class="terbilang-box">
-                    <strong style="color: #0f172a; display: block; margin-bottom: 3px; font-style: normal; font-size: 10px; text-transform: uppercase;">Terbilang:</strong>
-                    @php
-                        if (!function_exists('terbilangFaktur')) {
-                            function terbilangFaktur($angka) {
-                                $angka = abs((float) $angka);
-                                $baca = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
-                                $terbilang = '';
-                                if ($angka < 12) {
-                                    $terbilang = ' ' . $baca[$angka];
-                                } elseif ($angka < 20) {
-                                    $terbilang = terbilangFaktur($angka - 10) . ' Belas';
-                                } elseif ($angka < 100) {
-                                    $terbilang = terbilangFaktur(floor($angka / 10)) . ' Puluh' . terbilangFaktur($angka % 10);
-                                } elseif ($angka < 200) {
-                                    $terbilang = ' Seratus' . terbilangFaktur($angka - 100);
-                                } elseif ($angka < 1000) {
-                                    $terbilang = terbilangFaktur(floor($angka / 100)) . ' Ratus' . terbilangFaktur($angka % 100);
-                                } elseif ($angka < 2000) {
-                                    $terbilang = ' Seribu' . terbilangFaktur($angka - 1000);
-                                } elseif ($angka < 1000000) {
-                                    $terbilang = terbilangFaktur(floor($angka / 1000)) . ' Ribu' . terbilangFaktur($angka % 1000);
-                                } elseif ($angka < 1000000000) {
-                                    $terbilang = terbilangFaktur(floor($angka / 1000000)) . ' Juta' . terbilangFaktur($angka % 1000000);
-                                } elseif ($angka < 1000000000000) {
-                                    $terbilang = terbilangFaktur(floor($angka / 1000000000)) . ' Milyar' . terbilangFaktur(fmod($angka, 1000000000));
-                                }
-                                return $terbilang;
-                            }
-                        }
-                    @endphp
-                    "{{ trim(terbilangFaktur($faktur->total_tagihan_bersih)) }} Rupiah"
-                </div>
-
-                <div class="nominal-summary">
-                    <table>
-                        <tr>
-                            <td>Subtotal Tagihan Kotor</td>
-                            <td class="text-right font-mono">Rp {{ number_format($faktur->total_tagihan_kotor, 0, ',', '.') }}</td>
-                        </tr>
-                        <tr>
-                            <td>Potongan Retur Fisik</td>
-                            <td class="text-right font-mono" style="color: #b91c1c;">-Rp {{ number_format($faktur->total_potongan_retur, 0, ',', '.') }}</td>
-                        </tr>
-                        <tr class="grand-total">
-                            <td>TOTAL TAGIHAN BERSIH</td>
-                            <td class="text-right font-mono">Rp {{ number_format($faktur->total_tagihan_bersih, 0, ',', '.') }}</td>
-                        </tr>
-                        @if((float)$faktur->total_terbayar > 0)
-                        <tr>
-                            <td style="color: #0369a1; padding-top: 4px;">Total Kas Disetor / Dibayar</td>
-                            <td class="text-right font-mono font-bold" style="color: #0369a1; padding-top: 4px;">Rp {{ number_format($faktur->total_terbayar, 0, ',', '.') }}</td>
-                        </tr>
-                        <tr>
-                            <td style="font-weight: 700;">Sisa Tagihan / Piutang</td>
-                            <td class="text-right font-mono font-bold" style="color: #b91c1c;">Rp {{ number_format($faktur->sisa_piutang, 0, ',', '.') }}</td>
-                        </tr>
-                        @endif
-                    </table>
-                </div>
-            </div>
+        <!-- Terbilang -->
+        <div class="terbilang-line">
+            <strong>Terbilang:</strong> <em>"{{ trim(terbilangFaktur($faktur->total_tagihan_bersih)) ?: 'Nol' }} Rupiah"</em>
         </div>
 
-        <div style="font-size: 10px; color: #64748b; line-height: 1.4; margin-bottom: 20px;">
-            <strong>Catatan Pembayaran & Verifikasi:</strong><br>
-            1. Pembayaran tagihan dapat disetor tunai di Kasir Redaksi Kabar Priangan atau via transfer Rekening <strong>Bank BJB Cabang Tasikmalaya No. Rek: 001.002.34567.89</strong> a.n. <strong>PT Berkah Pikiran Rakyat</strong>.<br>
-            2. Harap cantumkan Nomor Faktur <strong>{{ $faktur->no_faktur }}</strong> pada berita transfer untuk rekonsiliasi kas otomatis.<br>
-            3. Pengaduan atau koreksi oplah selambat-lambatnya 7 (tujuh) hari kalender sejak faktur diterbitkan.
+        <!-- Catatan Pembayaran -->
+        <div style="font-size: 8.8pt; line-height: 1.38; margin-bottom: 10px;">
+            <strong>Catatan Pembayaran &amp; Verifikasi:</strong><br>
+            1. Pembayaran dapat disetor tunai melalui Kasir Kabar Priangan / Petugas Inkaso resmi, atau transfer ke Rekening <strong>PT. Berkah Pikiran Rakyat</strong> dengan mencantumkan Nomor Faktur <strong>{{ $faktur->no_faktur }}</strong>.<br>
+            2. Pengaduan atau koreksi oplah selambat-lambatnya 7 (tujuh) hari kalender sejak faktur diterbitkan.
         </div>
 
-        <!-- 5. TANDA TANGAN 3 PIHAK OTORISASI -->
-        <div class="signatures">
-            <div class="sig-block">
-                <div class="sig-title">Diterima & Disetujui Oleh,</div>
-                <div class="sig-name">{{ $faktur->nama_agen }}</div>
-                <div class="sig-sub">Agen / Pelanggan Koran</div>
-            </div>
+        <!-- Blok Tanda Tangan -->
+        <table class="sig-table">
+            <tr>
+                <td>
+                    <div>Diterima Oleh,</div>
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">{{ \Illuminate\Support\Str::limit($faktur->nama_agen, 22) }}</div>
+                    <div style="font-size: 8.5pt;">Agen Sirkulasi</div>
+                </td>
+                <td>
+                    <div>Divisi Sirkulasi,</div>
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">Kabag Sirkulasi</div>
+                    <div style="font-size: 8.5pt;">Verifikasi Oplah Kirim</div>
+                </td>
+                <td>
+                    <div>Divisi Akuntansi,</div>
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">Kabag Akuntansi</div>
+                    <div style="font-size: 8.5pt;">Otorisasi Tagihan</div>
+                </td>
+                <td>
+                    <div>Mengetahui,</div>
+                    <div class="sig-space"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">Manager Keuangan</div>
+                    <div style="font-size: 8.5pt;">Finance &amp; Accounting</div>
+                </td>
+            </tr>
+        </table>
 
-            <div class="sig-block">
-                <div class="sig-title">Divisi Sirkulasi & Ekspedisi,</div>
-                <div class="sig-name">Koordinator Armada Sirkulasi</div>
-                <div class="sig-sub">Verifikasi Oplah Kirim Harian</div>
-            </div>
-
-            <div class="sig-block">
-                <div class="sig-title">Divisi Akuntansi & Keuangan,</div>
-                <div class="sig-name">Asman / Kasie Akuntansi</div>
-                <div class="sig-sub">Otorisasi & Pengesahan Faktur</div>
-            </div>
-        </div>
-
-        <!-- 6. LEMBAR LAMPIRAN: RINCIAN PENGIRIMAN HARIAN SEBULAN PENUH (STATEMENT OF DELIVERY) -->
+        <!-- Lampiran Rincian Pengiriman Harian -->
         <div class="page-break">
-            <div class="lampiran-header">
-                <div>
-                    <h3 style="font-size: 13px; font-weight: 800; color: #0A72AC; text-transform: uppercase;">
-                        Lampiran Faktur: Statement of Daily Deliveries
-                    </h3>
-                    <p style="font-size: 10px; color: #64748b;">
-                        Rincian pengiriman koran harian subuh &bull; Periode: {{ \Carbon\Carbon::parse($faktur->periode_bulan . '-01')->translatedFormat('F Y') }} &bull; Ref Faktur: {{ $faktur->no_faktur }}
-                    </p>
-                </div>
-                <div style="text-align: right;">
-                    <span class="font-mono" style="font-size: 11px; font-weight: 700; color: #334155;">{{ $faktur->nama_agen }} ({{ $faktur->kode_agen }})</span>
+            <div style="border-bottom: 1.5px solid #000000; padding-bottom: 4px; margin-bottom: 8px;">
+                <div style="font-size: 11pt; font-weight: bold; text-transform: uppercase;">LAMPIRAN: RINCIAN PENGIRIMAN HARIAN</div>
+                <div style="font-size: 9pt;">
+                    No. Faktur: <strong>{{ $faktur->no_faktur }}</strong> &bull; Agen: <strong>{{ $faktur->nama_agen }} ({{ $faktur->kode_agen }})</strong> &bull; Periode: <strong>{{ $periodeNama }}</strong>
                 </div>
             </div>
 
-            <table class="table-lampiran">
+            <table class="daily-table">
                 <thead>
                     <tr>
-                        <th style="width: 30px;">Tgl</th>
-                        <th style="width: 80px;">Hari</th>
-                        <th style="width: 140px;">No. Dokumen Logistik</th>
-                        <th style="width: 90px;">Oplah Kirim</th>
+                        <th style="width: 32px; text-align: center;">Tgl</th>
+                        <th style="width: 85px;">Hari</th>
+                        <th style="width: 135px;">No. Dokumen</th>
+                        <th style="width: 80px; text-align: right;">Oplah Kirim</th>
                         <th>Keterangan Distribusi</th>
-                        <th style="width: 110px;">Status Ekspedisi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -626,34 +427,26 @@
                             $dateStr = sprintf('%s-%02d', $faktur->periode_bulan, $d);
                             $carbonDate = \Carbon\Carbon::parse($dateStr);
                             $row = $rincian[$d - 1] ?? null;
-                            $oplahHarian = $row['oplah'] ?? ($faktur->total_oplah_kirim > 0 ? (int)round($faktur->total_oplah_kirim / $daysInMonth) : 0);
+                            $oplahHarian = $row['oplah'] ?? ($faktur->total_oplah_kirim > 0 ? (int) round($faktur->total_oplah_kirim / $daysInMonth) : 0);
                             $noSJ = $row['no_sj'] ?? sprintf('SJ-%s-%02d', $carbonDate->format('Ymd'), $faktur->agen_id % 99 + 1);
                         @endphp
-                        <tr style="{{ $carbonDate->isSunday() ? 'background: #fffbeb;' : '' }}">
-                            <td class="text-center font-bold font-mono">{{ sprintf('%02d', $d) }}</td>
-                            <td class="text-center">{{ $carbonDate->translatedFormat('l') }}</td>
-                            <td class="text-center font-mono">{{ $noSJ }}</td>
-                            <td class="text-center font-mono font-bold">{{ number_format($oplahHarian, 0, ',', '.') }} eks</td>
-                            <td>Distribusi Edisi Koran {{ $carbonDate->format('d/m/Y') }} - Armada Rute {{ $faktur->agen->rute_kode ?? 'R-01' }}</td>
-                            <td class="text-center" style="color: #0369a1; font-weight: 600;">&#10003; Terkirim Fisik</td>
+                        <tr>
+                            <td style="text-align: center;">{{ sprintf('%02d', $d) }}</td>
+                            <td>{{ $carbonDate->locale('id')->translatedFormat('l') }}</td>
+                            <td>{{ $noSJ }}</td>
+                            <td style="text-align: right;">{{ number_format($oplahHarian, 0, ',', '.') }} eks</td>
+                            <td>Distribusi Edisi {{ $carbonDate->format('d/m/Y') }} - Rute {{ $faktur->agen->rute_kode ?? 'R-01' }}</td>
                         </tr>
                     @endfor
-                </tbody>
-                <tfoot>
-                    <tr style="background: #f1f5f9; font-weight: 700;">
-                        <td colspan="3" class="text-right" style="padding: 6px 10px; text-transform: uppercase;">
-                            Total Akumulasi Distribusi Harian:
-                        </td>
-                        <td class="text-center font-mono font-bold" style="color: #0A72AC; font-size: 10px;">
-                            {{ number_format($faktur->total_oplah_kirim, 0, ',', '.') }} eks
-                        </td>
-                        <td colspan="2" style="font-size: 9px; color: #64748b; font-style: italic;">
-                            * Total akumulasi sinkron dengan Gross Delivery pada muka faktur utama.
-                        </td>
+                    <tr>
+                        <td colspan="3" style="font-weight: bold; text-align: right;">TOTAL AKUMULASI DISTRIBUSI HARIAN</td>
+                        <td style="text-align: right; font-weight: bold;">{{ number_format($faktur->total_oplah_kirim, 0, ',', '.') }} eks</td>
+                        <td style="font-size: 8pt;">Sinkron dengan total tagihan kotor pada halaman utama faktur.</td>
                     </tr>
-                </tfoot>
+                </tbody>
             </table>
         </div>
+
     </div>
 
 </body>

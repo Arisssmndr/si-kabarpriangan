@@ -28,18 +28,6 @@ class FakturSyncService
     {
         $userId = Auth::id() ?? 1;
 
-        // Jika transaksi anak merupakan bagian dari PaketIklan (nomor faktur anak berbeda dari faktur induk paket),
-        // arahkan sinkronisasi ke Induk PaketIklan agar Keuangan menagih 1 Faktur Paket terpadu.
-        if (in_array($mediaType, ['koran', 'online', 'tv', 'priangan'], true) && !empty($transaksi->paket_id)) {
-            $parentPaket = PaketIklan::find($transaksi->paket_id);
-            $childFakturNo = $mediaType === 'koran'
-                ? ($transaksi->nofakturkoran ?? null)
-                : ($mediaType === 'online' ? ($transaksi->nofakturonline ?? null) : ($transaksi->nofakturpriangan ?? null));
-            if ($parentPaket && !empty($parentPaket->nofaktur_paket) && $parentPaket->nofaktur_paket !== $childFakturNo) {
-                return static::syncFromTransaksi($parentPaket, 'paket', $markPulled);
-            }
-        }
-
         $defaultDueDays = max(1, (int) SistemConfig::get('iklan_jatuh_tempo_hari', 14));
         $brutto = 0.0;
         $diskonPersen = 0.0;

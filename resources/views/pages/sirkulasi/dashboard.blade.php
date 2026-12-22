@@ -229,10 +229,10 @@
                 </span>
             </div>
 
-            <!-- 4. Tutup Data & Faktur Kasir -->
+            <!-- 4. Tutup Buku Harian -->
             <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Closing &amp; Faktur</span>
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Tutup Buku Harian</span>
                     <a href="{{ route('sirkulasi.jatah.tutup') }}" class="text-xs font-semibold text-kp-blue-700 hover:underline">
                         Lihat &rarr;
                     </a>
@@ -430,7 +430,7 @@
                         <h2 class="text-sm font-bold text-slate-900">Performa Wilayah Pemasaran</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Serapan oplah distribusi periode {{ strtolower($rangeTitle) }}</p>
                     </div>
-                    <a href="{{ route('sirkulasi.cetak.pemasaran', ['tab' => 'rekap-wilayah']) }}" class="text-xs font-semibold text-kp-blue-700 hover:underline shrink-0">
+                    <a href="{{ route('sirkulasi.cetak.pemasaran', ['tab' => 'rekap-harian']) }}" class="text-xs font-semibold text-kp-blue-700 hover:underline shrink-0">
                         Rekap Wilayah &rarr;
                     </a>
                 </div>
@@ -531,12 +531,12 @@
 
         </div>
 
-        <!-- Baris 6: Tabel Ringkas Faktur & Distribusi Agen (Standar Tabel Divisi Iklan 60-30-10) -->
+        <!-- Baris 6: Tabel Ringkas Akumulasi Distribusi per Kode Agen -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
             <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-white">
                 <div>
-                    <h2 class="text-sm font-bold text-slate-900">Rekap Distribusi &amp; Penjualan Agen</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Ringkasan pengiriman dan penjualan koran agen periode {{ strtolower($rangeTitle) }}</p>
+                    <h2 class="text-sm font-bold text-slate-900">Akumulasi Distribusi per Kode Agen</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi pengiriman koran akumulatif periode {{ strtolower($rangeTitle) }} (tanpa faktur harian)</p>
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono">
@@ -552,25 +552,21 @@
                 <table class="w-full text-left text-sm border-collapse">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3.5">No. Referensi</th>
                             <th class="py-3 px-3.5">Kode Agen</th>
                             <th class="py-3 px-3.5">Nama Agen</th>
                             <th class="py-3 px-3.5">Wilayah</th>
+                            <th class="py-3 px-3.5 text-right">Langganan</th>
+                            <th class="py-3 px-3.5 text-right">Konsinyasi</th>
+                            <th class="py-3 px-3.5 text-right">Perkenalan</th>
+                            <th class="py-3 px-3.5 text-right">Gratis</th>
                             <th class="py-3 px-3.5 text-right">Total Kirim</th>
-                            <th class="py-3 px-3.5 text-right">Koran Terjual</th>
-                            <th class="py-3 px-3.5 text-right w-36">Total Tagihan</th>
-                            <th class="py-3 px-3.5 text-right w-32">Sisa Tagihan</th>
-                            <th class="py-3 px-3.5 text-center">Status</th>
                             <th class="py-3 px-3.5 text-center w-10"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
                         @forelse($recentFaktur as $item)
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700 text-sm">
-                                    {{ $item->no_faktur }}
-                                </td>
-                                <td class="py-3.5 px-3.5 font-mono text-slate-700 font-medium">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
                                     {{ $item->kode_agen }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-semibold text-slate-900">
@@ -580,39 +576,19 @@
                                     {{ $item->wilayah_nama }}
                                 </td>
                                 <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
-                                    {{ number_format($item->kirim, 0, ',', '.') }}
+                                    {{ number_format($item->langganan, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
-                                    {{ number_format($item->nett, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-kp-blue-700 tabular-nums">
+                                    {{ number_format($item->konsinyasi, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto font-mono text-sm">
-                                        <span class="text-slate-400 font-normal select-none">Rp</span>
-                                        <span class="font-semibold text-slate-900 tabular-nums">{{ number_format($item->tagihan, 0, ',', '.') }}</span>
-                                    </div>
+                                <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
+                                    {{ number_format($item->pengenalan, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    @if($item->saldo_piutang > 0)
-                                        <div class="flex justify-between items-center gap-2 max-w-[125px] ml-auto font-mono text-sm">
-                                            <span class="text-slate-400 font-normal select-none">Rp</span>
-                                            <span class="font-normal text-slate-700 tabular-nums">{{ number_format($item->saldo_piutang, 0, ',', '.') }}</span>
-                                        </div>
-                                    @else
-                                        <div class="text-right font-mono text-sm text-slate-400 font-normal">
-                                            Rp 0
-                                        </div>
-                                    @endif
+                                <td class="py-3.5 px-3.5 text-right font-mono text-slate-700 tabular-nums">
+                                    {{ number_format($item->gratis, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-center">
-                                    @if($item->status === 'Lunas')
-                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                            Lunas
-                                        </span>
-                                    @else
-                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                                            Piutang
-                                        </span>
-                                    @endif
+                                <td class="py-3.5 px-3.5 text-right font-mono font-bold text-slate-900 tabular-nums">
+                                    {{ number_format($item->kirim, 0, ',', '.') }} eks
                                 </td>
                                 <td class="py-3.5 px-3.5 text-center"
                                     x-data="{ open: false }"
@@ -664,7 +640,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="py-10 text-center text-sm text-slate-500">
+                                <td colspan="9" class="py-10 text-center text-sm text-slate-500">
                                     Belum ada data agen distribusi tercatat.
                                 </td>
                             </tr>

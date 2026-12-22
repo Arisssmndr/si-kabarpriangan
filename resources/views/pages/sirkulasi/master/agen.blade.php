@@ -103,9 +103,6 @@
                             <!-- Nama Agen (Kolom Terpisah) -->
                             <td class="px-4 py-3 font-bold text-slate-900 text-xs">
                                 {{ $agen->nama_agen }}
-                                @if($agen->kategori === '11-9')
-                                    <div class="text-[10px] text-slate-500 font-normal mt-0.5">Induk: {{ $agen->induk_agen }}</div>
-                                @endif
                             </td>
 
                             <!-- Telepon (Kolom Terpisah) -->
@@ -136,7 +133,7 @@
 
                             <!-- Jatah Default -->
                             <td class="px-3.5 py-3 text-right font-mono font-bold text-slate-900 text-xs whitespace-nowrap">
-                                {{ number_format($agen->jatah_default, 0, ',', '.') }} eks
+                                -
                             </td>
 
                             <!-- Saldo Piutang -->

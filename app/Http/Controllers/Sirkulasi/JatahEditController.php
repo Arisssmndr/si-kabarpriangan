@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sirkulasi;
 
 use App\Http\Controllers\Controller;
 use App\Models\MemoUnlock;
+use App\Models\SirkulasiJatahHarian;
 use App\Models\SistemConfig;
 use App\Services\SirkulasiDataService;
 use Carbon\Carbon;
@@ -29,50 +30,59 @@ class JatahEditController extends Controller
         $isFutureDate = $carbonTarget->gt($today);
         $prevTanggal = $carbonTarget->copy()->subDay()->toDateString();
 
-        $daftarAgen = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif');
+        $daftarAgenAll = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif');
+        $savedJatahMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
+        $availableAgenToAdd = $daftarAgenAll
+            ->filter(fn ($a) => !isset($savedJatahMap[$a->id]))
+            ->sortBy('nama_agen')
+            ->values();
+
+        $daftarAgen = $daftarAgenAll;
+        if (!empty($savedJatahMap)) {
+            $daftarAgen = $daftarAgen->filter(fn ($a) => isset($savedJatahMap[$a->id]));
+        }
         if ($jurusanPilihan !== 'all') {
             $daftarAgen = $daftarAgen->where('jurusan_kode', $jurusanPilihan);
         }
 
-        $savedJatahMap = SirkulasiDataService::getJatahHarianMap($targetTanggal);
         $jatahMeta = Cache::get('jatah_meta_' . $targetTanggal);
 
         $cfg = $this->sirkulasi->getConfig();
-        $hargaEceran = $cfg['harga_eceran'];
-        $pctL = $cfg['pct_langganan'];
-        $pctK = $cfg['pct_konsinyasi'];
-        $pctG = $cfg['pct_gratis'];
+        $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
+        $hargaLangganan = (int) ($cfg['harga_langganan'] ?? 3000);
 
         $matrixJatah = collect([]);
-        if (!$isFutureDate || !empty($savedJatahMap)) {
-            $matrixJatah = $daftarAgen->map(function ($agen) use ($savedJatahMap, $isFutureDate, $hargaEceran, $pctL, $pctK, $pctG) {
+        if (!empty($savedJatahMap)) {
+            $matrixJatah = $daftarAgen->map(function ($agen) use ($savedJatahMap, $hargaEceran, $hargaLangganan) {
                 $custom = $savedJatahMap[$agen->id] ?? null;
-                if ($isFutureDate && !$custom) {
+                if (!$custom) {
                     return null;
                 }
 
-                $langganan = isset($custom['langganan']) ? (int) $custom['langganan'] : (int) ($agen->jatah_default * $pctL);
-                $konsinyasi = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : (int) ($agen->jatah_default * $pctK);
-                $gratis = isset($custom['gratis']) ? (int) $custom['gratis'] : (int) ($agen->jatah_default * $pctG);
+                $langganan = isset($custom['langganan']) ? (int) $custom['langganan'] : 0;
+                $konsinyasi = isset($custom['konsinyasi']) ? (int) $custom['konsinyasi'] : 0;
+                $gratis = isset($custom['gratis']) ? (int) $custom['gratis'] : 0;
                 $pengenalan = isset($custom['pengenalan']) ? (int) $custom['pengenalan'] : 0;
-                $insidentil = isset($custom['insidentil']) ? (int) $custom['insidentil'] : 0;
-                $totalJatah = $langganan + $konsinyasi + $gratis + $pengenalan + $insidentil;
+                $totalJatah = $langganan + $konsinyasi + $gratis + $pengenalan;
+                $tarifEceranAgen = $hargaEceran;
+                $estimasiOmset = ($langganan * $hargaLangganan) + ($konsinyasi * $tarifEceranAgen);
 
                 return (object)[
-                    'agen_id'        => $agen->id,
-                    'kode_agen'      => $agen->kode_agen,
-                    'nama_agen'      => $agen->nama_agen,
-                    'alamat'         => $agen->alamat,
-                    'kategori'       => $agen->kategori,
-                    'jurusan_kode'   => $agen->jurusan_kode,
-                    'jurusan_nama'   => $agen->jurusan_nama,
-                    'langganan'      => $langganan,
-                    'konsinyasi'     => $konsinyasi,
-                    'gratis'         => $gratis,
-                    'pengenalan'     => $pengenalan,
-                    'insidentil'     => $insidentil,
-                    'total_jatah'    => $totalJatah,
-                    'estimasi_omset' => $konsinyasi * $hargaEceran,
+                    'agen_id'         => $agen->id,
+                    'kode_agen'       => $agen->kode_agen,
+                    'nama_agen'       => $agen->nama_agen,
+                    'alamat'          => $agen->alamat,
+                    'kategori'        => $agen->kategori,
+                    'jurusan_kode'    => $agen->jurusan_kode,
+                    'jurusan_nama'    => $agen->jurusan_nama,
+                    'langganan'       => $langganan,
+                    'konsinyasi'      => $konsinyasi,
+                    'gratis'          => $gratis,
+                    'pengenalan'      => $pengenalan,
+                    'total_jatah'     => $totalJatah,
+                    'tarif_langganan' => $hargaLangganan,
+                    'tarif_eceran'    => $tarifEceranAgen,
+                    'estimasi_omset'  => $estimasiOmset,
                 ];
             })->filter()->values();
         }
@@ -83,7 +93,6 @@ class JatahEditController extends Controller
         $totalKonsinyasi = $matrixJatah->sum('konsinyasi');
         $totalGratis = $matrixJatah->sum('gratis');
         $totalPengenalan = $matrixJatah->sum('pengenalan');
-        $totalInsidentil = $matrixJatah->sum('insidentil');
         $grandTotalJatah = $matrixJatah->sum('total_jatah');
         $grandTotalOmset = $matrixJatah->sum('estimasi_omset');
 
@@ -108,6 +117,7 @@ class JatahEditController extends Controller
             'prevTanggal',
             'isFutureDate',
             'hasJatahData',
+            'availableAgenToAdd',
             'jatahMeta',
             'jurusanPilihan',
             'jurusanList',
@@ -115,7 +125,6 @@ class JatahEditController extends Controller
             'totalKonsinyasi',
             'totalGratis',
             'totalPengenalan',
-            'totalInsidentil',
             'grandTotalJatah',
             'grandTotalOmset',
             'today',
@@ -150,7 +159,6 @@ class JatahEditController extends Controller
                     'konsinyasi' => max(0, (int) ($row['konsinyasi'] ?? 0)),
                     'gratis'     => max(0, (int) ($row['gratis'] ?? 0)),
                     'pengenalan' => max(0, (int) ($row['pengenalan'] ?? 0)),
-                    'insidentil' => max(0, (int) ($row['insidentil'] ?? 0)),
                 ];
             }
             SirkulasiDataService::saveJatahHarianMap($targetTanggal, $existing, auth()->id());
@@ -158,5 +166,76 @@ class JatahEditController extends Controller
 
         return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])
             ->with('success', "Data jatah tanggal {$targetTanggal} berhasil disimpan.");
+    }
+
+    /**
+     * Tambahkan satu agen ke daftar pengiriman tanggal tertentu (tanpa mengubah master agen).
+     */
+    public function addAgen(Request $request)
+    {
+        $targetTanggal = $request->input('tanggal_target', Carbon::tomorrow()->toDateString());
+        $lockReason = $this->sirkulasi->getLockReasonTanggalJatah($targetTanggal);
+
+        if ($lockReason !== null) {
+            return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])
+                ->with('error', "Penambahan ditolak: {$lockReason}");
+        }
+
+        $request->validate([
+            'agen_id'    => 'required|exists:agens,id',
+            'langganan'  => 'nullable|integer|min:0',
+            'konsinyasi' => 'nullable|integer|min:0',
+            'gratis'     => 'nullable|integer|min:0',
+            'pengenalan' => 'nullable|integer|min:0',
+        ]);
+
+        $agenId = (int) $request->agen_id;
+        $existing = SirkulasiDataService::getJatahHarianMap($targetTanggal);
+        $existing[$agenId] = [
+            'langganan'  => max(0, (int) $request->input('langganan', 0)),
+            'konsinyasi' => max(0, (int) $request->input('konsinyasi', 0)),
+            'gratis'     => max(0, (int) $request->input('gratis', 0)),
+            'pengenalan' => max(0, (int) $request->input('pengenalan', 0)),
+        ];
+        SirkulasiDataService::saveJatahHarianMap($targetTanggal, $existing, auth()->id());
+
+        return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])
+            ->with('success', "Agen berhasil ditambahkan ke jadwal pengiriman tanggal {$targetTanggal}.");
+    }
+
+    /**
+     * Hapus agen dari daftar pengiriman tanggal tertentu saja (tidak menghapus master agen / saldo piutang).
+     */
+    public function removeAgen(Request $request)
+    {
+        $targetTanggal = $request->input('tanggal_target', Carbon::tomorrow()->toDateString());
+        $lockReason = $this->sirkulasi->getLockReasonTanggalJatah($targetTanggal);
+
+        if ($lockReason !== null) {
+            return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])
+                ->with('error', "Penghapusan ditolak: {$lockReason}");
+        }
+
+        $request->validate([
+            'agen_id' => 'required|integer',
+        ]);
+
+        $agenId = (int) $request->agen_id;
+        $cleanDate = Carbon::parse($targetTanggal)->toDateString();
+
+        if (Schema::hasTable('sirkulasi_jatah_harians')) {
+            SirkulasiJatahHarian::whereDate('tanggal', $cleanDate)
+                ->where('agen_id', $agenId)
+                ->delete();
+        }
+
+        $map = Cache::get('jatah_harian_' . $cleanDate, []);
+        if (is_array($map) && isset($map[$agenId])) {
+            unset($map[$agenId]);
+            Cache::put('jatah_harian_' . $cleanDate, $map, now()->addDays(30));
+        }
+
+        return redirect()->route('sirkulasi.jatah.edit', ['tanggal' => $targetTanggal])
+            ->with('success', "Agen dihapus dari jadwal pengiriman tanggal {$cleanDate} (tidak tercetak di nota).");
     }
 }

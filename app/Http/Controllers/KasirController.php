@@ -483,10 +483,14 @@ class KasirController extends Controller
         $childFakturNos = [];
         $kodePiutangIklan = app(\App\Services\AccountingService::class)->getMappedAccount('piutang_iklan')['kode'];
 
-        // Preload Faktur master kategori iklan & KasMasuk iklan untuk sinkronisasi status penarikan Akuntansi
-        $fakturMasterAll = Faktur::with(['customer', 'pembayaran.penerima'])
-            ->where('kategori', 'iklan')
-            ->get();
+        // Preload Faktur master kategori iklan yang sudah resmi diposting ke Jurnal Umum (JP_I)
+        $fakturMasterAll = \App\Models\JurnalUmum::applyPostedGlFilter(
+            Faktur::with(['customer', 'pembayaran.penerima'])
+                ->where('kategori', 'iklan')
+                ->where('is_pulled_akuntansi', true),
+            'faktur.no_faktur',
+            'JP_I'
+        )->get();
         $fakturMasterMap = $fakturMasterAll->keyBy(fn ($f) => strtoupper(trim((string) $f->no_faktur)));
 
         $kasMasukIklanAll = KasMasuk::with('kasir')
@@ -539,11 +543,15 @@ class KasirController extends Controller
             return $rows;
         };
 
-        // 1. Koran Cetak (Mandiri — kecualikan anak paket dan order batal)
+        // 1. Koran Cetak (hanya yang sudah resmi diposting ke Jurnal Umum JP_I)
         if (in_array($saluranMedia, ['semua', 'all', 'koran'])) {
-            $koranQ = TransaksiKoran::with('pelanggan')
-                ->whereNull('paket_id')
-                ->where('status_order', '!=', 'Batal');
+            $koranQ = \App\Models\JurnalUmum::applyPostedGlFilter(
+                TransaksiKoran::with('pelanggan')
+                    ->where('status_order', '!=', 'Batal')
+                    ->where('is_pulled_akuntansi', true),
+                'transaksikoran.nofakturkoran',
+                'JP_I'
+            );
 
             // Filter Status Piutang
             if ($statusPiutang === 'belum_lunas') {
@@ -639,11 +647,15 @@ class KasirController extends Controller
             }
         }
 
-        // 2. Media Online (Mandiri — kecualikan anak paket dan order batal)
+        // 2. Media Online (hanya yang sudah resmi diposting ke Jurnal Umum JP_I)
         if (in_array($saluranMedia, ['semua', 'all', 'online'])) {
-            $onlineQ = TransaksiOnline::query()
-                ->whereNull('paket_id')
-                ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'));
+            $onlineQ = \App\Models\JurnalUmum::applyPostedGlFilter(
+                TransaksiOnline::query()
+                    ->where('is_pulled_akuntansi', true)
+                    ->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal')),
+                'transaksionline.nofakturonline',
+                'JP_I'
+            );
 
             // Filter Status Piutang
             if ($statusPiutang === 'belum_lunas') {
@@ -735,11 +747,15 @@ class KasirController extends Controller
             }
         }
 
-        // 3. Priangan TV (Mandiri — kecualikan anak paket dan order batal)
+        // 3. Priangan TV (hanya yang sudah resmi diposting ke Jurnal Umum JP_I)
         if (in_array($saluranMedia, ['semua', 'all', 'tv'])) {
-            $tvQ = TransaksiPriangan::query()
-                ->whereNull('paket_id')
-                ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'));
+            $tvQ = \App\Models\JurnalUmum::applyPostedGlFilter(
+                TransaksiPriangan::query()
+                    ->where('is_pulled_akuntansi', true)
+                    ->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal')),
+                'transaksipriangan.nofakturpriangan',
+                'JP_I'
+            );
 
             // Filter Status Piutang
             if ($statusPiutang === 'belum_lunas') {
@@ -833,6 +849,7 @@ class KasirController extends Controller
         // 4. Paket Iklan Multi-Kanal (1 Faktur Paket menampung Koran + Online + TV)
         if (in_array($saluranMedia, ['semua', 'all', 'paket']) && \Illuminate\Support\Facades\Schema::hasTable('paket_iklan')) {
             $paketQ = \App\Models\PaketIklan::with(['pelanggan', 'transaksiCetak', 'transaksiOnline', 'transaksiTv'])
+                ->where('is_pulled_akuntansi', true)
                 ->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'));
 
             if ($statusPiutang === 'belum_lunas') {
@@ -998,7 +1015,7 @@ class KasirController extends Controller
 
         // Daftar pilihan faktur belum lunas untuk tombol "+ Input Kas Masuk" di header
         $unpaidIklanOptions = new Collection();
-        foreach (TransaksiKoran::whereNull('paket_id')->where('status_order', '!=', 'Batal')->where('piutang_transaksikoran', '>', 0)->get() as $k) {
+        foreach (\App\Models\JurnalUmum::applyPostedGlFilter(TransaksiKoran::where('status_order', '!=', 'Batal')->where('is_pulled_akuntansi', true)->where('piutang_transaksikoran', '>', 0), 'transaksikoran.nofakturkoran', 'JP_I')->get() as $k) {
             $unpaidIklanOptions->put(strtoupper(trim((string) $k->nofakturkoran)), [
                 'key' => 'koran_' . $k->id, 'type' => 'koran', 'id' => $k->id, 'no_faktur' => $k->nofakturkoran,
                 'customer' => $k->nama_pemasangkoran,
@@ -1006,7 +1023,7 @@ class KasirController extends Controller
                 'total_tagihan' => (int) $k->totaltagihan_transaksikoran, 'sisa_piutang' => (int) $k->piutang_transaksikoran,
             ]);
         }
-        foreach (TransaksiOnline::whereNull('paket_id')->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->where('piutang_transaksionline', '>', 0)->get() as $o) {
+        foreach (\App\Models\JurnalUmum::applyPostedGlFilter(TransaksiOnline::where('is_pulled_akuntansi', true)->where(fn ($q) => $q->whereNull('status_produksi')->orWhere('status_produksi', '!=', 'batal'))->where('piutang_transaksionline', '>', 0), 'transaksionline.nofakturonline', 'JP_I')->get() as $o) {
             $unpaidIklanOptions->put(strtoupper(trim((string) $o->nofakturonline)), [
                 'key' => 'online_' . $o->id, 'type' => 'online', 'id' => $o->id, 'no_faktur' => $o->nofakturonline,
                 'customer' => $o->nama_pemasangonline,
@@ -1014,7 +1031,7 @@ class KasirController extends Controller
                 'total_tagihan' => (int) $o->totaltagihan_transaksionline, 'sisa_piutang' => (int) $o->piutang_transaksionline,
             ]);
         }
-        foreach (TransaksiPriangan::whereNull('paket_id')->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->where('piutang_transaksipriangan', '>', 0)->get() as $t) {
+        foreach (\App\Models\JurnalUmum::applyPostedGlFilter(TransaksiPriangan::where('is_pulled_akuntansi', true)->where(fn ($q) => $q->whereNull('status_tayang')->orWhere('status_tayang', '!=', 'batal'))->where('piutang_transaksipriangan', '>', 0), 'transaksipriangan.nofakturpriangan', 'JP_I')->get() as $t) {
             $unpaidIklanOptions->put(strtoupper(trim((string) $t->nofakturpriangan)), [
                 'key' => 'tv_' . $t->id, 'type' => 'tv', 'id' => $t->id, 'no_faktur' => $t->nofakturpriangan,
                 'customer' => $t->nama_pemasangpriangan,
@@ -1023,7 +1040,7 @@ class KasirController extends Controller
             ]);
         }
         if (\Illuminate\Support\Facades\Schema::hasTable('paket_iklan')) {
-            foreach (\App\Models\PaketIklan::where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'))->where('piutang', '>', 0)->get() as $p) {
+            foreach (\App\Models\PaketIklan::where('is_pulled_akuntansi', true)->where(fn ($q) => $q->whereNull('status_order')->orWhere('status_order', '!=', 'Batal'))->where('piutang', '>', 0)->get() as $p) {
                 $unpaidIklanOptions->put(strtoupper(trim((string) $p->nofaktur_paket)), [
                     'key' => 'paket_' . $p->id, 'type' => 'paket', 'id' => $p->id, 'no_faktur' => $p->nofaktur_paket,
                     'customer' => $p->nama_pemasang,
@@ -1078,6 +1095,7 @@ class KasirController extends Controller
         }
 
         $pendingInkasoIklanCount = SetoranInkasoLapangan::where('status_approval', 'pending')
+            ->whereNotNull('scanned_at')
             ->whereHas('faktur', fn ($q) => $q->where('kategori', 'iklan'))
             ->count();
 
@@ -1580,10 +1598,12 @@ class KasirController extends Controller
         $month = (int) $carbonBulan->format('m');
         $periodeStr = sprintf('%04d-%02d', $year, $month);
 
-        // Batch-load faktur bulanan & riwayat kas masuk sirkulasi periode terpilih untuk mencegah N+1 query
-        $fakturBulananByAgen = SirkulasiFakturBulanan::where('periode_bulan', $periodeStr)
-            ->get()
-            ->keyBy('agen_id');
+        // Batch-load faktur bulanan yang sudah resmi diposting ke Jurnal Umum (JP_S)
+        $fakturBulananByAgen = \App\Models\JurnalUmum::applyPostedGlFilter(
+            SirkulasiFakturBulanan::where('periode_bulan', $periodeStr),
+            'sirkulasi_faktur_bulanans.no_faktur',
+            'JP_S'
+        )->get()->keyBy('agen_id');
 
         $agenIdByKode = Agen::select(['id', 'kode_agen'])
             ->get()
@@ -1723,6 +1743,7 @@ class KasirController extends Controller
         }
 
         $pendingInkasoSirkulasiCount = SetoranInkasoLapangan::where('status_approval', 'pending')
+            ->whereNotNull('scanned_at')
             ->whereHas('faktur', fn ($q) => $q->where('kategori', 'sirkulasi'))
             ->count();
 
@@ -6564,12 +6585,14 @@ class KasirController extends Controller
     public function badgeCountsInkaso()
     {
         $iklanPending = SetoranInkasoLapangan::where('status_approval', 'pending')
+            ->whereNotNull('scanned_at')
             ->whereHas('faktur', fn ($q) => $q->where('kategori', 'iklan'))
             ->count();
         $iklanApproved = SetoranInkasoLapangan::where('status_approval', 'approved')
             ->whereHas('faktur', fn ($q) => $q->where('kategori', 'iklan'))
             ->count();
         $sirkulasiPending = SetoranInkasoLapangan::where('status_approval', 'pending')
+            ->whereNotNull('scanned_at')
             ->whereHas('faktur', fn ($q) => $q->where('kategori', 'sirkulasi'))
             ->count();
         $sirkulasiApproved = SetoranInkasoLapangan::where('status_approval', 'approved')
@@ -6607,7 +6630,8 @@ class KasirController extends Controller
             : 'semua';
 
         $pendingQuery = SetoranInkasoLapangan::with(['faktur.customer', 'petugas', 'penugasan', 'kasir'])
-            ->where('status_approval', 'pending');
+            ->where('status_approval', 'pending')
+            ->whereNotNull('scanned_at');
 
         if ($kategoriFilter !== 'semua') {
             $pendingQuery->whereHas('faktur', fn ($q) => $q->where('kategori', $kategoriFilter));
@@ -7063,7 +7087,7 @@ class KasirController extends Controller
             'status_pembayaran'     => $estimasiSisaPiutang <= 0 ? 'lunas' : 'sebagian',
             'is_cicilan'            => ($estimasiSisaPiutang > 0),
             'no_kuitansi_sementara' => $setoran->no_bsk,
-            'keterangan'            => "Setoran Inkaso ({$setoran->no_bsk}) - {$setoran->keterangan_angsuran} [Kolektor: {$setoran->petugas->name}]",
+            'keterangan'            => "Setoran Inkaso ({$setoran->no_bsk}) - " . ($catatanKasir ?: ($setoran->keterangan_angsuran ?: '-')) . " [Kolektor: {$setoran->petugas->name}]",
             'kasir_id'              => $userId,
             'user_id'               => $userId,
             'is_closed'             => false,
@@ -7092,7 +7116,7 @@ class KasirController extends Controller
             'approved_at'          => Carbon::now(),
             'no_kuitansi_kasir'    => $noKuitansi,
             'kas_masuk_id'         => $kasMasuk->id,
-            'catatan_kasir'        => $catatanKasir ?: 'Fisik uang cocok dan telah diverifikasi oleh Kasir.',
+            'catatan_kasir'        => $catatanKasir ?: ($setoran->keterangan_angsuran ?: 'Diterima kasir.'),
         ]);
 
         if ($setoran->penugasan_id) {

@@ -45,7 +45,11 @@ class LaporanPemasaranController extends Controller
     protected function resolvePeriod(Request $request, string $tab): array
     {
         $now = Carbon::now();
-        $defaultMode = $tab === 'oplah-tahun' ? 'tahunan' : 'bulanan';
+        $defaultMode = match ($tab) {
+            'distribusi-harian', 'rekap-harian', 'rekap-terbit-bulan' => 'harian',
+            'oplah-tahun' => 'tahunan',
+            default => 'bulanan',
+        };
         $rawMode = (string) $request->input('mode_periode', '');
         $rawBulanInput = (string) $request->input('bulan', '');
         $rawTanggal = (string) $request->input('tanggal', '');
@@ -88,7 +92,7 @@ class LaporanPemasaranController extends Controller
             $bulan = (int) $cTgl->month;
             $tahun = (int) $cTgl->year;
             $periodeLabel = 'Harian: ' . $cTgl->translatedFormat('l, d F Y');
-            $periodeCetakHeader = strtoupper($cTgl->locale('id')->isoFormat('dddd')) . ' / ' . $cTgl->format('d-m-Y');
+            $periodeCetakHeader = strtoupper($cTgl->locale('id')->translatedFormat('l d-m-Y'));
         } elseif ($modePeriode === 'mingguan') {
             $anchorDate = $rawTanggal !== '' ? Carbon::parse($rawTanggal) : ($sampai !== '' ? Carbon::parse($sampai) : $now->copy());
             $endDate = $anchorDate->copy()->endOfDay();
@@ -160,30 +164,34 @@ class LaporanPemasaranController extends Controller
      */
     protected function resolveReportData(Request $request): array
     {
-        $tab = (string) $request->input('tab', 'agen-besar');
+        $tab = (string) $request->input('tab', 'distribusi-harian');
         if ($tab === 'bulan-wilayah') {
             $tab = 'rekap-bln-wilayah';
+        } elseif ($tab === 'rekap-wilayah') {
+            $tab = 'rekap-harian';
+        } elseif ($tab === 'penerimaan-koran') {
+            $tab = 'distribusi-harian';
         }
         $allowedTabs = [
+            'distribusi-harian',
+            'rekap-harian',
             'agen-besar',
             'sub-agen',
             'rekap-terbit-bulan',
-            'rekap-wilayah',
             'rekap-jurusan',
-            'penerimaan-koran',
             'oplah-tahun',
             'rekap-bln-wilayah',
         ];
         if (!in_array($tab, $allowedTabs, true)) {
-            $tab = 'agen-besar';
+            $tab = 'distribusi-harian';
         }
 
         $period = $this->resolvePeriod($request, $tab);
         $cfg = $this->sirkulasi->getConfig();
-        $hargaBesar = (int) ($cfg['harga_agen_besar'] ?? 2800);
+        $hargaBesar = (int) ($cfg['harga_eceran'] ?? 3000);
         $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
-        $pctL = (float) ($cfg['pct_langganan'] ?? 0.60);
-        $pctK = (float) ($cfg['pct_konsinyasi'] ?? 0.35);
+        $pctL = 0.0;
+        $pctK = 0.0;
 
         $wilayahFilter = (string) $request->input('wilayah', 'all');
         $jurusanFilter = (string) $request->input('jurusan', 'all');
@@ -263,13 +271,13 @@ class LaporanPemasaranController extends Controller
                 $k = (int) ($custom['konsinyasi'] ?? 0);
                 $g = (int) ($custom['gratis'] ?? 0);
                 $p = (int) ($custom['pengenalan'] ?? 0);
-                $i = (int) ($custom['insidentil'] ?? 0);
-                $tot = $l + $k + $g + $p + $i;
+                $i = 0;
+                $tot = $l + $k + $g + $p;
             } else {
-                $tot = (int) ($ag->jatah_default ?? 0);
-                $l = (int) round($tot * $pctL);
-                $k = (int) round($tot * $pctK);
-                $g = max(0, $tot - $l - $k);
+                $tot = 0;
+                $l = 0;
+                $k = 0;
+                $g = 0;
                 $p = 0;
                 $i = 0;
             }
@@ -294,8 +302,8 @@ class LaporanPemasaranController extends Controller
         $monthAgg = [];
         foreach ($dates as $dStr) {
             $cachedMap = $dailyCacheMaps['jatah_harian_' . $dStr] ?? [];
-            if (!is_array($cachedMap)) {
-                $cachedMap = [];
+            if (!is_array($cachedMap) || empty($cachedMap)) {
+                $cachedMap = SirkulasiDataService::getJatahHarianMap($dStr);
             }
             $dayHasSaved = !empty($cachedMap);
             $dL = 0; $dK = 0; $dG = 0; $dP = 0; $dI = 0; $dTot = 0; $dOmsetKotor = 0;
@@ -606,8 +614,8 @@ class LaporanPemasaranController extends Controller
                 ->groupBy(fn($km) => $km->tgl_transaksi ? Carbon::parse($km->tgl_transaksi)->format('Y-m') : '');
         }
 
-        $baselineKirimHarian = (int) $agenFiltered->sum('jatah_default');
-        $baselineOmsetHarian = (float) $agenFiltered->sum(fn($ag) => ((int) $ag->jatah_default) * ($ag->kategori === '11' ? $hargaBesar : $hargaEceran));
+        $baselineKirimHarian = 0;
+        $baselineOmsetHarian = 0.0;
 
         $rowsTahunan = [];
         foreach ($namaBulanList as $mNum => $mLabel) {
@@ -658,29 +666,107 @@ class LaporanPemasaranController extends Controller
 
         $sumberDataPenerimaan = $fakturBulananRows->isNotEmpty() ? 'Faktur Resmi' : 'Realisasi Berjalan';
 
+        // Data Laporan Harian Distribusi & Rekapitulasi Harian (sinkron dengan Mode Periode aktif)
+        $distribusiHarianGroups = [];
+        $rekapHarianRows = [];
+        $rekapHarianTotals = ['langg' => 0, 'kons' => 0, 'perk' => 0, 'gratis' => 0, 'jumlah' => 0];
+
+        foreach ($wilayahMaster as $idxWil => $wilObj) {
+            if ($wilayahFilter !== 'all' && $wilayahFilter !== $wilObj->kode) {
+                continue;
+            }
+            $agenWil = $agenFiltered->where('wilayah_kode', $wilObj->kode)->values();
+            $rowsWil = [];
+            $subLangg = 0; $subKons = 0; $subPerk = 0; $subGratis = 0; $subJumlah = 0;
+
+            foreach ($agenWil as $ag) {
+                $rowMap = $agentStats[$ag->id] ?? null;
+                if (!is_array($rowMap)) {
+                    continue;
+                }
+                $l = (int) ($rowMap['langganan'] ?? 0);
+                $k = (int) ($rowMap['konsinyasi'] ?? 0);
+                $p = (int) ($rowMap['pengenalan'] ?? 0);
+                $g = (int) ($rowMap['gratis'] ?? 0);
+                $jml = $l + $k + $p + $g;
+                if ($jml <= 0) {
+                    continue;
+                }
+
+                $rowsWil[] = (object)[
+                    'kode_agen' => $ag->kode_agen,
+                    'nama_agen' => $ag->nama_agen,
+                    'kota'      => strtoupper($ag->kota && $ag->kota !== '-' ? $ag->kota : $wilObj->nama),
+                    'langg'     => $l,
+                    'kons'      => $k,
+                    'perk'      => $p,
+                    'gratis'    => $g,
+                    'jumlah'    => $jml,
+                ];
+                $subLangg += $l;
+                $subKons += $k;
+                $subPerk += $p;
+                $subGratis += $g;
+                $subJumlah += $jml;
+            }
+
+            $distribusiHarianGroups[] = (object)[
+                'kode'     => $wilObj->kode,
+                'nama'     => strtoupper($wilObj->nama),
+                'rows'     => $rowsWil,
+                'subtotal' => (object)[
+                    'langg'  => $subLangg,
+                    'kons'   => $subKons,
+                    'perk'   => $subPerk,
+                    'gratis' => $subGratis,
+                    'jumlah' => $subJumlah,
+                ],
+            ];
+
+            $rekapHarianRows[] = (object)[
+                'no'      => $idxWil + 1,
+                'kode'    => $wilObj->kode,
+                'wilayah' => strtoupper($wilObj->nama),
+                'langg'   => $subLangg,
+                'kons'    => $subKons,
+                'perk'    => $subPerk,
+                'gratis'  => $subGratis,
+                'jumlah'  => $subJumlah,
+            ];
+
+            $rekapHarianTotals['langg'] += $subLangg;
+            $rekapHarianTotals['kons'] += $subKons;
+            $rekapHarianTotals['perk'] += $subPerk;
+            $rekapHarianTotals['gratis'] += $subGratis;
+            $rekapHarianTotals['jumlah'] += $subJumlah;
+        }
+
         return array_merge($period, [
-            'tab'                  => $tab,
-            'cfg'                  => $cfg,
-            'hargaBesar'           => $hargaBesar,
-            'hargaEceran'          => $hargaEceran,
-            'wilayahList'          => $wilayahMaster,
-            'jurusanList'          => $jurusanMaster,
-            'agenList'             => $agenFiltered,
-            'wilayahFilter'        => $wilayahFilter,
-            'jurusanFilter'        => $jurusanFilter,
-            'statusBayarFilter'    => $statusBayarFilter,
-            'searchQ'              => $searchQ,
-            'agenBesarRows'        => $agenBesarRows,
-            'subAgenRows'          => $subAgenRows,
-            'dailyRows'            => $dailyRows,
-            'wilayahRekapRows'     => $wilayahRekapRows,
-            'jurusanRekapRows'     => $jurusanRekapRows,
-            'penerimaanRows'       => $penerimaanRows,
-            'rowsTahunan'          => $rowsTahunan,
-            'tahunAudit'           => $tahunAudit,
-            'sumberDataPenerimaan' => $sumberDataPenerimaan,
-            'isDateTruncated'      => $isDateTruncated,
-            'totalDaysSelected'    => $totalDaysSelected,
+            'tab'                    => $tab,
+            'cfg'                    => $cfg,
+            'hargaBesar'             => $hargaBesar,
+            'hargaEceran'            => $hargaEceran,
+            'wilayahList'            => $wilayahMaster,
+            'jurusanList'            => $jurusanMaster,
+            'agenList'               => $agenFiltered,
+            'wilayahFilter'          => $wilayahFilter,
+            'jurusanFilter'          => $jurusanFilter,
+            'statusBayarFilter'      => $statusBayarFilter,
+            'searchQ'                => $searchQ,
+            'agenBesarRows'          => $agenBesarRows,
+            'subAgenRows'            => $subAgenRows,
+            'dailyRows'              => $dailyRows,
+            'wilayahRekapRows'       => $wilayahRekapRows,
+            'jurusanRekapRows'       => $jurusanRekapRows,
+            'penerimaanRows'         => $penerimaanRows,
+            'rowsTahunan'            => $rowsTahunan,
+            'distribusiHarianGroups' => $distribusiHarianGroups,
+            'rekapHarianRows'        => $rekapHarianRows,
+            'rekapHarianTotals'      => (object) $rekapHarianTotals,
+            'tahunAudit'             => $tahunAudit,
+            'sumberDataPenerimaan'   => $sumberDataPenerimaan,
+            'isDateTruncated'        => $isDateTruncated,
+            'totalDaysSelected'      => $totalDaysSelected,
         ]);
     }
 }

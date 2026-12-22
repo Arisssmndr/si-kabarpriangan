@@ -79,6 +79,13 @@
                                 <div class="text-slate-700"><span class="font-semibold text-slate-900">Alasan:</span> {{ $pm->alasan }}</div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                                <button type="button"
+                                        onclick="showMemoDetail('{{ addslashes($pm->nomor_memo) }}', '{{ addslashes($pmTarget) }}', '{{ addslashes($pm->alasan ?? '-') }}', 'MENUNGGU PERSETUJUAN', '{{ addslashes($pm->catatan_akuntansi ?? '') }}', '{{ addslashes($pm->diketahui_oleh ?? 'Staf Divisi Sirkulasi') }}')"
+                                        class="h-9 px-3 bg-white hover:bg-kp-blue-50 hover:text-kp-blue-700 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer">
+                                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    <span>Detail Memo</span>
+                                </button>
+
                                 <a href="{{ route('accounting.memo.cetak', $pm->id) }}" target="_blank"
                                    class="h-9 px-3 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition shadow-2xs">
                                     <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -91,20 +98,11 @@
                                     Tolak
                                 </button>
 
-                                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}"
-                                      onsubmit="return confirmSubmit(this, event, {
-                                          title: 'Setujui Buka Kunci Sirkulasi?',
-                                          text: 'Setujui permohonan memo <strong>{{ $pm->nomor_memo }}</strong> (Target {{ $pmTarget }})? Jika periode sudah ditarik ke GL, jurnal &amp; piutang agen akan otomatis di-reverse.',
-                                          theme: 'blue',
-                                          icon: 'unlock',
-                                          confirmText: 'Ya, Setujui & Buka'
-                                      })">
-                                    @csrf
-                                    <input type="hidden" name="memo_id" value="{{ $pm->id }}">
-                                    <button type="submit" class="h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer">
-                                        Setujui &amp; Buka
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        onclick="openModalApproveSirkulasiMemo({{ $pm->id }}, '{{ addslashes($pm->nomor_memo) }}', '{{ addslashes($pmTarget) }}')"
+                                        class="h-9 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl shadow-2xs transition cursor-pointer">
+                                    Setujui &amp; Buka
+                                </button>
                             </div>
                         </div>
                     @endforeach
@@ -498,6 +496,45 @@
             </div>
         </div>
 
+        <!-- MODAL OTORISASI PERSETUJUAN BUKA KUNCI SIRKULASI -->
+        <div id="modalApproveSirkulasiMemo" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-base font-bold text-slate-900">Setujui Buka Kunci Sirkulasi</h3>
+                    <button type="button" onclick="closeModalApproveSirkulasiMemo()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">&times;</button>
+                </div>
+                <form method="POST" action="{{ route('accounting.sirkulasi.buka-data.proses') }}"
+                      onsubmit="return confirmSubmit(this, event, {
+                          title: 'Konfirmasi Buka Kunci Sirkulasi?',
+                          text: 'Otorisasi pembukaan kunci data sirkulasi dan simpan catatan Akuntansi?',
+                          theme: 'blue',
+                          icon: 'unlock',
+                          confirmText: 'Ya, Setujui & Buka'
+                      })">
+                    @csrf
+                    <input type="hidden" name="memo_id" id="approveSirkulasiMemoId" value="">
+                    <div class="p-5 space-y-3 text-sm">
+                        <div class="p-3 bg-kp-blue-50 border border-kp-blue-200 rounded-xl text-xs text-slate-700">
+                            <div>Memo: <strong id="approveSirkulasiMemoNomor" class="font-mono text-kp-blue-700">-</strong></div>
+                            <div>Target: <strong id="approveSirkulasiMemoTarget" class="font-mono">-</strong></div>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1.5 text-xs">
+                                Alasan / Catatan Otorisasi Akuntansi <span class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="alasan" id="approveSirkulasiAlasanInput" rows="3" required
+                                      placeholder="Tuliskan alasan/catatan persetujuan pembukaan kunci data sirkulasi..."
+                                      class="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 resize-none">Disetujui oleh Divisi Akuntansi</textarea>
+                        </div>
+                    </div>
+                    <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                        <button type="button" onclick="closeModalApproveSirkulasiMemo()" class="h-10 px-4 bg-white border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" class="h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-2xs">Setujui &amp; Buka</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
     </div>
 
     @push('scripts')
@@ -512,6 +549,24 @@
 
         function closeModalBukaSirkulasi() {
             const modal = document.getElementById('modalBukaSirkulasi');
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            }
+        }
+
+        function openModalApproveSirkulasiMemo(memoId, nomorMemo, targetLabel) {
+            const modal = document.getElementById('modalApproveSirkulasiMemo');
+            if (!modal) return;
+            document.getElementById('approveSirkulasiMemoId').value = memoId;
+            document.getElementById('approveSirkulasiMemoNomor').textContent = nomorMemo;
+            document.getElementById('approveSirkulasiMemoTarget').textContent = targetLabel || '-';
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModalApproveSirkulasiMemo() {
+            const modal = document.getElementById('modalApproveSirkulasiMemo');
             if (modal) {
                 modal.classList.add('hidden');
                 document.body.classList.remove('overflow-hidden');
@@ -539,7 +594,7 @@
             }
         }
 
-        function showMemoDetail(nomorMemo, periode, alasan, status, catatanAkuntansi = '') {
+        function showMemoDetail(nomorMemo, periode, alasan, status, catatanAkuntansi = '', pemohon = '-') {
             const catatanHtml = catatanAkuntansi
                 ? `<div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><span class="text-slate-500 block">Catatan Akuntansi:</span><span class="font-medium text-slate-800">${catatanAkuntansi}</span></div>`
                 : '';
@@ -547,6 +602,10 @@
                 title: `<span class="text-base font-bold text-slate-900">${nomorMemo}</span>`,
                 html: `
                     <div class="text-left text-xs space-y-2 mt-2">
+                        <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <span class="text-slate-500 block">Pemohon:</span>
+                            <span class="font-semibold text-slate-800">${pemohon || '-'}</span>
+                        </div>
                         <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
                             <span class="text-slate-500 block">Target Edisi / Periode:</span>
                             <span class="font-bold text-slate-900 text-sm">${periode}</span>

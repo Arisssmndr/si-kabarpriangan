@@ -27,24 +27,10 @@ class SirkulasiDataService
         $hasConfigTable = Schema::hasTable('sistem_configs');
         $getCfg = fn(string $key, mixed $default) => $hasConfigTable ? SistemConfig::get($key, $default) : $default;
 
-        $rasioLangganan  = (float) $getCfg('sirkulasi_rasio_langganan', 60);
-        $rasioKonsinyasi = (float) $getCfg('sirkulasi_rasio_konsinyasi', 35);
-        $rasioGratis     = (float) $getCfg('sirkulasi_rasio_gratis', 5);
-
         return [
-            'harga_agen_besar'   => max(0, (int) $getCfg('sirkulasi_harga_agen_besar', 2800)),
-            'harga_eceran'       => max(0, (int) $getCfg('sirkulasi_harga_eceran', 3000)),
-            'harga_langganan'    => max(0, (int) $getCfg('sirkulasi_harga_langganan', 3000)),
-            'harga_cover_het'    => max(0, (int) $getCfg('sirkulasi_harga_cover_het', 3500)),
-            'isi_bendel'         => max(1, (int) $getCfg('sirkulasi_isi_bendel', 50)),
-            'jam_cutoff'         => (string) $getCfg('sirkulasi_jam_cutoff', $hasConfigTable ? SistemConfig::getJamCutoffSirkulasi() : '17:00'),
-            'batas_retur_persen' => max(0, (float) $getCfg('sirkulasi_batas_retur_persen', 10)),
-            'rasio_langganan'    => $rasioLangganan,
-            'rasio_konsinyasi'   => $rasioKonsinyasi,
-            'rasio_gratis'       => $rasioGratis,
-            'pct_langganan'      => $rasioLangganan / 100,
-            'pct_konsinyasi'     => $rasioKonsinyasi / 100,
-            'pct_gratis'         => $rasioGratis / 100,
+            'harga_eceran'    => max(0, (int) $getCfg('sirkulasi_harga_eceran', 3000)),
+            'harga_langganan' => max(0, (int) $getCfg('sirkulasi_harga_langganan', 3000)),
+            'jam_cutoff'      => (string) $getCfg('sirkulasi_jam_cutoff', $hasConfigTable ? SistemConfig::getJamCutoffSirkulasi() : '17:00'),
         ];
     }
 
@@ -67,15 +53,6 @@ class SirkulasiDataService
         $cutoffTime = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
         $operator = $operator ?: "Sistem Otomatis (Cut-Off {$cutoffTime} WIB)";
 
-        if (!app()->runningInConsole() && app()->bound('session')) {
-            session()->put('locked_harian_' . $cleanDate, true);
-            session()->put('locked_at_' . $cleanDate, $nowStr);
-            session()->put('locked_by_' . $cleanDate, $operator);
-        }
-        Cache::put('locked_harian_' . $cleanDate, true, now()->addDays(7));
-        Cache::put('locked_at_' . $cleanDate, $nowStr, now()->addDays(7));
-        Cache::put('locked_by_' . $cleanDate, $operator, now()->addDays(7));
-
         if (Schema::hasTable('daily_cutoffs')) {
             DailyCutoff::markClosed(
                 $cleanDate,
@@ -94,16 +71,52 @@ class SirkulasiDataService
                 ]);
         }
 
-        if (!app()->runningInConsole() && app()->bound('session')) {
-            session()->forget('request_unlock_harian_' . $cleanDate);
-        }
-        Cache::forget('request_unlock_harian_' . $cleanDate);
-
         if (class_exists(AuditLogAkuntansi::class) && Schema::hasTable('audit_log_akuntansi')) {
             AuditLogAkuntansi::catat('TUTUP_BUKU_HARIAN', 'SIRKULASI', "Tutup data penjualan sirkulasi edisi {$cleanDate} oleh {$operator}");
         }
 
         return true;
+    }
+
+    public static function getBulananLockMeta(string $periode): ?array
+    {
+        if (!Schema::hasTable('sistem_configs')) {
+            return null;
+        }
+        $raw = SistemConfig::get('sirkulasi_locked_bulanan_' . $periode, null);
+        if (!$raw) {
+            return null;
+        }
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+        if (!is_array($decoded) || empty($decoded['locked'])) {
+            return null;
+        }
+        return $decoded;
+    }
+
+    public static function isBulananLockedInDb(string $periode): bool
+    {
+        return self::getBulananLockMeta($periode) !== null;
+    }
+
+    public static function setBulananLockedInDb(string $periode, string $operator): void
+    {
+        if (!Schema::hasTable('sistem_configs')) {
+            return;
+        }
+        SistemConfig::set('sirkulasi_locked_bulanan_' . $periode, json_encode([
+            'locked'    => true,
+            'closed_at' => Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s'),
+            'closed_by' => $operator,
+        ]), "Status Tutup Buku Bulanan Sirkulasi periode {$periode}");
+    }
+
+    public static function clearBulananLockedInDb(string $periode): void
+    {
+        if (!Schema::hasTable('sistem_configs')) {
+            return;
+        }
+        SistemConfig::where('key', 'sirkulasi_locked_bulanan_' . $periode)->delete();
     }
 
     /**
@@ -119,11 +132,12 @@ class SirkulasiDataService
         }
 
         if (Schema::hasTable('log_hitung_akuntansi')
-            && LogHitungAkuntansi::sudahDihitung('penjualan_sirkulasi', null, (int) substr($periode, 5, 2), (int) substr($periode, 0, 4))) {
-            return "Data penjualan periode {$periode} sudah ditarik oleh Divisi Akuntansi.";
+            && (LogHitungAkuntansi::sudahDihitung('penjualan_sirkulasi', null, (int) substr($periode, 5, 2), (int) substr($periode, 0, 4))
+                || LogHitungAkuntansi::sudahDihitung('penjualan_sirkulasi_harian', $cleanDate))) {
+            return "Data penjualan edisi {$cleanDate} sudah ditarik & diposting oleh Divisi Akuntansi.";
         }
 
-        if (session('locked_bulanan_' . $periode, Cache::get('locked_bulanan_' . $periode, false))) {
+        if (self::isBulananLockedInDb($periode)) {
             return "Buku bulanan sirkulasi periode {$periode} sudah ditutup.";
         }
 
@@ -138,20 +152,20 @@ class SirkulasiDataService
             }
         }
 
-        if (session('locked_harian_' . $cleanDate, Cache::get('locked_harian_' . $cleanDate, false))) {
-            return "Data harian edisi {$cleanDate} sudah ditutup di Tutup Buku Harian.";
-        }
-
         if (Schema::hasTable('daily_cutoffs')) {
             $cutoff = DailyCutoff::whereDate('tanggal_edisi', $cleanDate)->first();
             if ($cutoff && $cutoff->is_closed) {
-                return "Data harian edisi {$cleanDate} sudah melewati Cut-Off / ditutup.";
+                return "Data harian edisi {$cleanDate} sudah ditutup di Tutup Buku Harian.";
             }
         }
 
         $jamCutoffSirkulasi = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
-        $todayStr = Carbon::today()->toDateString();
-        if ($cleanDate === $todayStr && Carbon::now()->format('H:i') >= $jamCutoffSirkulasi) {
+        $todayStr = Carbon::now('Asia/Jakarta')->toDateString();
+        $isPastCutoffToday = class_exists(SistemConfig::class)
+            ? SistemConfig::hasTimePassed($jamCutoffSirkulasi)
+            : (Carbon::now('Asia/Jakarta')->format('H:i') >= $jamCutoffSirkulasi);
+
+        if ($cleanDate === $todayStr && $isPastCutoffToday) {
             self::executeTutupHarian($cleanDate, "Sistem Otomatis (Cut-Off {$jamCutoffSirkulasi} WIB)");
             return "Data harian edisi hari ini ({$cleanDate}) telah melewati jam Cut-Off ({$jamCutoffSirkulasi} WIB) dan ditutup otomatis.";
         }
@@ -172,20 +186,123 @@ class SirkulasiDataService
     }
 
     /**
-     * Daftar 8 Wilayah Pemasaran (01 s.d. 08).
+     * Cek apakah data sirkulasi pada tanggal tertentu sudah ditutup (siap ditarik Akuntansi).
      */
+    public static function isTanggalClosedForAccounting(string $tanggal): bool
+    {
+        $cleanDate = Carbon::parse($tanggal)->toDateString();
+        $todayStr = Carbon::now('Asia/Jakarta')->toDateString();
+        $periode = substr($cleanDate, 0, 7);
+
+        if ($cleanDate > $todayStr) {
+            return false;
+        }
+
+        if (Schema::hasTable('memo_unlocks')) {
+            $hasOpenMemo = MemoUnlock::whereDate('tanggal_target', $cleanDate)
+                ->forDivision('sirkulasi')
+                ->approvedOpen()
+                ->exists();
+            if ($hasOpenMemo) {
+                return false;
+            }
+        }
+
+        if (self::isBulananLockedInDb($periode)) {
+            return true;
+        }
+
+        if (Schema::hasTable('daily_cutoffs')) {
+            $cutoff = DailyCutoff::whereDate('tanggal_edisi', $cleanDate)->first();
+            if ($cutoff && $cutoff->is_closed) {
+                return true;
+            }
+        }
+
+        $jamCutoff = class_exists(SistemConfig::class) ? SistemConfig::getJamCutoffSirkulasi() : '17:00';
+        $isPastCutoffToday = class_exists(SistemConfig::class)
+            ? SistemConfig::hasTimePassed($jamCutoff)
+            : (Carbon::now('Asia/Jakarta')->format('H:i') >= $jamCutoff);
+        if ($cleanDate === $todayStr && $isPastCutoffToday) {
+            return true;
+        }
+
+        return $cleanDate < $todayStr;
+    }
+
+    /**
+     * Buka kembali kunci hari ini bila sebelumnya ditutup otomatis dan jam cut-off baru belum terlewati.
+     */
+    public static function reopenAutoClosedTodayIfNeeded(string $newCutoff): void
+    {
+        if (class_exists(SistemConfig::class) && SistemConfig::hasTimePassed($newCutoff)) {
+            return;
+        }
+
+        $todayStr = Carbon::now('Asia/Jakarta')->toDateString();
+
+        if (Schema::hasTable('daily_cutoffs')) {
+            $cutoffRow = DailyCutoff::whereDate('tanggal_edisi', $todayStr)->first();
+            if ($cutoffRow && str_contains((string) $cutoffRow->catatan, 'Sistem Otomatis')) {
+                $cutoffRow->update(['is_closed' => false]);
+            }
+        }
+    }
+
+    /**
+     * Daftar Wilayah Pemasaran Resmi (tersimpan di SistemConfig agar dapat dikelola Sirkulasi).
+     */
+    public function getDefaultWilayahRows(): array
+    {
+        return [
+            ['kode' => '01', 'nama' => 'Kota Tasikmalaya', 'inisial' => 'T', 'keterangan' => 'Wilayah Distribusi Kota Tasikmalaya', 'tipe' => 'Komersil'],
+            ['kode' => '02', 'nama' => 'Kabupaten Tasikmalaya', 'inisial' => 'KT', 'keterangan' => 'Wilayah Distribusi Kabupaten Tasikmalaya', 'tipe' => 'Komersil'],
+            ['kode' => '03', 'nama' => 'Garut', 'inisial' => 'G', 'keterangan' => 'Wilayah Distribusi Garut', 'tipe' => 'Komersil'],
+            ['kode' => '04', 'nama' => 'Ciamis', 'inisial' => 'C', 'keterangan' => 'Wilayah Distribusi Ciamis', 'tipe' => 'Komersil'],
+            ['kode' => '05', 'nama' => 'Banjar', 'inisial' => 'B', 'keterangan' => 'Wilayah Distribusi Banjar', 'tipe' => 'Komersil'],
+            ['kode' => '06', 'nama' => 'Pangandaran', 'inisial' => 'P', 'keterangan' => 'Wilayah Distribusi Pangandaran', 'tipe' => 'Komersil'],
+            ['kode' => '07', 'nama' => 'Sumedang', 'inisial' => 'S', 'keterangan' => 'Wilayah Distribusi Sumedang', 'tipe' => 'Komersil'],
+            ['kode' => '08', 'nama' => 'Bandung', 'inisial' => 'BDG', 'keterangan' => 'Wilayah Distribusi Bandung', 'tipe' => 'Komersil'],
+            ['kode' => '09', 'nama' => 'Gratis', 'inisial' => 'GRT', 'keterangan' => 'Sampel Bukti Iklan, Redaksi & Arsip', 'tipe' => 'Non-Komersil (Gratis)'],
+            ['kode' => '10', 'nama' => 'Insidentil', 'inisial' => 'INS', 'keterangan' => 'Pesanan Eksemplar Tambahan & Acara Khusus', 'tipe' => 'Insidentil'],
+        ];
+    }
+
     public function getDaftarWilayah(): Collection
     {
-        return collect([
-            (object)['kode' => '01', 'nama' => 'Tasikmalaya', 'keterangan' => 'Wilayah Distribusi Kota & Kab. Tasikmalaya', 'total_agen' => 38, 'alokasi_default' => 5200, 'tipe' => 'Komersil'],
-            (object)['kode' => '02', 'nama' => 'Garut', 'keterangan' => 'Wilayah Distribusi Kab. Garut (Kota & Garut Selatan)', 'total_agen' => 22, 'alokasi_default' => 2400, 'tipe' => 'Komersil'],
-            (object)['kode' => '03', 'nama' => 'Ciamis', 'keterangan' => 'Wilayah Distribusi Kab. Ciamis & Panjalu', 'total_agen' => 26, 'alokasi_default' => 3100, 'tipe' => 'Komersil'],
-            (object)['kode' => '04', 'nama' => 'Banjar & Pangandaran', 'keterangan' => 'Wilayah Distribusi Kota Banjar & Pesisir Pangandaran', 'total_agen' => 19, 'alokasi_default' => 2100, 'tipe' => 'Komersil'],
-            (object)['kode' => '05', 'nama' => 'Sumedang & Sekitarnya', 'keterangan' => 'Wilayah Distribusi Kab. Sumedang, Majalengka, Kuningan', 'total_agen' => 14, 'alokasi_default' => 1400, 'tipe' => 'Komersil'],
-            (object)['kode' => '06', 'nama' => 'Gratis / Kuota Promo', 'keterangan' => 'Sampel Bukti Iklan, Redaksi, Arsip Legal, Forkopimda & Mitra Dinas', 'total_agen' => 6, 'alokasi_default' => 450, 'tipe' => 'Non-Komersil (Gratis)'],
-            (object)['kode' => '07', 'nama' => 'Bandung Raya', 'keterangan' => 'Perwakilan Bandung, Kios Stasiun & Jalur Cileunyi', 'total_agen' => 11, 'alokasi_default' => 1250, 'tipe' => 'Komersil'],
-            (object)['kode' => '08', 'nama' => 'Insidentil & Even Khusus', 'keterangan' => 'Pesanan Eksemplar Tambahan Suplemen, Acara Pemda & Kegiatan Akbar', 'total_agen' => 4, 'alokasi_default' => 600, 'tipe' => 'Insidentil'],
-        ]);
+        $rows = null;
+        if (Schema::hasTable('sistem_configs')) {
+            $raw = SistemConfig::get('sirkulasi_wilayah_master', null);
+            if ($raw) {
+                $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+                if (is_array($decoded) && !empty($decoded)) {
+                    $rows = $decoded;
+                }
+            }
+        }
+        if ($rows === null) {
+            $rows = $this->getDefaultWilayahRows();
+        }
+
+        $defaultByKode = collect($this->getDefaultWilayahRows())->keyBy('kode');
+        $agenCounts = Schema::hasTable('agens')
+            ? Agen::selectRaw('LOWER(wilayah) as wil_key, COUNT(*) as cnt')->groupBy('wil_key')->pluck('cnt', 'wil_key')
+            : collect();
+
+        return collect($rows)->map(function ($w) use ($agenCounts, $defaultByKode) {
+            $kode = (string) ($w['kode'] ?? '');
+            $nama = $w['nama'] ?? '-';
+            $defInisial = $defaultByKode->get($kode)['inisial'] ?? strtoupper(substr(trim($nama), 0, 1));
+            $count = (int) ($agenCounts[strtolower(trim($nama))] ?? 0);
+            return (object)[
+                'kode'            => $kode,
+                'nama'            => $nama,
+                'inisial'         => (string) ($w['inisial'] ?? $defInisial),
+                'keterangan'      => (string) ($w['keterangan'] ?? '-'),
+                'total_agen'      => $count,
+                'tipe'            => (string) ($w['tipe'] ?? 'Komersil'),
+            ];
+        })->sortBy('kode')->values();
     }
 
     /**
@@ -203,19 +320,50 @@ class SirkulasiDataService
     }
 
     /**
-     * Daftar 3 Jenis Agen (00 Non Aktif, 11 Agen Besar, 99 Sub Agen).
+     * Daftar Klasifikasi / Jenis Agen (tersimpan di SistemConfig agar dapat dikelola Sirkulasi).
      */
-    public function getDaftarJenisAgen(): Collection
+    public function getDefaultJenisAgenRows(): array
     {
         $cfg = $this->getConfig();
-        $hargaBesarFmt = number_format($cfg['harga_agen_besar'], 0, ',', '.');
         $hargaEceranFmt = number_format($cfg['harga_eceran'], 0, ',', '.');
 
-        return collect([
-            (object)['kode' => '00', 'nama' => 'Agen Non Aktif', 'label' => '00 - Agen Non Aktif', 'harga_satuan' => 0, 'ketentuan' => 'Terkunci dari alokasi jatah harian. Data mutlak dipertahankan (soft delete/filter) untuk audit kartu piutang buku besar akuntansi.', 'sistem_distribusi' => 'Dihentikan / Non-Aktif', 'badge_color' => 'rose', 'status_aturan' => 'Dilarang Hard Delete'],
-            (object)['kode' => '11', 'nama' => 'Agen Besar', 'label' => '11 - Agen Besar', 'harga_satuan' => $cfg['harga_agen_besar'], 'ketentuan' => "Mitra distribusi langsung drop point mobil subuh (Tarif Nett Rp {$hargaBesarFmt}/eks). Induk pembina jaringan sub agen dan loper kios.", 'sistem_distribusi' => 'Drop Point Distribusi Utama (Jatah > 300 eks)', 'badge_color' => 'blue', 'status_aturan' => 'Komersil Utama'],
-            (object)['kode' => '99', 'nama' => 'Sub Agen / Pengecer', 'label' => '99 - Sub Agen', 'harga_satuan' => $cfg['harga_eceran'], 'ketentuan' => 'Pengecer, kios pasar, loper keliling di bawah koordinasi Agen Besar atau drop rute sepeda motor.', 'sistem_distribusi' => "Eceran & Loper Kios (Konsinyasi Rp {$hargaEceranFmt})", 'badge_color' => 'emerald', 'status_aturan' => 'Pengecer Resmi'],
-        ]);
+        return [
+            ['kode' => '00', 'nama' => 'Agen Non Aktif', 'harga_satuan' => 0, 'ketentuan' => 'Terkunci dari alokasi jatah harian. Data dipertahankan untuk audit kartu piutang akuntansi.', 'sistem_distribusi' => 'Dihentikan / Non-Aktif', 'badge_color' => 'rose', 'status_aturan' => 'Dilarang Hard Delete'],
+            ['kode' => '11', 'nama' => 'Agen Besar', 'harga_satuan' => $cfg['harga_eceran'], 'ketentuan' => "Mitra distribusi langsung drop point subuh (Tarif Eceran Rp {$hargaEceranFmt}/eks).", 'sistem_distribusi' => 'Drop Point Distribusi Utama', 'badge_color' => 'blue', 'status_aturan' => 'Komersil Utama'],
+            ['kode' => '99', 'nama' => 'Sub Agen / Pengecer', 'harga_satuan' => $cfg['harga_eceran'], 'ketentuan' => "Pengecer, kios pasar, dan loper keliling (Konsinyasi Rp {$hargaEceranFmt}/eks).", 'sistem_distribusi' => 'Eceran & Loper Kios', 'badge_color' => 'emerald', 'status_aturan' => 'Pengecer Resmi'],
+        ];
+    }
+
+    public function getDaftarJenisAgen(): Collection
+    {
+        $rows = null;
+        if (Schema::hasTable('sistem_configs')) {
+            $raw = SistemConfig::get('sirkulasi_jenis_agen_master', null);
+            if ($raw) {
+                $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+                if (is_array($decoded) && !empty($decoded)) {
+                    $rows = $decoded;
+                }
+            }
+        }
+        if ($rows === null) {
+            $rows = $this->getDefaultJenisAgenRows();
+        }
+
+        return collect($rows)->map(function ($j) {
+            $kode = (string) ($j['kode'] ?? '');
+            $nama = (string) ($j['nama'] ?? '');
+            return (object)[
+                'kode'              => $kode,
+                'nama'              => $nama,
+                'label'             => "{$kode} - {$nama}",
+                'harga_satuan'      => (int) ($j['harga_satuan'] ?? 0),
+                'ketentuan'         => (string) ($j['ketentuan'] ?? '-'),
+                'sistem_distribusi' => (string) ($j['sistem_distribusi'] ?? '-'),
+                'badge_color'       => (string) ($j['badge_color'] ?? 'blue'),
+                'status_aturan'     => (string) ($j['status_aturan'] ?? 'Aktif'),
+            ];
+        })->sortBy('kode')->values();
     }
 
     /**
@@ -266,110 +414,49 @@ class SirkulasiDataService
     }
 
     /**
-     * Data default awal 10 agen untuk sinkronisasi ke tabel `agens`.
-     */
-    public function getDefaultAgenData(): array
-    {
-        return [
-            ['id' => 1, 'tanggal_daftar' => '2024-01-10', 'kode_agen' => 'AG-11-001', 'nama_agen' => 'Kios Koran H. Dadang (Pasar Wetan)', 'alamat' => 'Jl. Pasar Wetan No. 14, Kota Tasikmalaya', 'kategori' => '11', 'kategori_label' => '11 - Agen Besar', 'induk_agen' => '-', 'wilayah_kode' => '01', 'wilayah_nama' => 'Tasikmalaya', 'jurusan_kode' => '06', 'jurusan_nama' => 'Tasikmalaya Kota - Singaparna', 'telepon' => '0812-2345-6789', 'jatah_default' => 450, 'plafon_piutang' => 15000000, 'saldo_piutang' => 3850000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 2, 'tanggal_daftar' => '2024-02-15', 'kode_agen' => 'AG-99-011', 'nama_agen' => 'Loper Mamat Cihideung', 'alamat' => 'Komplek Pertokoan Cihideung Blok B-3, Kota Tasikmalaya', 'kategori' => '99', 'kategori_label' => '99 - Sub Agen', 'induk_agen' => 'Kios Koran H. Dadang (AG-11-001)', 'wilayah_kode' => '01', 'wilayah_nama' => 'Tasikmalaya', 'jurusan_kode' => '06', 'jurusan_nama' => 'Tasikmalaya Kota - Singaparna', 'telepon' => '0852-9876-1234', 'jatah_default' => 80, 'plafon_piutang' => 2000000, 'saldo_piutang' => 640000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 3, 'tanggal_daftar' => '2024-01-12', 'kode_agen' => 'AG-11-002', 'nama_agen' => 'Agen Berkah Ciamis Kota', 'alamat' => 'Jl. Jenderal Sudirman No. 45, Alun-alun Ciamis', 'kategori' => '11', 'kategori_label' => '11 - Agen Besar', 'induk_agen' => '-', 'wilayah_kode' => '03', 'wilayah_nama' => 'Ciamis', 'jurusan_kode' => '07', 'jurusan_nama' => 'Ciamis Kota - Kawali', 'telepon' => '0813-8899-7711', 'jatah_default' => 600, 'plafon_piutang' => 20000000, 'saldo_piutang' => 5200000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 4, 'tanggal_daftar' => '2024-03-01', 'kode_agen' => 'AG-99-021', 'nama_agen' => 'Kios Alun-alun Kawali', 'alamat' => 'Depan Pendopo Kawali, Pasar Kawali, Ciamis', 'kategori' => '99', 'kategori_label' => '99 - Sub Agen', 'induk_agen' => 'Agen Berkah Ciamis Kota (AG-11-002)', 'wilayah_kode' => '03', 'wilayah_nama' => 'Ciamis', 'jurusan_kode' => '07', 'jurusan_nama' => 'Ciamis Kota - Kawali', 'telepon' => '0877-1122-3344', 'jatah_default' => 120, 'plafon_piutang' => 3000000, 'saldo_piutang' => 890000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 5, 'tanggal_daftar' => '2024-01-20', 'kode_agen' => 'AG-11-003', 'nama_agen' => 'Agen Tarogong Prima Garut', 'alamat' => 'Jl. Raya Tarogong No. 102, Simpang Lima Garut', 'kategori' => '11', 'kategori_label' => '11 - Agen Besar', 'induk_agen' => '-', 'wilayah_kode' => '02', 'wilayah_nama' => 'Garut', 'jurusan_kode' => '03', 'jurusan_nama' => 'Garut - Pameungpeuk', 'telepon' => '0812-4455-6677', 'jatah_default' => 550, 'plafon_piutang' => 18000000, 'saldo_piutang' => 4100000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 6, 'tanggal_daftar' => '2024-03-10', 'kode_agen' => 'AG-99-031', 'nama_agen' => 'Kios Subur Pameungpeuk Pesisir', 'alamat' => 'Terminal Pameungpeuk, Garut Selatan', 'kategori' => '99', 'kategori_label' => '99 - Sub Agen', 'induk_agen' => 'Agen Tarogong Prima Garut (AG-11-003)', 'wilayah_kode' => '02', 'wilayah_nama' => 'Garut', 'jurusan_kode' => '03', 'jurusan_nama' => 'Garut - Pameungpeuk', 'telepon' => '0821-3344-5566', 'jatah_default' => 90, 'plafon_piutang' => 2500000, 'saldo_piutang' => 720000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 7, 'tanggal_daftar' => '2024-01-18', 'kode_agen' => 'AG-11-004', 'nama_agen' => 'Kios Sinar Pagi Banjar Patroman', 'alamat' => 'Terminal Kota Banjar Kios No. 05, Banjar', 'kategori' => '11', 'kategori_label' => '11 - Agen Besar', 'induk_agen' => '-', 'wilayah_kode' => '04', 'wilayah_nama' => 'Banjar & Pangandaran', 'jurusan_kode' => '08', 'jurusan_nama' => 'Banjar Patroman - Banjarsari', 'telepon' => '0853-2211-9988', 'jatah_default' => 380, 'plafon_piutang' => 12000000, 'saldo_piutang' => 2950000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 8, 'tanggal_daftar' => '2024-02-05', 'kode_agen' => 'AG-11-005', 'nama_agen' => 'Agen Karangnunggal Sejahtera (Tasela)', 'alamat' => 'Jl. Raya Karangnunggal KM 12, Tasikmalaya Selatan', 'kategori' => '11', 'kategori_label' => '11 - Agen Besar', 'induk_agen' => '-', 'wilayah_kode' => '01', 'wilayah_nama' => 'Tasikmalaya', 'jurusan_kode' => '02', 'jurusan_nama' => 'Tasikmalaya - Cipatujah', 'telepon' => '0813-7766-5544', 'jatah_default' => 320, 'plafon_piutang' => 10000000, 'saldo_piutang' => 2100000, 'status' => 'aktif', 'status_label' => 'Aktif'],
-            ['id' => 9, 'tanggal_daftar' => '2023-11-12', 'kode_agen' => 'AG-00-991', 'nama_agen' => 'Ex-Kios Terminal Ciawi (Tutup Usaha)', 'alamat' => 'Ex-Terminal Lama Ciawi, Tasikmalaya Utara', 'kategori' => '00', 'kategori_label' => '00 - Agen Non Aktif', 'induk_agen' => '-', 'wilayah_kode' => '01', 'wilayah_nama' => 'Tasikmalaya', 'jurusan_kode' => '10', 'jurusan_nama' => 'Rajapolah - Cihaurbeuti - Panjalu', 'telepon' => '0811-9988-7766', 'jatah_default' => 0, 'plafon_piutang' => 5000000, 'saldo_piutang' => 1450000, 'status' => 'non-aktif', 'status_label' => 'Non-Aktif (Terkunci)'],
-            ['id' => 10, 'tanggal_daftar' => '2023-12-05', 'kode_agen' => 'AG-00-992', 'nama_agen' => 'Ex-Loper Cipatujah Pesisir', 'alamat' => 'Pelabuhan Pamayangsari Cipatujah', 'kategori' => '00', 'kategori_label' => '00 - Agen Non Aktif', 'induk_agen' => 'Agen Karangnunggal Sejahtera (AG-11-005)', 'wilayah_kode' => '01', 'wilayah_nama' => 'Tasikmalaya', 'jurusan_kode' => '02', 'jurusan_nama' => 'Tasikmalaya - Cipatujah', 'telepon' => '0822-4433-2211', 'jatah_default' => 0, 'plafon_piutang' => 2000000, 'saldo_piutang' => 450000, 'status' => 'non-aktif', 'status_label' => 'Non-Aktif (Terkunci)'],
-        ];
-    }
-
-    /**
-     * Master Agen Kabar Priangan (tersinkronisasi 2 arah dengan tabel `agens`).
+     * Master Agen Kabar Priangan (membaca real-time langsung dari tabel `agens` yang dikelola Akuntansi).
      */
     public function getDaftarAgen(): Collection
     {
-        $defaults = $this->getDefaultAgenData();
-        $defaultByKode = collect($defaults)->keyBy('kode_agen');
-
         if (!Schema::hasTable('agens')) {
-            return collect($defaults)->map(fn($a) => (object) $a);
+            return collect();
         }
 
-        $deletedCodes = Cache::get('sirkulasi_deleted_agen_codes', []);
         $metaMap = Cache::get('sirkulasi_agen_meta', []);
-
-        foreach ($defaults as $def) {
-            if (in_array($def['kode_agen'], $deletedCodes, true)) {
-                continue;
-            }
-            if (!isset($metaMap[$def['kode_agen']])) {
-                $metaMap[$def['kode_agen']] = [
-                    'tanggal_daftar' => $def['tanggal_daftar'],
-                    'alamat'         => $def['alamat'],
-                    'wilayah_kode'   => $def['wilayah_kode'],
-                    'wilayah_nama'   => $def['wilayah_nama'],
-                    'jurusan_kode'   => $def['jurusan_kode'],
-                    'jurusan_nama'   => $def['jurusan_nama'],
-                    'kategori_asli'  => $def['kategori'] === '00' ? '11' : $def['kategori'],
-                ];
-            }
-            Agen::firstOrCreate(
-                ['kode_agen' => $def['kode_agen']],
-                [
-                    'nama_agen'      => $def['nama_agen'],
-                    'kategori'       => $def['kategori'],
-                    'induk_agen'     => $def['induk_agen'],
-                    'rute_kode'      => $def['jurusan_kode'],
-                    'wilayah'        => $def['wilayah_nama'],
-                    'telepon'        => $def['telepon'],
-                    'jatah_default'  => $def['jatah_default'],
-                    'plafon_piutang' => $def['plafon_piutang'],
-                    'saldo_piutang'  => $def['saldo_piutang'],
-                    'status'         => $def['status'] === 'aktif' ? 'aktif' : 'nonaktif',
-                ]
-            );
-        }
-        Cache::put('sirkulasi_agen_meta', $metaMap, now()->addDays(30));
-
         $wilayahByKode = $this->getDaftarWilayah()->keyBy('kode');
-        $wilayahByNama = $this->getDaftarWilayah()->keyBy('nama');
+        $wilayahByNama = $this->getDaftarWilayah()->keyBy(fn ($w) => strtolower($w->nama));
         $jurusanByKode = $this->getDaftarJurusan()->keyBy('kode');
 
-        return Agen::orderBy('id')->get()->map(function (Agen $dbAgen) use ($defaultByKode, $metaMap, $wilayahByKode, $wilayahByNama, $jurusanByKode) {
-            $def = $defaultByKode->get($dbAgen->kode_agen, []);
+        return Agen::orderBy('kode_agen')->get()->map(function (Agen $dbAgen) use ($metaMap, $wilayahByKode, $wilayahByNama, $jurusanByKode) {
             $meta = $metaMap[$dbAgen->kode_agen] ?? [];
 
             $isNonAktif = ($dbAgen->status !== 'aktif' || $dbAgen->kategori === '00');
-            $kategori = $isNonAktif ? '00' : ($dbAgen->kategori ?: ($def['kategori'] ?? '11'));
+            $kategori = $isNonAktif ? '00' : ($dbAgen->kategori ?: '11');
             $kategoriLabel = match ($kategori) {
                 '00' => '00 - Agen Non Aktif',
                 '99' => '99 - Sub Agen',
                 default => '11 - Agen Besar',
             };
 
-            $jurusanKode = $meta['jurusan_kode'] ?? $dbAgen->rute_kode ?? ($def['jurusan_kode'] ?? '06');
+            $jurusanKode = $dbAgen->rute_kode ?: ($meta['jurusan_kode'] ?? '-');
             if (str_starts_with((string) $jurusanKode, 'R-')) {
                 $jurusanKode = substr((string) $jurusanKode, 2);
             }
-            $jurusanObj = $jurusanByKode->get($jurusanKode);
-            $jurusanNama = $meta['jurusan_nama'] ?? ($jurusanObj->nama_jurusan ?? ($def['jurusan_nama'] ?? 'Tasikmalaya Kota - Singaparna'));
+            $jurusanObj = $jurusanKode !== '-' ? $jurusanByKode->get($jurusanKode) : null;
+            $jurusanNama = $jurusanObj->nama_jurusan ?? ($jurusanKode !== '-' ? ($meta['jurusan_nama'] ?? $jurusanKode) : '-');
 
-            $wilayahKode = $meta['wilayah_kode'] ?? ($def['wilayah_kode'] ?? null);
-            if (!$wilayahKode && $dbAgen->wilayah) {
-                $wilLower = strtolower($dbAgen->wilayah);
-                $foundWil = $wilayahByNama->first(function ($w) use ($wilLower) {
-                    $wNama = strtolower($w->nama);
-                    return str_contains($wNama, $wilLower) || str_contains($wilLower, $wNama);
-                });
-                $wilayahKode = $foundWil->kode ?? '01';
+            $wilayahNamaRaw = trim((string) ($dbAgen->wilayah ?? ''));
+            $foundWil = $wilayahNamaRaw !== '' ? $wilayahByNama->get(strtolower($wilayahNamaRaw)) : null;
+            if (!$foundWil && $wilayahNamaRaw !== '') {
+                $wilLower = strtolower($wilayahNamaRaw);
+                $foundWil = $wilayahByNama->first(fn ($w) => str_contains(strtolower($w->nama), $wilLower) || str_contains($wilLower, strtolower($w->nama)));
             }
-            $wilayahKode = $wilayahKode ?: '01';
+            $wilayahKode = $foundWil->kode ?? ($meta['wilayah_kode'] ?? '01');
             $wilayahObj = $wilayahByKode->get($wilayahKode);
-            $wilayahNama = $meta['wilayah_nama'] ?? $dbAgen->wilayah ?? ($wilayahObj->nama ?? ($def['wilayah_nama'] ?? 'Tasikmalaya'));
+            $wilayahNama = $foundWil->nama ?? ($wilayahNamaRaw !== '' ? $wilayahNamaRaw : ($wilayahObj->nama ?? 'Kota Tasikmalaya'));
 
-            $alamat = $meta['alamat'] ?? ($def['alamat'] ?? ('Wilayah ' . $wilayahNama));
-            $tanggalDaftar = $meta['tanggal_daftar'] ?? ($def['tanggal_daftar'] ?? ($dbAgen->created_at ? $dbAgen->created_at->format('Y-m-d') : date('Y-m-d')));
+            $alamat = trim((string) ($dbAgen->alamat ?? '')) ?: '-';
+            $tanggalDaftar = $meta['tanggal_daftar'] ?? ($dbAgen->created_at ? $dbAgen->created_at->format('Y-m-d') : date('Y-m-d'));
 
             return (object)[
                 'id'             => $dbAgen->id,
@@ -377,16 +464,14 @@ class SirkulasiDataService
                 'kode_agen'      => $dbAgen->kode_agen,
                 'nama_agen'      => $dbAgen->nama_agen,
                 'alamat'         => $alamat,
+                'kota'           => $dbAgen->kota ?: '-',
                 'kategori'       => $kategori,
                 'kategori_label' => $kategoriLabel,
-                'induk_agen'     => $dbAgen->induk_agen ?: '-',
                 'wilayah_kode'   => $wilayahKode,
                 'wilayah_nama'   => $wilayahNama,
-                'jurusan_kode'   => $jurusanKode,
+                'jurusan_kode'   => $jurusanKode ?: '-',
                 'jurusan_nama'   => $jurusanNama,
-                'telepon'        => $dbAgen->telepon ?: '-',
-                'jatah_default'  => $isNonAktif ? 0 : (int) $dbAgen->jatah_default,
-                'plafon_piutang' => (float) $dbAgen->plafon_piutang,
+                'telepon'        => trim((string) ($dbAgen->telepon ?? '')) ?: '-',
                 'saldo_piutang'  => (float) $dbAgen->saldo_piutang,
                 'status'         => $isNonAktif ? 'non-aktif' : 'aktif',
                 'status_label'   => $isNonAktif ? 'Non-Aktif (Terkunci)' : 'Aktif',
@@ -451,11 +536,26 @@ class SirkulasiDataService
 
             $agen = $daftarAgen->firstWhere('id', $idAgen);
             if ($agen) {
-                $kirim = $agen->jatah_default * 30;
-                $retur = (int) ($kirim * 0.022);
-                $nett = $kirim - $retur;
-                $harga = $agen->kategori === '11' ? 2800 : 3000;
-                $nilaiTagihan = $nett * $harga;
+                $cfg = $this->getConfig();
+                $hargaLangganan = (int) ($cfg['harga_langganan'] ?? 3000);
+                $hargaEceran = (int) ($cfg['harga_eceran'] ?? 3000);
+                $bStart = Carbon::parse($bulanPilihan . '-01')->startOfMonth()->toDateString();
+                $bEnd = Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString();
+                $agg = Schema::hasTable('sirkulasi_jatah_harians')
+                    ? SirkulasiJatahHarian::where('agen_id', $agen->id)
+                        ->whereBetween('tanggal', [$bStart, $bEnd])
+                        ->selectRaw('COALESCE(SUM(langganan),0) as l, COALESCE(SUM(konsinyasi),0) as k, COALESCE(SUM(pengenalan),0) as p, COALESCE(SUM(gratis),0) as g')
+                        ->first()
+                    : null;
+                $l = (int) ($agg->l ?? 0);
+                $k = (int) ($agg->k ?? 0);
+                $p = (int) ($agg->p ?? 0);
+                $g = (int) ($agg->g ?? 0);
+                $kirim = $l + $k + $p + $g;
+                $nett = $l + $k;
+                $retur = 0;
+                $nilaiTagihan = ($l * $hargaLangganan) + ($k * $hargaEceran);
+                $harga = $nett > 0 ? round($nilaiTagihan / $nett, 2) : $hargaEceran;
 
                 return [
                     'app'             => 'SI-KABARPRIANGAN',
@@ -521,7 +621,6 @@ class SirkulasiDataService
                     'konsinyasi' => (int) $row->konsinyasi,
                     'gratis'     => (int) $row->gratis,
                     'pengenalan' => (int) $row->pengenalan,
-                    'insidentil' => (int) $row->insidentil,
                 ];
             }
         }
@@ -552,7 +651,6 @@ class SirkulasiDataService
                         'konsinyasi' => max(0, (int) ($row['konsinyasi'] ?? 0)),
                         'gratis'     => max(0, (int) ($row['gratis'] ?? 0)),
                         'pengenalan' => max(0, (int) ($row['pengenalan'] ?? 0)),
-                        'insidentil' => max(0, (int) ($row['insidentil'] ?? 0)),
                         'updated_by' => $uid,
                     ]
                 );

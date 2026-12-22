@@ -170,92 +170,82 @@
                         <tr>
                             <th class="py-3 px-3.5 w-12 text-center">No</th>
                             <th class="py-3 px-3.5">No. Bukti CN</th>
-                            <th class="py-3 px-3.5">Faktur & Media</th>
+                            <th class="py-3 px-3.5">No. Jurnal GL</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Media</th>
                             <th class="py-3 px-3.5">Pemasang / Klien</th>
                             <th class="py-3 px-3.5">Kategori Alasan</th>
+                            <th class="py-3 px-3.5">Keterangan</th>
                             <th class="py-3 px-3.5">Tanggal</th>
-                            <th class="py-3 px-3.5 text-right">Potongan CN (DPP / PPN)</th>
+                            <th class="py-3 px-3.5 text-right">DPP CN</th>
+                            <th class="py-3 px-3.5 text-right">PPN CN</th>
+                            <th class="py-3 px-3.5 text-right">Total Potongan CN</th>
                             <th class="py-3 px-3.5 text-right">Sisa Piutang</th>
                             <th class="py-3 px-3.5 text-center w-20">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700 text-sm whitespace-nowrap">
                         @forelse($daftarCn as $key => $cn)
-                            <tr class="hover:bg-slate-50/80 transition-colors">
-                                <!-- No -->
-                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums">
+                            @php
+                                $mediaBadge = match(strtolower((string) ($cn->media_type ?? ''))) {
+                                    'koran'  => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'border' => 'border-kp-blue-200', 'label' => 'Koran Cetak'],
+                                    'online' => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'border' => 'border-kp-blue-200', 'label' => 'Online'],
+                                    'tv'     => ['bg' => 'bg-slate-100', 'text' => 'text-slate-700', 'border' => 'border-slate-200', 'label' => 'Priangan TV'],
+                                    'paket'  => ['bg' => 'bg-slate-100', 'text' => 'text-slate-800', 'border' => 'border-slate-300', 'label' => 'Paket Lintas Media'],
+                                    default  => ['bg' => 'bg-slate-50', 'text' => 'text-slate-700', 'border' => 'border-slate-200', 'label' => 'Iklan']
+                                };
+                                $alasanBadge = match((string) ($cn->kategori_alasan ?? '')) {
+                                    'KOMPLAIN_CETAK' => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Komplain Cetak'],
+                                    'GAGAL_TAYANG'   => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Gagal Tayang'],
+                                    'DISKON_SUSULAN' => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'label' => 'Diskon Direksi'],
+                                    'REVISI_TARIF'   => ['bg' => 'bg-slate-100', 'text' => 'text-slate-700', 'label' => 'Koreksi Tarif'],
+                                    'HAPUS_PIUTANG'  => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Hapus Macet'],
+                                    default          => ['bg' => 'bg-slate-100', 'text' => 'text-slate-600', 'label' => $cn->kategori_alasan ?: 'Koreksi']
+                                };
+                                $dppCn = max(0, (float) $cn->jumlah_koreksi - (float) ($cn->ppn_koreksi ?? 0));
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 transition">
+                                <td class="py-3 px-3.5 text-center text-slate-500 font-mono tabular-nums">
                                     {{ $daftarCn->firstItem() + $key }}
                                 </td>
-
-                                <!-- No Bukti CN -->
-                                <td class="py-3.5 px-3.5">
-                                    <span class="font-bold text-kp-blue-700 font-mono tabular-nums block">{{ $cn->no_bukti }}</span>
-                                    @if($cn->jurnal)
-                                        <span class="text-xs text-slate-400 font-mono tabular-nums">GL: {{ $cn->jurnal->no_jurnal }}</span>
-                                    @endif
+                                <td class="py-3 px-3.5 font-bold text-kp-blue-700 font-mono tabular-nums">
+                                    {{ $cn->no_bukti }}
                                 </td>
-
-                                <!-- No Faktur & Media Badge -->
-                                <td class="py-3.5 px-3.5">
-                                    <span class="font-mono tabular-nums font-semibold text-slate-800 block">{{ $cn->no_faktur }}</span>
-                                    @php
-                                        $mediaBadge = match(strtolower((string) ($cn->media_type ?? ''))) {
-                                            'koran'  => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'border' => 'border-kp-blue-200', 'label' => 'Koran Cetak'],
-                                            'online' => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'border' => 'border-kp-blue-200', 'label' => 'Online'],
-                                            'tv'     => ['bg' => 'bg-slate-100', 'text' => 'text-slate-700', 'border' => 'border-slate-200', 'label' => 'Priangan TV'],
-                                            'paket'  => ['bg' => 'bg-slate-100', 'text' => 'text-slate-800', 'border' => 'border-slate-300', 'label' => 'Paket Lintas Media'],
-                                            default  => ['bg' => 'bg-slate-50', 'text' => 'text-slate-700', 'border' => 'border-slate-200', 'label' => 'Iklan']
-                                        };
-                                    @endphp
-                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold {{ $mediaBadge['bg'] }} {{ $mediaBadge['text'] }} border {{ $mediaBadge['border'] }} mt-0.5">
+                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums text-xs">
+                                    {{ $cn->jurnal?->no_jurnal ?? '-' }}
+                                </td>
+                                <td class="py-3 px-3.5 font-mono tabular-nums font-semibold text-slate-800">
+                                    {{ $cn->no_faktur }}
+                                </td>
+                                <td class="py-3 px-3.5">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold {{ $mediaBadge['bg'] }} {{ $mediaBadge['text'] }} border {{ $mediaBadge['border'] }}">
                                         {{ $mediaBadge['label'] }}
                                     </span>
                                 </td>
-
-                                <!-- Nama Pemasang / Klien -->
-                                <td class="py-3.5 px-3.5">
-                                    <div class="min-w-0 max-w-xs">
-                                        <p class="font-semibold text-slate-900 truncate" title="{{ $cn->nama_entitas }}">
-                                            {{ $cn->nama_entitas ?: '-' }}
-                                        </p>
-                                        <p class="text-xs text-slate-400 truncate" title="{{ $cn->keterangan }}">
-                                            {{ $cn->keterangan }}
-                                        </p>
-                                    </div>
+                                <td class="py-3 px-3.5 max-w-xs truncate font-semibold text-slate-900" title="{{ $cn->nama_entitas }}">
+                                    {{ $cn->nama_entitas ?: '-' }}
                                 </td>
-
-                                <!-- Kategori Alasan -->
-                                <td class="py-3.5 px-3.5">
-                                    @php
-                                        $alasanBadge = match((string) ($cn->kategori_alasan ?? '')) {
-                                            'KOMPLAIN_CETAK' => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Komplain Cetak'],
-                                            'GAGAL_TAYANG'   => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Gagal Tayang'],
-                                            'DISKON_SUSULAN' => ['bg' => 'bg-kp-blue-50', 'text' => 'text-kp-blue-700', 'label' => 'Diskon Direksi'],
-                                            'REVISI_TARIF'   => ['bg' => 'bg-slate-100', 'text' => 'text-slate-700', 'label' => 'Koreksi Tarif'],
-                                            'HAPUS_PIUTANG'  => ['bg' => 'bg-rose-50', 'text' => 'text-rose-700', 'label' => 'Hapus Macet'],
-                                            default          => ['bg' => 'bg-slate-100', 'text' => 'text-slate-600', 'label' => $cn->kategori_alasan ?: 'Koreksi']
-                                        };
-                                    @endphp
+                                <td class="py-3 px-3.5">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold {{ $alasanBadge['bg'] }} {{ $alasanBadge['text'] }}">
                                         {{ $alasanBadge['label'] }}
                                     </span>
                                 </td>
-
-                                <!-- Tanggal Koreksi -->
-                                <td class="py-3.5 px-3.5 text-slate-600 font-mono tabular-nums">
+                                <td class="py-3 px-3.5 max-w-xs truncate text-slate-600" title="{{ $cn->keterangan }}">
+                                    {{ $cn->keterangan ?: '-' }}
+                                </td>
+                                <td class="py-3 px-3.5 text-slate-600 font-mono tabular-nums">
                                     {{ \Carbon\Carbon::parse($cn->tanggal_koreksi)->translatedFormat('d/m/Y') }}
                                 </td>
-
-                                <!-- Nilai Koreksi -->
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums">
-                                    <span class="font-bold text-slate-900 block">Rp {{ number_format($cn->jumlah_koreksi, 0, ',', '.') }}</span>
-                                    @if($cn->ppn_koreksi > 0)
-                                        <span class="text-xs text-slate-400 block">PPN: Rp {{ number_format($cn->ppn_koreksi, 0, ',', '.') }}</span>
-                                    @endif
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-700">
+                                    Rp {{ number_format($dppCn, 0, ',', '.') }}
                                 </td>
-
-                                <!-- Sisa Piutang Setelah Koreksi -->
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-semibold">
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums text-slate-700">
+                                    Rp {{ number_format((float) ($cn->ppn_koreksi ?? 0), 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900">
+                                    Rp {{ number_format($cn->jumlah_koreksi, 0, ',', '.') }}
+                                </td>
+                                <td class="py-3 px-3.5 text-right font-mono tabular-nums font-semibold">
                                     @if($cn->saldo_setelah_koreksi <= 0)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Lunas (Rp 0)
@@ -281,7 +271,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="py-12 text-center">
+                                <td colspan="14" class="py-12 text-center">
                                     <div class="max-w-xs mx-auto flex flex-col items-center justify-center text-center">
                                         <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
                                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
