@@ -424,6 +424,57 @@ class AnggaranPengajuanService
             $namaPerkiraan = $request->input('nama_perkiraan');
             $coaListRef = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
 
+            // Validasi Plafon & Sisa Plafon Per Akun Perkiraan (COA) agar tiap pos perkiraan memiliki batas maksimal sendiri
+            $coaBudgetMap = collect($budget['coas'])->keyBy('kode');
+            $requestedPerCoa = [];
+
+            if ($coaItemsInput->count() > 1) {
+                $defaultSlice = $totalNominalDiajukan / max(1, $coaItemsInput->count());
+                foreach ($coaItemsInput as $item) {
+                    $cKode = trim((string) ($item['kode'] ?? ''));
+                    if ($cKode === '') {
+                        continue;
+                    }
+                    $cNom = !empty($item['nominal']) && (float) $item['nominal'] > 0
+                        ? (float) $item['nominal']
+                        : $defaultSlice;
+                    $requestedPerCoa[$cKode] = ($requestedPerCoa[$cKode] ?? 0.0) + $cNom;
+                }
+            } elseif (!empty($kodePerkiraan)) {
+                $requestedPerCoa[trim((string) $kodePerkiraan)] = $totalNominalDiajukan;
+            } elseif ($coaItemsInput->count() === 1) {
+                $onlyKode = trim((string) ($coaItemsInput->first()['kode'] ?? ''));
+                if ($onlyKode !== '') {
+                    $requestedPerCoa[$onlyKode] = $totalNominalDiajukan;
+                }
+            }
+
+            foreach ($requestedPerCoa as $reqKode => $reqNominal) {
+                $coaBudget = $coaBudgetMap->get($reqKode);
+                if (!$coaBudget) {
+                    continue;
+                }
+
+                $plafonCoa = (float) ($coaBudget['alokasi'] ?? 0);
+                $realisasiCoa = (float) ($coaBudget['realisasi'] ?? 0);
+                $sisaCoa = (float) ($coaBudget['sisa'] ?? 0);
+                $rabDitetapkanCoa = (bool) ($coaBudget['rab_ditetapkan'] ?? false);
+
+                if ($plafonCoa > 0 || $rabDitetapkanCoa) {
+                    if ($sisaCoa <= 0) {
+                        throw ValidationException::withMessages([
+                            'nominal_diajukan' => "Sisa plafon perkiraan {$reqKode} ({$coaBudget['nama']}) bulan ini sudah habis (Plafon: Rp " . number_format($plafonCoa, 0, ',', '.') . ", Realisasi: Rp " . number_format($realisasiCoa, 0, ',', '.') . ", Sisa Plafon: Rp 0). Pengajuan tidak dapat diproses.",
+                        ]);
+                    }
+
+                    if ($reqNominal > $sisaCoa) {
+                        throw ValidationException::withMessages([
+                            'nominal_diajukan' => "Nominal pengajuan perkiraan {$reqKode} ({$coaBudget['nama']}) sebesar Rp " . number_format($reqNominal, 0, ',', '.') . " melebihi Sisa Plafon perkiraan yang tersedia (Plafon: Rp " . number_format($plafonCoa, 0, ',', '.') . ", Realisasi: Rp " . number_format($realisasiCoa, 0, ',', '.') . ", Sisa Plafon: Rp " . number_format($sisaCoa, 0, ',', '.') . ").",
+                        ]);
+                    }
+                }
+            }
+
             if (empty($kodePerkiraan)) {
                 $kodePerkiraan = $bidang['pos_beban'] ?? '6.00.01.01.01.02';
                 $namaPerkiraan = $bidang['nama_pos'] ?? "Beban Operasional {$namaDivisi}";

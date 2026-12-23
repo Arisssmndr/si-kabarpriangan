@@ -188,9 +188,9 @@
                             <th class="py-3 px-4">Perkiraan (COA)</th>
                             <th class="py-3 px-4 text-right">Pengajuan Awal (Rp)</th>
                             <th class="py-3 px-4">Catatan Usulan Rapat</th>
-                            <th class="py-3 px-4 text-right">RAB (Hasil Rapat)</th>
+                            <th class="py-3 px-4 text-right">Plafon RAB (Batas Maks)</th>
                             <th class="py-3 px-4 text-right">Realisasi</th>
-                            <th class="py-3 px-4 text-right">Sisa RAB</th>
+                            <th class="py-3 px-4 text-right">Sisa Plafon (Bisa Diajukan)</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs">

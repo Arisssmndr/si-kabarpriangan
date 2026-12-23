@@ -254,6 +254,38 @@ class User extends Authenticatable
     }
 
     /**
+     * Daftar 16 kode bidang resmi yang boleh mengajukan anggaran (seluruh bidang COA kecuali 05 - Keuangan).
+     *
+     * @var list<string>
+     */
+    public const REQUESTING_ANGGARAN_BIDANG_CODES = [
+        '01', '02', '03', '04', '06', '07', '08', '09', '10', '14', '16', '17', '18', '19', '20', '21',
+    ];
+
+    /**
+     * Daftar role standalone yang hanya menggunakan Portal Pengajuan Anggaran.
+     *
+     * @var list<string>
+     */
+    public const STANDALONE_PENGAJUAN_ROLES = [
+        'umum_sdm',
+        'sekum',
+        'redaksi',
+        'pimpinan',
+        'teknik_redaksi',
+        'tehnik_redaksi',
+        'bank_penerbitan',
+        'pemasaran',
+        'beban_lain_usaha',
+        'koreksi_kwitansi',
+        'hutang_pajak',
+        'hutang_hubungan_usaha',
+        'hutang_afiliasi',
+        'sekretariat',
+        'online',
+    ];
+
+    /**
      * Label nama divisi yang rapi untuk tampilan UI.
      */
     public function getRoleLabelAttribute(): string
@@ -269,10 +301,19 @@ class User extends Authenticatable
             'accounting' => 'Divisi Accounting',
             'sirkulasi', 'admin_sirkulasi' => 'Divisi Sirkulasi',
             'billing' => 'Divisi Billing (Sirkulasi)',
+            'umum_sdm' => 'Umum & SDM',
             'sekum' => 'Sekretariat, Umum & SDM',
             'redaksi' => 'Divisi Redaksi',
             'pimpinan' => 'Pimpinan',
             'teknik_redaksi', 'tehnik_redaksi' => 'Divisi Teknik Redaksi',
+            'bank_penerbitan' => 'Bank Penerbitan',
+            'pemasaran' => 'Divisi Pemasaran',
+            'beban_lain_usaha' => 'Beban Lain-Lain Usaha',
+            'koreksi_kwitansi' => 'Koreksi Kwitansi',
+            'hutang_pajak' => 'Hutang Pajak',
+            'hutang_hubungan_usaha' => 'Hutang Hubungan Usaha',
+            'hutang_afiliasi' => 'Hutang Afiliasi',
+            'sekretariat' => 'Sekretariat',
             'online' => 'Divisi Online',
             'kasir' => 'Divisi Kasir',
             'petugas_inkaso', 'inkaso' => 'Petugas Inkaso',
@@ -282,9 +323,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Daftar kode bidang RAB (01-21) yang boleh diakses oleh role user saat mengajukan anggaran.
-     * Catatan bisnis Divisi Anggaran: kasir & petugas_inkaso masuk bidang keuangan namun
-     * TIDAK membuat pengajuan anggaran (anggarannya dikelola langsung oleh Divisi Anggaran).
+     * Daftar kode bidang RAB yang boleh diakses oleh role user saat mengajukan anggaran.
+     * Hanya 16 bidang resmi yang mengajukan anggaran (seluruh bidang aktif kecuali 05 - Keuangan).
      *
      * @return list<string>
      */
@@ -293,15 +333,23 @@ class User extends Authenticatable
         $normalized = strtolower(trim((string) $this->role));
 
         return match ($normalized) {
-            'administrator', 'admin', 'anggaran' => array_keys(BuktiPengeluaran::getMaster21Bidang()),
+            'administrator', 'admin', 'anggaran' => self::REQUESTING_ANGGARAN_BIDANG_CODES,
             'iklan', 'admin_iklan' => ['01'],
             'sirkulasi', 'admin_sirkulasi', 'billing' => ['02'],
+            'umum_sdm' => ['03'],
             'sekum' => ['03', '20'],
             'accounting' => ['04'],
-            'keuangan', 'manajer_keuangan', 'admin_keuangan', 'kepala_divisi', 'faktur' => ['05'],
             'redaksi' => ['06'],
             'pimpinan' => ['07'],
             'teknik_redaksi', 'tehnik_redaksi' => ['08'],
+            'bank_penerbitan' => ['09'],
+            'pemasaran' => ['10'],
+            'beban_lain_usaha' => ['14'],
+            'koreksi_kwitansi' => ['16'],
+            'hutang_pajak' => ['17'],
+            'hutang_hubungan_usaha' => ['18'],
+            'hutang_afiliasi' => ['19'],
+            'sekretariat' => ['20'],
             'online' => ['21'],
             default => [],
         };
@@ -322,14 +370,7 @@ class User extends Authenticatable
     {
         $normalized = strtolower(trim((string) $this->role));
 
-        return in_array($normalized, [
-            'sekum',
-            'redaksi',
-            'pimpinan',
-            'teknik_redaksi',
-            'tehnik_redaksi',
-            'online',
-        ], true);
+        return in_array($normalized, self::STANDALONE_PENGAJUAN_ROLES, true);
     }
 
     /**

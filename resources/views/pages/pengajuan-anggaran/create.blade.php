@@ -20,10 +20,46 @@
                 }
                 return Number(this.nominal) || 0;
             },
+            get coaExceedError() {
+                const totalsByKode = {};
+                if (this.coaRows.length > 1) {
+                    const fallbackSlice = (Number(this.nominal) || 0) / Math.max(1, this.coaRows.length);
+                    for (const r of this.coaRows) {
+                        if (!r.kode) continue;
+                        const nom = Number(r.nominal) > 0 ? Number(r.nominal) : fallbackSlice;
+                        totalsByKode[r.kode] = (totalsByKode[r.kode] || 0) + nom;
+                    }
+                } else {
+                    const k = this.coaRows[0]?.kode || this.selectedKodePerkiraan;
+                    if (k) {
+                        totalsByKode[k] = Number(this.nominal) || 0;
+                    }
+                }
+
+                for (const [kode, reqNom] of Object.entries(totalsByKode)) {
+                    const detail = this.getCoaDetail(kode);
+                    if (!detail) continue;
+                    const plafon = Number(detail.alokasi) || 0;
+                    const realisasi = Number(detail.realisasi) || 0;
+                    const sisa = Number(detail.sisa) || 0;
+                    if (plafon > 0 || detail.rab_ditetapkan) {
+                        if (sisa <= 0) {
+                            return 'Sisa plafon perkiraan ' + kode + ' (' + detail.nama + ') sudah habis (Plafon: ' + this.formatRupiah(plafon) + ', Realisasi: ' + this.formatRupiah(realisasi) + ', Sisa: Rp 0).';
+                        }
+                        if (reqNom > sisa) {
+                            return 'Nominal perkiraan ' + kode + ' (' + detail.nama + ') sebesar ' + this.formatRupiah(reqNom) + ' melebihi sisa plafon perkiraan (' + this.formatRupiah(sisa) + ' dari plafon ' + this.formatRupiah(plafon) + ').';
+                        }
+                    }
+                }
+                return null;
+            },
             get isExceedPlafon() {
-                return this.currentPlafon.sisa <= 0 || this.effectiveNominal > this.currentPlafon.sisa;
+                return this.currentPlafon.sisa <= 0 || this.effectiveNominal > this.currentPlafon.sisa || this.coaExceedError !== null;
             },
             get exceedWarningMessage() {
+                if (this.coaExceedError) {
+                    return this.coaExceedError;
+                }
                 if (this.currentPlafon.sisa <= 0) {
                     return 'Sisa plafon RAB bidang ini untuk bulan berjalan sudah habis (Rp 0). Hubungi Divisi Anggaran jika perlu penyesuaian RAB.';
                 }
@@ -210,10 +246,31 @@
                                                 class="w-full h-10 text-xs font-mono font-semibold rounded-xl border border-slate-300 bg-white px-3 text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                             <option value="">-- Gunakan Pos Beban Utama Bidang --</option>
                                             <template x-for="coa in currentCoas" :key="coa.kode">
-                                                <option :value="coa.kode" :selected="row.kode === coa.kode" x-text="coa.kode + ' — ' + coa.nama + ' (Sisa: ' + formatRupiah(coa.sisa) + ')'"></option>
+                                                <option :value="coa.kode" :selected="row.kode === coa.kode" x-text="coa.kode + ' — ' + coa.nama + ' (Plafon: ' + formatRupiah(coa.alokasi) + ' | Sisa: ' + formatRupiah(coa.sisa) + ')'"></option>
                                             </template>
                                         </select>
                                         <input type="hidden" :name="'coa_items[' + idx + '][nama]'" x-model="row.nama">
+
+                                        <!-- Info Plafon, Realisasi & Sisa Per Perkiraan (COA) -->
+                                        <template x-if="row.kode && getCoaDetail(row.kode)">
+                                            <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl border p-3 text-xs"
+                                                 :class="(Number(getCoaDetail(row.kode).sisa) || 0) > 0 ? 'bg-sky-50/60 border-sky-200' : 'bg-rose-50/70 border-rose-200'">
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 block">Plafon Perkiraan (Maks)</span>
+                                                    <span class="font-mono font-black text-slate-900" x-text="formatRupiah(getCoaDetail(row.kode).alokasi)"></span>
+                                                </div>
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 block">Sudah Terealisasi</span>
+                                                    <span class="font-mono font-bold text-amber-700" x-text="formatRupiah(getCoaDetail(row.kode).realisasi)"></span>
+                                                </div>
+                                                <div>
+                                                    <span class="text-[10px] font-bold uppercase tracking-wide text-slate-500 block">Sisa Bisa Diajukan</span>
+                                                    <span class="font-mono font-black"
+                                                          :class="(Number(getCoaDetail(row.kode).sisa) || 0) > 0 ? 'text-emerald-700' : 'text-rose-600'"
+                                                          x-text="formatRupiah(getCoaDetail(row.kode).sisa)"></span>
+                                                </div>
+                                            </div>
+                                        </template>
                                     </div>
 
                                     <div x-show="coaRows.length > 1">

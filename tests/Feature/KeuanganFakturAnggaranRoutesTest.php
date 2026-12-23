@@ -133,7 +133,6 @@ class KeuanganFakturAnggaranRoutesTest extends TestCase
                 route('laporan.aging-piutang'),
                 route('kasir.utilitas.buka-kas'),
                 route('kasir.laporan.posisi-kas'),
-                route('pengajuan-anggaran.index'),
             ];
 
             foreach ($routes as $url) {
@@ -418,5 +417,51 @@ class KeuanganFakturAnggaranRoutesTest extends TestCase
             ->assertSee('id="panel-siap-cair-kas"', false)
             ->assertSee('ANG-APR-001')
             ->assertSee('Terbitkan BKK');
+    }
+
+    public function test_anggaran_coa_reads_and_writes_directly_from_accounting_akun_perkiraan(): void
+    {
+        $stafAnggaran = User::factory()->create(['role' => 'anggaran', 'status' => 'active']);
+
+        // Tambah akun baru langsung di tabel Accounting (akun_perkiraan)
+        \App\Models\AkunPerkiraan::create([
+            'kode_bidang'    => '01',
+            'nama_bidang'    => 'BIDANG 01 IKLAN',
+            'kode_perkiraan' => '6.00.01.00.01.02.99.01',
+            'nama_perkiraan' => 'Beban Promosi Sinkron Accounting',
+            'kepala'         => 6,
+            'kategori'       => 'BIDANG 01 IKLAN',
+            'saldo_normal'   => 'debit',
+            'status_aktif'   => true,
+        ]);
+
+        // Otomatis terbaca di helper getCoaPerBidang, Tabel Perkiraan Priangan, dan Entry RAB
+        $coas = BuktiPengeluaran::getCoaPerBidang('01');
+        $this->assertTrue(collect($coas)->contains('kode', '6.00.01.00.01.02.99.01'));
+
+        $this->actingAs($stafAnggaran)->get(route('keuangan.anggaran.tabel.perkiraan', ['bidang' => '01']))
+            ->assertStatus(200)
+            ->assertSee('6.00.01.00.01.02.99.01')
+            ->assertSee('Beban Promosi Sinkron Accounting');
+
+        $this->actingAs($stafAnggaran)->get(route('keuangan.anggaran.entry.rab', ['kode_bagian' => '01', 'tab' => 'perkiraan']))
+            ->assertStatus(200)
+            ->assertSee('6.00.01.00.01.02.99.01');
+
+        // Tambah akun dari Anggaran juga langsung tersimpan di akun_perkiraan Accounting
+        $this->actingAs($stafAnggaran)->post(route('keuangan.anggaran.tabel.perkiraan.store'), [
+            'kode'        => '6.00.01.00.01.02.99.02',
+            'nama'        => 'Beban Riset Iklan Baru',
+            'kode_bagian' => '01',
+            'kategori'    => 'BIDANG 01 IKLAN',
+            'tipe'        => 'DEBIT',
+        ])->assertRedirect(route('keuangan.anggaran.tabel.perkiraan'));
+
+        $this->assertDatabaseHas('akun_perkiraan', [
+            'kode_bidang'    => '01',
+            'kode_perkiraan' => '6.00.01.00.01.02.99.02',
+            'nama_perkiraan' => 'Beban Riset Iklan Baru',
+            'status_aktif'   => true,
+        ]);
     }
 }

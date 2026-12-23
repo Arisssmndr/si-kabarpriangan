@@ -49,7 +49,6 @@ use App\Http\Controllers\SppiController;
 use App\Http\Controllers\TransaksiIklanPrianganController;
 use App\Http\Controllers\TransaksiKoranController;
 use App\Http\Controllers\TransaksiOnlineController;
-use App\Http\Controllers\Keuangan\InvoiceIklanController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Depan
@@ -748,10 +747,10 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,manajer_keua
     Route::get('/kasir/memo/{id}/cetak', [KasirController::class, 'cetakMemo'])->name('kasir.memo.cetak');
 });
 
-// Portal Pengajuan Anggaran Mandiri Per Divisi (Non-Kasir & Non-Inkaso)
+// Portal Pengajuan Anggaran Mandiri Per Divisi (16 Bidang Resmi: Non-Keuangan, Non-Kasir, Non-Inkaso)
 Route::middleware([
     'auth',
-    'role:iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,accounting,keuangan,manajer_keuangan,admin_keuangan,kepala_divisi,faktur,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online,anggaran,administrator',
+    'role:iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,umum_sdm,sekum,accounting,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,bank_penerbitan,pemasaran,beban_lain_usaha,koreksi_kwitansi,hutang_pajak,hutang_hubungan_usaha,hutang_afiliasi,sekretariat,online,anggaran,administrator',
 ])->prefix('pengajuan-anggaran')->name('pengajuan-anggaran.')->group(function () {
     Route::get('/', [PengajuanAnggaranDivisiController::class, 'index'])->name('index');
     Route::get('/rab-awal', [PengajuanAnggaranDivisiController::class, 'rabAwal'])->name('rab-awal');

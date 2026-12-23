@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
+use App\Models\AkunPerkiraan;
 use App\Models\BuktiPengeluaran;
+use App\Models\User;
 use App\Models\KasKeluar;
 use App\Models\KasTransaksi;
 use App\Models\PengajuanAnggaran;
@@ -134,7 +136,7 @@ class AnggaranController extends Controller
      */
     public function create()
     {
-        $formData = $this->anggaranService->buildCreateFormData();
+        $formData = $this->anggaranService->buildCreateFormData(User::REQUESTING_ANGGARAN_BIDANG_CODES);
         $selectedDivisi = request('divisi', '');
 
         return view('pages.keuangan.anggaran.create', array_merge($formData, compact('selectedDivisi')));
@@ -544,75 +546,82 @@ class AnggaranController extends Controller
     }
 
     /**
-     * Tabel Master: PERKIRAAN PRIANGAN (Bagan Akun COA Pengeluaran Standar ANGGARAN.EXE)
+     * Tabel Master: PERKIRAAN PRIANGAN (Langsung mengambil dari Master COA Accounting: akun_perkiraan)
      */
     public function tabelPerkiraan(Request $request)
     {
         $search = $request->get('q');
         $bidangFilter = $request->get('bidang');
 
-        // Pastikan master COA telah terisi standar awal
-        MasterPerkiraan::seedDefaultData();
+        // Pastikan tabel akun_perkiraan (Accounting) terisi jika masih kosong
+        if (AkunPerkiraan::count() === 0) {
+            (new \Database\Seeders\AkunPerkiraanSeeder())->run();
+        }
 
-        $query = MasterPerkiraan::where('is_active', true);
+        $query = AkunPerkiraan::where('status_aktif', true);
 
         if ($bidangFilter) {
             $query->where(function ($q) use ($bidangFilter) {
-                $q->where('kode_bagian', $bidangFilter)
-                  ->orWhere('bidang', 'like', "%{$bidangFilter}%");
+                $q->where('kode_bidang', $bidangFilter)
+                  ->orWhere('nama_bidang', 'like', "%{$bidangFilter}%");
             });
         }
 
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('nama', 'like', "%{$search}%")
-                  ->orWhere('kode', 'like', "%{$search}%")
-                  ->orWhere('bidang', 'like', "%{$search}%")
+                $q->where('nama_perkiraan', 'like', "%{$search}%")
+                  ->orWhere('kode_perkiraan', 'like', "%{$search}%")
+                  ->orWhere('nama_bidang', 'like', "%{$search}%")
                   ->orWhere('kategori', 'like', "%{$search}%");
             });
         }
 
-        $perkiraanModels = $query->orderBy('kode', 'asc')->get();
+        $perkiraanModels = $query->orderBy('kode_bidang', 'asc')->orderBy('kode_perkiraan', 'asc')->get();
+        $daftarBidang = BuktiPengeluaran::getMaster21Bidang();
 
-        // Hitung realisasi pemakaian BP
-        $perkiraanList = $perkiraanModels->map(function ($item) {
-            $bpQuery = BuktiPengeluaran::where('kode_perkiraan', $item->kode)
-                ->when($item->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb));
+        // Hitung realisasi pemakaian BP per kode perkiraan Accounting
+        $perkiraanList = $perkiraanModels->map(function (AkunPerkiraan $item) use ($daftarBidang) {
+            $kb = $item->kode_bidang;
+            $bpQuery = BuktiPengeluaran::where('kode_perkiraan', $item->kode_perkiraan)
+                ->when($kb, fn ($q, $kodeBagian) => $q->where('kode_bagian', $kodeBagian));
             $totalBp = (clone $bpQuery)->count();
             $totalRupiah = (float) $bpQuery->sum('nominal_acc');
 
+            $namaBidangLabel = ($kb && isset($daftarBidang[$kb]))
+                ? $daftarBidang[$kb]['nama_lengkap']
+                : ($item->nama_bidang ?: 'Umum');
+
             return [
                 'id'           => $item->id,
-                'kode'         => $item->kode,
-                'nama'         => $item->nama,
-                'kode_bagian'  => $item->kode_bagian,
-                'bidang'       => $item->bidang ?: 'Umum',
+                'kode'         => $item->kode_perkiraan,
+                'nama'         => $item->nama_perkiraan,
+                'kode_bagian'  => $kb,
+                'bidang'       => $namaBidangLabel,
                 'kategori'     => $item->kategori ?: 'Operasional',
-                'tipe'         => $item->tipe ?: 'DEBIT',
-                'keterangan'   => $item->keterangan ?: '-',
+                'tipe'         => strtoupper((string) ($item->saldo_normal ?: 'debit')) === 'KREDIT' ? 'KREDIT' : 'DEBIT',
+                'keterangan'   => $item->deskripsi ?: '-',
                 'total_bp'     => $totalBp,
                 'total_rupiah' => $totalRupiah,
             ];
         })->toArray();
 
-        $daftarBidang = BuktiPengeluaran::getMaster21Bidang();
         $activeTab = 'perkiraan';
 
         return view('pages.keuangan.anggaran.tabel', compact('perkiraanList', 'activeTab', 'search', 'bidangFilter', 'daftarBidang'));
     }
 
     /**
-     * Validasi payload Master Perkiraan dengan keunikan kode terikat per bidang/bagian.
+     * Validasi payload Akun Perkiraan Accounting dengan keunikan kode terikat per bidang.
      */
     private function validatePerkiraan(Request $request, ?int $ignoreId = null, ?string $fallbackKodeBagian = null): array
     {
         $kodeBagian = $request->has('kode_bagian') ? $request->input('kode_bagian') : $fallbackKodeBagian;
-        $uniqueRule = Rule::unique('master_perkiraans', 'kode')->where(function ($query) use ($kodeBagian) {
+        $uniqueRule = Rule::unique('akun_perkiraan', 'kode_perkiraan')->where(function ($query) use ($kodeBagian) {
             if (!empty($kodeBagian)) {
-                return $query->where('kode_bagian', $kodeBagian);
+                return $query->where('kode_bidang', $kodeBagian);
             }
 
-            return $query->whereNull('kode_bagian');
+            return $query->whereNull('kode_bidang');
         });
 
         if ($ignoreId !== null) {
@@ -630,61 +639,79 @@ class AnggaranController extends Controller
     }
 
     /**
-     * Tambah Akun Perkiraan (COA) Baru
+     * Tambah Akun Perkiraan (COA) Baru langsung ke Master COA Accounting (akun_perkiraan)
      */
     public function storePerkiraan(Request $request)
     {
         $validated = $this->validatePerkiraan($request);
 
-        $bidang = 'Umum';
-        if (!empty($validated['kode_bagian'])) {
+        $kode = trim($validated['kode']);
+        $nama = trim($validated['nama']);
+        $kodeBidang = !empty($validated['kode_bagian']) ? trim((string) $validated['kode_bagian']) : null;
+        $namaBidang = 'UMUM';
+        if ($kodeBidang) {
             $m21 = BuktiPengeluaran::getMaster21Bidang();
-            $bidang = $m21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
+            $namaBidang = isset($m21[$kodeBidang])
+                ? ('BIDANG ' . $kodeBidang . ' ' . strtoupper($m21[$kodeBidang]['nama']))
+                : ('BIDANG ' . $kodeBidang);
         }
 
-        MasterPerkiraan::create([
-            'kode'            => trim($validated['kode']),
-            'nama'            => trim($validated['nama']),
-            'kode_bagian'     => $validated['kode_bagian'] ?? null,
-            'bidang'          => $bidang,
-            'kategori'        => $validated['kategori'] ?? 'Operasional',
-            'tipe'            => $validated['tipe'],
-            'keterangan'      => $validated['keterangan'] ?? null,
-            'default_alokasi' => 0,
-            'is_active'       => true,
+        AkunPerkiraan::create([
+            'kode_bidang'    => $kodeBidang,
+            'nama_bidang'    => $namaBidang,
+            'kode_perkiraan' => $kode,
+            'kode_induk'     => AkunPerkiraan::deriveParentKodeFromKode($kode),
+            'nama_perkiraan' => $nama,
+            'kepala'         => AkunPerkiraan::deriveKepalaFromKode($kode),
+            'level'          => AkunPerkiraan::deriveLevelFromKode($kode),
+            'kategori'       => ($validated['kategori'] ?? null) ?: $namaBidang,
+            'saldo_normal'   => strtolower($validated['tipe']),
+            'saldo_awal'     => 0,
+            'entitas'        => 'Kabar Priangan',
+            'status_aktif'   => true,
+            'is_header'      => AkunPerkiraan::deriveIsHeaderFromKode($kode, $nama),
+            'deskripsi'      => $validated['keterangan'] ?? null,
         ]);
 
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$validated['kode']} - {$validated['nama']} berhasil ditambahkan.");
+            ->with('success', "Akun Perkiraan {$kode} - {$nama} berhasil ditambahkan ke Master COA Accounting.");
     }
 
     /**
-     * Update / Edit Akun Perkiraan (COA)
+     * Update / Edit Akun Perkiraan (COA) langsung di Master COA Accounting (akun_perkiraan)
      */
     public function updatePerkiraan(Request $request, $id)
     {
-        $perkiraan = MasterPerkiraan::findOrFail($id);
+        $perkiraan = AkunPerkiraan::findOrFail($id);
 
-        $validated = $this->validatePerkiraan($request, (int) $perkiraan->id, $perkiraan->kode_bagian);
+        $validated = $this->validatePerkiraan($request, (int) $perkiraan->id, $perkiraan->kode_bidang);
 
-        $oldKode = $perkiraan->kode;
-        $oldBagian = $perkiraan->kode_bagian;
+        $oldKode = $perkiraan->kode_perkiraan;
+        $oldBagian = $perkiraan->kode_bidang;
         $newKode = trim($validated['kode']);
+        $newNama = trim($validated['nama']);
+        $newKodeBidang = !empty($validated['kode_bagian']) ? trim((string) $validated['kode_bagian']) : $perkiraan->kode_bidang;
 
-        $bidang = $perkiraan->bidang;
-        if (!empty($validated['kode_bagian'])) {
+        $namaBidang = $perkiraan->nama_bidang;
+        if ($newKodeBidang) {
             $m21 = BuktiPengeluaran::getMaster21Bidang();
-            $bidang = $m21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
+            $namaBidang = isset($m21[$newKodeBidang])
+                ? ('BIDANG ' . $newKodeBidang . ' ' . strtoupper($m21[$newKodeBidang]['nama']))
+                : ('BIDANG ' . $newKodeBidang);
         }
 
         $perkiraan->update([
-            'kode'        => $newKode,
-            'nama'        => trim($validated['nama']),
-            'kode_bagian' => $validated['kode_bagian'] ?? $perkiraan->kode_bagian,
-            'bidang'      => $bidang,
-            'kategori'    => $validated['kategori'] ?? $perkiraan->kategori,
-            'tipe'        => $validated['tipe'],
-            'keterangan'  => $validated['keterangan'] ?? null,
+            'kode_bidang'    => $newKodeBidang,
+            'nama_bidang'    => $namaBidang,
+            'kode_perkiraan' => $newKode,
+            'kode_induk'     => AkunPerkiraan::deriveParentKodeFromKode($newKode),
+            'nama_perkiraan' => $newNama,
+            'kepala'         => AkunPerkiraan::deriveKepalaFromKode($newKode),
+            'level'          => AkunPerkiraan::deriveLevelFromKode($newKode),
+            'kategori'       => ($validated['kategori'] ?? null) ?: $perkiraan->kategori,
+            'saldo_normal'   => strtolower($validated['tipe']),
+            'is_header'      => AkunPerkiraan::deriveIsHeaderFromKode($newKode, $newNama),
+            'deskripsi'      => $validated['keterangan'] ?? null,
         ]);
 
         // Jika nomor kode diubah, sinkronkan juga catatan di BP, RAB, dan Kas Keluar bidang terkait
@@ -701,29 +728,30 @@ class AnggaranController extends Controller
         }
 
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$newKode} ({$perkiraan->nama}) berhasil diperbarui.");
+            ->with('success', "Akun Perkiraan {$newKode} ({$newNama}) berhasil diperbarui pada Master COA Accounting.");
     }
 
     /**
-     * Hapus / Nonaktifkan Akun Perkiraan (COA)
+     * Hapus / Nonaktifkan Akun Perkiraan (COA) pada Master COA Accounting (akun_perkiraan)
      */
     public function destroyPerkiraan($id)
     {
-        $perkiraan = MasterPerkiraan::findOrFail($id);
-        $totalUsed = BuktiPengeluaran::where('kode_perkiraan', $perkiraan->kode)
-            ->when($perkiraan->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+        $perkiraan = AkunPerkiraan::findOrFail($id);
+        $totalUsed = BuktiPengeluaran::where('kode_perkiraan', $perkiraan->kode_perkiraan)
+            ->when($perkiraan->kode_bidang, fn ($q, $kb) => $q->where('kode_bagian', $kb))
             ->count();
 
         if ($totalUsed > 0) {
             // Jika sudah ada riwayat transaksi, nonaktifkan agar catatan histori akuntansi tetap utuh
-            $perkiraan->update(['is_active' => false]);
+            $perkiraan->update(['status_aktif' => false]);
             return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-                ->with('success', "Akun Perkiraan {$perkiraan->kode} telah dinonaktifkan (karena telah memiliki {$totalUsed} riwayat transaksi BP).");
+                ->with('success', "Akun Perkiraan {$perkiraan->kode_perkiraan} telah dinonaktifkan (karena telah memiliki {$totalUsed} riwayat transaksi BP).");
         }
 
+        $kodeDeleted = $perkiraan->kode_perkiraan;
         $perkiraan->delete();
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$perkiraan->kode} berhasil dihapus.");
+            ->with('success', "Akun Perkiraan {$kodeDeleted} berhasil dihapus dari Master COA Accounting.");
     }
 
     /**
@@ -901,15 +929,20 @@ class AnggaranController extends Controller
             Auth::id() ?? 1
         );
 
-        // Sinkronkan default_alokasi hanya jika yang diubah adalah periode berjalan saat ini
+        // Sinkronkan RAB pada Master COA Accounting (akun_perkiraan) & fallback master_perkiraans jika periode berjalan
+        $akunQuery = AkunPerkiraan::where('kode_perkiraan', $request->kode_perkiraan)
+            ->when($request->kode_bagian, fn ($q, $kb) => $q->where('kode_bidang', $kb));
         $perkiraanQuery = MasterPerkiraan::where('kode', $request->kode_perkiraan)
             ->when($request->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb));
 
         if ($request->periode === date('Y-m')) {
+            (clone $akunQuery)->update(['rab' => $request->plafon_anggaran]);
             (clone $perkiraanQuery)->update(['default_alokasi' => $request->plafon_anggaran]);
         }
 
-        $namaPerkiraan = $perkiraanQuery->value('nama') ?? $request->kode_perkiraan;
+        $namaPerkiraan = $akunQuery->value('nama_perkiraan')
+            ?? $perkiraanQuery->value('nama')
+            ?? $request->kode_perkiraan;
 
         return redirect()->route('keuangan.anggaran.entry.rab', [
             'periode'     => $request->periode,

@@ -280,9 +280,9 @@
                                 <th class="py-3 px-4 w-48 font-mono">KODE PERKIRAAN</th>
                                 <th class="py-3 px-4 min-w-[200px]">PERKIRAAN</th>
                                 <th class="py-3 px-4 w-36 text-right font-mono">PENGAJUAN AWAL</th>
-                                <th class="py-3 px-4 w-44 text-right font-mono">RAB</th>
+                                <th class="py-3 px-4 w-44 text-right font-mono">PLAFON RAB (MAKS)</th>
                                 <th class="py-3 px-4 w-32 text-right font-mono">REALISASI</th>
-                                <th class="py-3 px-4 w-32 text-right font-mono">SISA RAB</th>
+                                <th class="py-3 px-4 w-32 text-right font-mono">SISA PLAFON</th>
                                 <th class="py-3 px-4 w-24 text-center font-mono">% SERAPAN</th>
                                 <th class="py-3 px-4 w-32 text-center font-mono">AKSI</th>
                             </tr>

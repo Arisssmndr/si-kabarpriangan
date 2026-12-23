@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,manajer_keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online';
+    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,manajer_keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,umum_sdm,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,bank_penerbitan,pemasaran,beban_lain_usaha,koreksi_kwitansi,hutang_pajak,hutang_hubungan_usaha,hutang_afiliasi,sekretariat,online';
     /**
      * Tampilkan daftar seluruh pengguna & divisi internal dengan filter role & status.
      */
@@ -92,13 +92,20 @@ class UserController extends Controller
             'kepala_divisi'    => 'Kepala Divisi (Otorisasi Keuangan)',
             'kasir'          => 'Divisi Kasir',
             'petugas_inkaso' => 'Petugas Inkaso (Kolektor Lapangan)',
-            'accounting'     => 'Divisi Accounting',
-            'billing'        => 'Divisi Billing (Penagihan/Faktur)',
-            'sekum'          => 'Sekretariat, Umum & SDM (Sekum & SDM)',
-            'redaksi'        => 'Divisi Redaksi',
-            'pimpinan'       => 'Pimpinan',
-            'teknik_redaksi' => 'Divisi Teknik Redaksi',
-            'online'         => 'Divisi Online',
+            'accounting'            => 'Divisi Accounting',
+            'umum_sdm'              => 'Umum & SDM (Bidang 03)',
+            'redaksi'               => 'Divisi Redaksi (Bidang 06)',
+            'pimpinan'              => 'Pimpinan (Bidang 07)',
+            'teknik_redaksi'        => 'Divisi Teknik Redaksi (Bidang 08)',
+            'bank_penerbitan'       => 'Bank Penerbitan (Bidang 09)',
+            'pemasaran'             => 'Divisi Pemasaran (Bidang 10)',
+            'beban_lain_usaha'      => 'Beban Lain-Lain Usaha (Bidang 14)',
+            'koreksi_kwitansi'      => 'Koreksi Kwitansi (Bidang 16)',
+            'hutang_pajak'          => 'Hutang Pajak (Bidang 17)',
+            'hutang_hubungan_usaha' => 'Hutang Hubungan Usaha (Bidang 18)',
+            'hutang_afiliasi'       => 'Hutang Afiliasi (Bidang 19)',
+            'sekretariat'           => 'Sekretariat (Bidang 20)',
+            'online'                => 'Divisi Online (Bidang 21)',
         ];
 
         return view('pages.admin.users.index', compact('users', 'stats', 'search', 'roleFilter', 'statusFilter', 'presenceFilter', 'rolesList'));

@@ -20,17 +20,22 @@ class PengajuanAnggaranDivisiTest extends TestCase
     public function test_all_nine_requesting_divisions_can_access_portal_and_see_sidebar_menu(): void
     {
         $divisionDashboards = [
-            ['role' => 'iklan',          'dashboard' => 'iklan.dashboard',            'bidang' => '01 - Iklan',      'redirect' => false],
-            ['role' => 'sirkulasi',      'dashboard' => 'sirkulasi.dashboard',        'bidang' => '02 - Sirkulasi',  'redirect' => false],
-            ['role' => 'billing',        'dashboard' => null,                         'bidang' => '02 - Sirkulasi',  'redirect' => false],
-            ['role' => 'accounting',     'dashboard' => 'accounting.dashboard',       'bidang' => '04 - Akuntansi',  'redirect' => false],
-            ['role' => 'keuangan',       'dashboard' => 'keuangan.dashboard',         'bidang' => '05 - Keuangan',   'redirect' => false],
-            ['role' => 'faktur',         'dashboard' => 'keuangan.faktur.iklan.index','bidang' => '05 - Keuangan',   'redirect' => false],
-            ['role' => 'sekum',          'dashboard' => null,                         'bidang' => '03 - Umum & SDM', 'redirect' => true],
-            ['role' => 'redaksi',        'dashboard' => null,                         'bidang' => '06 - Redaksi',    'redirect' => true],
-            ['role' => 'pimpinan',       'dashboard' => null,                         'bidang' => '07 - Pimpinan',   'redirect' => true],
-            ['role' => 'teknik_redaksi', 'dashboard' => null,                         'bidang' => '08 - Tehnik Redaksi', 'redirect' => true],
-            ['role' => 'online',         'dashboard' => null,                         'bidang' => '21 - On Line',    'redirect' => true],
+            ['role' => 'iklan',                 'dashboard' => 'iklan.dashboard',      'bidang' => '01 - Iklan',                 'redirect' => false],
+            ['role' => 'sirkulasi',             'dashboard' => 'sirkulasi.dashboard',  'bidang' => '02 - Sirkulasi',             'redirect' => false],
+            ['role' => 'umum_sdm',              'dashboard' => null,                   'bidang' => '03 - Umum & SDM',            'redirect' => true],
+            ['role' => 'accounting',            'dashboard' => 'accounting.dashboard', 'bidang' => '04 - Akuntansi',             'redirect' => false],
+            ['role' => 'redaksi',               'dashboard' => null,                   'bidang' => '06 - Redaksi',               'redirect' => true],
+            ['role' => 'pimpinan',              'dashboard' => null,                   'bidang' => '07 - Pimpinan',              'redirect' => true],
+            ['role' => 'teknik_redaksi',        'dashboard' => null,                   'bidang' => '08 - Tehnik Redaksi',        'redirect' => true],
+            ['role' => 'bank_penerbitan',       'dashboard' => null,                   'bidang' => '09 - Bank Penerbitan',       'redirect' => true],
+            ['role' => 'pemasaran',             'dashboard' => null,                   'bidang' => '10 - Pemasaran',             'redirect' => true],
+            ['role' => 'beban_lain_usaha',      'dashboard' => null,                   'bidang' => '14 - Beban Lain-Lain Usaha', 'redirect' => true],
+            ['role' => 'koreksi_kwitansi',      'dashboard' => null,                   'bidang' => '16 - Koreksi Kwitansi',      'redirect' => true],
+            ['role' => 'hutang_pajak',          'dashboard' => null,                   'bidang' => '17 - Hutang Pajak',          'redirect' => true],
+            ['role' => 'hutang_hubungan_usaha', 'dashboard' => null,                   'bidang' => '18 - Hutang Hubungan Usaha', 'redirect' => true],
+            ['role' => 'hutang_afiliasi',       'dashboard' => null,                   'bidang' => '19 - Hutang Afiliasi',       'redirect' => true],
+            ['role' => 'sekretariat',           'dashboard' => null,                   'bidang' => '20 - Sekretariat',           'redirect' => true],
+            ['role' => 'online',                'dashboard' => null,                   'bidang' => '21 - On Line',               'redirect' => true],
         ];
 
         foreach ($divisionDashboards as $case) {
@@ -71,17 +76,22 @@ class PengajuanAnggaranDivisiTest extends TestCase
     public function test_each_division_submits_budget_request_scoped_and_always_pending(): void
     {
         $submissions = [
-            ['role' => 'iklan',          'kode' => '01', 'slug' => 'iklan'],
-            ['role' => 'sirkulasi',      'kode' => '02', 'slug' => 'sirkulasi'],
-            ['role' => 'sekum',          'kode' => '03', 'slug' => 'umum_sdm'],
-            ['role' => 'sekum',          'kode' => '20', 'slug' => 'sekretariat'],
-            ['role' => 'accounting',     'kode' => '04', 'slug' => 'akuntansi'],
-            ['role' => 'keuangan',       'kode' => '05', 'slug' => 'keuangan'],
-            ['role' => 'faktur',         'kode' => '05', 'slug' => 'keuangan'],
-            ['role' => 'redaksi',        'kode' => '06', 'slug' => 'redaksi'],
-            ['role' => 'pimpinan',       'kode' => '07', 'slug' => 'pimpinan'],
-            ['role' => 'teknik_redaksi', 'kode' => '08', 'slug' => 'tehnik_redaksi'],
-            ['role' => 'online',         'kode' => '21', 'slug' => 'on_line'],
+            ['role' => 'iklan',                 'kode' => '01', 'slug' => 'iklan'],
+            ['role' => 'sirkulasi',             'kode' => '02', 'slug' => 'sirkulasi'],
+            ['role' => 'umum_sdm',              'kode' => '03', 'slug' => 'umum_sdm'],
+            ['role' => 'accounting',            'kode' => '04', 'slug' => 'akuntansi'],
+            ['role' => 'redaksi',               'kode' => '06', 'slug' => 'redaksi'],
+            ['role' => 'pimpinan',              'kode' => '07', 'slug' => 'pimpinan'],
+            ['role' => 'teknik_redaksi',        'kode' => '08', 'slug' => 'tehnik_redaksi'],
+            ['role' => 'bank_penerbitan',       'kode' => '09', 'slug' => 'bank_penerbitan'],
+            ['role' => 'pemasaran',             'kode' => '10', 'slug' => 'pemasaran'],
+            ['role' => 'beban_lain_usaha',      'kode' => '14', 'slug' => 'beban_lain_usaha'],
+            ['role' => 'koreksi_kwitansi',      'kode' => '16', 'slug' => 'koreksi_kwitansi'],
+            ['role' => 'hutang_pajak',          'kode' => '17', 'slug' => 'hutang_pajak'],
+            ['role' => 'hutang_hubungan_usaha', 'kode' => '18', 'slug' => 'hutang_hubungan_usaha'],
+            ['role' => 'hutang_afiliasi',       'kode' => '19', 'slug' => 'hutang_afiliasi'],
+            ['role' => 'sekretariat',           'kode' => '20', 'slug' => 'sekretariat'],
+            ['role' => 'online',                'kode' => '21', 'slug' => 'on_line'],
         ];
 
         foreach ($submissions as $idx => $item) {
@@ -212,9 +222,15 @@ class PengajuanAnggaranDivisiTest extends TestCase
         $kasir = User::factory()->create(['role' => 'kasir', 'status' => 'active']);
         $inkaso = User::factory()->create(['role' => 'petugas_inkaso', 'status' => 'active']);
 
+        // Keuangan, Faktur & Kasir forbidden from portal pengajuan anggaran mandiri
+        $keuangan = User::factory()->create(['role' => 'keuangan', 'status' => 'active']);
+        $faktur = User::factory()->create(['role' => 'faktur', 'status' => 'active']);
+        foreach ([$keuangan, $faktur, $kasir] as $excludedUser) {
+            $this->actingAs($excludedUser)->get(route('pengajuan-anggaran.index'))->assertStatus(403);
+            $this->actingAs($excludedUser)->get(route('pengajuan-anggaran.create'))->assertStatus(403);
+        }
+
         // Kasir forbidden from portal and has no Pengajuan Anggaran menu in Kasir sidebar
-        $this->actingAs($kasir)->get(route('pengajuan-anggaran.index'))->assertStatus(403);
-        $this->actingAs($kasir)->get(route('pengajuan-anggaran.create'))->assertStatus(403);
         $this->actingAs($kasir)->post(route('pengajuan-anggaran.store'), [
             'no_pengajuan'      => 'ANG-KASIR-01',
             'divisi'            => '05',
@@ -466,21 +482,21 @@ class PengajuanAnggaranDivisiTest extends TestCase
             '6.00.01.00.01.02.00.02.03' => 'Piket/Kelebihan jam kerja',
             '6.00.01.00.01.02.01.01.00' => 'Sewa',
             '6.00.01.00.01.02.01.01.02' => 'Servic/Suku Cadang/Oli',
-            '6.00.01.00.01.02.01.02.00' => 'Perlengkapan kantor / Alat tul',
+            '6.00.01.00.01.02.01.02.00' => 'Perlengkapan kantor / Alat tulis',
             '6.00.01.00.01.02.02.00'    => 'Insentif Salesman',
             '6.00.01.00.01.02.02.01'    => 'Komisi Humas',
             '6.00.01.00.01.02.02.02'    => 'Komisi Biro Iklan',
             '6.00.01.00.01.02.02.03'    => 'Sarana Biro Iklan',
-            '6.00.01.00.01.02.02.04'    => 'Potongan harga',
-            '6.00.01.00.01.02.02.05'    => 'Ongkos kirim bukti iklan',
-            '6.00.01.00.01.02.02.06.00' => 'Iklan Gratis',
-            '6.00.01.00.01.02.02.06.01' => 'Iklan Barter',
-            '6.00.01.00.01.02.02.06.02' => 'Iklan Stopper',
-            '6.00.01.00.01.02.02.06.03' => 'Iklan intern / Relasi',
-            '6.00.01.00.01.02.02.06.04' => 'Insentif Desain Iklan',
-            '6.00.01.00.01.02.02.07'    => 'Cash Discount',
-            '6.00.01.00.01.02.02.08'    => 'LANGG.KORAN/MAJALAH',
-            '6.00.01.01.01.06'          => 'BEBAN IKLAN ONLINE',
+            '6.00.01.00.01.02.02.04'    => 'Potongan Harga',
+            '6.00.01.00.01.02.02.05'    => 'Ongkos Kirim bukti iklan',
+            '6.00.01.00.01.02.02.06'    => 'Iklan Gratis',
+            '6.00.01.00.01.02.02.07'    => 'Iklan Barter',
+            '6.00.01.00.01.02.02.08'    => 'Iklan Stopper',
+            '6.00.01.00.01.02.02.09'    => 'Iklan Intern / Relasi',
+            '6.00.01.00.01.02.02.10'    => 'Insentif Desain Iklan',
+            '6.00.01.00.01.02.03.00'    => 'Cash Discount',
+            '6.00.01.01.01.02.04'       => 'LANGG.KORAN/MAJALAH',
+            '6.00.01.01.06'             => 'BEBAN IKLAN ONLINE',
         ];
 
         $rabResp = $this->actingAs($anggaran)->get(route('keuangan.anggaran.entry.rab', [
@@ -562,5 +578,78 @@ class PengajuanAnggaranDivisiTest extends TestCase
             'kode_bagian' => '02',
             'tipe'        => 'DEBIT',
         ])->assertSessionHasErrors('kode');
+    }
+
+    public function test_per_coa_plafon_enforces_limit_and_allows_re_submission_of_remaining_balance(): void
+    {
+        $sdm = User::factory()->create(['role' => 'umum_sdm', 'status' => 'active']);
+        $anggaran = User::factory()->create(['role' => 'anggaran', 'status' => 'active']);
+        $keuangan = User::factory()->create(['role' => 'keuangan', 'status' => 'active']);
+        $periode = date('Y-m');
+        $kodeGaji = '6.00.01.01.01.04.00.00';
+        $kodeHonor = '6.00.01.01.01.04.00.01';
+
+        // 1. Divisi Anggaran menetapkan plafon per perkiraan untuk 03 - Umum & SDM:
+        //    Gaji = Rp 1.000.000, Honor = Rp 5.000.000 (total bidang Rp 6.000.000)
+        $this->actingAs($anggaran)->post(route('keuangan.anggaran.entry.rab.batch'), [
+            'periode'     => $periode,
+            'kode_bagian' => '03',
+            'items'       => [
+                ['kode_perkiraan' => $kodeGaji,  'plafon_anggaran' => 1000000],
+                ['kode_perkiraan' => $kodeHonor, 'plafon_anggaran' => 5000000],
+            ],
+        ])->assertRedirect();
+
+        // 2. SDM mencoba mengajukan Rp 1.200.000 pada perkiraan Gaji (di bawah total bidang, tapi melebihi plafon perkiraan Rp 1.000.000) -> DITOLAK
+        $this->actingAs($sdm)->post(route('pengajuan-anggaran.store'), [
+            'no_pengajuan'      => 'ANG-SDM-OVER-01',
+            'divisi'            => '03',
+            'kode_perkiraan'    => $kodeGaji,
+            'tanggal_pengajuan' => now()->toDateString(),
+            'nominal_diajukan'  => 1200000,
+            'keterangan'        => 'Pengajuan gaji melebihi plafon perkiraan',
+        ])->assertSessionHasErrors('nominal_diajukan');
+
+        // 3. SDM mengajukan Rp 1.000.000 pada perkiraan Gaji -> DITERIMA, lalu Keuangan hanya menyetujui/merealisasikan Rp 500.000
+        $this->actingAs($sdm)->post(route('pengajuan-anggaran.store'), [
+            'no_pengajuan'      => 'ANG-SDM-001',
+            'divisi'            => '03',
+            'kode_perkiraan'    => $kodeGaji,
+            'tanggal_pengajuan' => now()->toDateString(),
+            'nominal_diajukan'  => 1000000,
+            'keterangan'        => 'Pengajuan gaji tahap 1',
+        ])->assertRedirect(route('pengajuan-anggaran.index'));
+
+        $pa1 = PengajuanAnggaran::where('no_pengajuan', 'ANG-SDM-001')->firstOrFail();
+        $this->actingAs($keuangan)->post(route('keuangan.anggaran.approve', $pa1->id), [
+            'nominal_disetujui' => 500000,
+        ])->assertSessionHasNoErrors();
+
+        // 4. Sisa plafon perkiraan Gaji otomatis menjadi Rp 500.000 (1.000.000 - 500.000)
+        //    Coba ajukan lagi Rp 600.000 -> DITOLAK
+        $this->actingAs($sdm)->post(route('pengajuan-anggaran.store'), [
+            'no_pengajuan'      => 'ANG-SDM-OVER-02',
+            'divisi'            => '03',
+            'kode_perkiraan'    => $kodeGaji,
+            'tanggal_pengajuan' => now()->toDateString(),
+            'nominal_diajukan'  => 600000,
+            'keterangan'        => 'Pengajuan ulang gaji melebihi sisa plafon',
+        ])->assertSessionHasErrors('nominal_diajukan');
+
+        // 5. Ajukan lagi sebesar sisa plafon Rp 500.000 -> DITERIMA
+        $this->actingAs($sdm)->post(route('pengajuan-anggaran.store'), [
+            'no_pengajuan'      => 'ANG-SDM-002',
+            'divisi'            => '03',
+            'kode_perkiraan'    => $kodeGaji,
+            'tanggal_pengajuan' => now()->toDateString(),
+            'nominal_diajukan'  => 500000,
+            'keterangan'        => 'Pengajuan sisa plafon gaji tahap 2',
+        ])->assertRedirect(route('pengajuan-anggaran.index'));
+
+        $this->assertDatabaseHas('pengajuan_anggaran', [
+            'no_pengajuan'     => 'ANG-SDM-002',
+            'nominal_diajukan' => 500000,
+            'status'           => 'pending',
+        ]);
     }
 }

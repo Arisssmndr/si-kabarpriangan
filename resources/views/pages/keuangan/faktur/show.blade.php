@@ -184,12 +184,12 @@
                                 @endif
                             </thead>
                             <tbody class="divide-y divide-slate-100 font-medium">
-                                @if(is_array($faktur->rincian_biaya))
-                                    @php
-                                        $totLangganan = 0;
-                                        $totEceran = 0;
-                                        $totJumlah = 0;
-                                    @endphp
+                                @php
+                                    $totLangganan = 0;
+                                    $totEceran = 0;
+                                    $totJumlah = 0;
+                                @endphp
+                                @if(is_array($faktur->rincian_biaya) && count($faktur->rincian_biaya) > 0)
                                     @foreach($faktur->rincian_biaya as $idx => $item)
                                         @php
                                             $qty = (int) ($item['qty'] ?? 1);

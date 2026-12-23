@@ -51,7 +51,7 @@
                 <a href="{{ route('keuangan.anggaran.tabel.perkiraan') }}" 
                    class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-150 {{ $activeTab === 'perkiraan' ? 'bg-blue-600 text-white shadow-xs font-extrabold' : 'text-slate-600 hover:text-blue-700 hover:bg-blue-50/50' }}">
                     <span>PERKIRAAN PRIANGAN</span>
-                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold {{ $activeTab === 'perkiraan' ? 'bg-blue-800 text-white' : 'bg-slate-200 text-slate-700' }}">COA</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold {{ $activeTab === 'perkiraan' ? 'bg-blue-800 text-white' : 'bg-emerald-100 text-emerald-800' }}">COA Accounting</span>
                 </a>
 
                 <!-- Tab 3: Rekening Bank Priangan -->
