@@ -74,7 +74,7 @@
                                 Pencairan Komisi KH & Insentif AE (Divisi Iklan)
                             </h1>
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md bg-sky-50 text-[#0E527B] border border-sky-200">
-                                COA 6.00.01.01.01.02
+                                COA {{ $coaInsentif['kode'] }} / {{ $coaKomisi['kode'] }}
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 mt-1">
@@ -104,7 +104,7 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Hak Komisi Humas (KH)</span>
                     <p class="mt-2 text-2xl font-bold font-mono text-kp-blue-700">
-                        Rp {{ number_format($fakturLunas->sum(fn($f) => $f->komisi_transaksikoran > 0 ? $f->komisi_transaksikoran : round(($f->subtotal ?? $f->totaltagihan_transaksikoran ?? 0) * 0.20)), 0, ',', '.') }}
+                        Rp {{ number_format($fakturLunas->sum(fn($f) => $f->kh_nominal_tampil ?? 0), 0, ',', '.') }}
                     </p>
                     <span class="mt-1 text-[11px] text-slate-400 block">Akumulasi nilai komisi KH dari faktur lunas</span>
                 </div>
@@ -112,7 +112,7 @@
                 <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                     <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Hak Insentif AE / Sales</span>
                     <p class="mt-2 text-2xl font-bold font-mono text-slate-900">
-                        Rp {{ number_format($fakturLunas->sum(fn($f) => $f->insentif_transaksikoran > 0 ? $f->insentif_transaksikoran : round(($f->subtotal ?? $f->totaltagihan_transaksikoran ?? 0) * 0.10)), 0, ',', '.') }}
+                        Rp {{ number_format($fakturLunas->sum(fn($f) => $f->ae_nominal_tampil ?? 0), 0, ',', '.') }}
                     </p>
                     <span class="mt-1 text-[11px] text-slate-400 block">Akumulasi nilai insentif AE dari faktur lunas</span>
                 </div>
@@ -163,18 +163,23 @@
                         <tbody class="divide-y divide-slate-100 text-slate-800">
                             @forelse($fakturLunas as $faktur)
                             @php
-                                $subtotal = (float) ($faktur->subtotal ?? $faktur->totaltagihan_transaksikoran ?? $faktur->jumlahbayar_transaksikoran ?? 0);
-                                $khNominal = (float) ($faktur->komisi_transaksikoran > 0 ? $faktur->komisi_transaksikoran : round($subtotal * 0.20));
-                                $aeNominal = (float) ($faktur->insentif_transaksikoran > 0 ? $faktur->insentif_transaksikoran : round($subtotal * 0.10));
-                                $penerimaKh = $faktur->komisioner ?: ($faktur->nama_pic ?: 'Mitra Humas Terkait');
-                                $penerimaAe = $faktur->sales_iklankoran ?: 'Sales AE';
+                                $subtotal = (float) ($faktur->subtotal_tampil ?? 0);
+                                $khNominal = (float) ($faktur->kh_nominal_tampil ?? 0);
+                                $aeNominal = (float) ($faktur->ae_nominal_tampil ?? 0);
+                                $penerimaKh = $faktur->penerima_kh_tampil ?? 'Mitra Humas Terkait';
+                                $penerimaAe = $faktur->sales_tampil ?? 'Sales AE';
+                                $noFakturTampil = $faktur->no_faktur_tampil ?? $faktur->nofakturkoran;
+                                $namaPemasangTampil = $faktur->nama_pemasang_tampil ?? $faktur->nama_pemasangkoran;
                             @endphp
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{{ $faktur->nofakturkoran }}</td>
-                                <td class="py-3 px-4 font-semibold text-slate-900">{{ $faktur->nama_pemasangkoran }}</td>
+                                <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
+                                    {{ $noFakturTampil }}
+                                    <span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-100 text-slate-600">{{ $faktur->kanal_label ?? 'Cetak' }}</span>
+                                </td>
+                                <td class="py-3 px-4 font-semibold text-slate-900">{{ $namaPemasangTampil }}</td>
                                 <td class="py-3 px-4 text-slate-600">
                                     <span class="px-2 py-0.5 bg-slate-100 rounded text-xs font-semibold text-slate-700">
-                                        {{ $faktur->sales_iklankoran ?? 'Direct Sales' }}
+                                        {{ $penerimaAe }}
                                     </span>
                                 </td>
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
@@ -188,7 +193,7 @@
                                 </td>
                                 <td class="py-3 px-4 text-center whitespace-nowrap">
                                     <button type="button"
-                                            @click="openCair('{{ $faktur->nofakturkoran }}', '{{ addslashes($faktur->nama_pemasangkoran) }}', '{{ addslashes($penerimaKh) }}', '{{ addslashes($penerimaAe) }}', {{ $khNominal }}, {{ $aeNominal }})"
+                                            @click="openCair('{{ $noFakturTampil }}', '{{ addslashes($namaPemasangTampil) }}', '{{ addslashes($penerimaKh) }}', '{{ addslashes($penerimaAe) }}', {{ $khNominal }}, {{ $aeNominal }})"
                                             class="h-8 px-3.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-xl transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
                                         <span>Cairkan</span>
                                     </button>
@@ -260,7 +265,7 @@
                             </span>
                             <div>
                                 <h4 class="text-sm font-bold text-slate-900">Pencairan Hak Komisi / Insentif (KO)</h4>
-                                <p class="text-[11px] text-slate-500">Divisi Iklan - COA 6.00.01.01.01.02</p>
+                                <p class="text-[11px] text-slate-500">Divisi Iklan - COA <span x-text="cairForm.jenis_komisi === 'komisi_kh' ? '{{ $coaKomisi['kode'] }}' : '{{ $coaInsentif['kode'] }}'"></span></p>
                             </div>
                         </div>
                         <button type="button" @click="showCairModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
@@ -362,7 +367,7 @@
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Identitas</span>
                                     <span class="mr-2">:</span>
-                                    <span class="font-bold">6.00.01.01.01.02</span>
+                                    <span class="font-bold">{{ $ck['kode_perkiraan'] ?? $coaKomisi['kode'] }}</span>
                                 </div>
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Penerima</span>

@@ -47,33 +47,24 @@
             </div>
         @endif
 
-        <!-- Header -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-[#0E527B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                            Pengajuan Awal RAB &mdash; {{ $user->role_label }}
-                        </h1>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
-                            Sebelum Rapat Anggaran
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Isi usulan kebutuhan awal per akun perkiraan (COA) sebelum rapat penetapan RAB. Setelah rapat, Divisi Anggaran / Keuangan menetapkan RAB resmi sebelum realisasi dicairkan.
+        <!-- Header (Standar 60-30-10 Kabar Priangan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
+                        Pengajuan Awal RAB &mdash; {{ $user->role_label }}
+                    </h1>
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
+                        Usulan kebutuhan awal per akun perkiraan (COA) sebelum rapat penetapan RAB resmi.
                     </p>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2.5 shrink-0">
                 <a href="{{ route('pengajuan-anggaran.index') }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition whitespace-nowrap">
-                    ← Daftar Realisasi BP
+                   class="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition whitespace-nowrap">
+                    &larr; Daftar BP
                 </a>
             </div>
         </div>
@@ -181,80 +172,88 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">Kode Perkiraan</th>
-                            <th class="py-3 px-4">Perkiraan (COA)</th>
-                            <th class="py-3 px-4 text-right">Pengajuan Awal (Rp)</th>
-                            <th class="py-3 px-4">Catatan Usulan Rapat</th>
-                            <th class="py-3 px-4 text-right">Plafon RAB (Batas Maks)</th>
-                            <th class="py-3 px-4 text-right">Realisasi</th>
-                            <th class="py-3 px-4 text-right">Sisa Plafon (Bisa Diajukan)</th>
+                            <th class="py-3 px-3.5">Kode Perkiraan</th>
+                            <th class="py-3 px-3.5">Perkiraan (COA)</th>
+                            <th class="py-3 px-3.5 text-right">Pengajuan Awal (Rp)</th>
+                            <th class="py-3 px-3.5">Catatan Usulan</th>
+                            <th class="py-3 px-3.5 text-right">Plafon RAB</th>
+                            <th class="py-3 px-3.5 text-center">Status RAB</th>
+                            <th class="py-3 px-3.5 text-right">Realisasi</th>
+                            <th class="py-3 px-3.5 text-right">Sisa Plafon</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700 text-sm">
                         @forelse($coaItems as $idx => $c)
-                            <tr class="hover:bg-slate-50/70 transition align-middle">
-                                <td class="py-3 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
                                     {{ $c['kode'] }}
                                     <input type="hidden" name="items[{{ $idx }}][kode_perkiraan]" value="{{ $c['kode'] }}">
                                 </td>
-                                <td class="py-3 px-4 font-semibold text-slate-900 min-w-[200px]">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900 max-w-[260px] truncate" title="{{ $c['nama'] }}">
                                     {{ $c['nama'] }}
                                 </td>
-                                <td class="py-2.5 px-4 text-right min-w-[175px]">
+                                <td class="py-2.5 px-3.5 text-right">
                                     <input type="number"
                                            name="items[{{ $idx }}][pengajuan_awal]"
                                            x-model.number="rows[{{ $idx }}].pengajuan_awal"
                                            min="0"
                                            step="1000"
-                                           class="w-full h-9 text-right font-mono font-black text-xs rounded-xl border border-kp-blue-300 bg-kp-blue-50 px-3 text-[#0E527B] focus:ring-2 focus:ring-kp-blue-500 focus:border-kp-blue-500">
+                                           class="w-40 h-9 text-right font-mono font-semibold text-sm rounded-lg border border-kp-blue-300 bg-kp-blue-50 px-3 text-slate-900 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
                                 </td>
-                                <td class="py-2.5 px-4 min-w-[190px]">
+                                <td class="py-2.5 px-3.5">
                                     <input type="text"
                                            name="items[{{ $idx }}][usulan_keterangan]"
                                            x-model="rows[{{ $idx }}].usulan_keterangan"
                                            placeholder="Alasan / rencana kegiatan..."
-                                           class="w-full h-9 text-xs rounded-xl border border-slate-300 bg-white px-3 text-slate-700 focus:ring-2 focus:ring-kp-blue-500">
+                                           class="w-52 h-9 text-sm rounded-lg border border-slate-300 bg-white px-3 text-slate-700 focus:ring-1 focus:ring-kp-blue-600">
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900">
                                     {{ $c['alokasi'] > 0 ? 'Rp ' . number_format($c['alokasi'], 2, ',', '.') : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if(!empty($c['rab_ditetapkan']))
-                                        <span class="block text-[10px] font-sans font-bold text-kp-blue-700">Ditetapkan Rapat</span>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Ditetapkan Rapat
+                                        </span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-semibold text-kp-blue-700 whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-kp-blue-700">
                                     {{ $c['realisasi'] > 0 ? 'Rp ' . number_format($c['realisasi'], 2, ',', '.') : '-' }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold whitespace-nowrap {{ $c['sisa'] >= 0 ? 'text-kp-blue-700' : 'text-slate-600' }}">
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold {{ $c['sisa'] >= 0 ? 'text-kp-blue-700' : 'text-slate-700' }}">
                                     {{ $c['alokasi'] > 0 ? 'Rp ' . number_format($c['sisa'], 2, ',', '.') : '-' }}
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-10 text-center text-slate-400">
+                                <td colspan="8" class="py-10 text-center text-slate-500">
                                     Belum ada daftar perkiraan COA untuk bidang ini.
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-mono text-xs font-black">
+                    <tfoot class="bg-slate-50 border-t border-slate-200 font-mono text-sm font-semibold whitespace-nowrap">
                         <tr>
-                            <td colspan="2" class="py-3.5 px-4 uppercase text-slate-800">
+                            <td colspan="2" class="py-3 px-3.5 uppercase text-slate-900">
                                 TOTAL BIDANG {{ $selectedBidang }}
                             </td>
-                            <td class="py-3.5 px-4 text-right text-[#0E527B]" x-text="formatRupiah(totalPengajuanAwal)">
+                            <td class="py-3 px-3.5 text-right text-kp-blue-700" x-text="formatRupiah(totalPengajuanAwal)">
                                 Rp {{ number_format($totalPengajuanAwal, 2, ',', '.') }}
                             </td>
-                            <td class="py-3.5 px-4"></td>
-                            <td class="py-3.5 px-4 text-right text-slate-900">
+                            <td class="py-3 px-3.5"></td>
+                            <td class="py-3 px-3.5 text-right text-slate-900">
                                 Rp {{ number_format($totalRab, 2, ',', '.') }}
                             </td>
-                            <td class="py-3.5 px-4 text-right text-kp-blue-700">
+                            <td class="py-3 px-3.5"></td>
+                            <td class="py-3 px-3.5 text-right text-kp-blue-700">
                                 Rp {{ number_format($totalRealisasi, 2, ',', '.') }}
                             </td>
-                            <td class="py-3.5 px-4 text-right {{ $totalSisa >= 0 ? 'text-kp-blue-700' : 'text-slate-600' }}">
+                            <td class="py-3 px-3.5 text-right text-kp-blue-700">
                                 Rp {{ number_format($totalSisa, 2, ',', '.') }}
                             </td>
                         </tr>

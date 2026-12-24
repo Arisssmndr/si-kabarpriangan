@@ -1917,9 +1917,7 @@ class KasirController extends Controller
             }
 
             $pricing = app(\App\Services\AccountingService::class)->getSirkulasiPricing();
-            $tarifRetur = ((string) ($agen->kategori ?? '') === '11')
-                ? ($pricing['harga_agen_besar'] ?: 2800)
-                : ($pricing['harga_eceran'] ?: 3000);
+            $tarifRetur = (float) ($pricing['harga_eceran'] ?? $pricing['harga_langganan'] ?? 3000);
             $nilaiRetur = $returEks > 0 ? ($returEks * $tarifRetur) : (float) ($validated['nilai_retur'] ?? 0);
             $totalPengurang = $nominalSetoran + $nilaiRetur;
 
@@ -3661,32 +3659,87 @@ class KasirController extends Controller
         $search = $request->input('search');
         $tanggal = $request->input('tanggal');
 
-        // Faktur Iklan yang sudah lunas dan siap dicairkan komisinya
-        $koranQuery = TransaksiKoran::where(function($q) {
+        // Faktur Iklan yang sudah lunas dan siap dicairkan komisinya (Cetak, Online, TV, Paket)
+        $koranQuery = TransaksiKoran::where(function ($q) {
             $q->where('status_order', 'Lunas')
               ->orWhere('siap_cair_kh_insentif', true)
               ->orWhere('piutang_transaksikoran', '<=', 0);
         });
+        $onlineQuery = TransaksiOnline::where('piutang_transaksionline', '<=', 0);
+        $tvQuery = TransaksiPriangan::where('piutang_transaksipriangan', '<=', 0);
+        $paketQuery = \App\Models\PaketIklan::where(function ($q) {
+            $q->where('status_order', 'Lunas')
+              ->orWhere('piutang', '<=', 0);
+        });
 
         if ($tanggal) {
-            $koranQuery->where(function($q) use ($tanggal) {
-                $q->whereDate('tanggalmuatkoran', $tanggal)
-                  ->orWhereDate('created_at', $tanggal);
-            });
+            $koranQuery->where(fn ($q) => $q->whereDate('tanggalmuatkoran', $tanggal)->orWhereDate('created_at', $tanggal));
+            $onlineQuery->where(fn ($q) => $q->whereDate('tanggal_muatiklanonline', $tanggal)->orWhereDate('created_at', $tanggal));
+            $tvQuery->where(fn ($q) => $q->whereDate('tanggal_muatiklanpriangan', $tanggal)->orWhereDate('created_at', $tanggal));
+            $paketQuery->where(fn ($q) => $q->whereDate('tanggal_transaksi', $tanggal)->orWhereDate('created_at', $tanggal));
         }
 
         if ($search) {
-            $koranQuery->where(function($q) use ($search) {
-                $q->where('nofakturkoran', 'like', "%{$search}%")
-                  ->orWhere('nama_pemasangkoran', 'like', "%{$search}%")
-                  ->orWhere('sales_iklankoran', 'like', "%{$search}%");
-            });
+            $koranQuery->where(fn ($q) => $q->where('nofakturkoran', 'like', "%{$search}%")->orWhere('nama_pemasangkoran', 'like', "%{$search}%")->orWhere('sales_iklankoran', 'like', "%{$search}%"));
+            $onlineQuery->where(fn ($q) => $q->where('nofakturonline', 'like', "%{$search}%")->orWhere('nama_pemasangonline', 'like', "%{$search}%")->orWhere('sales_iklanonline', 'like', "%{$search}%"));
+            $tvQuery->where(fn ($q) => $q->where('nofakturpriangan', 'like', "%{$search}%")->orWhere('nama_pemasangpriangan', 'like', "%{$search}%")->orWhere('sales_iklanpriangan', 'like', "%{$search}%"));
+            $paketQuery->where(fn ($q) => $q->where('nofaktur_paket', 'like', "%{$search}%")->orWhere('nama_pemasang', 'like', "%{$search}%")->orWhere('sales_nama', 'like', "%{$search}%"));
         }
 
-        $fakturLunas = $koranQuery->latest()->take(20)->get();
+        $fakturLunas = collect()
+            ->concat($koranQuery->latest()->take(20)->get()->map(function ($f) {
+                $sub = (float) ($f->subtotal ?? $f->totaltagihan_transaksikoran ?? $f->jumlahbayar_transaksikoran ?? 0);
+                $f->kanal_label = 'Cetak';
+                $f->no_faktur_tampil = $f->nofakturkoran;
+                $f->nama_pemasang_tampil = $f->nama_pemasangkoran;
+                $f->sales_tampil = $f->sales_iklankoran ?: 'Direct Sales';
+                $f->subtotal_tampil = $sub;
+                $f->kh_nominal_tampil = (float) ($f->komisi_transaksikoran > 0 ? $f->komisi_transaksikoran : round($sub * 0.20));
+                $f->ae_nominal_tampil = (float) ($f->insentif_transaksikoran > 0 ? $f->insentif_transaksikoran : round($sub * 0.10));
+                $f->penerima_kh_tampil = $f->komisioner ?: ($f->nama_pic ?: 'Mitra Humas Terkait');
+                return $f;
+            }))
+            ->concat($onlineQuery->latest()->take(15)->get()->map(function ($f) {
+                $sub = (float) ($f->subtotal ?? $f->totaltagihan_transaksionline ?? $f->jumlahbayar_transaksionline ?? 0);
+                $f->kanal_label = 'Online';
+                $f->no_faktur_tampil = $f->nofakturonline;
+                $f->nama_pemasang_tampil = $f->nama_pemasangonline;
+                $f->sales_tampil = $f->sales_iklanonline ?: 'Direct Sales';
+                $f->subtotal_tampil = $sub;
+                $f->kh_nominal_tampil = (float) (($f->komisi_nominal ?? 0) > 0 ? $f->komisi_nominal : round($sub * 0.20));
+                $f->ae_nominal_tampil = (float) (($f->insentif_nominal ?? 0) > 0 ? $f->insentif_nominal : round($sub * 0.10));
+                $f->penerima_kh_tampil = $f->nama_pic ?? 'Mitra Humas Terkait';
+                return $f;
+            }))
+            ->concat($tvQuery->latest()->take(15)->get()->map(function ($f) {
+                $sub = (float) ($f->subtotal ?? $f->totaltagihan_transaksipriangan ?? $f->jumlahbayar_transaksipriangan ?? 0);
+                $f->kanal_label = 'TV';
+                $f->no_faktur_tampil = $f->nofakturpriangan;
+                $f->nama_pemasang_tampil = $f->nama_pemasangpriangan;
+                $f->sales_tampil = $f->sales_iklanpriangan ?: 'Direct Sales';
+                $f->subtotal_tampil = $sub;
+                $f->kh_nominal_tampil = (float) (($f->komisi_nominal ?? 0) > 0 ? $f->komisi_nominal : round($sub * 0.20));
+                $f->ae_nominal_tampil = (float) (($f->insentif_nominal ?? 0) > 0 ? $f->insentif_nominal : round($sub * 0.10));
+                $f->penerima_kh_tampil = $f->nama_pic ?? 'Mitra Humas Terkait';
+                return $f;
+            }))
+            ->concat($paketQuery->latest()->take(15)->get()->map(function ($f) {
+                $sub = (float) ($f->total_tagihan ?? $f->jumlah_bayar ?? 0);
+                $f->kanal_label = 'Paket';
+                $f->no_faktur_tampil = $f->nofaktur_paket;
+                $f->nama_pemasang_tampil = $f->nama_pemasang;
+                $f->sales_tampil = $f->sales_nama ?: 'Direct Sales';
+                $f->subtotal_tampil = $sub;
+                $f->kh_nominal_tampil = round($sub * 0.20);
+                $f->ae_nominal_tampil = round($sub * 0.10);
+                $f->penerima_kh_tampil = 'Mitra Humas Terkait';
+                return $f;
+            }))
+            ->take(30)
+            ->values();
 
         // Riwayat Pencairan Komisi (KO)
-        $riwayatKomisiQ = KasKeluar::where('kode_bagian', '01')
+        $riwayatKomisiQ = KasKeluar::whereIn('kode_bagian', ['01', '21'])
             ->whereIn('kategori_beban', ['komisi_kh', 'insentif_ae']);
         if ($tanggal) {
             $riwayatKomisiQ->whereDate('tanggal_keluar', $tanggal);
@@ -3695,7 +3748,11 @@ class KasirController extends Controller
             ->take(15)
             ->get();
 
-        return view('pages.kasir.pengeluaran.komisi', compact('fakturLunas', 'riwayatKomisi', 'search', 'tanggal'));
+        $accountingSvc = app(\App\Services\AccountingService::class);
+        $coaKomisi = $accountingSvc->getMappedAccount('beban_komisi_humas');
+        $coaInsentif = $accountingSvc->getMappedAccount('beban_insentif_sales');
+
+        return view('pages.kasir.pengeluaran.komisi', compact('fakturLunas', 'riwayatKomisi', 'search', 'tanggal', 'coaKomisi', 'coaInsentif'));
     }
 
     /**
@@ -3720,7 +3777,8 @@ class KasirController extends Controller
             $nominal = (float) $request->input('nominal');
             $userId = Auth::id() ?? 1;
 
-            // Validasi Faktur Iklan jika terdaftar di TransaksiKoran: wajib sudah Lunas & nominal komisi tidak melebihi nilai faktur
+            // Validasi Faktur Iklan (Cetak, Online, TV, Paket): wajib sudah Lunas & nominal tidak melebihi nilai faktur
+            $kodeBagian = '01';
             $fakturKoran = TransaksiKoran::where('nofakturkoran', $request->faktur_ref)->first();
             if ($fakturKoran) {
                 if ((float) $fakturKoran->piutang_transaksikoran > 0 && !$fakturKoran->siap_cair_kh_insentif) {
@@ -3729,11 +3787,40 @@ class KasirController extends Controller
                 if ((float) $fakturKoran->totaltagihan_transaksikoran > 0 && $nominal > (float) $fakturKoran->totaltagihan_transaksikoran) {
                     return redirect()->back()->with('error', "Validasi Plafon Ditolak: Nominal komisi melebihi nilai total tagihan faktur {$request->faktur_ref}!");
                 }
+            } elseif ($fakturOnline = TransaksiOnline::where('nofakturonline', $request->faktur_ref)->first()) {
+                $kodeBagian = '21';
+                if ((float) $fakturOnline->piutang_transaksionline > 0) {
+                    return redirect()->back()->with('error', "Validasi Ditolak: Faktur Online {$request->faktur_ref} belum lunas!");
+                }
+                if ((float) $fakturOnline->totaltagihan_transaksionline > 0 && $nominal > (float) $fakturOnline->totaltagihan_transaksionline) {
+                    return redirect()->back()->with('error', "Validasi Plafon Ditolak: Nominal komisi melebihi nilai total tagihan faktur {$request->faktur_ref}!");
+                }
+            } elseif ($fakturTv = TransaksiPriangan::where('nofakturpriangan', $request->faktur_ref)->first()) {
+                if ((float) $fakturTv->piutang_transaksipriangan > 0) {
+                    return redirect()->back()->with('error', "Validasi Ditolak: Faktur TV {$request->faktur_ref} belum lunas!");
+                }
+                if ((float) $fakturTv->totaltagihan_transaksipriangan > 0 && $nominal > (float) $fakturTv->totaltagihan_transaksipriangan) {
+                    return redirect()->back()->with('error', "Validasi Plafon Ditolak: Nominal komisi melebihi nilai total tagihan faktur {$request->faktur_ref}!");
+                }
+            } elseif ($fakturPaket = \App\Models\PaketIklan::where('nofaktur_paket', $request->faktur_ref)->first()) {
+                if ((float) $fakturPaket->piutang > 0 && strtolower((string) $fakturPaket->status_order) !== 'lunas') {
+                    return redirect()->back()->with('error', "Validasi Ditolak: Faktur Paket {$request->faktur_ref} belum lunas!");
+                }
+                if ((float) $fakturPaket->total_tagihan > 0 && $nominal > (float) $fakturPaket->total_tagihan) {
+                    return redirect()->back()->with('error', "Validasi Plafon Ditolak: Nominal komisi melebihi nilai total tagihan faktur {$request->faktur_ref}!");
+                }
             }
 
             $noBkk = KasKeluar::generateNoBkk();
 
             $labelKomisi = $request->jenis_komisi === 'komisi_kh' ? 'Komisi Humas (KH)' : 'Insentif Sales / AE';
+            $accountingSvc = app(\App\Services\AccountingService::class);
+            $mappedKey = $request->jenis_komisi === 'komisi_kh' ? 'beban_komisi_humas' : 'beban_insentif_sales';
+            $mappedCoa = $accountingSvc->getMappedAccount($mappedKey);
+            $akunCoa = \App\Models\AkunPerkiraan::where('kode_perkiraan', $mappedCoa['kode'])
+                ->where('kode_bidang', $kodeBagian)
+                ->first()
+                ?? \App\Models\AkunPerkiraan::where('kode_perkiraan', $mappedCoa['kode'])->first();
 
             $kasKeluar = KasKeluar::create([
                 'no_bkk'                => $noBkk,
@@ -3742,9 +3829,9 @@ class KasirController extends Controller
                 'tgl_transaksi'         => Carbon::today(),
                 'no_bp_ref'             => $request->faktur_ref,
                 'no_register_anggaran'  => 'PR-' . Carbon::today()->format('Ymd') . '-' . str_pad((string) rand(1, 9999), 4, '0', STR_PAD_LEFT),
-                'kode_bagian'           => '01',
-                'kode_perkiraan'        => '6.00.01.01.01.02',
-                'nama_perkiraan'        => "Beban {$labelKomisi} Iklan",
+                'kode_bagian'           => $kodeBagian,
+                'kode_perkiraan'        => $akunCoa?->kode_perkiraan ?? $mappedCoa['kode'],
+                'nama_perkiraan'        => $akunCoa?->nama_perkiraan ?? $mappedCoa['nama'],
                 'diberikan_kepada'      => $request->penerima,
                 'nama_penerima'         => $request->penerima,
                 'kategori_beban'        => $request->jenis_komisi,
@@ -3777,9 +3864,10 @@ class KasirController extends Controller
             );
 
             $cetakKomisi = [
-                'no_bkk'        => $noBkk,
-                'no_bp'         => $request->faktur_ref,
-                'jenis_komisi'  => $labelKomisi,
+                'no_bkk'         => $noBkk,
+                'no_bp'          => $request->faktur_ref,
+                'kode_perkiraan' => $kasKeluar->kode_perkiraan,
+                'jenis_komisi'   => $labelKomisi,
                 'penerima'      => $request->penerima,
                 'nominal'       => $nominal,
                 'terbilang'     => self::terbilang($nominal),

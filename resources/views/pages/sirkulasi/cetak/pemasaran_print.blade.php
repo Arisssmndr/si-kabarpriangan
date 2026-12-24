@@ -96,7 +96,7 @@
         </div>
         <button type="button" onclick="window.print()"
                 class="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-            <span>Cetak Continuous Form</span>
+            <span>Cetak Laporan</span>
         </button>
     </div>
 

@@ -99,26 +99,22 @@
         }"
         class="space-y-6">
 
-        <!-- Header -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-start gap-3.5">
-                <div class="w-11 h-11 rounded-2xl bg-[#0E527B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+        <!-- Header (Standar 60-30-10 Kabar Priangan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                         Form Pengajuan Anggaran {{ $user->role_label }}
                     </h1>
-                    <p class="text-xs text-slate-600 mt-1">
-                        Isi rincian kebutuhan anggaran divisi Anda. Usulan otomatis masuk ke antrean verifikasi Divisi Anggaran &amp; Manajer Keuangan.
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
+                        Rincian kebutuhan anggaran divisi untuk verifikasi Divisi Anggaran &amp; Manajer Keuangan.
                     </p>
                 </div>
             </div>
             <a href="{{ route('pengajuan-anggaran.index') }}"
-               class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition shrink-0 whitespace-nowrap">
-                ← Kembali ke Daftar
+               class="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition shrink-0 whitespace-nowrap">
+                &larr; Kembali
             </a>
         </div>
 

@@ -19,51 +19,29 @@
             </div>
         @endif
 
-        <!-- 1. Header Portal Pengajuan Anggaran Divisi -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-[#0E527B] text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.9">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
-                    </svg>
-                </div>
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                            Pengajuan Anggaran {{ $user->role_label }}
-                        </h1>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
-                            Periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periodeIni)->translatedFormat('F Y') }}
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Pengajuan usulan anggaran operasional langsung ke sistem Divisi Anggaran &amp; Keuangan tanpa formulir manual.
+        <!-- 1. Header Portal Pengajuan Anggaran Divisi (Standar 60-30-10 Kabar Priangan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <img src="{{ asset('kabarpriangan.png') }}" alt="Kabar Priangan" class="h-9 sm:h-10 w-auto object-contain shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
+                        Pengajuan Anggaran {{ $user->role_label }}
+                    </h1>
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">
+                        Usulan anggaran operasional divisi periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periodeIni)->translatedFormat('F Y') }}.
                     </p>
-                    <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-                        @foreach($allowedBidangs as $kode => $info)
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                                Bidang {{ $info['nama_lengkap'] }}
-                            </span>
-                        @endforeach
-                    </div>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
                 <a href="{{ route('pengajuan-anggaran.rab-awal') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-kp-blue-50 text-[#0E527B] font-bold text-xs border border-kp-blue-300 shadow-2xs transition whitespace-nowrap">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-                    </svg>
+                   class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm border border-slate-300 shadow-2xs transition whitespace-nowrap">
                     <span>Pengajuan Awal RAB</span>
                 </a>
 
                 <a href="{{ route('pengajuan-anggaran.create') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-black text-xs border border-slate-500 shadow-xs transition whitespace-nowrap">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    <span>Ajukan Anggaran Baru</span>
+                   class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-bold text-xs sm:text-sm shadow-xs transition whitespace-nowrap">
+                    <span>+ Ajukan Anggaran</span>
                 </a>
             </div>
         </div>
@@ -272,9 +250,7 @@
                                 <td class="py-3.5 px-3.5 text-slate-600">
                                     {{ $item->approver?->name ?? '-' }}
                                 </td>
-                                    @endif
-                                </td>
-                                <td class="py-3.5 px-4 align-top text-center whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <a href="{{ route('pengajuan-anggaran.voucher', $item->id) }}"
                                        target="_blank"
                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-[11px] transition">

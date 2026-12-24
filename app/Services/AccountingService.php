@@ -244,6 +244,20 @@ class AccountingService
                 'nama_perkiraan' => 'BY.ADM.BANK',
                 'keterangan'     => 'Penyesuaian biaya admin rekening koran bank.',
             ],
+            'beban_insentif_sales' => [
+                'label'          => 'Beban Insentif Salesman / AE',
+                'kategori_modul' => 'Beban Operasional Iklan',
+                'kode_perkiraan' => '6.00.01.00.01.02.02.00',
+                'nama_perkiraan' => 'Insentif Salesman',
+                'keterangan'     => 'Pencairan insentif Sales/AE setelah faktur iklan lunas.',
+            ],
+            'beban_komisi_humas' => [
+                'label'          => 'Beban Komisi Humas (KH)',
+                'kategori_modul' => 'Beban Operasional Iklan',
+                'kode_perkiraan' => '6.00.01.00.01.02.02.01',
+                'nama_perkiraan' => 'Komisi Humas',
+                'keterangan'     => 'Pencairan komisi humas/agensi setelah faktur iklan lunas.',
+            ],
             'pendapatan_bunga_bank' => [
                 'label'          => 'Pendapatan Jasa Giro / Bunga Bank',
                 'kategori_modul' => 'Rekonsiliasi Bank',

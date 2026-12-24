@@ -8,7 +8,7 @@
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
-                            Bagan Akun (Kode Perkiraan)
+                            Akun COA (Kode Perkiraan)
                         </h1>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate">
