@@ -1,6 +1,6 @@
 @if(!empty($heldOpenDates))
     <div class="p-4 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-slate-800 text-xs flex items-start gap-3 shadow-2xs">
-        <span class="w-2.5 h-2.5 rounded-full bg-kp-blue-600 mt-1 shrink-0 animate-pulse"></span>
+        
         <div>
             <div class="font-bold text-slate-900">Data Sedang Dibuka oleh Accounting (Ditahan Sementara)</div>
             <p class="mt-0.5 text-slate-700">

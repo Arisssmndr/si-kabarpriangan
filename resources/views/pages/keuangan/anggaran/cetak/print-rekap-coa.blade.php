@@ -112,7 +112,7 @@
                             {{ $item['count_bp'] }}
                         </td>
                         <td class="py-2 px-3 border-r border-slate-300 text-right font-bold text-blue-700">
-                            {{ number_format($item['total'], 0, ',', '.') }}
+                            {{ number_format($item['total'], 2, ',', '.') }}
                         </td>
                         <td class="py-2 px-3 text-center font-bold">
                             {{ $porsi }}%
@@ -129,7 +129,7 @@
                         {{ collect($rekapCoa)->sum('count_bp') }}
                     </td>
                     <td class="py-2.5 px-3 border-r border-slate-300 text-right text-blue-700">
-                        Rp {{ number_format($grandTotal, 0, ',', '.') }}
+                        Rp {{ number_format($grandTotal, 2, ',', '.') }}
                     </td>
                     <td class="py-2.5 px-3 text-center">
                         100%

@@ -56,7 +56,7 @@
         <!-- Bar Navigasi & Status -->
         <div class="flex items-center justify-between gap-2 flex-wrap no-print">
             <a href="{{ $backUrl }}"
-               class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#0E527B] hover:bg-slate-50 shadow-2xs transition active:scale-95">
+               class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#0E527B] hover:bg-slate-50 shadow-2xs transition active:scale-95 whitespace-nowrap">
                 <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
                 </svg>
@@ -70,13 +70,13 @@
                         <span>SELESAI</span>
                     </span>
                 @elseif($waitingTasks->count() > 0)
-                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200">
+                        <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>MENUNGGU</span>
                     </span>
                 @else
-                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
-                        <span class="w-2 h-2 rounded-full bg-[#0E527B] animate-pulse"></span>
+                    <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
+                        
                         <span>AKTIF</span>
                     </span>
                 @endif
@@ -100,26 +100,26 @@
                     @click="viewMode = 'surat_resmi'"
                     :class="viewMode === 'surat_resmi' ? 'bg-[#0E527B] text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:text-slate-900 border border-slate-200/60 hover:bg-white'"
                     class="flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap select-none">
-                <svg class="w-4 h-4 shrink-0" :class="viewMode === 'surat_resmi' ? 'text-[#FFB900]' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <svg class="w-4 h-4 shrink-0" :class="viewMode === 'surat_resmi' ? 'text-[#FFB900]' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span>Surat Resmi</span>
             </button>
         </div>
 
         <!-- Flash Alerts -->
         @if(session('success'))
-            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-[#0E527B] text-xs font-bold flex items-center gap-2 shadow-xs no-print">
+            <div class="p-3.5 rounded-2xl bg-kp-blue-50 border border-kp-blue-200 text-[#0E527B] text-xs font-bold flex items-center gap-2 shadow-xs no-print">
                 <svg class="w-4 h-4 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('warning'))
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2 shadow-xs no-print">
-                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold flex items-center gap-2 shadow-xs no-print">
+                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>{{ session('warning') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-[#07334F] text-xs font-bold flex items-center gap-2 shadow-xs no-print">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-[#07334F] text-xs font-bold flex items-center gap-2 shadow-xs no-print">
                 <svg class="w-4 h-4 text-[#FFB900] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M6 18L18 6M6 6l12 12"/></svg>
                 <span>{{ session('error') }}</span>
             </div>
@@ -163,7 +163,7 @@
 
                     <button type="button"
                             @click="viewMode = 'surat_resmi'"
-                            class="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-white text-xs font-bold border border-white/30 backdrop-blur-md transition cursor-pointer shrink-0">
+                            class="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 text-white text-xs font-bold border border-white/30 backdrop-blur-md transition cursor-pointer shrink-0 whitespace-nowrap">
                         <svg class="w-4 h-4 text-[#FFB900] shrink-0" style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         <span>Surat Resmi</span>
                     </button>
@@ -192,7 +192,7 @@
                             <span class="text-xs sm:text-sm md:text-base font-bold tabular-nums text-[#0E527B] font-mono block mt-1">Rp {{ number_format($detailTotalTerbayar, 0, ',', '.') }}</span>
                         </div>
                         <div>
-                            <span class="text-xs font-bold text-amber-800 uppercase tracking-wider block">Sisa Tagihan</span>
+                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">Sisa Tagihan</span>
                             <span class="text-xs sm:text-sm md:text-base font-bold tabular-nums text-slate-900 font-mono block mt-1">Rp {{ number_format($detailTotalSisa, 0, ',', '.') }}</span>
                         </div>
                     </div>
@@ -205,7 +205,7 @@
                     Daftar Faktur ({{ $tasks->count() }})
                 </span>
                 <div class="flex items-center gap-1.5 text-xs font-bold">
-                    <span class="px-2.5 py-1 rounded-full bg-sky-50 text-[#0E527B] border border-sky-200">
+                    <span class="px-2.5 py-1 rounded-full bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                         {{ $sudahBayarCount }} Sudah Bayar
                     </span>
                     <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
@@ -230,7 +230,7 @@
                         <!-- Baris 1: Header No Faktur & Status Badge -->
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0E527B] font-mono text-xs font-bold border border-sky-100">
+                                <span class="px-2.5 py-1 rounded-lg bg-kp-blue-50 text-[#0E527B] font-mono text-xs font-bold border border-kp-blue-100">
                                     {{ $tugas->faktur->no_faktur ?? '-' }}
                                 </span>
                                 @if($tugas->no_tugas)
@@ -241,17 +241,17 @@
                             </div>
                             <div class="shrink-0">
                                 @if($isLunas)
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                                         <svg class="w-3.5 h-3.5 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                         <span>Lunas</span>
                                     </span>
                                 @elseif($pendingBsk)
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200">
+                                        <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                         <span>Menunggu Kasir</span>
                                     </span>
                                 @elseif($fBayarSah > 0)
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                                         <span>Cicilan</span>
                                     </span>
                                 @else
@@ -277,7 +277,7 @@
                             </div>
                             @if($latestBsk)
                                 <a href="{{ route('keuangan.inkaso.bsk.show', [$latestBsk->no_bsk, 'from' => 'surat_resmi']) }}"
-                                   class="shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-sky-200/80 transition-all shadow-2xs">
+                                   class="shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kp-blue-50 hover:bg-kp-blue-100 active:bg-kp-blue-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-kp-blue-200 transition-all shadow-2xs">
                                     <svg class="w-4 h-4 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -293,7 +293,7 @@
                                 <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Total Tagihan</span>
                                 <span class="font-bold tabular-nums text-xs sm:text-sm text-slate-800 font-mono block mt-0.5">Rp {{ number_format($fTotal, 0, ',', '.') }}</span>
                                 @if($nominalBayar > 0 && $fSisaRiil > 0)
-                                    <span class="text-xs text-amber-800 font-bold block mt-1">
+                                    <span class="text-xs text-slate-800 font-bold block mt-1">
                                         Sisa Tagihan: <span class="font-mono">Rp {{ number_format($fSisaRiil, 0, ',', '.') }}</span>
                                     </span>
                                 @endif
@@ -352,7 +352,7 @@
                 </div>
                 <button type="button"
                         onclick="window.print()"
-                        class="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0E527B] hover:bg-[#07334F] active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
+                        class="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0E527B] hover:bg-[#07334F] active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
                     <svg class="w-4 h-4 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                     </svg>
@@ -411,7 +411,7 @@
                                     </div>
                                     <button type="button"
                                             onclick="bukaModalTolakDetail('{{ $wt->id }}', '{{ $wt->faktur->no_faktur ?? '-' }}', '{{ addslashes($wt->faktur->customer->nama_customer ?? '-') }}')"
-                                            class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[#07334F] text-[11px] font-bold shrink-0 cursor-pointer transition">
+                                            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[#07334F] text-[11px] font-bold shrink-0 cursor-pointer transition">
                                         Tolak Faktur Ini
                                     </button>
                                 </div>
@@ -437,7 +437,7 @@
                           onsubmit="return konfirmasiSelesaiPenugasan(this, '{{ $noSuratLabel }}', {{ $tasks->count() }}, {{ $belumBayarCountDetail }})">
                         @csrf
                         <button type="submit"
-                                class="w-full h-12 rounded-2xl bg-[#FFB900] hover:bg-amber-400 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                                class="w-full h-12 rounded-2xl bg-[#FFB900] hover:bg-kp-blue-600 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
                             <svg class="w-5 h-5 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
@@ -459,7 +459,7 @@
     </div>
 
     <!-- Modal Tolak Faktur Spesifik -->
-    <div id="modalTolakDetail" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4 hidden no-print">
+    <div id="modalTolakDetail" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 hidden no-print">
         <div class="bg-white rounded-[1.75rem] max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 class="text-base font-bold text-[#0E527B] uppercase tracking-tight">Tolak Faktur Ini</h3>
@@ -472,7 +472,7 @@
                 <input type="hidden" name="aksi" value="tolak">
                 <p class="text-sm text-slate-600">Tolak faktur <strong id="dtlTolakFakturNo" class="font-mono">-</strong> (<strong id="dtlTolakCustomer">-</strong>).</p>
                 <textarea name="alasan_penolakan" required rows="3" placeholder="Tuliskan alasan penolakan faktur ini..." class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm text-slate-800"></textarea>
-                <button type="submit" class="w-full h-12 rounded-xl bg-[#FFB900] hover:bg-amber-400 text-[#07334F] text-sm font-bold cursor-pointer">Konfirmasi Tolak Faktur</button>
+                <button type="submit" class="w-full h-12 rounded-xl bg-[#FFB900] hover:bg-kp-blue-600 text-[#07334F] text-sm font-bold cursor-pointer">Konfirmasi Tolak Faktur</button>
             </form>
         </div>
     </div>

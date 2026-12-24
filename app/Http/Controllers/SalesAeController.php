@@ -9,7 +9,7 @@ class SalesAeController extends Controller
 {
     public function index(Request $request)
     {
-        $query = SalesAe::with('user')->orderBy('jenis_kode')->orderBy('kode_ae');
+        $query = SalesAe::with('user')->orderBy('kode_ae');
 
         if ($request->filled('q')) {
             $q = $request->q;
@@ -38,15 +38,15 @@ class SalesAeController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'kode_ae'    => 'required|string|max:20|unique:sales_ae,kode_ae',
+            'kode_ae'    => 'nullable|string|max:20',
             'nama_ae'    => 'required|string|max:150',
             'jenis_kode' => 'required|in:STRUKTURAL,KORESPONDEN,FO',
-        ], [
-            'kode_ae.unique' => 'Kode AE sudah digunakan oleh sales lain.',
         ]);
 
+        $kode = SalesAe::generateNextCode();
+
         $salesAe = SalesAe::create([
-            'kode_ae'    => strtoupper(trim($request->kode_ae)),
+            'kode_ae'    => $kode,
             'nama_ae'    => $request->nama_ae,
             'jenis_kode' => $request->jenis_kode,
             'is_active'  => true,
@@ -61,7 +61,7 @@ class SalesAeController extends Controller
         }
 
         return redirect()->route('sales-ae.index')
-            ->with('success', "Sales/AE [{$request->kode_ae}] {$request->nama_ae} berhasil ditambahkan.");
+            ->with('success', "Sales/AE [{$kode}] {$request->nama_ae} berhasil ditambahkan.");
     }
 
     public function update(Request $request, SalesAe $salesAe)
@@ -110,27 +110,11 @@ class SalesAeController extends Controller
     }
 
     /**
-     * Auto-generate kode AE berdasarkan jenis
+     * Auto-generate kode AE standar DBMS (AE0001, AE0002, ...)
      */
     public function generateKode(Request $request)
     {
-        $jenis = $request->jenis ?? 'STRUKTURAL';
-        $prefix = match ($jenis) {
-            'STRUKTURAL'  => 'S',
-            'KORESPONDEN' => 'K',
-            default       => 'FO',
-        };
-
-        $posStart = strlen($prefix) + 1;
-        $last = SalesAe::where('kode_ae', 'like', $prefix . '%')
-            ->orderByRaw("CAST(SUBSTRING(kode_ae, {$posStart}) AS UNSIGNED) DESC")
-            ->first();
-
-        $nextNum = $last
-            ? ((int) substr($last->kode_ae, strlen($prefix))) + 1
-            : 1;
-
-        return response()->json(['kode' => $prefix . str_pad($nextNum, 2, '0', STR_PAD_LEFT)]);
+        return response()->json(['kode' => SalesAe::generateNextCode()]);
     }
 
     // Stub methods required by resource controller

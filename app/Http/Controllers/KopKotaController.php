@@ -21,22 +21,25 @@ class KopKotaController extends Controller
         }
 
         $kopKotas = $query->paginate(20)->withQueryString();
+        $nextCode = KopKota::generateNextCode();
 
-        return view('pages.iklan.master.kop_kota.index', compact('kopKotas'));
+        return view('pages.iklan.master.kop_kota.index', compact('kopKotas', 'nextCode'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'kode'             => 'required|string|max:30|unique:kop_kota,kode',
+            'kode'             => 'nullable|string|max:30',
             'nomor_halaman'    => 'required|integer|min:1|max:64',
             'nama_penempatan'  => 'required|string|max:100',
             'wilayah_biro'     => 'required|string|max:100',
             'surcharge_persen' => 'nullable|numeric|min:0|max:100',
         ]);
 
+        $kode = KopKota::generateNextCode();
+
         KopKota::create([
-            'kode'             => strtoupper(trim($request->kode)),
+            'kode'             => $kode,
             'nomor_halaman'    => $request->nomor_halaman,
             'nama_penempatan'  => $request->nama_penempatan,
             'wilayah_biro'     => $request->wilayah_biro,
@@ -45,7 +48,7 @@ class KopKotaController extends Controller
         ]);
 
         return redirect()->route('kop-kota.index')
-            ->with('success', "Master Penempatan Halaman [{$request->kode}] berhasil ditambahkan.");
+            ->with('success', "Master Penempatan Halaman [{$kode}] berhasil ditambahkan.");
     }
 
     public function update(Request $request, KopKota $kopKotum)

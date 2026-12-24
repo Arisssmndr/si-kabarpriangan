@@ -1,104 +1,83 @@
 <x-app-layout>
-    <div class="space-y-6">
+    <div class="space-y-5">
 
-        <!-- Header (60% Putih, 30% Biru, 10% Kuning) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3.5">
+        <!-- Header (Standar 60-30-10 Kabar Priangan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
                 <img src="{{ asset('kabarpriangan.png') }}" 
                      alt="Kabar Priangan" 
-                     class="h-10 w-auto object-contain shrink-0"
+                     class="h-9 sm:h-10 w-auto object-contain shrink-0"
                      onerror="this.style.display='none'">
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
-                        <h1 class="text-xl font-extrabold text-blue-950 tracking-tight">
-                            TABEL FAKTUR SIRKULASI
-                        </h1>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
-                            Divisi Sirkulasi
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-0.5">
-                        Kelola penagihan faktur distribusi eksemplar koran, agen, sub-agen, loper, dan pelanggan sirkulasi
+                <div class="min-w-0">
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
+                        Tabel Faktur Sirkulasi
+                    </h1>
+                    <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
+                        Penagihan faktur distribusi eksemplar koran, agen, sub-agen, loper, dan pelanggan sirkulasi.
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-900 text-xs font-semibold">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span>Otomatis dari Sirkulasi</span>
-                </span>
+            <div class="flex items-center gap-2.5 flex-wrap shrink-0">
                 <a href="{{ route('keuangan.faktur.index', ['tab' => 'piutang']) }}" 
-                   class="h-9 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black flex items-center shadow-xs transition cursor-pointer">
-                    <span>Faktur Piutang &amp; Surat Tugas</span>
+                   class="inline-flex items-center h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+                    <span>Faktur Piutang</span>
                 </a>
             </div>
         </div>
 
         <!-- Tabs Navigasi Submodul Faktur -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
             @include('pages.keuangan.faktur.partials.tabs', ['activeTab' => 'sirkulasi', 'activeCategory' => 'sirkulasi'])
         </div>
 
-        @include('pages.keuangan.faktur.partials.accounting_hold_alert')
-
-        <!-- KPI Ringkas Faktur Sirkulasi -->
+        <!-- KPI Ringkas Faktur Sirkulasi (Standar 60-30-10) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 font-mono">Total Faktur Sirkulasi</span>
-                <div class="mt-2 text-2xl font-black text-slate-900 tracking-tight">
-                    {{ $totalSirkulasiCount }} <span class="text-xs font-medium text-slate-500">Faktur</span>
-                </div>
-                <div class="mt-2 text-[11px] text-slate-500 flex items-center gap-2">
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">{{ $susulanCount }} Susulan</span>
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">{{ $insidentilCount }} Insidentil</span>
-                </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Faktur Sirkulasi</span>
+                <p class="text-2xl font-bold text-slate-900 mt-1 font-tabular">
+                    {{ $totalSirkulasiCount }} <span class="text-xs font-normal text-slate-400">Faktur</span>
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">{{ $susulanCount }} Susulan &bull; {{ $insidentilCount }} Insidentil</span>
             </div>
 
-            <div class="bg-white border border-blue-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-blue-700 font-mono">Tagihan Sirkulasi</span>
-                <div class="mt-2 text-2xl font-black text-blue-700 tracking-tight font-mono">
-                    Rp {{ number_format($totalSirkulasiTagihan, 0, ',', '.') }}
-                </div>
-                <div class="mt-2 text-xs text-blue-800 font-semibold">
-                    Akumulasi omset sirkulasi
-                </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Tagihan Sirkulasi</span>
+                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-tabular font-mono">
+                    Rp {{ number_format($totalSirkulasiTagihan, 2, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">Akumulasi omset sirkulasi</span>
             </div>
 
-            <div class="bg-white border border-blue-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-blue-700 font-mono">Setoran Terbayar (Kas)</span>
-                <div class="mt-2 text-2xl font-black text-blue-600 tracking-tight font-mono">
-                    Rp {{ number_format($totalSirkulasiTerbayar, 0, ',', '.') }}
-                </div>
-                <div class="mt-2 text-xs text-blue-800 font-semibold">
-                    {{ $lunasCount }} faktur lunas penuh
-                </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Setoran Terbayar (Kas)</span>
+                <p class="text-2xl font-bold text-kp-blue-700 mt-1 font-tabular font-mono">
+                    Rp {{ number_format($totalSirkulasiTerbayar, 2, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">{{ $lunasCount }} faktur lunas penuh</span>
             </div>
 
-            <div class="bg-white border border-amber-300 bg-amber-50/40 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-800 font-mono">Piutang Sirkulasi (Agen)</span>
-                <div class="mt-2 text-2xl font-black text-amber-600 tracking-tight font-mono">
-                    Rp {{ number_format($totalSirkulasiPiutang, 0, ',', '.') }}
-                </div>
-                <div class="mt-2 text-xs text-amber-800 font-semibold">
-                    {{ $piutangCount }} faktur belum lunas
-                </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Piutang Sirkulasi (Agen)</span>
+                <p class="text-2xl font-bold text-slate-900 mt-1 font-tabular font-mono">
+                    Rp {{ number_format($totalSirkulasiPiutang, 2, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">{{ $piutangCount }} faktur belum lunas</span>
             </div>
         </div>
 
-        <!-- Filter Pencarian -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <form method="GET" action="{{ route('keuangan.faktur.sirkulasi.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <!-- Filter Pencarian (Selaras Role Iklan) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+            <form method="GET" action="{{ route('keuangan.faktur.sirkulasi.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div class="sm:col-span-4">
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Cari Faktur Sirkulasi</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Data</label>
                     <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nomor faktur atau agen/loper..." 
-                           class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                 </div>
 
                 <div class="sm:col-span-3">
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tipe Faktur</label>
-                    <select name="tipe_faktur" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Tipe Faktur</label>
+                    <select name="tipe_faktur" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="">Semua Tipe Sirkulasi</option>
                         <option value="reguler" {{ request('tipe_faktur') === 'reguler' ? 'selected' : '' }}>Faktur Reguler</option>
                         <option value="susulan" {{ request('tipe_faktur') === 'susulan' ? 'selected' : '' }}>Faktur Susulan</option>
@@ -107,8 +86,8 @@
                 </div>
 
                 <div class="sm:col-span-3">
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Status Pembayaran</label>
-                    <select name="status" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Status Pembayaran</label>
+                    <select name="status" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="">Semua Status</option>
                         <option value="lunas" {{ request('status') === 'lunas' ? 'selected' : '' }}>Lunas (100%)</option>
                         <option value="cicilan" {{ request('status') === 'cicilan' ? 'selected' : '' }}>Cicilan (Ada DP)</option>
@@ -116,12 +95,12 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-2 flex items-end gap-2">
-                    <button type="submit" class="w-full h-9 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">
-                        Filter
+                <div class="sm:col-span-2 flex gap-2">
+                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-sm font-bold transition cursor-pointer whitespace-nowrap">
+                        Cari
                     </button>
                     @if(request()->hasAny(['q', 'tipe_faktur', 'status', 'dari_tanggal', 'sampai_tanggal']))
-                        <a href="{{ route('keuangan.faktur.sirkulasi.index') }}" class="h-9 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center transition">
+                        <a href="{{ route('keuangan.faktur.sirkulasi.index') }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold flex items-center justify-center transition whitespace-nowrap">
                             Reset
                         </a>
                     @endif
@@ -129,99 +108,97 @@
             </form>
         </div>
 
-        <!-- Tabel Faktur Sirkulasi -->
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs text-slate-600">
-                    <thead class="bg-blue-50/70 text-[10px] uppercase tracking-wider text-blue-950 font-black border-b border-blue-200">
+        <!-- Tabel Faktur Sirkulasi (1 Kolom 1 Data, Selaras Role Iklan) -->
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto min-h-[300px]">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-4">No. Faktur Sirkulasi</th>
-                            <th class="py-3 px-4">Nama Agen / Toko Koran</th>
-                            <th class="py-3 px-4 text-center">Tipe</th>
-                            <th class="py-3 px-4">Tanggal / Jatuh Tempo</th>
-                            <th class="py-3 px-4 text-right">Nilai Tagihan</th>
-                            <th class="py-3 px-4 text-right text-blue-700">Terbayar</th>
-                            <th class="py-3 px-4 text-right text-amber-700">Sisa Piutang</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-center">Aksi</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Faktur</th>
+                            <th class="py-3 px-3.5">Nama Agen</th>
+                            <th class="py-3 px-3.5">Wilayah</th>
+                            <th class="py-3 px-3.5 text-center">Tipe</th>
+                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Jatuh Tempo</th>
+                            <th class="py-3 px-3.5 text-right">Nilai Tagihan</th>
+                            <th class="py-3 px-3.5 text-right">Terbayar</th>
+                            <th class="py-3 px-3.5 text-right">Sisa Piutang</th>
+                            <th class="py-3 px-3.5 text-center">Status</th>
+                            <th class="py-3 px-3.5 text-center w-28">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                        @forelse($fakturs as $faktur)
-                            <tr class="hover:bg-blue-50/20 transition">
-                                <td class="py-3.5 px-4 font-mono font-bold text-blue-950">
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($fakturs as $idx => $faktur)
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                    {{ ($fakturs->firstItem() ?? 1) + $idx }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
                                     <a href="{{ route('keuangan.faktur.show', $faktur->id) }}" class="hover:underline">
                                         {{ $faktur->no_faktur }}
                                     </a>
                                 </td>
-                                <td class="py-3.5 px-4">
-                                    <div class="font-bold text-slate-900">{{ $faktur->customer->nama_customer ?? '-' }}</div>
-                                    <div class="text-[10px] text-slate-400">Wilayah: {{ Str::limit($faktur->customer->alamat ?? '-', 35) }}</div>
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                    {{ $faktur->customer->nama_customer ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-4 text-center">
+                                <td class="py-3.5 px-3.5 text-slate-500 max-w-[200px] truncate">
+                                    {{ $faktur->customer->alamat ?? '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if(($faktur->tipe_faktur ?? 'reguler') === 'susulan')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                             Susulan
                                         </span>
                                     @elseif(($faktur->tipe_faktur ?? 'reguler') === 'insidentil')
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
                                             Insidentil
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Reguler
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 text-[11px]">
-                                    <div>Tgl: {{ $faktur->tanggal_faktur->format('d/m/Y') }}</div>
-                                    <div class="text-slate-400 mt-0.5">Tempo: {{ $faktur->jatuh_tempo->format('d/m/Y') }}</div>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $faktur->tanggal_faktur->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-bold text-slate-900 font-mono">
-                                    Rp {{ number_format($faktur->total_tagihan, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $faktur->jatuh_tempo->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-bold text-blue-600 font-mono">
-                                    <div>Rp {{ number_format($faktur->total_terbayar, 0, ',', '.') }}</div>
-                                    @php $instStat = $installmentMap[$faktur->no_faktur] ?? null; @endphp
-                                    @if($instStat && $instStat['total_count'] > 0)
-                                        <a href="{{ route('keuangan.faktur.show', $faktur->id) }}"
-                                           class="inline-block mt-0.5 text-[10px] font-sans font-semibold text-kp-blue-700 hover:underline">
-                                            {{ $instStat['total_count'] }}x Bayar
-                                            @if($instStat['unpulled_count'] > 0)
-                                                ({{ $instStat['unpulled_count'] }} menunggu Akuntansi)
-                                            @endif
-                                        </a>
-                                    @endif
+                                <td class="py-3.5 px-3.5 text-right font-semibold text-slate-900 font-mono">
+                                    Rp {{ number_format($faktur->total_tagihan, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-bold {{ $faktur->sisa_piutang > 0 ? 'text-amber-600' : 'text-slate-400' }} font-mono">
-                                    Rp {{ number_format($faktur->sisa_piutang, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 text-right font-semibold text-kp-blue-700 font-mono">
+                                    Rp {{ number_format($faktur->total_terbayar, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-center">
+                                <td class="py-3.5 px-3.5 text-right font-semibold {{ $faktur->sisa_piutang > 0 ? 'text-slate-900' : 'text-slate-400' }} font-mono">
+                                    Rp {{ number_format($faktur->sisa_piutang, 2, ',', '.') }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center">
                                     @if($faktur->status === 'lunas')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                                            ✓ Lunas
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Lunas
                                         </span>
                                     @elseif($faktur->status === 'cicilan')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-950 border border-amber-300">
-                                            Cicilan / DP
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                            Cicilan
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-800 border border-slate-300">
                                             Piutang
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 text-center">
+                                <td class="py-3.5 px-3.5 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
                                         <a href="{{ route('keuangan.faktur.show', $faktur->id) }}" 
-                                           class="px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:text-blue-800 hover:bg-blue-50 rounded-lg border border-blue-200 transition" 
-                                           title="Lihat Detail">
+                                           class="px-2.5 py-1 text-xs font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg border border-kp-blue-200 transition">
                                             Detail
                                         </a>
                                         <a href="{{ route('keuangan.faktur.cetak', $faktur->id) }}" 
                                            target="_blank"
-                                           class="px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:text-blue-700 hover:bg-blue-50 rounded-lg border border-slate-200 transition" 
-                                           title="Cetak Faktur Sirkulasi">
+                                           class="px-2.5 py-1 text-xs font-semibold text-slate-700 hover:text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg border border-slate-200 transition">
                                             Cetak
                                         </a>
                                     </div>
@@ -229,9 +206,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center text-slate-400">
-                                    <p class="text-sm font-semibold text-slate-600">Belum ada faktur sirkulasi yang terbit.</p>
-                                    <p class="text-xs text-slate-400 mt-1">Gunakan tombol "+ Terbitkan Faktur Sirkulasi" di atas untuk membuat faktur koran.</p>
+                                <td colspan="12" class="py-12 text-center text-slate-500 font-normal">
+                                    Belum ada faktur sirkulasi yang terbit.
                                 </td>
                             </tr>
                         @endforelse

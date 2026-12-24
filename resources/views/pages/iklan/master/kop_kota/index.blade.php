@@ -178,9 +178,9 @@
                 <form method="POST" action="{{ route('kop-kota.store') }}" class="space-y-3">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Halaman (Unik):</label>
-                        <input type="text" name="kode" required placeholder="Contoh: HAL1, HAL5_SMD"
-                               class="w-full px-3 py-2 text-sm font-semibold text-slate-900 uppercase bg-white border border-slate-300 rounded-xl font-mono focus:outline-none focus:border-kp-blue-600">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Halaman (Otomatis DBMS):</label>
+                        <input type="text" name="kode" value="{{ $nextCode ?? 'KOP001' }}" readonly
+                               class="w-full px-3 py-2 text-sm font-bold text-kp-blue-700 uppercase bg-slate-100 border border-slate-200 rounded-xl font-mono cursor-not-allowed">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>

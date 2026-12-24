@@ -38,10 +38,10 @@ class PengaturanController extends Controller
         if ($request->filled('q')) {
             $q = trim($request->q);
             $query->where(function ($sub) use ($q) {
-                $sub->where('kode_perkiraan', $q)
-                    ->orWhere('nama_perkiraan', $q)
-                    ->orWhere('kode_bidang', $q)
-                    ->orWhere('nama_bidang', $q);
+                $sub->where('kode_perkiraan', 'like', "%{$q}%")
+                    ->orWhere('nama_perkiraan', 'like', "%{$q}%")
+                    ->orWhere('kode_bidang', 'like', "%{$q}%")
+                    ->orWhere('nama_bidang', 'like', "%{$q}%");
             });
         }
 
@@ -760,15 +760,52 @@ class PengaturanController extends Controller
     }
 
     /**
-     * Halaman CRUD Pengaturan Tarif Harga Eksemplar & Kebijakan Sirkulasi oleh Divisi Akuntansi.
-     * Divisi Sirkulasi hanya memiliki akses View-Only (Mode Baca) atas konfigurasi ini.
+     * Halaman CRUD Terpusat Pengaturan Tarif & Cut-Off (Kasir, Sirkulasi, Iklan) oleh Divisi Akuntansi.
+     * Divisi Kasir, Sirkulasi, & Iklan hanya memiliki akses View-Only (Mode Baca) atas konfigurasi ini.
      */
-    public function tarifSirkulasi()
+    public function tarifSirkulasi(Request $request)
     {
-        $settings = app(SirkulasiDataService::class)->getConfig();
-        $isPastCutoff = now()->format('H:i') >= $settings['jam_cutoff'];
+        $activeTab = in_array($request->query('tab'), ['kasir', 'sirkulasi', 'iklan'], true)
+            ? (string) $request->query('tab')
+            : 'sirkulasi';
 
-        return view('pages.accounting.pengaturan.tarif_sirkulasi', compact('settings', 'isPastCutoff'));
+        $settings = app(SirkulasiDataService::class)->getConfig();
+        $isPastCutoff = SistemConfig::hasTimePassed($settings['jam_cutoff']);
+
+        $barisJenis = Schema::hasTable('jenis_iklan') ? JenisIklan::where('tipe_dasar', 'BARIS')->first() : null;
+        $mmkBwJenis = Schema::hasTable('jenis_iklan') ? JenisIklan::where('cara_hitung', 'PER_MMK')->where('mode_warna', 'BW')->first() : null;
+        $mmkFcJenis = Schema::hasTable('jenis_iklan') ? JenisIklan::where('cara_hitung', 'PER_MMK')->where('mode_warna', 'FC')->first() : null;
+        $portalJenis = Schema::hasTable('jenis_iklan')
+            ? JenisIklan::where('nama_jenis', 'like', '%Portal Berita%')->orWhere('kode_jenis', 'ONL003')->first()
+            : null;
+
+        $iklanSettings = [
+            'ppn_persen'                  => SistemConfig::getPpnPersen(),
+            'jam_cutoff_iklan'            => substr(SistemConfig::getJamCutoff(), 0, 5),
+            'is_past_cutoff'              => SistemConfig::isPastCutoff(),
+            'tarif_per_baris'             => $barisJenis ? (int) $barisJenis->tarif_dasar : (int) SistemConfig::get('tarif_per_baris', 22750),
+            'minimal_baris'               => (int) SistemConfig::get('minimal_baris', $barisJenis?->min_order ?: 2),
+            'maksimal_karakter_per_baris' => (int) SistemConfig::get('maksimal_karakter_per_baris', 32),
+            'tarif_mmk_bw'                => $mmkBwJenis ? (int) $mmkBwJenis->tarif_dasar : (int) SistemConfig::get('tarif_mmk_bw', 25000),
+            'tarif_mmk_fc'                => $mmkFcJenis ? (int) $mmkFcJenis->tarif_dasar : (int) SistemConfig::get('tarif_mmk_fc', 45000),
+            'tarif_portal_berita'         => (int) SistemConfig::get('tarif_portal_berita', $portalJenis ? (int) $portalJenis->tarif_dasar : 750000),
+        ];
+
+        $kasirSettings = [
+            'kasir_jam_cutoff'         => substr(SistemConfig::getJamCutoffKasir(), 0, 5),
+            'is_past_cutoff'           => SistemConfig::isPastCutoffKasir(),
+            'kasir_saldo_awal_default' => (int) SistemConfig::get('kasir_saldo_awal_default', 0),
+            'bank_utama_nama'          => (string) SistemConfig::get('bank_utama_nama', 'Bank BJB'),
+            'kasir_wajib_tutup_shift'  => (string) SistemConfig::get('kasir_wajib_tutup_shift', '1') === '1',
+        ];
+
+        return view('pages.accounting.pengaturan.tarif_sirkulasi', compact(
+            'activeTab',
+            'settings',
+            'isPastCutoff',
+            'iklanSettings',
+            'kasirSettings'
+        ));
     }
 
     public function updateTarifSirkulasi(Request $request)
@@ -809,8 +846,122 @@ class PengaturanController extends Controller
             )
         );
 
-        return redirect()->route('accounting.pengaturan.tarif-sirkulasi')
+        return redirect()->route('accounting.pengaturan.tarif-sirkulasi', ['tab' => 'sirkulasi'])
             ->with('success', 'Tarif harga per eksemplar & pengaturan Sirkulasi berhasil disimpan dan otomatis berlaku ke Hitung Penjualan, Faktur, & Credit Note.');
+    }
+
+    public function updateTarifIklan(Request $request)
+    {
+        $cleanCurrency = static function ($value): ?int {
+            if ($value === null || $value === '') {
+                return null;
+            }
+            return (int) preg_replace('/[^0-9]/', '', (string) $value);
+        };
+
+        $jamCutoffRaw = substr(trim((string) $request->input('jam_cutoff_iklan', '14:00')), 0, 5);
+        $mergeData = ['jam_cutoff_iklan' => $jamCutoffRaw];
+        foreach (['tarif_per_baris', 'tarif_mmk_bw', 'tarif_mmk_fc', 'tarif_portal_berita'] as $field) {
+            if ($request->has($field)) {
+                $mergeData[$field] = $cleanCurrency($request->input($field));
+            }
+        }
+        $request->merge($mergeData);
+
+        $validated = $request->validate([
+            'ppn_persen'                  => 'required|numeric|min:0|max:100',
+            'jam_cutoff_iklan'            => 'required|date_format:H:i',
+            'tarif_per_baris'             => 'nullable|integer|min:1000',
+            'minimal_baris'               => 'required|integer|min:1|max:50',
+            'maksimal_karakter_per_baris' => 'required|integer|min:10|max:200',
+            'tarif_mmk_bw'                => 'nullable|integer|min:1000',
+            'tarif_mmk_fc'                => 'nullable|integer|min:1000',
+            'tarif_portal_berita'         => 'nullable|integer|min:1000',
+        ]);
+
+        $descriptions = [
+            'ppn_persen'                  => 'Persentase pajak PPN transaksi iklan',
+            'jam_cutoff_iklan'            => 'Jam cut-off harian penerimaan iklan & penarikan Akuntansi',
+            'tarif_per_baris'             => 'Tarif dasar iklan baris per baris setiap muat',
+            'minimal_baris'               => 'Jumlah baris minimal pemesanan iklan baris',
+            'maksimal_karakter_per_baris' => 'Batas karakter teks per baris cetak iklan baris',
+            'tarif_mmk_bw'                => 'Tarif iklan display hitam putih (BW) per mmk',
+            'tarif_mmk_fc'                => 'Tarif iklan display berwarna (FC) per mmk',
+            'tarif_portal_berita'         => 'Tarif publikasi berita per portal web Online & Priangan TV',
+        ];
+
+        foreach ($validated as $key => $val) {
+            if ($val !== null) {
+                SistemConfig::set($key, $val, $descriptions[$key] ?? null);
+            }
+        }
+
+        if (Schema::hasTable('jenis_iklan')) {
+            if (!empty($validated['tarif_per_baris'])) {
+                JenisIklan::where('tipe_dasar', 'BARIS')->update([
+                    'tarif_dasar' => (int) $validated['tarif_per_baris'],
+                    'min_order'   => (int) $validated['minimal_baris'],
+                ]);
+            } else {
+                JenisIklan::where('tipe_dasar', 'BARIS')->update([
+                    'min_order' => (int) $validated['minimal_baris'],
+                ]);
+            }
+            if (!empty($validated['tarif_mmk_bw'])) {
+                JenisIklan::where('cara_hitung', 'PER_MMK')->where('mode_warna', 'BW')
+                    ->update(['tarif_dasar' => (int) $validated['tarif_mmk_bw']]);
+            }
+            if (!empty($validated['tarif_mmk_fc'])) {
+                JenisIklan::where('cara_hitung', 'PER_MMK')->where('mode_warna', 'FC')
+                    ->update(['tarif_dasar' => (int) $validated['tarif_mmk_fc']]);
+            }
+            if (!empty($validated['tarif_portal_berita'])) {
+                JenisIklan::where('nama_jenis', 'like', '%Portal Berita%')
+                    ->orWhere('kode_jenis', 'ONL003')
+                    ->update(['tarif_dasar' => (int) $validated['tarif_portal_berita']]);
+            }
+        }
+
+        AuditLogAkuntansi::catat(
+            'UPDATE_TARIF_IKLAN',
+            'MASTER',
+            "Pembaruan Tarif & Cut-Off Iklan oleh Akuntansi: PPN {$validated['ppn_persen']}%, Cut-Off {$validated['jam_cutoff_iklan']} WIB, Min Baris {$validated['minimal_baris']}"
+        );
+
+        return redirect()->route('accounting.pengaturan.tarif-sirkulasi', ['tab' => 'iklan'])
+            ->with('success', 'Tarif, PPN, ketentuan iklan baris, & jam cut-off Iklan berhasil disimpan.');
+    }
+
+    public function updateTarifKasir(Request $request)
+    {
+        $cleanCurrency = static fn ($v): int => (int) preg_replace('/[^0-9]/', '', (string) $v);
+        $jamCutoffRaw = substr(trim((string) $request->input('kasir_jam_cutoff', '17:00')), 0, 5);
+
+        $request->merge([
+            'kasir_jam_cutoff'         => $jamCutoffRaw,
+            'kasir_saldo_awal_default' => $cleanCurrency($request->input('kasir_saldo_awal_default', 0)),
+        ]);
+
+        $validated = $request->validate([
+            'kasir_jam_cutoff'         => 'required|date_format:H:i',
+            'kasir_saldo_awal_default' => 'required|integer|min:0',
+            'bank_utama_nama'          => 'required|string|max:100',
+            'kasir_wajib_tutup_shift'  => 'nullable|boolean',
+        ]);
+
+        SistemConfig::set('kasir_jam_cutoff', $validated['kasir_jam_cutoff'], 'Jam cut-off tutup kas harian Divisi Kasir');
+        SistemConfig::set('kasir_saldo_awal_default', $validated['kasir_saldo_awal_default'], 'Saldo modal awal shift default Kasir');
+        SistemConfig::set('bank_utama_nama', trim($validated['bank_utama_nama']), 'Nama bank utama tujuan setoran Kasir');
+        SistemConfig::set('kasir_wajib_tutup_shift', $request->boolean('kasir_wajib_tutup_shift') ? '1' : '0', 'Wajib tutup shift harian kasir sebelum tarik data Akuntansi');
+
+        AuditLogAkuntansi::catat(
+            'UPDATE_TARIF_KASIR',
+            'MASTER',
+            "Pembaruan Kebijakan & Cut-Off Kasir oleh Akuntansi: Cut-Off {$validated['kasir_jam_cutoff']} WIB, Bank Utama {$validated['bank_utama_nama']}"
+        );
+
+        return redirect()->route('accounting.pengaturan.tarif-sirkulasi', ['tab' => 'kasir'])
+            ->with('success', 'Pengaturan cut-off & kebijakan operasional Kasir berhasil disimpan.');
     }
 
     /**

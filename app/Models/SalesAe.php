@@ -32,4 +32,30 @@ class SalesAe extends Model
     {
         return $this->hasMany(TransaksiKoran::class, 'sales_ae_id');
     }
+
+    /**
+     * Generate kode unik standar DBMS untuk Sales/AE (AE0001, AE0002, ...)
+     */
+    public static function generateNextCode(): string
+    {
+        $maxNum = 0;
+        foreach (self::pluck('kode_ae') as $existing) {
+            if (preg_match('/^AE(\d+)$/i', (string) $existing, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxNum) {
+                    $maxNum = $num;
+                }
+            }
+        }
+
+        $nextNum = max($maxNum + 1, self::count() + 1);
+        $candidate = 'AE' . sprintf('%04d', $nextNum);
+
+        while (self::where('kode_ae', $candidate)->exists()) {
+            $nextNum++;
+            $candidate = 'AE' . sprintf('%04d', $nextNum);
+        }
+
+        return $candidate;
+    }
 }

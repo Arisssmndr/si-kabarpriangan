@@ -63,6 +63,12 @@
             <!-- Status Sesi Pesan -->
             <x-auth-session-status class="mb-4 text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-300 font-semibold" :status="session('status')" />
 
+            @if(session('warning'))
+                <div class="mb-4 text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-300 font-semibold">
+                    {{ session('warning') }}
+                </div>
+            @endif
+
             <!-- FORM LOGIN UTAMA: BERSIH, RAPI, TANPA TAMPILAN BERANTAKAN -->
             <form method="POST" action="{{ route('login') }}" id="loginForm" @submit="handleSubmit($event)" class="space-y-4">
                 @csrf

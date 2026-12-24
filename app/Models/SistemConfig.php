@@ -88,6 +88,19 @@ class SistemConfig extends Model
     }
 
     /**
+     * Helper untuk jam cutoff tutup kas harian Kasir (default 17:00).
+     */
+    public static function getJamCutoffKasir(): string
+    {
+        return (string) self::get('kasir_jam_cutoff', '17:00');
+    }
+
+    public static function isPastCutoffKasir(): bool
+    {
+        return self::hasTimePassed(self::getJamCutoffKasir());
+    }
+
+    /**
      * Cek apakah saat ini sudah melewati jam cutoff sirkulasi harian.
      */
     public static function isPastCutoffSirkulasi(): bool

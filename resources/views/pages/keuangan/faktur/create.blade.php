@@ -197,7 +197,7 @@
                     ←
                 </a>
                 <div>
-                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">
                         PENERBITAN FAKTUR BARU
                     </h1>
                     <p class="text-xs text-slate-500 mt-0.5">
@@ -208,7 +208,7 @@
         </div>
 
         @if(session('error'))
-            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold">
                 {{ session('error') }}
             </div>
         @endif
@@ -220,7 +220,7 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
                     <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        
                         1. Data Transaksi &amp; Pelanggan
                     </h2>
                     <span class="text-[11px] text-slate-500 font-medium">
@@ -229,7 +229,7 @@
                 </div>
 
                 <!-- Box Khusus: Tarik Data Otomatis dari Faktur Iklan -->
-                <div x-show="kategori === 'iklan'" x-transition class="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-sky-50 border border-blue-200/90 shadow-2xs space-y-3">
+                <div x-show="kategori === 'iklan'" x-transition class="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/70 to-sky-50 border border-kp-blue-200 shadow-2xs space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
                             <h3 class="text-xs font-black text-slate-900 uppercase tracking-tight">
@@ -239,7 +239,7 @@
                                 Ketik atau pilih nomor faktur dari divisi iklan (Koran / Online / TV) agar data terisi seketika
                             </p>
                         </div>
-                        <span class="text-[10px] font-bold text-blue-700 bg-blue-100/80 border border-blue-200 px-2.5 py-1 rounded-full shrink-0">
+                        <span class="text-[10px] font-bold text-kp-blue-700 bg-kp-blue-100 border border-kp-blue-200 px-2.5 py-1 rounded-full shrink-0">
                             Sinkronisasi Iklan ke Keuangan
                         </span>
                     </div>
@@ -251,13 +251,13 @@
                                    list="list-faktur-iklan"
                                    @keydown.enter.prevent="tarikDataIklan(inputNoFakturIklan)"
                                    placeholder="Contoh: FKKRN001, FKONL001, FKPTV001 atau ketik nomor faktur iklan..."
-                                   class="w-full text-xs font-mono font-bold rounded-xl border border-blue-300 px-3.5 py-2.5 bg-white text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 shadow-2xs">
+                                   class="w-full text-xs font-mono font-bold rounded-xl border border-kp-blue-300 px-3.5 py-2.5 bg-white text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:text-slate-400 focus:ring-2 focus:ring-kp-blue-500 shadow-2xs">
 
                             <datalist id="list-faktur-iklan">
                                 @if(isset($fakturIklanList))
                                     @foreach($fakturIklanList as $fi)
                                         <option value="{{ $fi['no_faktur'] }}">
-                                            [{{ $fi['media'] }}] {{ $fi['pemasang'] }} - Rp {{ number_format($fi['tagihan'], 0, ',', '.') }} (AE: {{ $fi['sales'] }})
+                                            [{{ $fi['media'] }}] {{ $fi['pemasang'] }} - Rp {{ number_format($fi['tagihan'], 2, ',', '.') }} (AE: {{ $fi['sales'] }})
                                         </option>
                                     @endforeach
                                 @endif
@@ -267,7 +267,7 @@
                         <button type="button"
                                 @click="tarikDataIklan(inputNoFakturIklan)"
                                 :disabled="isLoadingIklan"
-                                class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shrink-0">
+                                class="px-5 py-2.5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 active:scale-95 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shrink-0 whitespace-nowrap">
                             <template x-if="isLoadingIklan">
                                 <svg class="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -280,22 +280,22 @@
 
                     <!-- Notifikasi Pesan -->
                     <template x-if="iklanSuccessMsg">
-                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                            <span class="text-emerald-600 font-black">✓</span>
+                        <div class="p-3 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-800 text-xs font-semibold flex items-center gap-2">
+                            <span class="text-kp-blue-600 font-black">✓</span>
                             <span x-text="iklanSuccessMsg"></span>
                         </div>
                     </template>
 
                     <template x-if="iklanWarningMsg">
-                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
-                            <span class="text-amber-800 font-black font-mono">[!]</span>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-2">
+                            <span class="text-slate-800 font-black font-mono">[!]</span>
                             <span x-text="iklanWarningMsg"></span>
                         </div>
                     </template>
 
                     <template x-if="iklanErrorMsg">
-                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                            <span class="text-rose-600 font-black">✕</span>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-2">
+                            <span class="text-slate-600 font-black">✕</span>
                             <span x-text="iklanErrorMsg"></span>
                         </div>
                     </template>
@@ -304,8 +304,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
                     <!-- Divisi / Kategori -->
                     <div class="sm:col-span-3">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Divisi / Kanal <span class="text-rose-500">*</span></label>
-                        <select name="kategori" x-model="kategori" @change="onKategoriChange()" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 font-semibold text-slate-800">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Divisi / Kanal <span class="text-slate-500">*</span></label>
+                        <select name="kategori" x-model="kategori" @change="onKategoriChange()" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500 font-semibold text-slate-800">
                             <option value="iklan">Divisi Iklan</option>
                             <option value="sirkulasi">Divisi Sirkulasi</option>
                         </select>
@@ -313,8 +313,8 @@
 
                     <!-- Tipe Faktur (Khusus Iklan) -->
                     <div class="sm:col-span-3" x-show="kategori === 'iklan'">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Faktur Iklan <span class="text-rose-500">*</span></label>
-                        <select x-model="tipeFakturIklan" @change="onTipeIklanChange()" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 font-semibold text-slate-800">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Faktur Iklan <span class="text-slate-500">*</span></label>
+                        <select x-model="tipeFakturIklan" @change="onTipeIklanChange()" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500 font-semibold text-slate-800">
                             <option value="reguler">Faktur Reguler (Koran / Online / TV)</option>
                             <option value="susulan">Faktur Iklan Susulan (Order Mendadak / Closing)</option>
                             <option value="stopper">Iklan Stopper (Pengisi Ruang)</option>
@@ -324,8 +324,8 @@
 
                     <!-- Tipe Faktur (Khusus Sirkulasi) -->
                     <div class="sm:col-span-3" x-show="kategori === 'sirkulasi'">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Faktur Sirkulasi <span class="text-rose-500">*</span></label>
-                        <select x-model="tipeFakturSirkulasi" @change="onTipeSirkulasiChange()" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 font-semibold text-slate-800">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Faktur Sirkulasi <span class="text-slate-500">*</span></label>
+                        <select x-model="tipeFakturSirkulasi" @change="onTipeSirkulasiChange()" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500 font-semibold text-slate-800">
                             <option value="reguler">Faktur Sirkulasi Reguler (Koran Harian)</option>
                             <option value="susulan">Faktur Sirkulasi Susulan (Oplah Tambahan)</option>
                             <option value="insidentil">Faktur Insidentil (Eceran Langsung / Event)</option>
@@ -336,12 +336,12 @@
                     <!-- Nomor Faktur -->
                     <div class="sm:col-span-3">
                         <div class="flex items-center justify-between mb-1">
-                            <label class="block text-xs font-bold text-slate-700">Nomor Faktur <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-bold text-slate-700">Nomor Faktur <span class="text-slate-500">*</span></label>
                             <button type="button"
                                     x-show="kategori === 'iklan'"
                                     @click="tarikDataIklan(noFaktur)"
                                     title="Tarik data otomatis dari nomor faktur ini"
-                                    class="text-[10px] font-bold text-blue-600 hover:text-blue-800 underline">
+                                    class="text-[10px] font-bold text-kp-blue-600 hover:text-kp-blue-800 underline">
                                 Cek Iklan
                             </button>
                         </div>
@@ -349,14 +349,14 @@
                                @change="if (kategori === 'iklan' && (noFaktur.toUpperCase().startsWith('FK') || noFaktur.length > 5)) tarikDataIklan(noFaktur)"
                                list="list-faktur-iklan"
                                required
-                               class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
 
                     <!-- Account Executive (AE) / Sales -->
                     <div class="sm:col-span-3" x-show="kategori === 'iklan'">
                         <label class="block text-xs font-bold text-slate-700 mb-1">Account Executive (AE)</label>
                         <input type="text" name="sales_nama" x-model="salesNama" list="ae-suggestions" placeholder="Pilih atau ketik nama AE"
-                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 font-medium">
+                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500 font-medium">
                         <datalist id="ae-suggestions">
                             @if(isset($aeList))
                                 @foreach($aeList as $ae)
@@ -368,8 +368,8 @@
 
                     <!-- Pilihan Customer -->
                     <div class="sm:col-span-6">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Customer / Klien <span class="text-rose-500">*</span></label>
-                        <select name="customer_id" id="select_customer" x-model="customerId" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Customer / Klien <span class="text-slate-500">*</span></label>
+                        <select name="customer_id" id="select_customer" x-model="customerId" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                             <option value="">-- Pilih Customer --</option>
                             @foreach($customers as $c)
                                 <option value="{{ $c->id }}" {{ old('customer_id') == $c->id ? 'selected' : '' }}>
@@ -381,16 +381,16 @@
 
                     <!-- Tanggal Faktur -->
                     <div class="sm:col-span-6">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Transaksi Faktur <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Transaksi Faktur <span class="text-slate-500">*</span></label>
                         <input type="date" name="tanggal_faktur" x-model="tanggalFaktur" required
-                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
 
                     <!-- Tanggal Jatuh Tempo -->
                     <div class="sm:col-span-6">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Jatuh Tempo <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Jatuh Tempo <span class="text-slate-500">*</span></label>
                         <input type="date" name="jatuh_tempo" x-model="jatuhTempo" required
-                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
                 </div>
             </div>
@@ -399,24 +399,24 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        
                         2. Rincian Biaya &amp; Item Tagihan
                     </h2>
 
-                    <button type="button" @click="addItem()" class="h-8 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center gap-1 transition">
+                    <button type="button" @click="addItem()" class="h-8 px-3 rounded-lg bg-kp-blue-50 hover:bg-kp-blue-100 text-kp-blue-700 text-xs font-bold flex items-center gap-1 transition whitespace-nowrap">
                         + Tambah Baris Item
                     </button>
                 </div>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left">
-                        <thead class="bg-slate-50 text-[11px] uppercase text-slate-500 font-bold border-b border-slate-200">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
                                 <th class="py-2.5 px-3">Uraian / Deskripsi Item</th>
-                                <th x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 w-28 text-center bg-blue-50/70 text-blue-900 border-x border-blue-100">
+                                <th x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 w-28 text-center bg-kp-blue-50 text-kp-blue-900 border-x border-kp-blue-100">
                                     Langganan (eks)
                                 </th>
-                                <th x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 w-28 text-center bg-amber-50/70 text-amber-900 border-r border-amber-100">
+                                <th x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 w-28 text-center bg-slate-50 text-slate-900 border-r border-slate-100">
                                     Eceran (eks)
                                 </th>
                                 <th class="py-2.5 px-3 w-28 text-center" x-text="kategori === 'sirkulasi' ? 'Jumlah (Oplah)' : 'Qty'">Qty</th>
@@ -431,32 +431,32 @@
                                     <td class="py-2.5 px-3">
                                         <input type="text" :name="'item_nama[' + index + ']'" x-model="item.nama" required
                                                :placeholder="kategori === 'sirkulasi' ? 'Contoh: Oplah Koran Harian Kabar Priangan (500 eks x 7 hari)' : 'Contoh: Iklan Display 1 Halaman Berwarna...'"
-                                               class="w-full text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500">
+                                               class="w-full text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-kp-blue-500">
                                     </td>
-                                    <td x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 bg-blue-50/20 border-x border-blue-100">
+                                    <td x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 bg-kp-blue-50 border-x border-kp-blue-100">
                                         <input type="number" :name="'item_langganan[' + index + ']'" x-model="item.langganan" @input="calculateSubtotal(item)" min="0" placeholder="0"
-                                               class="w-full text-xs text-center font-mono font-bold text-blue-800 rounded-lg border border-blue-300 px-2 py-1.5 bg-white focus:ring-2 focus:ring-blue-500">
+                                               class="w-full text-xs text-center font-mono font-bold text-kp-blue-800 rounded-lg border border-kp-blue-300 px-2 py-1.5 bg-white focus:ring-2 focus:ring-kp-blue-500">
                                     </td>
-                                    <td x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 bg-amber-50/20 border-r border-amber-100">
+                                    <td x-show="kategori === 'sirkulasi'" class="py-2.5 px-2 bg-slate-50 border-r border-slate-100">
                                         <input type="number" :name="'item_eceran[' + index + ']'" x-model="item.eceran" @input="calculateSubtotal(item)" min="0" placeholder="0"
-                                               class="w-full text-xs text-center font-mono font-bold text-amber-800 rounded-lg border border-amber-300 px-2 py-1.5 bg-white focus:ring-2 focus:ring-amber-500">
+                                               class="w-full text-xs text-center font-mono font-bold text-slate-800 rounded-lg border border-slate-300 px-2 py-1.5 bg-white focus:ring-2 focus:ring-slate-500">
                                     </td>
                                     <td class="py-2.5 px-3">
                                         <input type="number" :name="'item_qty[' + index + ']'" x-model="item.qty" @input="calculateSubtotal(item)" min="1" required
                                                :readonly="kategori === 'sirkulasi' && ((Number(item.langganan)||0) + (Number(item.eceran)||0)) > 0"
                                                :class="kategori === 'sirkulasi' && ((Number(item.langganan)||0) + (Number(item.eceran)||0)) > 0 ? 'bg-slate-100 font-black text-slate-800' : ''"
-                                               class="w-full text-xs text-center rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500">
+                                               class="w-full text-xs text-center rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-kp-blue-500">
                                     </td>
                                     <td class="py-2.5 px-3">
                                         <input type="number" :name="'item_harga[' + index + ']'" x-model="item.harga" @input="calculateSubtotal(item)" min="0" step="1000" required
-                                               class="w-full text-xs text-right rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500">
+                                               class="w-full text-xs text-right rounded-lg border border-slate-300 px-2.5 py-1.5 focus:ring-2 focus:ring-kp-blue-500">
                                     </td>
                                     <td class="py-2.5 px-3 text-right font-bold text-slate-900 font-mono">
                                         Rp <span x-text="formatRupiah(item.subtotal)"></span>
                                     </td>
                                     <td class="py-2.5 px-3 text-center">
                                         <button type="button" @click="removeItem(index)" :disabled="items.length === 1"
-                                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition disabled:opacity-30 cursor-pointer">
+                                                class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50 flex items-center justify-center transition disabled:opacity-30 cursor-pointer">
                                             ✕
                                         </button>
                                     </td>
@@ -481,21 +481,21 @@
             <!-- Blok 3: Logika Pembayaran & Integrasi Inkaso/Kas -->
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
                 <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                    
                     3. Logika Pembayaran saat Faktur Dibuat
                 </h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Opsi 1: Lunas Langsung -->
                     <label class="p-4 rounded-2xl border-2 cursor-pointer transition flex items-start gap-3.5"
-                           :class="tipePembayaran === 'lunas_langsung' ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-200' : 'border-slate-200 bg-slate-50 hover:bg-white'">
-                        <input type="radio" name="tipe_pembayaran" value="lunas_langsung" x-model="tipePembayaran" class="mt-1 text-emerald-600 focus:ring-emerald-500">
+                           :class="tipePembayaran === 'lunas_langsung' ? 'border-kp-blue-500 bg-kp-blue-50 ring-2 ring-kp-blue-200' : 'border-slate-200 bg-slate-50 hover:bg-white'">
+                        <input type="radio" name="tipe_pembayaran" value="lunas_langsung" x-model="tipePembayaran" class="mt-1 text-kp-blue-600 focus:ring-kp-blue-500">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-black text-emerald-950 uppercase">1. Bayar Lunas Langsung (100%)</span>
-                                <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-800">Tanpa Inkaso</span>
+                                <span class="text-xs font-black text-kp-blue-950 uppercase">1. Bayar Lunas Langsung (100%)</span>
+                                <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-kp-blue-200 text-kp-blue-800">Tanpa Inkaso</span>
                             </div>
-                            <p class="text-[11px] text-emerald-800 mt-1 leading-relaxed">
+                            <p class="text-[11px] text-kp-blue-800 mt-1 leading-relaxed">
                                 Transaksi dibayar penuh saat faktur dibuat. <strong>Otomatis mencatat Kas Masuk 100%</strong> dan <strong>TIDAK masuk antrean petugas Inkaso</strong>.
                             </p>
                         </div>
@@ -503,14 +503,14 @@
 
                     <!-- Opsi 2: Cicilan / Tempo -->
                     <label class="p-4 rounded-2xl border-2 cursor-pointer transition flex items-start gap-3.5"
-                           :class="tipePembayaran === 'cicilan_tempo' ? 'border-amber-500 bg-amber-50/60 ring-2 ring-amber-200' : 'border-slate-200 bg-slate-50 hover:bg-white'">
-                        <input type="radio" name="tipe_pembayaran" value="cicilan_tempo" x-model="tipePembayaran" class="mt-1 text-amber-600 focus:ring-amber-500">
+                           :class="tipePembayaran === 'cicilan_tempo' ? 'border-slate-500 bg-slate-50 ring-2 ring-slate-200' : 'border-slate-200 bg-slate-50 hover:bg-white'">
+                        <input type="radio" name="tipe_pembayaran" value="cicilan_tempo" x-model="tipePembayaran" class="mt-1 text-slate-600 focus:ring-slate-500">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-black text-amber-950 uppercase">2. Bayar Bertahap / Nyicil / Tempo</span>
-                                <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-800">Wajib Inkaso</span>
+                                <span class="text-xs font-black text-slate-950 uppercase">2. Bayar Bertahap / Nyicil / Tempo</span>
+                                <span class="text-[9px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">Wajib Inkaso</span>
                             </div>
-                            <p class="text-[11px] text-amber-800 mt-1 leading-relaxed">
+                            <p class="text-[11px] text-slate-800 mt-1 leading-relaxed">
                                 Jika ada uang muka (DP), nominal DP langsung masuk Kas Masuk. <strong>Sisa piutang otomatis masuk ke modul Penugasan Inkaso</strong>.
                             </p>
                         </div>
@@ -518,18 +518,18 @@
                 </div>
 
                 <!-- Input Khusus jika Cicilan/Tempo -->
-                <div x-show="tipePembayaran === 'cicilan_tempo'" x-transition class="p-4 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-1 sm:grid-cols-12 gap-4">
+                <div x-show="tipePembayaran === 'cicilan_tempo'" x-transition class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-4">
                     <div class="sm:col-span-6">
-                        <label class="block text-xs font-bold text-amber-900 mb-1">Nominal Uang Muka / DP (Rp)</label>
+                        <label class="block text-xs font-bold text-slate-900 mb-1">Nominal Uang Muka / DP (Rp)</label>
                         <input type="number" name="nominal_dp" x-model="nominalDp" min="0" :max="totalTagihan" step="1000"
                                placeholder="0 jika belum ada pembayaran"
-                               class="w-full text-xs font-mono font-bold rounded-lg border border-amber-300 px-3 py-2 bg-white focus:ring-2 focus:ring-amber-500">
-                        <span class="text-[10px] text-amber-700 mt-0.5 block">Isi 0 jika tempo murni (belum ada pembayaran sama sekali).</span>
+                               class="w-full text-xs font-mono font-bold rounded-lg border border-slate-300 px-3 py-2 bg-white focus:ring-2 focus:ring-slate-500">
+                        <span class="text-[10px] text-slate-700 mt-0.5 block">Isi 0 jika tempo murni (belum ada pembayaran sama sekali).</span>
                     </div>
 
                     <div class="sm:col-span-6 flex flex-col justify-center">
-                        <div class="text-xs text-amber-800 font-semibold">Simulasi Sisa Piutang Berjalan:</div>
-                        <div class="text-lg font-black text-rose-600 font-mono mt-0.5">
+                        <div class="text-xs text-slate-800 font-semibold">Simulasi Sisa Piutang Berjalan:</div>
+                        <div class="text-lg font-black text-slate-600 font-mono mt-0.5">
                             Rp <span x-text="formatRupiah(sisaPiutang)"></span>
                         </div>
                         <span class="text-[10px] text-slate-500">Nominal ini yang akan ditagihkan oleh Petugas Inkaso lapangan.</span>
@@ -539,8 +539,8 @@
                 <!-- Metode Pembayaran & Catatan -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2">
                     <div class="sm:col-span-4">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Metode Penerimaan Dana <span class="text-rose-500">*</span></label>
-                        <select name="metode_bayar" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Metode Penerimaan Dana <span class="text-slate-500">*</span></label>
+                        <select name="metode_bayar" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                             <option value="tunai">Tunai / Cash Kasir</option>
                             <option value="transfer">Transfer Rekening Bank</option>
                         </select>
@@ -549,17 +549,17 @@
                     <div class="sm:col-span-8">
                         <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
                         <input type="text" name="catatan" x-model="catatan" placeholder="Catatan kesepakatan tempo, nomor PO customer, dll..."
-                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
                 </div>
             </div>
 
             <!-- Tombol Simpan -->
             <div class="flex items-center justify-end gap-3 pt-2">
-                <a href="{{ route('keuangan.faktur.index') }}" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                <a href="{{ route('keuangan.faktur.index') }}" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition whitespace-nowrap">
                     Batal
                 </a>
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
                     Terbitkan Faktur Sekarang
                 </button>
             </div>

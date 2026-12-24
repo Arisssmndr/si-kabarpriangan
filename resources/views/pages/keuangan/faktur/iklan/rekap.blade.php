@@ -4,16 +4,16 @@
         <!-- Header -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-xl shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-kp-blue-50 border border-kp-blue-200 flex items-center justify-center text-xl shrink-0">
                     📊
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-                        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">
+                        
+                        <h1 class="text-xl font-bold text-slate-900 tracking-tight">
                             REKAP FAKTUR IKLAN
                         </h1>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-kp-blue-100 text-kp-blue-800 uppercase">
                             {{ $mode === 'bulan' ? 'Laporan Bulanan (' . strtoupper(str_replace('_', ' ', $group)) . ')' : 'Laporan Harian / per Tanggal' }}
                         </span>
                     </div>
@@ -47,32 +47,32 @@
                 </div>
             </div>
 
-            <div class="bg-white border border-sky-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-sky-700 font-mono">Total Nilai Tagihan</span>
-                <div class="mt-2 text-2xl font-black text-sky-700 tracking-tight font-mono">
-                    Rp {{ number_format($grandTagihan, 0, ',', '.') }}
+            <div class="bg-white border border-kp-blue-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-bold uppercase tracking-wider text-kp-blue-700 font-mono">Total Nilai Tagihan</span>
+                <div class="mt-2 text-2xl font-black text-kp-blue-700 tracking-tight font-mono">
+                    Rp {{ number_format($grandTagihan, 2, ',', '.') }}
                 </div>
-                <div class="mt-2 text-xs text-sky-800 font-semibold">
+                <div class="mt-2 text-xs text-kp-blue-800 font-semibold">
                     Akumulasi omset iklan
                 </div>
             </div>
 
-            <div class="bg-white border border-emerald-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 font-mono">Total Tertagih (Kas)</span>
-                <div class="mt-2 text-2xl font-black text-emerald-600 tracking-tight font-mono">
-                    Rp {{ number_format($grandTerbayar, 0, ',', '.') }}
+            <div class="bg-white border border-kp-blue-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-bold uppercase tracking-wider text-kp-blue-700 font-mono">Total Tertagih (Kas)</span>
+                <div class="mt-2 text-2xl font-black text-kp-blue-600 tracking-tight font-mono">
+                    Rp {{ number_format($grandTerbayar, 2, ',', '.') }}
                 </div>
-                <div class="mt-2 text-xs text-emerald-700 font-semibold">
+                <div class="mt-2 text-xs text-kp-blue-700 font-semibold">
                     {{ $grandTagihan > 0 ? round(($grandTerbayar / $grandTagihan) * 100, 1) : 0 }}% dari target tagihan
                 </div>
             </div>
 
-            <div class="bg-white border border-rose-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-bold uppercase tracking-wider text-rose-700 font-mono">Sisa Piutang Berjalan</span>
-                <div class="mt-2 text-2xl font-black text-rose-600 tracking-tight font-mono">
-                    Rp {{ number_format($grandPiutang, 0, ',', '.') }}
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">Sisa Piutang Berjalan</span>
+                <div class="mt-2 text-2xl font-black text-slate-600 tracking-tight font-mono">
+                    Rp {{ number_format($grandPiutang, 2, ',', '.') }}
                 </div>
-                <div class="mt-2 text-xs text-rose-700 font-semibold">
+                <div class="mt-2 text-xs text-slate-700 font-semibold">
                     {{ $grandTagihan > 0 ? round(($grandPiutang / $grandTagihan) * 100, 1) : 0 }}% belum terbayar
                 </div>
             </div>
@@ -85,11 +85,11 @@
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Mode Rekap:</span>
                     <a href="{{ route('keuangan.faktur.iklan.rekap', ['mode' => 'bulan', 'group' => 'per_bulan']) }}" 
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition {{ $mode === 'bulan' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition {{ $mode === 'bulan' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
                         🗓️ Rekap Faktur Iklan / Bulan
                     </a>
                     <a href="{{ route('keuangan.faktur.iklan.rekap', ['mode' => 'tanggal']) }}" 
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition {{ $mode === 'tanggal' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition {{ $mode === 'tanggal' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700' }}">
                         📅 Rekap Faktur Iklan / Tanggal
                     </a>
                 </div>
@@ -118,7 +118,7 @@
 
                     @foreach($subMenus as $key => $label)
                         <a href="{{ route('keuangan.faktur.iklan.rekap', array_merge(request()->query(), ['mode' => 'bulan', 'group' => $key])) }}" 
-                           class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition {{ $group === $key ? 'bg-slate-900 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                           class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition {{ $group === $key ? 'bg-kp-blue-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                             {{ $label }}
                         </a>
                     @endforeach
@@ -136,7 +136,7 @@
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                             Tahun
                         </label>
-                        <select name="tahun" class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                        <select name="tahun" class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                             @for($y = date('Y'); $y >= 2024; $y--)
                                 <option value="{{ $y }}" {{ (request('tahun', $tahun ?? date('Y')) == $y) ? 'selected' : '' }}>
                                     {{ $y }}
@@ -151,12 +151,12 @@
                             Rentang Bulan (Bulan Awal s.d Akhir)
                         </label>
                         <div class="grid grid-cols-2 gap-2">
-                            <select name="bulan_awal" class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                            <select name="bulan_awal" class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                                 @foreach([1=>'1 - Jan',2=>'2 - Feb',3=>'3 - Mar',4=>'4 - Apr',5=>'5 - Mei',6=>'6 - Jun',7=>'7 - Jul',8=>'8 - Agu',9=>'9 - Sep',10=>'10 - Okt',11=>'11 - Nov',12=>'12 - Des'] as $m => $nama)
                                     <option value="{{ $m }}" {{ (request('bulan_awal', $bulanAwal ?? 1) == $m) ? 'selected' : '' }}>{{ $nama }}</option>
                                 @endforeach
                             </select>
-                            <select name="bulan_akhir" class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                            <select name="bulan_akhir" class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                                 @foreach([1=>'1 - Jan',2=>'2 - Feb',3=>'3 - Mar',4=>'4 - Apr',5=>'5 - Mei',6=>'6 - Jun',7=>'7 - Jul',8=>'8 - Agu',9=>'9 - Sep',10=>'10 - Okt',11=>'11 - Nov',12=>'12 - Des'] as $m => $nama)
                                     <option value="{{ $m }}" {{ (request('bulan_akhir', $bulanAkhir ?? date('n')) == $m) ? 'selected' : '' }}>{{ $nama }}</option>
                                 @endforeach
@@ -170,7 +170,7 @@
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                                 Pilih Account Executive (AE)
                             </label>
-                            <select name="ae" class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                            <select name="ae" class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                                 <option value="">Semua AE</option>
                                 @foreach($aeList as $ae)
                                     <option value="{{ $ae }}" {{ (request('ae', $selectedAe ?? '') == $ae) ? 'selected' : '' }}>
@@ -184,7 +184,7 @@
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                                 Pilih Pemasang / Klien
                             </label>
-                            <select name="customer_id" class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                            <select name="customer_id" class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                                 <option value="">Semua Pemasang</option>
                                 @foreach($customerList as $cust)
                                     <option value="{{ $cust->id }}" {{ (request('customer_id', $selectedCust ?? '') == $cust->id) ? 'selected' : '' }}>
@@ -198,7 +198,7 @@
                     @endif
 
                     <div class="sm:col-span-2 flex items-end">
-                        <button type="submit" class="w-full h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-xs">
+                        <button type="submit" class="w-full h-9 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-xs whitespace-nowrap">
                             Tampilkan
                         </button>
                     </div>
@@ -210,7 +210,7 @@
                             Dari Tanggal
                         </label>
                         <input type="date" name="dari_tanggal" value="{{ $dariTanggal }}" 
-                               class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                               class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                     </div>
 
                     <div class="sm:col-span-5">
@@ -218,11 +218,11 @@
                             Sampai Tanggal
                         </label>
                         <input type="date" name="sampai_tanggal" value="{{ $sampaiTanggal }}" 
-                               class="w-full text-xs rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500">
+                               class="w-full text-xs rounded-xl border-slate-300 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                     </div>
 
                     <div class="sm:col-span-2 flex items-end">
-                        <button type="submit" class="w-full h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-xs">
+                        <button type="submit" class="w-full h-9 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-xs whitespace-nowrap">
                             Filter
                         </button>
                     </div>
@@ -256,8 +256,8 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50/80 text-slate-500 font-bold border-b border-slate-100">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
                             <th class="py-3 px-4">
                                 @if($mode === 'tanggal')
@@ -310,21 +310,21 @@
                                     {{ $row->total_faktur }}
                                 </td>
                                 <td class="py-3 px-4 text-right font-mono font-bold text-slate-900">
-                                    Rp {{ number_format($row->total_tagihan, 0, ',', '.') }}
+                                    Rp {{ number_format($row->total_tagihan, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-emerald-600">
-                                    Rp {{ number_format($row->total_terbayar, 0, ',', '.') }}
+                                <td class="py-3 px-4 text-right font-mono font-bold text-kp-blue-600">
+                                    Rp {{ number_format($row->total_terbayar, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-mono font-bold text-rose-600">
-                                    Rp {{ number_format($row->total_piutang, 0, ',', '.') }}
+                                <td class="py-3 px-4 text-right font-mono font-bold text-slate-600">
+                                    Rp {{ number_format($row->total_piutang, 2, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-4 text-center">
                                     <div class="inline-flex items-center gap-1">
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-kp-blue-100 text-kp-blue-800">
                                             {{ $row->jumlah_lunas }} Lunas
                                         </span>
                                         @if($row->jumlah_piutang > 0)
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">
                                                 {{ $row->jumlah_piutang }} Piutang
                                             </span>
                                         @endif
@@ -349,14 +349,14 @@
                                 <td class="py-3.5 px-4 text-center font-mono text-sm">
                                     {{ $grandFaktur }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-mono text-sm text-sky-700">
-                                    Rp {{ number_format($grandTagihan, 0, ',', '.') }}
+                                <td class="py-3.5 px-4 text-right font-mono text-sm text-kp-blue-700">
+                                    Rp {{ number_format($grandTagihan, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-mono text-sm text-emerald-600">
-                                    Rp {{ number_format($grandTerbayar, 0, ',', '.') }}
+                                <td class="py-3.5 px-4 text-right font-mono text-sm text-kp-blue-600">
+                                    Rp {{ number_format($grandTerbayar, 2, ',', '.') }}
                                 </td>
-                                <td class="py-3.5 px-4 text-right font-mono text-sm text-rose-600">
-                                    Rp {{ number_format($grandPiutang, 0, ',', '.') }}
+                                <td class="py-3.5 px-4 text-right font-mono text-sm text-slate-600">
+                                    Rp {{ number_format($grandPiutang, 2, ',', '.') }}
                                 </td>
                                 <td class="py-3.5 px-4 text-center text-[11px] text-slate-500 font-normal">
                                     100% Terkonsolidasi

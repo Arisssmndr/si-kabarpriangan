@@ -40,7 +40,9 @@ class PelangganController extends Controller
             })->count(),
         ];
 
-        return view('pages.iklan.master.pelanggan.index', compact('pelanggan', 'stats'));
+        $nextCode = Pelanggan::createCode();
+
+        return view('pages.iklan.master.pelanggan.index', compact('pelanggan', 'stats', 'nextCode'));
     }
 
     /**

@@ -32,15 +32,17 @@
         @endif
 
         <!-- Formulir Data Pelanggan Bersih & Proporsional -->
-        <form method="POST" action="{{ route('pelanggan.store') }}" class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
+        <form method="POST" action="{{ route('pelanggan.store') }}"
+              onsubmit="return confirmSubmit(this, event, { title: 'Simpan Pelanggan Baru?', text: 'Pastikan data pelanggan dengan kode <strong>{{ $nextCode }}</strong> sudah sesuai sebelum disimpan.', theme: 'blue', icon: 'info', confirmText: 'Ya, Simpan Pelanggan' })"
+              class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
             @csrf
 
             <!-- Baris 1: Kode Pelanggan & Jenis Klien -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Kode Pelanggan</label>
-                    <input type="text" value="{{ $nextCode }}" readonly 
-                           class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-medium text-slate-600 cursor-not-allowed">
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Kode Pelanggan <span class="text-xs font-normal text-slate-400">(Otomatis)</span></label>
+                    <input type="text" value="{{ $nextCode }}" readonly disabled
+                           class="w-full h-11 px-3.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-semibold text-slate-600 cursor-not-allowed select-none">
                 </div>
 
                 <div>
@@ -56,12 +58,20 @@
                 </div>
             </div>
 
-            <!-- Baris 2: Nama Instansi / Perusahaan -->
-            <div>
-                <label class="block text-sm font-medium text-slate-700 mb-1.5">Nama Instansi / Perusahaan / Perorangan <span class="text-rose-500">*</span></label>
-                <input type="text" name="nama_instansi" value="{{ old('nama_instansi') }}" required 
-                       placeholder="Nama instansi, perusahaan, atau perorangan"
-                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+            <!-- Baris 2: Nama Instansi / Perusahaan & PIC -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Nama Instansi / Perusahaan / Perorangan <span class="text-rose-500">*</span></label>
+                    <input type="text" name="nama_instansi" value="{{ old('nama_instansi') }}" required 
+                           placeholder="Nama instansi, perusahaan, atau perorangan"
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Nama Kontak PIC</label>
+                    <input type="text" name="kontak_pic" value="{{ old('kontak_pic') }}"
+                           placeholder="Nama penanggung jawab / PIC"
+                           class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                </div>
             </div>
 
             <!-- Baris 3: NPWP / NIK & Credit Limit -->

@@ -24,7 +24,7 @@
                 <button type="button" 
                         id="btnPeriodTrigger"
                         @click="open = !open"
-                        class="h-9 px-3.5 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-semibold text-slate-800 shadow-2xs hover:shadow-xs flex items-center gap-2.5 transition cursor-pointer select-none">
+                        class="h-9 px-3.5 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-lg text-xs font-semibold text-slate-800 shadow-2xs hover:shadow-xs flex items-center gap-2.5 transition cursor-pointer select-none whitespace-nowrap">
                     <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
@@ -216,6 +216,54 @@
 
         </div>
 
+        @if($canAccessKasLaporan ?? false)
+            <!-- Panel Kontrol Kendali Anggaran & Treasury (Khusus Manajer Keuangan / Keuangan / Anggaran) -->
+            <div class="grid grid-cols-1 {{ ($canAccessKas ?? false) ? 'md:grid-cols-3' : 'md:grid-cols-2' }} gap-3.5">
+                @if($canAccessKas ?? false)
+                    <a href="{{ route('keuangan.kas.index') }}" class="bg-white border border-slate-200 hover:border-kp-blue-400 rounded-xl p-4 shadow-xs transition flex items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Saldo Kas (Treasury)</span>
+                            <div class="mt-1 text-lg font-bold font-tabular text-slate-900">
+                                Rp&nbsp;{{ number_format($saldoTreasury ?? 0, 0, ',', '.') }}
+                            </div>
+                            <span class="text-[11px] text-kp-blue-600 font-medium">Buka Buku Kas &rarr;</span>
+                        </div>
+                        <span class="w-9 h-9 rounded-lg bg-kp-blue-50 text-kp-blue-600 border border-kp-blue-200 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75" /></svg>
+                        </span>
+                    </a>
+                @endif
+
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => ($canApproveBp ?? false) ? 'pending' : 'semua']) }}" class="bg-white border {{ ($bpPendingCount ?? 0) > 0 ? 'border-slate-300 bg-slate-50' : 'border-slate-200' }} hover:border-slate-400 rounded-xl p-4 shadow-xs transition flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">BP Menunggu Persetujuan (ACC)</span>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span class="text-lg font-bold font-tabular text-slate-900">{{ $bpPendingCount ?? 0 }} Pengajuan</span>
+                            <span class="text-xs font-semibold font-tabular text-slate-700">(Rp&nbsp;{{ number_format($bpPendingNominal ?? 0, 0, ',', '.') }})</span>
+                        </div>
+                        <span class="text-[11px] text-slate-700 font-medium">{{ ($canApproveBp ?? false) ? 'Proses Approval BP' : 'Pantau Antrean BP' }} &rarr;</span>
+                    </div>
+                    <span class="w-9 h-9 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </span>
+                </a>
+
+                <a href="{{ ($canAccessKas ?? false) ? (route('keuangan.kas.index') . '#panel-siap-cair-kas') : route('keuangan.anggaran.index', ['tab' => 'approved']) }}" class="bg-white border border-slate-200 hover:border-kp-blue-400 rounded-xl p-4 shadow-xs transition flex items-center justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">BP Disetujui (Masuk Antrean Kas)</span>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span class="text-lg font-bold font-tabular text-slate-900">{{ $bpSiapCairCount ?? 0 }} Pengajuan</span>
+                            <span class="text-xs font-semibold font-tabular text-kp-blue-700">(Rp&nbsp;{{ number_format($bpSiapCairNominal ?? 0, 0, ',', '.') }})</span>
+                        </div>
+                        <span class="text-[11px] text-kp-blue-700 font-medium">{{ ($canAccessKas ?? false) ? 'Cairkan di Buku Kas' : 'Pantau Status Masuk Kas' }} &rarr;</span>
+                    </div>
+                    <span class="w-9 h-9 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33" /></svg>
+                    </span>
+                </a>
+            </div>
+        @endif
+
         <!-- Section Visual Chart & Komparasi Saluran (Grid 12: 8 Kolom Chart + 4 Kolom Rincian Divisi) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
             
@@ -227,13 +275,13 @@
                     </div>
                     <div class="flex items-center gap-3 text-xs">
                         <span class="flex items-center gap-1.5 text-slate-700 font-medium">
-                            <span class="w-2.5 h-2.5 rounded-xs bg-sky-500"></span> Koran Cetak
+                            <span class="w-2.5 h-2.5 rounded-xs bg-kp-blue-500"></span> Koran Cetak
                         </span>
                         <span class="flex items-center gap-1.5 text-slate-700 font-medium">
-                            <span class="w-2.5 h-2.5 rounded-xs bg-indigo-500"></span> Media Online
+                            <span class="w-2.5 h-2.5 rounded-xs bg-kp-blue-500"></span> Media Online
                         </span>
                         <span class="flex items-center gap-1.5 text-slate-700 font-medium">
-                            <span class="w-2.5 h-2.5 rounded-xs bg-teal-500"></span> Priangan TV
+                            <span class="w-2.5 h-2.5 rounded-xs bg-kp-blue-500"></span> Priangan TV
                         </span>
                     </div>
                 </div>
@@ -251,7 +299,7 @@
                             <h2 class="text-sm font-bold text-slate-900">Rincian Saluran Media</h2>
                             <p class="text-xs font-normal text-slate-500 mt-0.5">Ringkasan transaksi kas & piutang per saluran</p>
                         </div>
-                        <a href="{{ route('laporan.index') }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
+                        <a href="{{ $laporanOverviewRoute ?? route('laporan.aging-piutang') }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
                             Laporan &rarr;
                         </a>
                     </div>
@@ -261,7 +309,7 @@
                             <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-2">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
-                                        <span class="w-2.5 h-2.5 rounded-full {{ $cKey === 'koran' ? 'bg-sky-500' : ($cKey === 'online' ? 'bg-indigo-500' : 'bg-teal-500') }}"></span>
+                                        
                                         <span class="text-xs font-bold text-slate-900">{{ $ch['nama'] }}</span>
                                     </div>
                                     <a href="{{ route($ch['route_tx']) }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
@@ -290,8 +338,13 @@
                     <h2 class="text-sm font-bold text-slate-900">Analisis Umur Piutang (Aging Schedule)</h2>
                     <p class="text-xs font-normal text-slate-500 mt-0.5">Segmentasi resiko penagihan berdasarkan tanggal penerbitan invoice</p>
                 </div>
-                <div class="text-xs font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto font-tabular">
-                    Total Piutang Aktif: <strong class="font-bold text-slate-900">Rp {{ number_format($totalPiutangKumulatif, 0, ',', '.') }}</strong>
+                <div class="flex items-center gap-3 self-start sm:self-auto">
+                    <div class="text-xs font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 font-tabular">
+                        Total Piutang Aktif: <strong class="font-bold text-slate-900">Rp {{ number_format($totalPiutangKumulatif, 0, ',', '.') }}</strong>
+                    </div>
+                    <a href="{{ route('laporan.aging-piutang') }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline whitespace-nowrap">
+                        Detail Aging &rarr;
+                    </a>
                 </div>
             </div>
 
@@ -302,10 +355,10 @@
                 <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            
                             <span class="text-xs font-bold text-slate-900">Lancar (&le; 30 Hari)</span>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200">
                             {{ $agingLancarCount }} Faktur
                         </span>
                     </div>
@@ -319,10 +372,10 @@
                 <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            
                             <span class="text-xs font-bold text-slate-900">Perhatian (31 &ndash; 60 Hari)</span>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-50 text-slate-800 border border-slate-200">
                             {{ $agingPerhatianCount }} Faktur
                         </span>
                     </div>
@@ -336,10 +389,10 @@
                 <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            
                             <span class="text-xs font-bold text-slate-900">Jatuh Tempo (&gt; 60 Hari)</span>
                         </div>
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-50 text-slate-800 border border-slate-200">
                             {{ $agingKritisCount }} Faktur
                         </span>
                     </div>
@@ -359,13 +412,13 @@
                     <h2 class="text-sm font-bold text-slate-900">Aktivitas Transaksi & Pembayaran Terbaru</h2>
                     <p class="text-xs font-normal text-slate-500 mt-0.5">Aliran faktur multi-saluran terdaftar di sistem</p>
                 </div>
-                <a href="{{ route('laporan.index') }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
+                <a href="{{ $semuaTransaksiRoute ?? route('laporan.aging-piutang') }}" class="text-xs font-medium text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
                     Lihat Semua di Laporan &rarr;
                 </a>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+                <table class="w-full text-left text-sm border-collapse">
                     <thead>
                         <tr class="border-b border-slate-200 bg-slate-50 text-slate-700 text-xs whitespace-nowrap">
                             <th class="py-3 px-4 font-semibold text-center w-10">No</th>
@@ -407,20 +460,20 @@
                                 <td class="py-3 px-4 text-right font-bold font-tabular text-slate-900 whitespace-nowrap">
                                     Rp&nbsp;{{ number_format($tx->total, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-semibold font-tabular text-emerald-600 whitespace-nowrap">
+                                <td class="py-3 px-4 text-right font-semibold font-tabular text-kp-blue-600 whitespace-nowrap">
                                     Rp&nbsp;{{ number_format($tx->bayar, 0, ',', '.') }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-bold font-tabular {{ $tx->piutang > 0 ? 'text-rose-600' : 'text-slate-400' }} whitespace-nowrap">
+                                <td class="py-3 px-4 text-right font-bold font-tabular {{ $tx->piutang > 0 ? 'text-slate-600' : 'text-slate-400' }} whitespace-nowrap">
                                     Rp&nbsp;{{ number_format($tx->piutang, 0, ',', '.') }}
                                 </td>
                                 <td class="py-3 px-4 text-center whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold {{ $tx->is_lunas ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200' }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold {{ $tx->is_lunas ? 'bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200' : 'bg-slate-50 text-slate-800 border border-slate-200' }}">
                                         {{ $tx->is_lunas ? 'Lunas' : 'Piutang' }}
                                     </span>
                                 </td>
                                 <td class="py-3 px-4 text-center whitespace-nowrap">
-                                    <a href="{{ $tx->route_cetak }}" target="_blank" class="text-xs font-semibold text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
-                                        Cetak Faktur
+                                    <a href="{{ $tx->route_cetak }}" @if($tx->cetak_new_tab ?? true) target="_blank" @endif class="text-xs font-semibold text-kp-blue-600 hover:text-kp-blue-700 hover:underline">
+                                        {{ $tx->cetak_label ?? 'Cetak Faktur' }}
                                     </a>
                                 </td>
                             </tr>

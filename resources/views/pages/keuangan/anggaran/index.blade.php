@@ -1,139 +1,261 @@
 <x-app-layout>
+    @php
+        $canApproveAnggaran = Auth::user()?->isManajerKeuangan() ?? false;
+    @endphp
     <div class="space-y-5">
 
-        <!-- 1. Header Halaman (Standar Style Guide 60-30-10) -->
+        <!-- Header Halaman Anggaran Terpadu (Standar 60-30-10 Kabar Priangan) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
-                <img src="{{ asset('kabarpriangan.png') }}"
-                     alt="Kabar Priangan"
+                <img src="{{ asset('kabarpriangan.png') }}" 
+                     alt="Kabar Priangan" 
                      class="h-9 sm:h-10 w-auto object-contain shrink-0"
                      onerror="this.src='{{ asset('images/kabarpriangan.png') }}'">
                 <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
-                            Pengajuan Anggaran &amp; Realisasi Kas (BP Priangan)
-                        </h1>
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 shrink-0">
-                            Sistem DOS ANGGARAN.EXE
-                        </span>
-                    </div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
+                        Pengajuan Anggaran &amp; Realisasi Kas (BP Priangan)
+                    </h1>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-xl">
                         Alokasi pos bidang, persetujuan register anggaran (PR), dan realisasi kas keluar (BKK KO) terintegrasi ke buku kas.
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
+            <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+                @if($canApproveAnggaran && $pendingCount > 0)
+                    <a href="{{ route('keuangan.anggaran.index', ['tab' => 'pending']) }}"
+                       class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition whitespace-nowrap">
+                        <span>Approval Pending ({{ $pendingCount }})</span>
+                    </a>
+                @endif
+
                 <a href="{{ route('keuangan.anggaran.rekap-bp') }}" target="_blank"
-                   class="inline-flex items-center gap-1.5 h-10 px-3.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-2xs transition cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                   class="inline-flex items-center h-10 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold shadow-2xs transition whitespace-nowrap">
                     <span>Cetak Rekap BP</span>
                 </a>
 
-                <a href="{{ route('keuangan.anggaran.create') }}"
-                   class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                    <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                    <span>Entry BP Priangan</span>
+                <a href="{{ route('keuangan.anggaran.create') }}" 
+                   class="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+                    <span>+ Entry BP Priangan</span>
                 </a>
             </div>
         </div>
 
         @if(session('success'))
-            <div class="p-3.5 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 text-xs sm:text-sm font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-700 text-xs font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('success') }}</span>
-                <button type="button" onclick="this.parentElement.remove()" class="text-kp-blue-600 hover:text-kp-blue-800 text-base font-bold leading-none cursor-pointer">&times;</button>
+                <button type="button" @click="$el.parentElement.remove()" class="text-kp-blue-600 hover:text-kp-blue-800 text-sm font-bold">&times;</button>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold flex items-center justify-between shadow-2xs">
+            <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-semibold flex items-center justify-between shadow-2xs">
                 <span>{{ session('error') }}</span>
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800 text-base font-bold leading-none cursor-pointer">&times;</button>
+                <button type="button" @click="$el.parentElement.remove()" class="text-slate-500 hover:text-slate-800 text-sm font-bold">&times;</button>
             </div>
         @endif
 
-        <!-- 2. KPI Summary Cards (4 Kolom Baku) -->
+        <!-- KPI Ringkas Anggaran & Kas Keluar (Standar 60-30-10) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Usulan BP Diajukan</span>
-                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
-                    Rp {{ number_format($totalDiajukan, 0, ',', '.') }}
-                </div>
-                <span class="text-xs text-slate-500 mt-1 block">Seluruh usulan dari unit bidang Priangan</span>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Usulan BP</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-tabular font-mono whitespace-nowrap">
+                    Rp {{ number_format($totalDiajukan, 2, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">Seluruh usulan unit bidang</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Dana Cair (Keluar Kas)</span>
-                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
-                    Rp {{ number_format($totalDicairkan, 0, ',', '.') }}
-                </div>
-                <span class="text-xs text-slate-500 mt-1 block">BKK terbit &amp; saldo kas terpotong</span>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Dana Cair (Kas)</span>
+                <p class="text-xl font-bold text-kp-blue-700 mt-1 font-tabular font-mono whitespace-nowrap">
+                    Rp {{ number_format($totalDicairkan, 2, ',', '.') }}
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">BKK terbit &amp; saldo kas terpotong</span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Status Antrean Pencairan</span>
-                <div class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular-nums">
-                    <span class="text-kp-blue-700">{{ $approvedCount }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Siap Cair</span>
-                    <span class="text-slate-300 mx-1">&bull;</span>
-                    <span class="text-amber-700">{{ $pendingCount }}</span>
-                    <span class="text-xs font-semibold text-slate-500">Pending</span>
-                </div>
-                <span class="text-xs text-slate-500 mt-1 block">Register PR aktif siap diproses Kasir</span>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Status Pengajuan &amp; ACC</span>
+                <p class="text-xl font-bold text-slate-900 mt-1 font-tabular whitespace-nowrap">
+                    {{ $approvedCount }} <span class="text-xs font-normal text-slate-500">Masuk Kas</span> / {{ $pendingCount }} <span class="text-xs font-normal text-slate-500">Pending</span>
+                </p>
+                <span class="text-xs text-slate-400 mt-1 block">
+                    @if($canApproveAnggaran && $pendingCount > 0)
+                        <a href="#panel-approval-keuangan" class="text-kp-blue-700 hover:underline font-semibold">
+                            {{ $pendingCount }} pengajuan menunggu ACC &rarr;
+                        </a>
+                    @else
+                        Pengajuan ACC otomatis masuk antrean Kas
+                    @endif
+                </span>
             </div>
 
-            <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs">
-                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Kas Tersedia (Treasury)</span>
-                <div class="text-2xl font-bold text-kp-blue-700 mt-1 font-mono tabular-nums">
-                    Rp {{ number_format($currentKasSaldo, 0, ',', '.') }}
+            @if($canApproveAnggaran)
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Saldo Kas Tersedia</span>
+                    <p class="text-xl font-bold text-kp-blue-700 mt-1 font-tabular font-mono whitespace-nowrap">
+                        Rp {{ number_format($currentKasSaldo, 2, ',', '.') }}
+                    </p>
+                    <div class="mt-1 text-xs text-slate-400 flex items-center justify-between">
+                        <span>Likuiditas Kasir</span>
+                        <a href="{{ route('keuangan.kas.index') }}" class="text-kp-blue-700 hover:underline font-semibold">Buka Buku Kas &rarr;</a>
+                    </div>
                 </div>
-                <div class="mt-1 flex items-center justify-between text-xs">
-                    <span class="text-slate-500">Likuiditas Kasir</span>
-                    <span class="text-kp-blue-700 font-semibold">Kas Terbuka</span>
+            @else
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total BP Selesai (Cair)</span>
+                    <p class="text-xl font-bold text-kp-blue-700 mt-1 font-tabular whitespace-nowrap">
+                        {{ $cairCount }} <span class="text-xs font-normal text-slate-400">Dokumen BKK</span>
+                    </p>
+                    <span class="text-xs text-slate-400 mt-1 block">Direalisasikan oleh Kasir</span>
                 </div>
-            </div>
+            @endif
         </div>
 
-        <!-- 3. Filter & Navigasi Tab -->
-        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-4">
-            <div class="flex items-center gap-2 border-b border-slate-100 pb-3 overflow-x-auto text-xs sm:text-sm font-semibold">
-                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'semua']) }}"
-                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'semua' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+        @if($canApproveAnggaran && isset($pendingQueue) && $pendingQueue->isNotEmpty())
+            <!-- Panel Khusus Approval Manajer Keuangan (60-30-10) -->
+            <div id="panel-approval-keuangan" class="bg-white border border-kp-blue-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2.5 border-b border-slate-200">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-kp-blue-600 text-white text-xs font-bold">ACC</span>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">
+                                Antrean Persetujuan Anggaran (Menunggu ACC Manajer Keuangan)
+                            </h2>
+                            <p class="text-xs text-slate-500">
+                                Klik <strong>Setujui (ACC)</strong> untuk menetapkan nominal &amp; menerbitkan Register PR, atau <strong>Tolak</strong> permohonan.
+                            </p>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 self-start sm:self-auto">
+                        {{ $pendingCount }} Dokumen Menunggu ACC
+                    </span>
+                </div>
+
+                <div class="space-y-2.5">
+                    @foreach($pendingQueue as $pendingItem)
+                        @php $pendingBp = $pendingItem->buktiPengeluaran; @endphp
+                        <div class="bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                            <div class="space-y-1 min-w-0 flex-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-mono text-xs font-bold text-kp-blue-700">{{ $pendingItem->no_pengajuan }}</span>
+                                    @if($pendingBp)
+                                        <span class="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-white text-slate-700 border border-slate-200">
+                                            {{ $pendingBp->no_bp }}
+                                        </span>
+                                    @endif
+                                    <span class="px-2 py-0.5 rounded text-xs font-medium bg-white text-slate-700 border border-slate-200">
+                                        {{ $pendingItem->nama_divisi }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-500 font-mono">
+                                        {{ $pendingItem->tanggal_pengajuan?->format('d/m/Y') }} &bull; {{ $pendingBp?->pemohon ?: ($pendingItem->creator->name ?? 'Staf') }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-700 leading-snug">
+                                    {{ $pendingItem->keterangan }}
+                                    @if($pendingBp?->kode_perkiraan)
+                                        <span class="text-[10px] font-mono text-slate-400 ml-1">(COA: {{ $pendingBp->kode_perkiraan }})</span>
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-between lg:justify-end gap-3 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                                <div class="text-left lg:text-right">
+                                    <div class="text-[10px] font-bold uppercase text-slate-400">Nominal Diajukan</div>
+                                    <div class="font-mono text-sm font-black text-kp-blue-950">
+                                        Rp {{ number_format($pendingItem->nominal_diajukan, 2, ',', '.') }}
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <form id="form-queue-approve-{{ $pendingItem->id }}" action="{{ route('keuangan.anggaran.approve', $pendingItem->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <input type="hidden" name="nominal_disetujui" value="{{ (int) $pendingItem->nominal_diajukan }}">
+                                        <button type="button"
+                                                onclick="openAnggaranModal({
+                                                    type: 'approve',
+                                                    formId: 'form-queue-approve-{{ $pendingItem->id }}',
+                                                    anggaranId: '{{ $pendingItem->id }}',
+                                                    noPengajuan: '{{ $pendingItem->no_pengajuan }}',
+                                                    noBp: '{{ $pendingBp?->no_bp ?? '-' }}',
+                                                    divisi: '{{ addslashes($pendingItem->nama_divisi) }}',
+                                                    nominalFormatted: 'Rp {{ number_format($pendingItem->nominal_diajukan, 2, ',', '.') }}',
+                                                    nominalRaw: {{ (int) $pendingItem->nominal_diajukan }}
+                                                })"
+                                                class="px-3.5 py-2 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer">
+                                            Setujui (ACC)
+                                        </button>
+                                    </form>
+
+                                    <form id="form-queue-reject-{{ $pendingItem->id }}" action="{{ route('keuangan.anggaran.reject', $pendingItem->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="button"
+                                                onclick="openAnggaranModal({
+                                                    type: 'reject',
+                                                    formId: 'form-queue-reject-{{ $pendingItem->id }}',
+                                                    anggaranId: '{{ $pendingItem->id }}',
+                                                    noPengajuan: '{{ $pendingItem->no_pengajuan }}',
+                                                    noBp: '{{ $pendingBp?->no_bp ?? '-' }}',
+                                                    divisi: '{{ addslashes($pendingItem->nama_divisi) }}',
+                                                    nominalFormatted: 'Rp {{ number_format($pendingItem->nominal_diajukan, 2, ',', '.') }}',
+                                                    nominalRaw: {{ (int) $pendingItem->nominal_diajukan }}
+                                                })"
+                                                class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                                            Tolak
+                                        </button>
+                                    </form>
+
+                                    <a href="{{ route('keuangan.anggaran.voucher', $pendingItem->id) }}" target="_blank"
+                                       class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                                        Detail
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <!-- Filter & Submenu Bar (60-30-10) -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
+            <div class="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto text-xs font-bold">
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'semua']) }}" 
+                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'semua' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                     <span>Semua Anggaran &amp; BP</span>
                 </a>
-                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'pending']) }}"
-                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'pending' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'pending']) }}" 
+                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'pending' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                     <span>Menunggu Review / ACC</span>
-                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold {{ $tab === 'pending' ? 'bg-white/20 text-white' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">{{ $pendingCount }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'pending' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">{{ $pendingCount }}</span>
                 </a>
-                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'approved']) }}"
-                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'approved' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                    <span>Siap Dicairkan ke Kas</span>
-                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold {{ $tab === 'approved' ? 'bg-white/20 text-white' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">{{ $approvedCount }}</span>
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'approved']) }}" 
+                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'approved' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                    <span>Disetujui (Masuk Kas)</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'approved' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">{{ $approvedCount }}</span>
                 </a>
-                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'cair']) }}"
-                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'cair' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'cair']) }}" 
+                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'cair' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                     <span>Sudah Cair (BKK Terbit)</span>
-                    <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold {{ $tab === 'cair' ? 'bg-white/20 text-white' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200' }}">{{ $cairCount }}</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] {{ $tab === 'cair' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700' }}">{{ $cairCount }}</span>
                 </a>
-                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'cek_pencairan']) }}"
-                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'cek_pencairan' ? 'bg-kp-blue-600 text-white font-bold shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                    <span>Cek Pencairan BP (DOS)</span>
+                <a href="{{ route('keuangan.anggaran.index', ['tab' => 'cek_pencairan']) }}" 
+                   class="px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shrink-0 {{ $tab === 'cek_pencairan' ? 'bg-kp-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                    <span>Cek Pencairan BP</span>
                 </a>
             </div>
 
+            <!-- Form Pencarian & Filter Divisi -->
             <form method="GET" action="{{ route('keuangan.anggaran.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <input type="hidden" name="tab" value="{{ $tab }}">
 
                 <div class="sm:col-span-5">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian No. BP / Register PR / Keterangan</label>
-                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Ketik nomor BP, register PR, pemohon, atau keterangan..."
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pencarian Data</label>
+                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Ketik No. BP, Register PR, atau keterangan..." 
                            class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                 </div>
 
                 <div class="sm:col-span-4">
-                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Filter Bidang Priangan</label>
-                    <select name="divisi"
-                            class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
+                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Bidang / Divisi</label>
+                    <select name="divisi" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="">Semua Bidang Priangan</option>
                         @foreach($daftarDivisi as $key => $label)
                             <option value="{{ $key }}" {{ request('divisi') === $key ? 'selected' : '' }}>
@@ -144,13 +266,11 @@
                 </div>
 
                 <div class="sm:col-span-3 flex items-center gap-2">
-                    <button type="submit"
-                            class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center cursor-pointer whitespace-nowrap">
-                        Tampilkan Data
+                    <button type="submit" class="flex-1 h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white rounded-xl text-sm font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+                        Cari
                     </button>
                     @if(request()->hasAny(['q', 'divisi']))
-                        <a href="{{ route('keuangan.anggaran.index', ['tab' => $tab]) }}"
-                           class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-semibold text-sm rounded-xl transition flex items-center justify-center whitespace-nowrap">
+                        <a href="{{ route('keuangan.anggaran.index', ['tab' => $tab]) }}" class="h-11 px-4 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl text-sm font-semibold flex items-center justify-center transition">
                             Reset
                         </a>
                     @endif
@@ -158,125 +278,102 @@
             </form>
         </div>
 
-        <!-- 4. Tabel Data Pengajuan Anggaran & Bukti Pengeluaran (BP) -->
+        <!-- Tabel Data Pengajuan Anggaran & Bukti Pengeluaran (1 Kolom 1 Data, Selaras Role Iklan) -->
         <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
-            <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
-                <h2 class="text-sm font-bold text-slate-900">
-                    Daftar Anggaran &amp; Bukti Pengeluaran (BP) &bull; {{ ucwords(str_replace('_', ' ', $tab)) }}
-                </h2>
-                <div class="text-xs sm:text-sm text-slate-600">
-                    Total: <strong class="font-mono text-slate-900">{{ $pengajuans->total() }}</strong> dokumen ditemukan
-                </div>
-            </div>
-
-            @php
-                $canApproveAnggaran = Auth::user()?->hasRole('keuangan', 'admin_keuangan', 'administrator') ?? false;
-            @endphp
             <div class="overflow-x-auto min-h-[300px]">
                 <table class="w-full text-left text-sm border-collapse">
-                    <thead>
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                         <tr>
-                            <th class="py-3 px-3.5">No. Dokumen &amp; BP</th>
-                            <th class="py-3 px-3.5">Bidang &amp; Perkiraan</th>
-                            <th class="py-3 px-3.5">Pemohon &amp; Keperluan</th>
-                            <th class="py-3 px-3.5 text-right">Nominal Diajukan</th>
+                            <th class="py-3 px-3.5 text-center w-12">No</th>
+                            <th class="py-3 px-3.5">No. Pengajuan</th>
+                            <th class="py-3 px-3.5">No. BP</th>
+                            <th class="py-3 px-3.5">No. Register PR</th>
+                            <th class="py-3 px-3.5">Tanggal</th>
+                            <th class="py-3 px-3.5">Bidang / Divisi</th>
+                            <th class="py-3 px-3.5">Kode COA</th>
+                            <th class="py-3 px-3.5">Pemohon</th>
+                            <th class="py-3 px-3.5">Keperluan</th>
+                            <th class="py-3 px-3.5 text-right">Nominal Usulan</th>
                             <th class="py-3 px-3.5 text-right">Nominal ACC</th>
-                            <th class="py-3 px-3.5 text-center">Realisasi Kas (BKK)</th>
+                            <th class="py-3 px-3.5">No. BKK</th>
+                            <th class="py-3 px-3.5">Tgl Cair</th>
                             <th class="py-3 px-3.5 text-center">Status</th>
-                            <th class="py-3 px-3.5 text-center">
-                                {{ $canApproveAnggaran ? 'Otorisasi (ACC) & Aksi' : 'Pencairan Kasir & BKK' }}
+                            <th class="py-3 px-3.5 text-center sticky right-0 bg-slate-50 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]">
+                                Aksi
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-slate-700">
-                        @forelse($pengajuans as $anggaran)
+                    <tbody class="divide-y divide-slate-100 whitespace-nowrap text-slate-700">
+                        @forelse($pengajuans as $idx => $anggaran)
                             @php
                                 $bp = $anggaran->buktiPengeluaran;
                                 $kk = $bp?->kasKeluar;
                             @endphp
-                            <tr id="row-anggaran-{{ $anggaran->id }}" class="hover:bg-slate-50/80 transition">
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    <div class="font-mono font-bold text-kp-blue-700 text-sm">
-                                        {{ $anggaran->no_pengajuan }}
-                                    </div>
-                                    @if($bp)
-                                        <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                                            <span class="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200" title="Nomor Bukti Pengeluaran DOS">
-                                                {{ $bp->no_bp }}
-                                            </span>
-                                            @if($bp->no_register_anggaran)
-                                                <span class="inline-block px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-slate-100 text-slate-700 border border-slate-200" title="Nomor Register Anggaran">
-                                                    {{ $bp->no_register_anggaran }}
-                                                </span>
-                                            @endif
-                                        </div>
-                                    @endif
+                            <tr id="row-anggaran-{{ $anggaran->id }}" class="group hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3.5 text-center text-slate-500 font-normal">
+                                    {{ ($pengajuans->firstItem() ?? 1) + $idx }}
                                 </td>
-                                <td class="py-3.5 px-3.5 whitespace-nowrap">
-                                    <div class="font-semibold text-slate-900 text-sm">
-                                        {{ $anggaran->nama_divisi }}
-                                    </div>
-                                    <div class="text-xs font-mono text-slate-500 mt-0.5">
-                                        COA: {{ $bp?->kode_perkiraan ?: '6.00.01.00.01.04' }}
-                                    </div>
+                                <td class="py-3.5 px-3.5 font-mono font-bold text-kp-blue-700">
+                                    {{ $anggaran->no_pengajuan }}
                                 </td>
-                                <td class="py-3.5 px-3.5 max-w-sm">
-                                    <div class="text-xs text-slate-500 font-mono">
-                                        {{ $anggaran->tanggal_pengajuan->format('d/m/Y') }} &bull; <strong class="font-sans text-slate-700">{{ $bp?->pemohon ?: ($anggaran->creator->name ?? 'Staf') }}</strong>
-                                    </div>
-                                    <p class="text-sm text-slate-800 mt-1 line-clamp-2 leading-snug">
-                                        {{ $anggaran->keterangan }}
-                                    </p>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-700">
+                                    {{ $bp?->no_bp ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
-                                    Rp {{ number_format($anggaran->nominal_diajukan, 0, ',', '.') }}
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $bp?->no_register_anggaran ?? '-' }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-right font-mono tabular-nums font-bold whitespace-nowrap" id="nominal-disetujui-{{ $anggaran->id }}">
-                                    @if($anggaran->nominal_disetujui)
-                                        <span class="text-kp-blue-700">Rp {{ number_format($anggaran->nominal_disetujui, 0, ',', '.') }}</span>
-                                    @else
-                                        <span class="text-slate-400 font-normal">-</span>
-                                    @endif
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $anggaran->tanggal_pengajuan->format('d/m/Y') }}
                                 </td>
-                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap">
+                                <td class="py-3.5 px-3.5 font-semibold text-slate-900">
+                                    {{ $anggaran->nama_divisi }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $bp?->kode_perkiraan ?: '6.00.01.00.01.04' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-700">
+                                    {{ $bp?->pemohon ?: ($anggaran->creator->name ?? 'Staf') }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-slate-700 max-w-[240px] truncate" title="{{ $anggaran->keterangan }}">
+                                    {{ $anggaran->keterangan }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-slate-900">
+                                    Rp {{ number_format($anggaran->nominal_diajukan, 2, ',', '.') }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-right font-mono font-semibold text-kp-blue-700" id="nominal-disetujui-{{ $anggaran->id }}">
+                                    {{ $anggaran->nominal_disetujui ? 'Rp ' . number_format($anggaran->nominal_disetujui, 2, ',', '.') : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 font-mono text-slate-700">
                                     @if($anggaran->status === 'cair')
-                                        <div class="inline-flex flex-col items-center">
-                                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-mono">
-                                                BKK: {{ $kk?->no_bkk ?: ('KO-' . date('Ym') . str_pad($anggaran->id, 4, '0', STR_PAD_LEFT)) }}
-                                            </span>
-                                            <span class="text-xs text-slate-500 font-mono mt-0.5">
-                                                Cair: {{ $anggaran->tanggal_cair ? $anggaran->tanggal_cair->format('d/m/Y') : date('d/m/Y') }}
-                                            </span>
-                                        </div>
-                                    @elseif($anggaran->status === 'approved')
-                                        <span class="inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                            Siap Cair ke Kas
-                                        </span>
+                                        {{ $kk?->no_bkk ?: ('KO-' . date('Ym') . str_pad($anggaran->id, 4, '0', STR_PAD_LEFT)) }}
                                     @else
-                                        <span class="text-xs text-slate-400 font-mono">-</span>
+                                        -
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap" id="status-cell-{{ $anggaran->id }}">
+                                <td class="py-3.5 px-3.5 font-mono text-slate-600">
+                                    {{ $anggaran->status === 'cair' ? ($anggaran->tanggal_cair ? $anggaran->tanggal_cair->format('d/m/Y') : date('d/m/Y')) : '-' }}
+                                </td>
+                                <td class="py-3.5 px-3.5 text-center" id="status-cell-{{ $anggaran->id }}">
                                     @if($anggaran->status === 'pending')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                            Pending (ACC)
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-300">
+                                            Pending
                                         </span>
                                     @elseif($anggaran->status === 'approved')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
                                             Approved
                                         </span>
                                     @elseif($anggaran->status === 'cair')
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                            Cair (Keluar Kas)
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
+                                            Cair
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200">
                                             Ditolak
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-3.5 text-center whitespace-nowrap" id="action-cell-{{ $anggaran->id }}">
-                                    <div class="flex items-center justify-center gap-1.5 flex-wrap">
+                                <td class="py-3.5 px-3.5 text-center sticky right-0 bg-white group-hover:bg-slate-50/80 shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.08)]" id="action-cell-{{ $anggaran->id }}">
+                                    <div class="flex items-center justify-center gap-1.5">
                                         @if($anggaran->status === 'pending')
                                             @if($canApproveAnggaran)
                                                 <form id="form-approve-{{ $anggaran->id }}" action="{{ route('keuangan.anggaran.approve', $anggaran->id) }}" method="POST" class="inline">
@@ -290,11 +387,11 @@
                                                                 noPengajuan: '{{ $anggaran->no_pengajuan }}',
                                                                 noBp: '{{ $bp?->no_bp ?? '-' }}',
                                                                 divisi: '{{ addslashes($anggaran->nama_divisi) }}',
-                                                                nominalFormatted: 'Rp {{ number_format($anggaran->nominal_diajukan, 0, ',', '.') }}',
+                                                                nominalFormatted: 'Rp {{ number_format($anggaran->nominal_diajukan, 2, ',', '.') }}',
                                                                 nominalRaw: {{ (int)$anggaran->nominal_diajukan }}
                                                             })"
-                                                            class="px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer">
-                                                        Setujui (ACC)
+                                                            class="px-2.5 py-1 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold transition cursor-pointer">
+                                                        ACC
                                                     </button>
                                                 </form>
 
@@ -308,54 +405,40 @@
                                                                 noPengajuan: '{{ $anggaran->no_pengajuan }}',
                                                                 noBp: '{{ $bp?->no_bp ?? '-' }}',
                                                                 divisi: '{{ addslashes($anggaran->nama_divisi) }}',
-                                                                nominalFormatted: 'Rp {{ number_format($anggaran->nominal_diajukan, 0, ',', '.') }}',
+                                                                nominalFormatted: 'Rp {{ number_format($anggaran->nominal_diajukan, 2, ',', '.') }}',
                                                                 nominalRaw: {{ (int)$anggaran->nominal_diajukan }}
                                                             })"
-                                                            class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-rose-50 hover:border-rose-300 text-rose-600 text-xs font-semibold transition cursor-pointer">
+                                                            class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
                                                         Tolak
                                                     </button>
                                                 </form>
                                             @else
-                                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold">
-                                                    Menunggu ACC Keuangan
-                                                </span>
+                                                <span class="text-xs text-slate-500">Menunggu ACC</span>
                                             @endif
                                         @elseif($anggaran->status === 'approved')
-                                            <form id="form-cairkan-{{ $anggaran->id }}" action="{{ route('keuangan.anggaran.cairkan', $anggaran->id) }}" method="POST" class="inline">
-                                                @csrf
-                                                <input type="hidden" name="tanggal_cair" id="input-cair-tanggal-{{ $anggaran->id }}" value="{{ date('Y-m-d') }}">
-                                                <input type="hidden" name="metode_bayar" id="input-cair-metode-{{ $anggaran->id }}" value="kas_fisik">
-                                                <button type="button"
-                                                        onclick="openAnggaranModal({
-                                                            type: 'cairkan',
-                                                            formId: 'form-cairkan-{{ $anggaran->id }}',
-                                                            anggaranId: '{{ $anggaran->id }}',
-                                                            noPengajuan: '{{ $anggaran->no_pengajuan }}',
-                                                            noBp: '{{ $bp?->no_bp ?? '-' }}',
-                                                            divisi: '{{ addslashes($anggaran->nama_divisi) }}',
-                                                            nominalFormatted: 'Rp {{ number_format($anggaran->nominal_disetujui ?: $anggaran->nominal_diajukan, 0, ',', '.') }}',
-                                                            nominalRaw: {{ (int)($anggaran->nominal_disetujui ?: $anggaran->nominal_diajukan) }}
-                                                        })"
-                                                        class="px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer">
-                                                    Cairkan &amp; Terbitkan BKK
-                                                </button>
-                                            </form>
+                                            @if($canApproveAnggaran || Auth::user()?->hasRole('kasir'))
+                                                <a href="{{ route('keuangan.kas.index') }}#panel-siap-cair-kas"
+                                                   class="px-2.5 py-1 rounded-lg bg-kp-blue-50 hover:bg-kp-blue-100 text-kp-blue-700 border border-kp-blue-200 text-xs font-semibold inline-flex items-center gap-1 transition whitespace-nowrap">
+                                                    Proses di Kas &rarr;
+                                                </a>
+                                            @else
+                                                <span class="text-xs text-kp-blue-700 font-medium">Antrean Kas</span>
+                                            @endif
                                         @elseif($anggaran->status === 'cair')
                                             <a href="{{ route('keuangan.anggaran.voucher', $anggaran->id) }}" target="_blank"
-                                               class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center transition shadow-2xs">
+                                               class="px-2.5 py-1 rounded-lg border border-kp-blue-200 bg-kp-blue-50 hover:bg-kp-blue-100 text-kp-blue-700 text-xs font-semibold inline-flex items-center transition">
                                                 Cetak BKK
                                             </a>
                                         @else
-                                            <span class="text-xs text-slate-400">Ditolak Keuangan</span>
+                                            <span class="text-xs text-slate-400">Ditolak</span>
                                         @endif
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center text-slate-500">
-                                    <p class="text-sm font-semibold text-slate-700">Belum ada pengajuan anggaran / BP Priangan.</p>
-                                    <p class="text-xs text-slate-500 mt-1">Gunakan tombol "Entry BP Priangan" untuk mendaftarkan permohonan baru.</p>
+                                <td colspan="15" class="py-12 text-center text-slate-500 font-normal">
+                                    Belum ada pengajuan anggaran / BP Priangan.
                                 </td>
                             </tr>
                         @endforelse
@@ -370,58 +453,65 @@
             @endif
         </div>
 
-        <!-- Custom Modal Konfirmasi Workflow Anggaran (ACC / Tolak / Cairkan) -->
+        <!-- ==========================================================
+             CUSTOM MODAL KONFIRMASI WORKFLOW ANGGARAN (ACC / TOLAK / CAIRKAN)
+             ========================================================== -->
         <div id="anggaran-confirm-modal"
-             style="display: none; position: fixed; inset: 0; z-index: 9999; background-color: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;"
+             style="display: none; position: fixed; inset: 0; z-index: 9999; background-color: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;"
              onclick="if(event.target === this) closeAnggaranModal()">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
-                <div id="modal-header-bar" class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-lg w-full max-w-md overflow-hidden" style="max-width: 28rem; width: 100%;">
+                <!-- Header Modal -->
+                <div id="modal-header-bar" class="px-6 py-4 bg-kp-blue-50 border-b border-kp-blue-200 flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
-                        <span id="modal-badge-dot" class="w-2.5 h-2.5 rounded-full bg-kp-blue-600"></span>
-                        <h3 id="modal-title" class="text-sm font-bold text-slate-900">
+                        
+                        <h3 id="modal-title" class="text-sm font-black text-kp-blue-950 uppercase tracking-wider">
                             Konfirmasi Tindakan
                         </h3>
                     </div>
                     <button type="button" onclick="closeAnggaranModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold leading-none cursor-pointer">&times;</button>
                 </div>
 
-                <div class="p-5 space-y-4">
-                    <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+                <!-- Body Modal -->
+                <div class="p-6 space-y-4">
+                    <p id="modal-desc" class="text-xs text-slate-600 leading-relaxed font-medium"></p>
 
-                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs sm:text-sm">
-                        <div class="flex items-center justify-between gap-2">
+                    <!-- Ringkasan Dokumen -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                        <div class="flex items-center justify-between">
                             <span class="text-slate-500 font-semibold">No. Pengajuan / BP:</span>
                             <span id="modal-doc-no" class="font-mono font-bold text-slate-900">-</span>
                         </div>
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between">
                             <span class="text-slate-500 font-semibold">Bidang / Bagian:</span>
-                            <span id="modal-divisi" class="font-bold text-slate-900">-</span>
+                            <span id="modal-divisi" class="font-bold text-kp-blue-950">-</span>
                         </div>
-                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                        <div class="flex items-center justify-between pt-1.5 border-t border-slate-200">
                             <span class="text-slate-500 font-semibold">Nominal Usulan:</span>
-                            <span id="modal-nominal" class="font-mono font-bold text-kp-blue-700 text-base">-</span>
+                            <span id="modal-nominal" class="font-mono font-black text-kp-blue-700 text-sm">-</span>
                         </div>
                     </div>
 
+                    <!-- Field Tambahan Khusus ACC (Nominal Disetujui) -->
                     <div id="modal-section-approve" style="display: none;" class="space-y-1.5">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700">
                             Nominal Disetujui / ACC (Rp)
                         </label>
                         <input type="number" id="modal-input-nominal-acc" min="1000" step="any"
-                               class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
-                        <p class="text-xs text-slate-500">Sistem akan otomatis menerbitkan Nomor Register Anggaran (PR).</p>
+                               class="w-full rounded-xl border-slate-300 text-sm font-mono font-bold text-slate-900 focus:border-kp-blue-500 focus:ring-kp-blue-500">
+                        <p class="text-[11px] text-slate-400">Sistem akan otomatis menerbitkan Nomor Register Anggaran (PR).</p>
                     </div>
 
+                    <!-- Field Tambahan Khusus Pencairan BKK -->
                     <div id="modal-section-cairkan" style="display: none;" class="space-y-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Realisasi Kas (BKK)</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Realisasi Kas (BKK)</label>
                             <input type="date" id="modal-input-tanggal-cair" value="{{ date('Y-m-d') }}"
-                                   class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                                   class="w-full rounded-xl border-slate-300 text-xs font-mono font-bold text-slate-900 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Metode Pengeluaran Kas</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Metode Pengeluaran Kas</label>
                             <select id="modal-input-metode-cair"
-                                    class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                                    class="w-full rounded-xl border-slate-300 text-xs font-bold text-slate-800 focus:border-kp-blue-500 focus:ring-kp-blue-500">
                                 <option value="kas_fisik">Kas Fisik / Kas Tunai Kasir</option>
                                 <option value="transfer_bank">Transfer Rekening Bank</option>
                             </select>
@@ -429,13 +519,14 @@
                     </div>
                 </div>
 
-                <div class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                <!-- Footer Modal -->
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
                     <button type="button" onclick="closeAnggaranModal()"
-                            class="h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+                            class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition cursor-pointer whitespace-nowrap">
                         Batal
                     </button>
                     <button type="button" id="modal-confirm-btn" onclick="submitAnggaranModal()"
-                            class="h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-bold transition shadow-xs cursor-pointer">
+                            class="px-4 py-2 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-xs cursor-pointer whitespace-nowrap">
                         Ya, Konfirmasi
                     </button>
                 </div>
@@ -471,24 +562,24 @@
                     desc.textContent = 'Apakah Anda yakin menyetujui pengajuan anggaran ini? Sistem akan otomatis menerbitkan Nomor Register Anggaran (PR) agar siap dicairkan oleh Kasir.';
                     secApprove.style.display = 'block';
                     document.getElementById('modal-input-nominal-acc').value = data.nominalRaw;
-                    headerBar.className = 'px-5 py-4 bg-kp-blue-50 border-b border-kp-blue-200 flex items-center justify-between';
+                    headerBar.className = 'px-6 py-4 bg-kp-blue-50 border-b border-kp-blue-200 flex items-center justify-between';
                     badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-kp-blue-600';
-                    confirmBtn.className = 'h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-bold transition shadow-xs cursor-pointer';
+                    confirmBtn.className = 'px-4 py-2 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-xs cursor-pointer';
                     confirmBtn.textContent = 'Ya, Setujui & Terbitkan PR';
                 } else if (data.type === 'cairkan') {
                     title.textContent = 'Pencairan Kas & Terbitkan BKK (KO)';
                     desc.textContent = 'Konfirmasi pencairan dana ke pemohon. Sistem akan otomatis menerbitkan Bukti Kas Keluar (BKK) dan memotong saldo Buku Kas secara real-time.';
                     secCairkan.style.display = 'block';
-                    headerBar.className = 'px-5 py-4 bg-kp-blue-50 border-b border-kp-blue-200 flex items-center justify-between';
+                    headerBar.className = 'px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between';
                     badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-kp-blue-600';
-                    confirmBtn.className = 'h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-bold transition shadow-xs cursor-pointer';
+                    confirmBtn.className = 'px-4 py-2 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white border border-slate-500 text-xs font-black transition shadow-xs cursor-pointer';
                     confirmBtn.textContent = 'Ya, Cairkan & Terbitkan BKK';
                 } else if (data.type === 'reject') {
                     title.textContent = 'Tolak Pengajuan Anggaran';
                     desc.textContent = 'Apakah Anda yakin ingin menolak permohonan anggaran ini? Dokumen yang ditolak tidak dapat dicairkan ke Kas.';
-                    headerBar.className = 'px-5 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between';
-                    badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-600';
-                    confirmBtn.className = 'h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition shadow-xs cursor-pointer';
+                    headerBar.className = 'px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between';
+                    badgeDot.className = 'w-2.5 h-2.5 rounded-full bg-kp-blue-600';
+                    confirmBtn.className = 'px-4 py-2 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-600 text-white text-xs font-bold transition shadow-xs cursor-pointer';
                     confirmBtn.textContent = 'Ya, Tolak Pengajuan';
                 }
 
@@ -507,14 +598,14 @@
                 if (!form) return;
 
                 if (activeAnggaranModal.type === 'approve') {
-                    const accInput = document.getElementById('input-approve-nominal-' + activeAnggaranModal.anggaranId);
+                    const accInput = form.querySelector('input[name="nominal_disetujui"]');
                     const modalAccVal = document.getElementById('modal-input-nominal-acc').value;
                     if (accInput && modalAccVal) {
                         accInput.value = modalAccVal;
                     }
                 } else if (activeAnggaranModal.type === 'cairkan') {
-                    const tglInput = document.getElementById('input-cair-tanggal-' + activeAnggaranModal.anggaranId);
-                    const metodeInput = document.getElementById('input-cair-metode-' + activeAnggaranModal.anggaranId);
+                    const tglInput = form.querySelector('input[name="tanggal_cair"]');
+                    const metodeInput = form.querySelector('input[name="metode_bayar"]');
                     if (tglInput) tglInput.value = document.getElementById('modal-input-tanggal-cair').value;
                     if (metodeInput) metodeInput.value = document.getElementById('modal-input-metode-cair').value;
                 }

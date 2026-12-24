@@ -2,19 +2,12 @@
 
 namespace App\Services;
 
-use App\Models\AkunPerkiraan;
 use App\Models\AnggaranRab;
 use App\Models\BuktiPengeluaran;
-use App\Models\KasKeluar;
-use App\Models\MasterPerkiraan;
 use App\Models\PengajuanAnggaran;
-use App\Models\PeriodeAkuntansi;
-use App\Models\User;
-use App\Models\VendorTagihan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class AnggaranPengajuanService
@@ -92,18 +85,6 @@ class AnggaranPengajuanService
     }
 
     /**
-     * Resolve user ID penginput yang valid dari sesi aktif atau fallback aman.
-     */
-    protected function resolveActorUserId(): int
-    {
-        return (int) (Auth::id()
-            ?? User::where('role', 'anggaran')->value('id')
-            ?? User::where('role', 'administrator')->value('id')
-            ?? User::value('id')
-            ?? 1);
-    }
-
-    /**
      * Tentukan nilai RAB efektif satu perkiraan: memakai nilai ketetapan rapat (plafon_anggaran) bila sudah ditetapkan,
      * atau fallback ke alokasi default sebelum rapat anggaran menetapkan plafon resmi periode tersebut.
      */
@@ -135,38 +116,6 @@ class AnggaranPengajuanService
             ->whereIn('status', ['approved', 'dicairkan_kasir'])
             ->get();
 
-        // Pakai nominal KasKeluar aktif (non-void) jika BP sudah dicairkan kasir, sehingga void kasir otomatis mengembalikan pagu
-        $kasKeluarByBp = ($bpBidang->isNotEmpty() && Schema::hasTable('kas_keluars'))
-            ? KasKeluar::whereIn('bp_id', $bpBidang->pluck('id'))->get()->groupBy('bp_id')
-            : collect();
-
-        $resolveBpEffectiveRealisasi = function (BuktiPengeluaran $bp) use ($kasKeluarByBp): float {
-            if ($bp->status === 'dicairkan_kasir' && $kasKeluarByBp->has($bp->id)) {
-                $kks = $kasKeluarByBp->get($bp->id);
-                $aktif = $kks->filter(fn ($k) => !$k->status_void);
-                if ($aktif->isEmpty()) {
-                    return 0.0;
-                }
-                return (float) $aktif->sum(fn ($k) => (float) ($k->nominal_keluar > 0 ? $k->nominal_keluar : $k->jumlah_keluar));
-            }
-            return (float) $bp->nominal_acc;
-        };
-
-        $apBidang = Schema::hasTable('vendor_tagihans') && Schema::hasColumn('vendor_tagihans', 'kode_bidang')
-            ? VendorTagihan::where('kode_bidang', $kodeBagian)
-                ->where('tanggal_tagihan', 'like', "{$periode}%")
-                ->whereNotIn('status', ['batal', 'draft'])
-                ->get()
-            : collect();
-
-        $glData = app(AccountingService::class)->getGlExpenseActualByBidangAndCoa($periode);
-        $glByCoaBidang = $glData['by_bidang_coa'][$kodeBagian] ?? [];
-
-        $pendingReserved = (float) BuktiPengeluaran::where('kode_bagian', $kodeBagian)
-            ->where('tanggal_pengajuan', 'like', "{$periode}%")
-            ->where('status', 'pending')
-            ->sum('nominal_pengajuan');
-
         $coaListParsed = [];
         $sumPengajuanAwal = 0.0;
         $sumPlafonCoa = 0.0;
@@ -174,10 +123,7 @@ class AnggaranPengajuanService
         foreach ($coaRaw as $c) {
             /** @var AnggaranRab|null $customRab */
             $customRab = $customRabs[$c['kode']] ?? null;
-            $realisasiCoaBp = (float) $bpBidang->where('kode_perkiraan', $c['kode'])->sum($resolveBpEffectiveRealisasi);
-            $realisasiCoaAp = (float) $apBidang->where('kode_perkiraan_beban', $c['kode'])->sum('dpp');
-            $realisasiCoa = $realisasiCoaBp + $realisasiCoaAp;
-            $glCoa = (float) ($glByCoaBidang[$c['kode']] ?? 0.0);
+            $realisasiCoa = (float) $bpBidang->where('kode_perkiraan', $c['kode'])->sum('nominal_acc');
             $pengajuanAwalCoa = (float) ($customRab?->pengajuan_awal ?? 0);
             $alokasiCoa = $this->resolveEffectiveRabAmount($customRab, (float) ($c['alokasi'] ?? 0));
 
@@ -188,7 +134,6 @@ class AnggaranPengajuanService
                 'alokasi'           => $alokasiCoa,
                 'rab_ditetapkan'    => (bool) ($customRab?->rab_ditetapkan || ($customRab && $customRab->plafon_anggaran !== null)),
                 'realisasi'         => $realisasiCoa,
-                'gl_realisasi'      => $glCoa,
                 'sisa'              => $alokasiCoa - $realisasiCoa,
                 'usulan_keterangan' => (string) ($customRab?->usulan_keterangan ?? ''),
                 'keterangan'        => (string) ($customRab?->keterangan ?? ''),
@@ -206,22 +151,14 @@ class AnggaranPengajuanService
             ? $sumPlafonCoa
             : (float) ($info['default_plafon'] ?? 0);
 
-        $realisasiBpBidang = (float) $bpBidang->sum($resolveBpEffectiveRealisasi);
-        $apKomitmen = (float) $apBidang->sum('dpp');
-        $realisasiBidang = $realisasiBpBidang + $apKomitmen;
-        $glRealisasiTotal = (float) ($glData['by_bidang'][$kodeBagian] ?? 0.0);
+        $realisasiBidang = (float) $bpBidang->sum('nominal_acc');
 
         return [
-            'pengajuan_awal'     => $sumPengajuanAwal,
-            'plafon'             => $plafonBidang,
-            'realisasi'          => $realisasiBidang,
-            'realisasi_bp'       => $realisasiBpBidang,
-            'ap_komitmen'        => $apKomitmen,
-            'gl_realisasi_total' => $glRealisasiTotal,
-            'pending_reserved'   => $pendingReserved,
-            'sisa'               => $plafonBidang - $realisasiBidang,
-            'sisa_efektif'       => $plafonBidang - $realisasiBidang - $pendingReserved,
-            'coas'               => $coaListParsed,
+            'pengajuan_awal' => $sumPengajuanAwal,
+            'plafon'         => $plafonBidang,
+            'realisasi'      => $realisasiBidang,
+            'sisa'           => $plafonBidang - $realisasiBidang,
+            'coas'           => $coaListParsed,
         ];
     }
 
@@ -233,12 +170,6 @@ class AnggaranPengajuanService
      */
     public function saveDivisionInitialProposal(string $kodeBagian, string $periode, array $items, int $userId): int
     {
-        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
-            throw ValidationException::withMessages([
-                'periode' => "Periode akuntansi {$periode} sudah ditutup (terkunci). Usulan RAB awal tidak dapat diubah.",
-            ]);
-        }
-
         $master21 = BuktiPengeluaran::getMaster21Bidang();
         $divisi = $master21[$kodeBagian]['slug'] ?? 'umum';
         $validCodes = array_flip(array_column(BuktiPengeluaran::getCoaPerBidang($kodeBagian), 'kode'));
@@ -248,12 +179,7 @@ class AnggaranPengajuanService
 
             foreach ($items as $item) {
                 $kodePerkiraan = trim((string) ($item['kode_perkiraan'] ?? ''));
-                $isValidCoa = $kodePerkiraan !== '' && (
-                    isset($validCodes[$kodePerkiraan])
-                    || (Schema::hasTable('akun_perkiraan') && AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)->where('status_aktif', true)->exists())
-                    || (Schema::hasTable('master_perkiraans') && MasterPerkiraan::where('kode', $kodePerkiraan)->where('is_active', true)->exists())
-                );
-                if (!$isValidCoa) {
+                if ($kodePerkiraan === '' || !isset($validCodes[$kodePerkiraan])) {
                     continue;
                 }
 
@@ -303,28 +229,16 @@ class AnggaranPengajuanService
      */
     public function saveFinalRabBatch(string $kodeBagian, string $periode, array $items, int $userId): int
     {
-        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
-            throw ValidationException::withMessages([
-                'periode' => "Periode akuntansi {$periode} sudah ditutup (terkunci). Plafon RAB tidak dapat diubah.",
-            ]);
-        }
-
         $master21 = BuktiPengeluaran::getMaster21Bidang();
         $divisi = $master21[$kodeBagian]['slug'] ?? 'umum';
         $validCodes = array_flip(array_column(BuktiPengeluaran::getCoaPerBidang($kodeBagian), 'kode'));
-        $isCurrentPeriod = ($periode === date('Y-m'));
 
-        return DB::transaction(function () use ($kodeBagian, $periode, $divisi, $items, $validCodes, $userId, $isCurrentPeriod): int {
+        return DB::transaction(function () use ($kodeBagian, $periode, $divisi, $items, $validCodes, $userId): int {
             $savedCount = 0;
 
             foreach ($items as $item) {
                 $kodePerkiraan = trim((string) ($item['kode_perkiraan'] ?? ''));
-                $isValidCoa = $kodePerkiraan !== '' && (
-                    isset($validCodes[$kodePerkiraan])
-                    || (Schema::hasTable('akun_perkiraan') && AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)->where('status_aktif', true)->exists())
-                    || (Schema::hasTable('master_perkiraans') && MasterPerkiraan::where('kode', $kodePerkiraan)->where('is_active', true)->exists())
-                );
-                if (!$isValidCoa) {
+                if ($kodePerkiraan === '' || !isset($validCodes[$kodePerkiraan])) {
                     continue;
                 }
 
@@ -352,25 +266,6 @@ class AnggaranPengajuanService
                 $rab->disetujui_rab_at = now();
                 $rab->save();
 
-                if ($isCurrentPeriod) {
-                    if (Schema::hasTable('master_perkiraans')) {
-                        MasterPerkiraan::where('kode', $kodePerkiraan)
-                            ->update(['default_alokasi' => $plafon]);
-                    }
-                    if (Schema::hasTable('akun_perkiraan')) {
-                        AkunPerkiraan::where('kode_perkiraan', $kodePerkiraan)
-                            ->where('kode_bidang', $kodeBagian)
-                            ->get()
-                            ->each(function (AkunPerkiraan $akun) use ($plafon) {
-                                $real = (float) ($akun->realisasi ?? 0);
-                                $akun->update([
-                                    'rab'      => $plafon,
-                                    'sisa_rab' => max(0, $plafon - $real),
-                                ]);
-                            });
-                    }
-                }
-
                 $savedCount++;
             }
 
@@ -381,7 +276,7 @@ class AnggaranPengajuanService
     /**
      * Siapkan payload formulir pembuatan pengajuan anggaran (dapat dibatasi per daftar kode bagian).
      *
-     * @param list<string>|null $allowedCodes null = seluruh bidang resmi
+     * @param list<string>|null $allowedCodes null = seluruh 21 bidang
      */
     public function buildCreateFormData(?array $allowedCodes = null, ?string $periode = null): array
     {
@@ -403,11 +298,9 @@ class AnggaranPengajuanService
             $summary = $this->computeBidangBudgetSummary($kode, $periode);
 
             $plafonMeta = [
-                'plafon'           => $summary['plafon'],
-                'realisasi'        => $summary['realisasi'],
-                'pending_reserved' => $summary['pending_reserved'],
-                'sisa'             => $summary['sisa'],
-                'sisa_efektif'     => $summary['sisa_efektif'],
+                'plafon'    => $summary['plafon'],
+                'realisasi' => $summary['realisasi'],
+                'sisa'      => $summary['sisa'],
             ];
 
             $plafonByBidang[$kode] = $plafonMeta;
@@ -460,32 +353,24 @@ class AnggaranPengajuanService
     /**
      * Validasi & simpan Pengajuan Anggaran + Bukti Pengeluaran Priangan dalam transaksi database.
      *
-     * @param list<string>|null $allowedCodes null = bebas memilih seluruh bidang (Anggaran/Keuangan/Admin)
+     * @param list<string>|null $allowedCodes null = bebas memilih seluruh 21 bidang (Anggaran/Keuangan/Admin)
      * @param bool              $allowDirectApprove false = wajib pending menunggu ACC Keuangan/Anggaran
      */
     public function storePengajuan(Request $request, ?array $allowedCodes = null, bool $allowDirectApprove = true): array
     {
         $request->validate([
-            'no_pengajuan'        => 'required|string|unique:pengajuan_anggaran,no_pengajuan',
-            'no_bp'               => 'nullable|string|unique:bukti_pengeluarans,no_bp',
-            'divisi'              => 'required|string',
-            'kode_perkiraan'      => 'nullable|string|max:60',
-            'nama_perkiraan'      => 'nullable|string|max:255',
-            'tanggal_pengajuan'   => 'required|date',
-            'nominal_diajukan'    => 'required|numeric|min:1000',
-            'keterangan'          => 'required|string|max:1000',
-            'pemohon'             => 'nullable|string|max:255',
-            'metode_pencairan'    => 'nullable|in:tunai,transfer',
-            'bank_penerima'       => 'nullable|required_if:metode_pencairan,transfer|string|max:120',
-            'no_rekening'         => 'nullable|required_if:metode_pencairan,transfer|string|max:60',
-            'coa_items'           => 'nullable|array',
-            'coa_items.*.kode'    => 'nullable|string|max:60',
-            'coa_items.*.nama'    => 'nullable|string|max:255',
-            'coa_items.*.nominal' => 'nullable|numeric|min:0',
-            'coa_items.*.rincian' => 'nullable|string|max:500',
-        ], [
-            'bank_penerima.required_if' => 'Bank tujuan transfer wajib dipilih jika metode pencairan transfer.',
-            'no_rekening.required_if'   => 'Nomor rekening tujuan wajib diisi jika metode pencairan transfer.',
+            'no_pengajuan'      => 'required|string|unique:pengajuan_anggaran,no_pengajuan',
+            'no_bp'             => 'nullable|string|unique:bukti_pengeluarans,no_bp',
+            'divisi'            => 'required|string',
+            'kode_perkiraan'    => 'nullable|string',
+            'nama_perkiraan'    => 'nullable|string',
+            'tanggal_pengajuan' => 'required|date',
+            'nominal_diajukan'  => 'required|numeric|min:1000',
+            'keterangan'        => 'required|string|max:1000',
+            'pemohon'           => 'nullable|string|max:255',
+            'metode_pencairan'  => 'nullable|string',
+            'bank_penerima'     => 'nullable|string',
+            'no_rekening'       => 'nullable|string',
         ]);
 
         $bidang = $this->resolveBidang((string) $request->divisi);
@@ -493,10 +378,11 @@ class AnggaranPengajuanService
             if ($bidang === null || !in_array($bidang['kode'], $allowedCodes, true)) {
                 abort(403, 'Anda tidak berwenang mengajukan anggaran untuk bidang/divisi lain.');
             }
-        } elseif ($bidang === null) {
-            throw ValidationException::withMessages([
-                'divisi' => 'Bidang / kode bagian tidak dikenali pada master anggaran.',
-            ]);
+        }
+
+        if ($bidang === null) {
+            $master21 = BuktiPengeluaran::getMaster21Bidang();
+            $bidang = $master21['01'];
         }
 
         $kodeBagian = $bidang['kode'];
@@ -504,73 +390,22 @@ class AnggaranPengajuanService
         $divisiSlug = $bidang['slug'];
 
         return DB::transaction(function () use ($request, $allowDirectApprove, $kodeBagian, $namaDivisi, $divisiSlug, $bidang) {
-            $userId = $this->resolveActorUserId();
+            $userId = Auth::id() ?? 1;
             $userName = Auth::user()->name ?? 'Staf';
 
             $periodeIni = date('Y-m', strtotime((string) $request->tanggal_pengajuan));
-
-            if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeIni)) {
-                throw ValidationException::withMessages([
-                    'tanggal_pengajuan' => "Periode akuntansi {$periodeIni} sudah ditutup (Tutup Buku). Pengajuan anggaran pada periode terkunci tidak diperbolehkan.",
-                ]);
-            }
-
-            // Lock baris RAB & BP bidang pada periode ini untuk mencegah race condition kuota plafon
-            AnggaranRab::where('periode', $periodeIni)
-                ->where('kode_bagian', $kodeBagian)
-                ->lockForUpdate()
-                ->get();
-
             $budget = $this->computeBidangBudgetSummary($kodeBagian, $periodeIni);
             $sisaPlafon = (float) $budget['sisa'];
-            $sisaEfektif = (float) $budget['sisa_efektif'];
-
-            $coaListRef = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
-            $coaMap = [];
-            foreach ($coaListRef as $c) {
-                $coaMap[$c['kode']] = $c['nama'];
-            }
 
             $coaItemsInput = collect($request->input('coa_items', []))
-                ->filter(fn ($item) => !empty(trim((string) ($item['kode'] ?? ''))))
-                ->map(function ($item) {
-                    $item['kode'] = trim((string) $item['kode']);
-                    return $item;
-                })
+                ->filter(fn ($item) => !empty($item['kode']))
                 ->values();
 
-            // Validasi kepemilikan kode perkiraan agar hanya COA sah milik bidang tersebut yang dapat dipakai
-            foreach ($coaItemsInput as $idx => $item) {
-                if (!empty($coaMap) && !isset($coaMap[$item['kode']])) {
-                    throw ValidationException::withMessages([
-                        "coa_items.{$idx}.kode" => "Akun perkiraan {$item['kode']} tidak terdaftar pada Bidang {$namaDivisi} ({$kodeBagian}).",
-                    ]);
-                }
-            }
-
             if ($coaItemsInput->count() > 1) {
-                foreach ($coaItemsInput as $idx => $item) {
-                    $rowNom = (float) ($item['nominal'] ?? 0);
-                    if ($rowNom < 1000) {
-                        throw ValidationException::withMessages([
-                            "coa_items.{$idx}.nominal" => 'Nominal tiap baris rincian COA minimal Rp 1.000 pada pengajuan multi-pos.',
-                        ]);
-                    }
-                }
-                $totalNominalDiajukan = (float) $coaItemsInput->sum(fn ($item) => (float) ($item['nominal'] ?? 0));
+                $sumCoa = (float) $coaItemsInput->sum('nominal');
+                $totalNominalDiajukan = $sumCoa > 0 ? $sumCoa : (float) $request->nominal_diajukan;
             } else {
                 $totalNominalDiajukan = (float) $request->nominal_diajukan;
-            }
-
-            $kodePerkiraanInput = trim((string) $request->input('kode_perkiraan', ''));
-            if ($kodePerkiraanInput === '' && $coaItemsInput->count() === 1) {
-                $kodePerkiraanInput = $coaItemsInput->first()['kode'];
-            }
-
-            if ($kodePerkiraanInput !== '' && !empty($coaMap) && !isset($coaMap[$kodePerkiraanInput])) {
-                throw ValidationException::withMessages([
-                    'kode_perkiraan' => "Akun perkiraan {$kodePerkiraanInput} tidak terdaftar pada Bidang {$namaDivisi} ({$kodeBagian}).",
-                ]);
             }
 
             if ($sisaPlafon <= 0) {
@@ -585,20 +420,72 @@ class AnggaranPengajuanService
                 ]);
             }
 
-            if ($totalNominalDiajukan > $sisaEfektif) {
-                throw ValidationException::withMessages([
-                    'nominal_diajukan' => "Nominal pengajuan (Rp " . number_format($totalNominalDiajukan, 0, ',', '.') . ") melebihi sisa plafon tersedia setelah memperhitungkan pengajuan Pending (Sisa Efektif: Rp " . number_format(max(0, $sisaEfektif), 0, ',', '.') . ").",
-                ]);
+            $kodePerkiraan = $request->input('kode_perkiraan');
+            $namaPerkiraan = $request->input('nama_perkiraan');
+            $coaListRef = BuktiPengeluaran::getCoaPerBidang($kodeBagian);
+
+            // Validasi Plafon & Sisa Plafon Per Akun Perkiraan (COA) agar tiap pos perkiraan memiliki batas maksimal sendiri
+            $coaBudgetMap = collect($budget['coas'])->keyBy('kode');
+            $requestedPerCoa = [];
+
+            if ($coaItemsInput->count() > 1) {
+                $defaultSlice = $totalNominalDiajukan / max(1, $coaItemsInput->count());
+                foreach ($coaItemsInput as $item) {
+                    $cKode = trim((string) ($item['kode'] ?? ''));
+                    if ($cKode === '') {
+                        continue;
+                    }
+                    $cNom = !empty($item['nominal']) && (float) $item['nominal'] > 0
+                        ? (float) $item['nominal']
+                        : $defaultSlice;
+                    $requestedPerCoa[$cKode] = ($requestedPerCoa[$cKode] ?? 0.0) + $cNom;
+                }
+            } elseif (!empty($kodePerkiraan)) {
+                $requestedPerCoa[trim((string) $kodePerkiraan)] = $totalNominalDiajukan;
+            } elseif ($coaItemsInput->count() === 1) {
+                $onlyKode = trim((string) ($coaItemsInput->first()['kode'] ?? ''));
+                if ($onlyKode !== '') {
+                    $requestedPerCoa[$onlyKode] = $totalNominalDiajukan;
+                }
             }
 
-            $kodePerkiraan = $kodePerkiraanInput;
-            $namaPerkiraan = trim((string) $request->input('nama_perkiraan', ''));
+            foreach ($requestedPerCoa as $reqKode => $reqNominal) {
+                $coaBudget = $coaBudgetMap->get($reqKode);
+                if (!$coaBudget) {
+                    continue;
+                }
 
-            if ($kodePerkiraan === '') {
+                $plafonCoa = (float) ($coaBudget['alokasi'] ?? 0);
+                $realisasiCoa = (float) ($coaBudget['realisasi'] ?? 0);
+                $sisaCoa = (float) ($coaBudget['sisa'] ?? 0);
+                $rabDitetapkanCoa = (bool) ($coaBudget['rab_ditetapkan'] ?? false);
+
+                if ($plafonCoa > 0 || $rabDitetapkanCoa) {
+                    if ($sisaCoa <= 0) {
+                        throw ValidationException::withMessages([
+                            'nominal_diajukan' => "Sisa plafon perkiraan {$reqKode} ({$coaBudget['nama']}) bulan ini sudah habis (Plafon: Rp " . number_format($plafonCoa, 0, ',', '.') . ", Realisasi: Rp " . number_format($realisasiCoa, 0, ',', '.') . ", Sisa Plafon: Rp 0). Pengajuan tidak dapat diproses.",
+                        ]);
+                    }
+
+                    if ($reqNominal > $sisaCoa) {
+                        throw ValidationException::withMessages([
+                            'nominal_diajukan' => "Nominal pengajuan perkiraan {$reqKode} ({$coaBudget['nama']}) sebesar Rp " . number_format($reqNominal, 0, ',', '.') . " melebihi Sisa Plafon perkiraan yang tersedia (Plafon: Rp " . number_format($plafonCoa, 0, ',', '.') . ", Realisasi: Rp " . number_format($realisasiCoa, 0, ',', '.') . ", Sisa Plafon: Rp " . number_format($sisaCoa, 0, ',', '.') . ").",
+                        ]);
+                    }
+                }
+            }
+
+            if (empty($kodePerkiraan)) {
                 $kodePerkiraan = $bidang['pos_beban'] ?? '6.00.01.01.01.02';
                 $namaPerkiraan = $bidang['nama_pos'] ?? "Beban Operasional {$namaDivisi}";
-            } else {
-                $namaPerkiraan = $coaMap[$kodePerkiraan] ?? ($namaPerkiraan !== '' ? $namaPerkiraan : "Pos Perkiraan {$kodePerkiraan}");
+            } elseif (empty($namaPerkiraan)) {
+                foreach ($coaListRef as $c) {
+                    if ($c['kode'] === $kodePerkiraan) {
+                        $namaPerkiraan = $c['nama'];
+                        break;
+                    }
+                }
+                $namaPerkiraan = $namaPerkiraan ?: "Pos Perkiraan {$kodePerkiraan}";
             }
 
             $pemohon = trim((string) $request->input('pemohon', '')) ?: $userName;
@@ -620,8 +507,20 @@ class AnggaranPengajuanService
 
                 foreach ($coaItemsInput as $idx => $item) {
                     $itemKode = $item['kode'];
-                    $itemNama = $coaMap[$itemKode] ?? (!empty($item['nama']) ? trim((string) $item['nama']) : "Pos Perkiraan {$itemKode}");
-                    $itemNominal = (float) $item['nominal'];
+                    $itemNama = $item['nama'] ?? '';
+                    if (empty($itemNama)) {
+                        foreach ($coaListRef as $c) {
+                            if ($c['kode'] === $itemKode) {
+                                $itemNama = $c['nama'];
+                                break;
+                            }
+                        }
+                        $itemNama = $itemNama ?: "Pos Perkiraan {$itemKode}";
+                    }
+
+                    $itemNominal = !empty($item['nominal']) && (float) $item['nominal'] > 0
+                        ? (float) $item['nominal']
+                        : round(((float) $request->nominal_diajukan) / $coaItemsInput->count());
 
                     $itemKet = $request->keterangan;
                     if (!empty($item['rincian'])) {

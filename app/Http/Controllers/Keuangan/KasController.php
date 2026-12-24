@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Faktur;
 use App\Models\KasTransaksi;
 use App\Models\PembayaranFaktur;
+use App\Models\PengajuanAnggaran;
 use App\Models\PenugasanInkaso;
 use App\Models\User;
 use Carbon\Carbon;
@@ -38,7 +39,7 @@ class KasController extends Controller
             $query->where('kategori_kas', 'like', '%' . $request->kategori . '%');
         }
 
-        $transaksis = $query->latest('id')->paginate(15)->withQueryString();
+        $transaksis = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->paginate(15)->withQueryString();
 
         // Rekapitulasi Kas Kumulatif & Periode Berjalan
         $today = Carbon::today()->toDateString();
@@ -47,7 +48,7 @@ class KasController extends Controller
 
         $totalMasuk = (float) KasTransaksi::where('jenis', 'masuk')->sum('nominal');
         $totalKeluar = (float) KasTransaksi::where('jenis', 'keluar')->sum('nominal');
-        $saldoSaatIni = (float) (KasTransaksi::latest('id')->value('saldo_akhir') ?? 0);
+        $saldoSaatIni = $totalMasuk - $totalKeluar;
 
         $masukHariIni = (float) KasTransaksi::where('jenis', 'masuk')->whereDate('tanggal', $today)->sum('nominal');
         $keluarHariIni = (float) KasTransaksi::where('jenis', 'keluar')->whereDate('tanggal', $today)->sum('nominal');
@@ -61,8 +62,16 @@ class KasController extends Controller
 
         $kategoriList = KasTransaksi::select('kategori_kas')->distinct()->pluck('kategori_kas');
 
+        // Antrean Pengajuan Anggaran yang sudah disetujui Keuangan (ACC) dan siap dicairkan di Kas
+        $siapCairList = PengajuanAnggaran::with(['creator', 'approver', 'buktiPengeluaran'])
+            ->where('status', 'approved')
+            ->latest('updated_at')
+            ->latest('id')
+            ->get();
+
         return view('pages.keuangan.kas.index', compact(
             'transaksis',
+            'siapCairList',
             'totalMasuk',
             'totalKeluar',
             'saldoSaatIni',
@@ -92,9 +101,8 @@ class KasController extends Controller
         $totalKeluar = (float) $transaksis->where('jenis', 'keluar')->sum('nominal');
         $surplusDefisit = $totalMasuk - $totalKeluar;
 
-        // Saldo awal sebelum tanggal ini
-        $lastBefore = KasTransaksi::whereDate('tanggal', '<', $tanggal)->latest('id')->first();
-        $saldoAwal = $lastBefore ? (float) $lastBefore->saldo_akhir : 0.0;
+        // Saldo awal sebelum tanggal ini (hitung selisih bersih transaksi sebelum tanggal tersebut)
+        $saldoAwal = $this->netBalanceBefore($tanggal);
         $saldoAkhir = $saldoAwal + $surplusDefisit;
 
         return view('pages.keuangan.kas.harian', compact(
@@ -176,11 +184,21 @@ class KasController extends Controller
         $totalMasuk = (float) $transaksis->where('jenis', 'masuk')->sum('nominal');
         $totalKeluar = (float) $transaksis->where('jenis', 'keluar')->sum('nominal');
 
-        $lastBefore = KasTransaksi::whereDate('tanggal', '<', $tanggal)->latest('id')->first();
-        $saldoAwal = $lastBefore ? (float) $lastBefore->saldo_akhir : 0.0;
+        $saldoAwal = $this->netBalanceBefore($tanggal);
         $saldoAkhir = $saldoAwal + ($totalMasuk - $totalKeluar);
 
         return view('pages.keuangan.kas.cetak-harian', compact('tanggal', 'transaksis', 'totalMasuk', 'totalKeluar', 'saldoAwal', 'saldoAkhir'));
+    }
+
+    /**
+     * Hitung saldo bersih kas kumulatif sebelum tanggal tertentu.
+     */
+    private function netBalanceBefore(string $tanggal): float
+    {
+        $masuk = (float) KasTransaksi::whereDate('tanggal', '<', $tanggal)->where('jenis', 'masuk')->sum('nominal');
+        $keluar = (float) KasTransaksi::whereDate('tanggal', '<', $tanggal)->where('jenis', 'keluar')->sum('nominal');
+
+        return $masuk - $keluar;
     }
 
     /**
@@ -200,8 +218,7 @@ class KasController extends Controller
         $totalMasukHarian = (float) $txHarian->where('jenis', 'masuk')->sum('nominal');
         $totalKeluarHarian = (float) $txHarian->where('jenis', 'keluar')->sum('nominal');
         $surplusDefisitHarian = $totalMasukHarian - $totalKeluarHarian;
-        $lastBeforeHarian = KasTransaksi::whereDate('tanggal', '<', $tanggalHarian)->latest('id')->first();
-        $saldoAwalHarian = $lastBeforeHarian ? (float) $lastBeforeHarian->saldo_akhir : 0.0;
+        $saldoAwalHarian = $this->netBalanceBefore($tanggalHarian);
         $saldoAkhirHarian = $saldoAwalHarian + $surplusDefisitHarian;
 
         // 2. Data Tab Kas Bulanan
@@ -233,13 +250,13 @@ class KasController extends Controller
 
         $penugasanInkasoList = $inkasoQuery->latest('tanggal_tugas')->get();
 
-        $uniqueFakturs = $penugasanInkasoList->pluck('faktur')->filter()->unique('id');
-        $totalTargetInkaso = (float) $uniqueFakturs->sum('total_tagihan');
+        $uniqueFaktursInkaso = $penugasanInkasoList->filter(fn ($p) => $p->faktur !== null)->unique('faktur_id');
+        $totalTargetInkaso = (float) $uniqueFaktursInkaso->sum(fn($p) => (float) $p->faktur->total_tagihan);
         $totalTertagihInkaso = (float) $penugasanInkasoList->sum(fn($p) => (float) $p->pembayaran->sum('nominal_bayar'));
-        $totalSisaPiutangInkaso = (float) $uniqueFakturs->sum('sisa_piutang');
+        $totalSisaPiutangInkaso = (float) $uniqueFaktursInkaso->sum(fn($p) => (float) $p->faktur->sisa_piutang);
         $persenTertagih = $totalTargetInkaso > 0 ? round(($totalTertagihInkaso / $totalTargetInkaso) * 100, 1) : 0;
 
-        $daftarPetugas = User::whereIn('role', ['petugas_inkaso', 'inkaso', 'administrator'])->orderBy('name')->get();
+        $daftarPetugas = User::whereIn('role', ['petugas_inkaso', 'inkaso'])->orderBy('name')->get();
 
         return view('pages.keuangan.kas.laporan-terpadu', compact(
             'tab',
@@ -293,9 +310,10 @@ class KasController extends Controller
         $list = $query->latest('tanggal_tugas')->get();
         $petugas = $petugasId ? User::find($petugasId) : null;
 
-        $totalTarget = (float) $list->sum(fn($p) => $p->faktur ? (float) $p->faktur->total_tagihan : 0);
+        $uniqueFaktursList = $list->filter(fn ($p) => $p->faktur !== null)->unique('faktur_id');
+        $totalTarget = (float) $uniqueFaktursList->sum(fn($p) => (float) $p->faktur->total_tagihan);
         $totalTertagih = (float) $list->sum(fn($p) => (float) $p->pembayaran->sum('nominal_bayar'));
-        $totalSisa = (float) $list->sum(fn($p) => $p->faktur ? (float) $p->faktur->sisa_piutang : 0);
+        $totalSisa = (float) $uniqueFaktursList->sum(fn($p) => (float) $p->faktur->sisa_piutang);
 
         $viewName = view()->exists('pages.inkaso.cetak-rekap') ? 'pages.inkaso.cetak-rekap' : 'pages.keuangan.inkaso.cetak-rekap';
         return view($viewName, compact(

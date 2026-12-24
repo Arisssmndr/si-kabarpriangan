@@ -642,7 +642,14 @@
     $isSirkulasiView = request()->routeIs('sirkulasi.*');
     $isAccountingView = request()->routeIs('accounting.*');
     $isKasirView = request()->routeIs('kasir.*');
-    $isAnggaranView = request()->routeIs('keuangan.anggaran.*') || request()->routeIs('pengajuan-anggaran.*');
+    $isAnggaranView = request()->routeIs('keuangan.anggaran.*')
+        || request()->routeIs('keuangan.faktur.*')
+        || request()->routeIs('keuangan.invoice.*')
+        || request()->routeIs('keuangan.inkaso.*')
+        || request()->routeIs('keuangan.dashboard*')
+        || request()->routeIs('keuangan.alur*')
+        || request()->routeIs('keuangan.kas.*')
+        || request()->routeIs('pengajuan-anggaran.*');
 @endphp
 
 <body class="font-sans antialiased bg-slate-100 text-slate-900 selection:bg-kp-blue-100 selection:text-kp-blue-900 {{ $isIklanView ? 'is-iklan-view' : '' }} {{ $isSirkulasiView ? 'is-sirkulasi-view' : '' }} {{ $isAccountingView ? 'is-accounting-view' : '' }} {{ $isKasirView ? 'is-kasir-view' : '' }} {{ $isAnggaranView ? 'is-anggaran-view' : '' }}">

@@ -1,10 +1,10 @@
 @php
     $isPrint = $isPrintMode ?? false;
-    $thClass = $isPrint ? 'py-1.5 px-2 font-bold uppercase text-[11px]' : 'py-3.5 px-3.5 font-bold uppercase text-xs text-white tracking-wider';
-    $tdClass = $isPrint ? 'py-1 px-2 text-[11px]' : 'py-3.5 px-3.5';
-    $tfClass = $isPrint ? 'py-1.5 px-2 font-bold text-[11px]' : 'py-3.5 px-3.5';
+    $thClass = $isPrint ? 'py-1 px-1.5 font-bold uppercase text-[10.5px] leading-tight' : 'py-3.5 px-3.5 font-bold uppercase text-xs text-white tracking-wider';
+    $tdClass = $isPrint ? 'py-0.5 px-1.5 text-[10.5px] leading-tight' : 'py-3.5 px-3.5';
+    $tfClass = $isPrint ? 'py-1 px-1.5 font-bold text-[10.5px] leading-tight' : 'py-3.5 px-3.5';
     $tableClass = $isPrint
-        ? 'w-full text-left text-[11px] border-collapse font-mono text-black'
+        ? 'w-full text-left text-[10.5px] leading-tight border-collapse font-mono text-black'
         : 'w-full text-left text-sm border-collapse print:text-[10px]';
     $theadClass = $isPrint
         ? 'border-y-2 border-dashed border-black uppercase font-bold text-black'

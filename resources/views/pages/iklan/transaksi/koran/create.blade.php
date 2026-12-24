@@ -531,9 +531,8 @@
                                         <option value="{{ $kota->id }}" 
                                                 data-halaman="{{ $kota->nomor_halaman }}"
                                                 data-nama="{{ $kota->nama_penempatan }}"
-                                                data-surcharge="{{ $kota->surcharge_persen }}"
                                                 {{ (old('kop_kota_id', isset($transaksi) ? $transaksi->kop_kota_id : null) == $kota->id || (!old('kop_kota_id') && !isset($transaksi) && ($kota->kode === 'HAL1' || $loop->first))) ? 'selected' : '' }}>
-                                            {{ $kota->nama_penempatan }} @if($kota->surcharge_persen > 0) (+{{ number_format($kota->surcharge_persen, 2) }}%) @endif
+                                            {{ $kota->nama_penempatan }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -3909,19 +3908,7 @@
                 rumusCustomText = `Total ${itemsToCalc.length} jenis iklan terpilih`;
             }
 
-            // Surcharge Penempatan Halaman (misal: Cover Hal 1 +50%, Back Cover Hal 8 +25%)
-            const kopKotaSelect = document.getElementById('kop_kota_id');
-            let surchargePersen = 0;
-            if (kopKotaSelect && kopKotaSelect.selectedIndex >= 0) {
-                surchargePersen = parseFloat(kopKotaSelect.options[kopKotaSelect.selectedIndex].dataset.surcharge) || 0;
-            }
-            if (surchargePersen > 0) {
-                brutoPerMuat = Math.round(brutoPerMuat * (1 + (surchargePersen / 100)));
-                tarifLabel += ` (+${surchargePersen}% Hal. Khusus)`;
-                if (rumusCustomText) {
-                    rumusCustomText += ` • Hal. Khusus (+${surchargePersen}%)`;
-                }
-            }
+            // Penempatan halaman tidak menambah biaya tambahan; harga mengikuti tarif jenis iklan + PPN.
 
             // Sinkronkan ringkasan harga langsung pada panel Ubah Ukuran Manual di Seksi 3
             const elRumusCustom = document.getElementById('labelRumusUkuranCustom');

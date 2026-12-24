@@ -123,15 +123,30 @@ class Pelanggan extends Model
     }
 
     /**
-     * Generate Kode Pelanggan Otomatis (Format: PLG-0001)
+     * Generate Kode Pelanggan Otomatis (Format: PGN{YY}{0001}, contoh: PGN260001, reset tiap tahun).
      */
-    public static function createCode(): string
+    public static function createCode(?string $tahunDuaDigit = null): string
     {
-        $latest = self::orderBy('id', 'desc')->first();
-        if (!$latest) {
-            return 'PLG-0001';
+        $yy = $tahunDuaDigit ?? now('Asia/Jakarta')->format('y');
+        $prefix = 'PGN' . $yy;
+        $maxSeq = 0;
+
+        foreach (self::where('kode_pelanggan', 'like', $prefix . '%')->pluck('kode_pelanggan') as $kode) {
+            $clean = strtoupper(trim((string) $kode));
+            if (preg_match('/^' . preg_quote($prefix, '/') . '(\d{4})$/', $clean, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxSeq) {
+                    $maxSeq = $num;
+                }
+            }
         }
-        $num = intval(substr($latest->kode_pelanggan, 4)) + 1;
-        return 'PLG-' . sprintf('%04d', $num);
+
+        $next = $maxSeq + 1;
+        do {
+            $candidate = $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $next++;
+        } while (self::where('kode_pelanggan', $candidate)->exists());
+
+        return $candidate;
     }
 }

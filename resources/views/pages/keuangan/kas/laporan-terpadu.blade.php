@@ -22,7 +22,7 @@
 
             <div class="flex items-center gap-2">
                 <a href="{{ route('keuangan.kas.index') }}" 
-                   class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-2 shadow-2xs transition">
+                   class="h-11 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-2 shadow-2xs transition whitespace-nowrap">
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -120,7 +120,7 @@
                                    class="h-11 px-3 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-1 focus:ring-kp-blue-500 focus:border-kp-blue-500 font-medium">
                         </div>
                         <button type="submit" 
-                                class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs">
+                                class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs whitespace-nowrap">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             <span>Tampilkan Mutasi</span>
                         </button>
@@ -266,7 +266,7 @@
                                 @endfor
                             </select>
                         </div>
-                        <button type="submit" class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs">
+                        <button type="submit" class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs whitespace-nowrap">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             <span>Tampilkan Bulanan</span>
                         </button>
@@ -284,14 +284,14 @@
                     <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-kp-blue-600"></span>
+                                
                                 <span>Rincian Kas Masuk Per Kategori</span>
                             </h3>
                             <span class="text-xs font-bold text-kp-blue-700 font-mono">Total: Rp {{ number_format($totalMasukBulanan, 0, ',', '.') }}</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm border-collapse">
-                                <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                     <tr>
                                         <th class="py-3 px-3.5">Kategori Arus Masuk</th>
                                         <th class="py-3 px-3.5 text-right">Akumulasi (Rp)</th>
@@ -321,14 +321,14 @@
                     <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                             <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-2">
-                                <span class="w-2 h-2 rounded-full bg-slate-600"></span>
+                                
                                 <span>Rincian Kas Keluar Per Kategori</span>
                             </h3>
                             <span class="text-xs font-bold text-slate-900 font-mono">Total: Rp {{ number_format($totalKeluarBulanan, 0, ',', '.') }}</span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm border-collapse">
-                                <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                                     <tr>
                                         <th class="py-3 px-3.5">Kategori Arus Keluar</th>
                                         <th class="py-3 px-3.5 text-right">Akumulasi (Rp)</th>
@@ -394,11 +394,11 @@
                     <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Sisa Piutang Lapangan</span>
-                            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="p-1.5 rounded-lg bg-slate-50 text-slate-700 border border-slate-200">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </span>
                         </div>
-                        <div class="mt-2 text-lg font-bold text-amber-700 font-mono tabular-nums">
+                        <div class="mt-2 text-lg font-bold text-slate-700 font-mono tabular-nums">
                             Rp {{ number_format($totalSisaPiutangInkaso, 0, ',', '.') }}
                         </div>
                         <p class="text-[11px] text-slate-400 mt-1">Belum tertagih oleh kolektor</p>
@@ -439,7 +439,7 @@
                             @endforeach
                         </select>
 
-                        <button type="submit" class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs">
+                        <button type="submit" class="h-11 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-xs whitespace-nowrap">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             <span>Filter Inkaso</span>
                         </button>
@@ -499,7 +499,7 @@
                                         <td class="py-3.5 px-3.5 text-right font-mono">
                                             <div class="flex justify-between items-center gap-2 max-w-[130px] ml-auto">
                                                 <span class="text-slate-400 font-normal select-none">Rp</span>
-                                                <span class="font-bold text-amber-700 tabular-nums">{{ number_format($sisa, 0, ',', '.') }}</span>
+                                                <span class="font-bold text-slate-700 tabular-nums">{{ number_format($sisa, 0, ',', '.') }}</span>
                                             </div>
                                         </td>
                                         <td class="py-3.5 px-3.5 text-center">
@@ -512,7 +512,7 @@
                                                     Dibatalkan
                                                 </span>
                                             @else
-                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-50 text-slate-700 border border-slate-200">
                                                     Berjalan
                                                 </span>
                                             @endif

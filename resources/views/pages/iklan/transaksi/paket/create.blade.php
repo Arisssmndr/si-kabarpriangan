@@ -555,7 +555,7 @@
                                             class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 transition">
                                         @foreach($kopKotas as $kota)
                                             <option value="{{ $kota->id }}">
-                                                {{ $kota->nama_penempatan }} @if($kota->surcharge_persen > 0) (+{{ number_format($kota->surcharge_persen, 2) }}%) @endif
+                                                {{ $kota->nama_penempatan }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -1631,44 +1631,7 @@
 
 
 
-    <!-- MODAL 1: TAMBAH PELANGGAN BARU (COPY PERSIS DARI ONLINE/KORAN) -->
-    <div id="modalPelangganBaru" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-bold text-slate-900">Tambah Pelanggan Baru</h3>
-                <button type="button" onclick="closeModalPelangganBaru()" class="text-slate-400 hover:text-slate-600">&times;</button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Instansi / Pemasang *</label>
-                    <input type="text" id="modal_nama_instansi" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Klien</label>
-                        <select id="modal_jenis_klien" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-900">
-                            <option value="Perorangan">Perorangan</option>
-                            <option value="Perusahaan">Perusahaan</option>
-                            <option value="Pemerintah">Pemerintah</option>
-                            <option value="Agensi">Agensi</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. Telepon / WA</label>
-                        <input type="text" id="modal_no_telp" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
-                    <textarea id="modal_alamat" rows="2" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 resize-none"></textarea>
-                </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onclick="closeModalPelangganBaru()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">Batal</button>
-                <button type="button" onclick="simpanPelangganBaruOnTheFly()" id="btnSimpanPelangganModal" class="px-4 py-2 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold rounded-xl">Simpan &amp; Pilih</button>
-            </div>
-        </div>
-    </div>
+    @include('pages.iklan.transaksi.partials.modal_pelanggan_baru')
 
     <!-- MODAL 2: TAMBAH SALES / AE BARU (COPY PERSIS DARI ONLINE/PRIANGAN) -->
     <div id="modalSalesAeBaru" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
@@ -3780,12 +3743,35 @@
         // 7. MODAL LOGIC & FORM SUBMISSION
         // ==========================================
         function openModalPelangganBaru() {
-            document.getElementById('modalPelangganBaru').classList.remove('hidden');
+            const modal = document.getElementById('modalPelangganBaru');
+            if (modal) modal.classList.remove('hidden');
+            const cont = document.getElementById('containerModalPelangganExtra');
+            const lbl = document.getElementById('labelToggleExtra');
+            const icon = document.getElementById('iconToggleExtra');
+            if (cont) cont.classList.add('hidden');
+            if (lbl) lbl.textContent = '+ Informasi Lengkap (NPWP/NIK, PIC, Email, Plafon Kredit)';
+            if (icon) icon.style.transform = 'rotate(0deg)';
         }
         function closeModalPelangganBaru() {
-            document.getElementById('modalPelangganBaru').classList.add('hidden');
+            const modal = document.getElementById('modalPelangganBaru');
+            if (modal) modal.classList.add('hidden');
         }
-        function simpanPelangganBaruOnTheFly() {
+        function toggleModalPelangganExtra() {
+            const cont = document.getElementById('containerModalPelangganExtra');
+            const lbl = document.getElementById('labelToggleExtra');
+            const icon = document.getElementById('iconToggleExtra');
+            if (!cont || !lbl) return;
+            if (cont.classList.contains('hidden')) {
+                cont.classList.remove('hidden');
+                lbl.textContent = 'Sembunyikan Informasi Tambahan';
+                if (icon) icon.style.transform = 'rotate(180deg)';
+            } else {
+                cont.classList.add('hidden');
+                lbl.textContent = '+ Informasi Lengkap (NPWP/NIK, PIC, Email, Plafon Kredit)';
+                if (icon) icon.style.transform = 'rotate(0deg)';
+            }
+        }
+        function simpanPelangganOnTheFly() {
             const nama = document.getElementById('modal_nama_instansi').value.trim();
             if (!nama) {
                 alert('Nama instansi / pemasang wajib diisi!');
@@ -3794,6 +3780,10 @@
             const jenis = document.getElementById('modal_jenis_klien').value;
             const telp = document.getElementById('modal_no_telp').value.trim();
             const alamat = document.getElementById('modal_alamat').value.trim();
+            const npwp = document.getElementById('modal_npwp_nik')?.value?.trim() || '';
+            const creditLimit = document.getElementById('modal_credit_limit')?.value?.trim() || '0';
+            const kontakPic = document.getElementById('modal_kontak_pic')?.value?.trim() || '';
+            const email = document.getElementById('modal_email')?.value?.trim() || '';
 
             const btn = document.getElementById('btnSimpanPelangganModal');
             btn.disabled = true;
@@ -3810,7 +3800,11 @@
                     nama_instansi: nama,
                     jenis_klien: jenis,
                     no_telp: telp,
-                    alamat: alamat
+                    alamat: alamat,
+                    npwp_nik: npwp,
+                    credit_limit: creditLimit,
+                    kontak_pic: kontakPic,
+                    email: email
                 })
             })
             .then(res => res.json())
@@ -3822,6 +3816,13 @@
                     window.currentPelangganList.unshift(p);
                     selectPelangganItem(p.id);
                     closeModalPelangganBaru();
+                    document.getElementById('modal_nama_instansi').value = '';
+                    document.getElementById('modal_no_telp').value = '';
+                    document.getElementById('modal_alamat').value = '';
+                    if (document.getElementById('modal_npwp_nik')) document.getElementById('modal_npwp_nik').value = '';
+                    if (document.getElementById('modal_credit_limit')) document.getElementById('modal_credit_limit').value = '';
+                    if (document.getElementById('modal_kontak_pic')) document.getElementById('modal_kontak_pic').value = '';
+                    if (document.getElementById('modal_email')) document.getElementById('modal_email').value = '';
                 } else {
                     alert('Gagal menyimpan pelanggan: ' + (data.message || 'Coba lagi'));
                 }

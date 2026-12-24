@@ -297,7 +297,6 @@ class InkasoController extends Controller
             ->map(fn ($v) => (int) trim((string) $v))
             ->filter(fn ($v) => $v > 0)
             ->unique()
-            ->take(10)
             ->values();
 
         if ($selectedIds->isEmpty()) {
@@ -767,7 +766,6 @@ class InkasoController extends Controller
             ->map(fn ($v) => (int) trim((string) $v))
             ->filter(fn ($v) => $v > 0)
             ->unique()
-            ->take(10)
             ->values();
 
         if ($selectedIds->isEmpty()) {

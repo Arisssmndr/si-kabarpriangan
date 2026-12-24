@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div class="space-y-5">
+    <div class="space-y-5" x-data="{ showTambahModal: {{ $errors->any() ? 'true' : 'false' }} }">
 
         <!-- Header Halaman Konsisten (Palet 60-30-10) -->
         <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -15,13 +15,14 @@
                 </div>
             </div>
             <div class="flex items-center gap-2.5 shrink-0">
-                <a href="{{ route('pelanggan.create') }}" 
-                   class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs hover:shadow transition cursor-pointer whitespace-nowrap">
+                <button type="button"
+                        @click="showTambahModal = true"
+                        class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs hover:shadow transition cursor-pointer whitespace-nowrap">
                     <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
                     <span>Tambah Pemasang Baru</span>
-                </a>
+                </button>
             </div>
         </div>
 
@@ -245,6 +246,125 @@
                     {{ $pelanggan->links() }}
                 </div>
             @endif
+        </div>
+
+        <!-- Modal Tambah Pemasang Baru -->
+        <div x-cloak x-show="showTambahModal" class="fixed inset-0 z-50 overflow-y-auto">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]" @click="showTambahModal = false"></div>
+            <div class="flex min-h-full items-center justify-center p-4">
+                <div @click.stop class="relative w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Tambah Pemasang Baru</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Master Data Pemasang Iklan &amp; Instansi</p>
+                        </div>
+                        <button type="button" @click="showTambahModal = false" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <form method="POST" action="{{ route('pelanggan.store') }}"
+                          onsubmit="return confirmSubmit(this, event, { title: 'Simpan Pelanggan Baru?', text: 'Pastikan data pemasang dengan kode <strong>{{ $nextCode }}</strong> sudah sesuai sebelum disimpan.', theme: 'blue', icon: 'info', confirmText: 'Ya, Simpan Pelanggan' })"
+                          class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                        @csrf
+
+                        @if ($errors->any())
+                            <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 space-y-1">
+                                <strong class="font-semibold block">Terdapat kesalahan input:</strong>
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Kode Pelanggan <span class="text-xs font-normal text-slate-400">(Otomatis)</span></label>
+                                <input type="text" value="{{ $nextCode }}" readonly disabled
+                                       class="w-full h-11 px-3.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-mono font-semibold text-slate-600 cursor-not-allowed select-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Jenis Klien <span class="text-rose-500">*</span></label>
+                                <select name="jenis_klien" required
+                                        class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                                    <option value="Perorangan" {{ old('jenis_klien') == 'Perorangan' ? 'selected' : '' }}>Perorangan (Walk-in Customer)</option>
+                                    <option value="Swasta" {{ old('jenis_klien') == 'Swasta' ? 'selected' : '' }}>Swasta / Korporat</option>
+                                    <option value="Pemda" {{ old('jenis_klien') == 'Pemda' ? 'selected' : '' }}>Instansi Pemda (APBD)</option>
+                                    <option value="BUMN" {{ old('jenis_klien') == 'BUMN' ? 'selected' : '' }}>BUMN / BUMD</option>
+                                    <option value="Agensi" {{ old('jenis_klien') == 'Agensi' ? 'selected' : '' }}>Biro Iklan (Agensi Periklanan)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Nama Instansi / Perusahaan / Perorangan <span class="text-rose-500">*</span></label>
+                                <input type="text" name="nama_instansi" value="{{ old('nama_instansi') }}" required
+                                       placeholder="Nama instansi, perusahaan, atau perorangan"
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Nama Kontak PIC</label>
+                                <input type="text" name="kontak_pic" value="{{ old('kontak_pic') }}"
+                                       placeholder="Nama penanggung jawab / PIC"
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">NPWP / NIK</label>
+                                <input type="text" name="npwp_nik" value="{{ old('npwp_nik') }}"
+                                       placeholder="Nomor NPWP atau NIK 16 digit"
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Plafon Kredit (Credit Limit)</label>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-3 text-sm text-slate-400 font-normal pointer-events-none">Rp</span>
+                                    <input type="text" name="credit_limit" value="{{ old('credit_limit', '0') }}" onkeyup="formatRupiahInput(this)"
+                                           class="w-full h-11 pl-10 pr-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-medium text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">No. Telp / WhatsApp</label>
+                                <input type="text" name="no_telp" value="{{ old('no_telp') }}"
+                                       placeholder="08xxxxxxxxxx"
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+                                <input type="email" name="email" value="{{ old('email') }}"
+                                       placeholder="alamat@email.com"
+                                       class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Alamat Lengkap</label>
+                            <textarea name="alamat" rows="2"
+                                      placeholder="Alamat lengkap instansi atau domisili..."
+                                      class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 transition shadow-2xs">{{ old('alamat') }}</textarea>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                            <button type="button" @click="showTambahModal = false"
+                                    class="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl shadow-xs transition cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="submit"
+                                    class="px-5 py-2.5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-sm font-semibold rounded-xl shadow-xs transition cursor-pointer">
+                                Simpan Pelanggan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
 
     </div>

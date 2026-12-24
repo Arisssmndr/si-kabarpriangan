@@ -42,10 +42,8 @@ export function createQrCameraScannerMixin({
                     return saved === 'true';
                 }
             } catch (e) {
-                // Abaikan jika storage browser dibatasi
             }
 
-            // Kamera belakang HP umumnya sudah normal; webcam laptop/kamera depan sering mirror
             return !isBackCamera(label, facingMode);
         },
 

@@ -20,7 +20,7 @@
                     APPROVED
                 </div>
             @elseif($setoran->status_approval === 'rejected')
-                <div class="absolute -right-12 top-6 bg-rose-600 text-white font-black text-[10px] tracking-widest uppercase py-1 px-12 rotate-45 shadow-xs">
+                <div class="absolute -right-12 top-6 bg-kp-blue-600 text-white font-black text-[10px] tracking-widest uppercase py-1 px-12 rotate-45 shadow-xs">
                     DITOLAK
                 </div>
             @else
@@ -51,7 +51,7 @@
                         <span>SUDAH DISETUJUI KASIR ({{ $setoran->no_kuitansi_kasir ?? 'SAH' }}) &mdash; TIDAK PERLU SCAN ULANG</span>
                     </div>
                 @elseif($setoran->status_approval === 'rejected')
-                    <div class="p-3 rounded-xl bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs">
+                    <div class="p-3 rounded-xl bg-kp-blue-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         <span>BSK DITOLAK KASIR &mdash; TIDAK BERLAKU</span>
                     </div>
@@ -121,12 +121,12 @@
 
             <!-- Petunjuk SOP Kasir -->
             @if($setoran->status_approval === 'pending')
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-left space-y-1">
-                    <div class="flex items-center gap-1.5 text-sm font-bold text-amber-900">
-                        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-left space-y-1">
+                    <div class="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                        <svg class="w-5 h-5 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span>Instruksi Serah Terima Kasir:</span>
                     </div>
-                    <p class="text-xs text-amber-800 leading-relaxed">
+                    <p class="text-xs text-slate-800 leading-relaxed">
                         Tunjukkan layar HP ini kepada Kasir di Loket Redaksi sore hari beserta fisik uang tunai. Setelah Kasir men-scan barcode dan menyetujui, tanda terima ini sah menjadi Kuitansi BKM resmi.
                     </p>
                 </div>
@@ -141,12 +141,12 @@
                     </p>
                 </div>
             @else
-                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-left space-y-1">
-                    <div class="flex items-center gap-1.5 text-sm font-bold text-rose-900">
-                        <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-left space-y-1">
+                    <div class="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                        <svg class="w-5 h-5 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         <span>Setoran Ditolak Kasir:</span>
                     </div>
-                    <p class="text-xs text-rose-800 leading-relaxed">
+                    <p class="text-xs text-slate-800 leading-relaxed">
                         Alasan: {{ $setoran->catatan_kasir ?? 'Fisik uang tidak sesuai' }}. Silakan lakukan rekonsiliasi ulang bersama kasir.
                     </p>
                 </div>

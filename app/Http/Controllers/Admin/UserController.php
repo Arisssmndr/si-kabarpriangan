@@ -8,12 +8,12 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    private const ALLOWED_ROLES = 'administrator,admin,iklan,admin_iklan,sirkulasi,admin_sirkulasi,billing,faktur,anggaran,keuangan,admin_keuangan,kepala_divisi,kasir,petugas_inkaso,inkaso,accounting,sekum,redaksi,pimpinan,teknik_redaksi,tehnik_redaksi,online';
-
+    private const ALLOWED_ROLES = 'administrator,iklan,sirkulasi,kasir,accounting,anggaran,faktur,petugas_inkaso,inkaso,redaksi,teknik_redaksi,umum_sdm,pimpinan,online';
     /**
      * Tampilkan daftar seluruh pengguna & divisi internal dengan filter role & status.
      */
@@ -64,7 +64,7 @@ class UserController extends Controller
             'sirkulasi'      => User::where('role', 'sirkulasi')->count(),
             'faktur'         => User::where('role', 'faktur')->count(),
             'anggaran'       => User::where('role', 'anggaran')->count(),
-            'keuangan'       => User::whereIn('role', ['keuangan', 'admin_keuangan', 'kepala_divisi'])->count(),
+            'keuangan'       => User::whereIn('role', ['keuangan', 'manajer_keuangan', 'admin_keuangan', 'kepala_divisi'])->count(),
             'kasir'          => User::where('role', 'kasir')->count(),
             'petugas_inkaso' => User::whereIn('role', ['petugas_inkaso', 'inkaso'])->count(),
             'billing'        => User::where('role', 'billing')->count(),
@@ -83,21 +83,18 @@ class UserController extends Controller
 
         $rolesList = [
             'administrator'  => 'Administrator (Superadmin)',
-            'iklan'          => 'Divisi Iklan (Koran, TV, Online)',
-            'sirkulasi'      => 'Divisi Sirkulasi (Distribusi & Agen)',
-            'faktur'         => 'Divisi Faktur (Penagihan)',
-            'anggaran'       => 'Divisi Anggaran',
-            'keuangan'       => 'Divisi Keuangan',
+            'iklan'          => 'Divisi Iklan',
+            'sirkulasi'      => 'Divisi Sirkulasi',
             'kasir'          => 'Divisi Kasir',
-            'petugas_inkaso' => 'Petugas Inkaso (Kolektor Lapangan)',
             'accounting'     => 'Divisi Accounting',
-            'billing'        => 'Divisi Billing (Penagihan/Faktur)',
-            'sekum'          => 'Sekretariat, Umum & SDM (Sekum & SDM)',
+            'anggaran'       => 'Divisi Anggaran',
+            'faktur'         => 'Divisi Faktur',
+            'petugas_inkaso' => 'Petugas Inkaso',
             'redaksi'        => 'Divisi Redaksi',
-            'pimpinan'       => 'Pimpinan',
             'teknik_redaksi' => 'Divisi Teknik Redaksi',
+            'umum_sdm'       => 'Umum & SDM',
+            'pimpinan'       => 'Pimpinan',
             'online'         => 'Divisi Online',
-            'kepala_divisi'  => 'Kepala Divisi',
         ];
 
         return view('pages.admin.users.index', compact('users', 'stats', 'search', 'roleFilter', 'statusFilter', 'presenceFilter', 'rolesList'));
@@ -249,11 +246,29 @@ class UserController extends Controller
 
         // Cek keterkaitan data audit transaksi: dilarang hard-delete jika memiliki riwayat
         $hasActivity = ActivityLog::where('user_id', $user->id)->exists();
-        $hasIklanKoran = DB::table('transaksikoran')->where('user_id', $user->id)->exists();
-        $hasIklanPriangan = DB::table('transaksipriangan')->where('user_id', $user->id)->exists();
-        $hasIklanOnline = DB::table('transaksionline')->where('user_id', $user->id)->exists();
+        $hasAuditRows = false;
+        $auditChecks = [
+            'transaksikoran'      => ['input_oleh_user_id', 'dibatalkan_oleh_user_id', 'user_id'],
+            'transaksipriangan'   => ['input_oleh_user_id', 'user_id'],
+            'transaksionline'     => ['input_oleh_user_id', 'user_id'],
+            'jurnal_umum'         => ['user_id', 'approved_by'],
+            'kas_masuks'          => ['user_id', 'kasir_id'],
+            'faktur'              => ['created_by', 'user_id'],
+            'pengajuan_anggarans' => ['user_id'],
+        ];
+        foreach ($auditChecks as $tbl => $cols) {
+            if (!Schema::hasTable($tbl)) {
+                continue;
+            }
+            foreach ($cols as $col) {
+                if (Schema::hasColumn($tbl, $col) && DB::table($tbl)->where($col, $user->id)->exists()) {
+                    $hasAuditRows = true;
+                    break 2;
+                }
+            }
+        }
 
-        if ($hasActivity || $hasIklanKoran || $hasIklanPriangan || $hasIklanOnline) {
+        if ($hasActivity || $hasAuditRows) {
             // Ubah otomatis menjadi Disable demi mematuhi instruksi pembimbing
             $user->update(['status' => 'disable']);
 

@@ -11,15 +11,15 @@
                 </a>
                 <div>
                     <div class="flex items-center gap-2.5">
-                        <h1 class="text-xl font-extrabold text-blue-950 tracking-tight">
+                        <h1 class="text-xl font-extrabold text-kp-blue-950 tracking-tight">
                             {{ $invoice->no_invoice }}
                         </h1>
                         @if($invoice->status_pembayaran === 'lunas')
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-kp-blue-100 text-kp-blue-800">
                                 ✓ LUNAS
                             </span>
                         @else
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800">
                                 BELUM LUNAS (PIUTANG)
                             </span>
                         @endif
@@ -34,7 +34,7 @@
                 <!-- Cetak Invoice (Foto 1) -->
                 <a href="{{ route('keuangan.invoice.cetak-invoice', $invoice->id) }}" 
                    target="_blank" 
-                   class="h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-xs transition cursor-pointer">
+                   class="h-10 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
@@ -44,7 +44,7 @@
                 <!-- Cetak Kwitansi (Foto 2) -->
                 <a href="{{ route('keuangan.invoice.cetak-kwitansi', $invoice->id) }}" 
                    target="_blank" 
-                   class="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow-xs transition cursor-pointer">
+                   class="h-10 px-5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-xs transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -63,7 +63,7 @@
         </div>
 
         @if(session('success'))
-            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold">
+            <div class="p-4 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-900 text-xs font-bold">
                 ✓ {{ session('success') }}
             </div>
         @endif
@@ -80,7 +80,7 @@
                         <h2 class="text-sm font-extrabold text-slate-800 uppercase tracking-wider">
                             Rincian Dokumen Invoice &amp; Kwitansi
                         </h2>
-                        <span class="text-xs font-mono font-bold text-blue-900 bg-blue-50 px-2.5 py-1 rounded-lg">
+                        <span class="text-xs font-mono font-bold text-kp-blue-900 bg-kp-blue-50 px-2.5 py-1 rounded-lg">
                             {{ $invoice->no_invoice }}
                         </span>
                     </div>
@@ -106,7 +106,7 @@
 
                     <!-- Tabel Item Biaya -->
                     <div class="border border-slate-200 rounded-xl overflow-hidden mt-4">
-                        <table class="w-full text-left text-xs border-collapse">
+                        <table class="w-full text-left text-sm border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
                                     <th class="py-2.5 px-3">NO</th>
@@ -148,10 +148,10 @@
                                         Rp {{ number_format($invoice->ppn_nominal, 0, ',', '.') }}
                                     </td>
                                 </tr>
-                                <tr class="border-t border-slate-300 text-sm bg-blue-50/50">
+                                <tr class="border-t border-slate-300 text-sm bg-kp-blue-50">
                                     <td colspan="3" class="border-0"></td>
-                                    <td class="py-2.5 px-3 text-right font-black text-blue-950">Total Tagihan:</td>
-                                    <td class="py-2.5 px-3 text-right font-black text-blue-900 text-base">
+                                    <td class="py-2.5 px-3 text-right font-black text-kp-blue-950">Total Tagihan:</td>
+                                    <td class="py-2.5 px-3 text-right font-black text-kp-blue-900 text-base">
                                         Rp {{ number_format($invoice->total_amount, 0, ',', '.') }}
                                     </td>
                                 </tr>
@@ -160,9 +160,9 @@
                     </div>
 
                     <!-- Terbilang Box -->
-                    <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 text-xs">
-                        <span class="font-bold text-amber-900 uppercase text-[10px] tracking-wider block mb-1">Terbilang (Sum of):</span>
-                        <div class="font-bold italic text-amber-950 text-sm">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <span class="font-bold text-slate-900 uppercase text-[10px] tracking-wider block mb-1">Terbilang (Sum of):</span>
+                        <div class="font-bold italic text-slate-950 text-sm">
                             "{{ $invoice->terbilang }}"
                         </div>
                     </div>
@@ -190,36 +190,36 @@
                     <div class="space-y-3">
                         <a href="{{ route('keuangan.invoice.cetak-invoice', $invoice->id) }}" 
                            target="_blank" 
-                           class="w-full p-4 rounded-xl border-2 border-blue-200 hover:border-blue-600 bg-blue-50/40 hover:bg-blue-50 transition flex items-center justify-between group cursor-pointer">
+                           class="w-full p-4 rounded-xl border-2 border-kp-blue-200 hover:border-kp-blue-600 bg-kp-blue-50 hover:bg-kp-blue-50 transition flex items-center justify-between group cursor-pointer">
                             <div class="flex items-center gap-3">
-                                <span class="p-2.5 rounded-xl bg-blue-600 text-white shadow-xs">
+                                <span class="p-2.5 rounded-xl bg-kp-blue-600 text-white shadow-xs">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                     </svg>
                                 </span>
                                 <div>
-                                    <div class="font-extrabold text-blue-950 text-xs">Lembar INVOICE Resmi</div>
+                                    <div class="font-extrabold text-kp-blue-950 text-xs">Lembar INVOICE Resmi</div>
                                     <div class="text-[10px] text-slate-500">Format A4 / Letter Kop Kabar Priangan</div>
                                 </div>
                             </div>
-                            <span class="text-blue-600 font-bold text-xs group-hover:translate-x-1 transition">→</span>
+                            <span class="text-kp-blue-600 font-bold text-xs group-hover:translate-x-1 transition">→</span>
                         </a>
 
                         <a href="{{ route('keuangan.invoice.cetak-kwitansi', $invoice->id) }}" 
                            target="_blank" 
-                           class="w-full p-4 rounded-xl border-2 border-emerald-200 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50 transition flex items-center justify-between group cursor-pointer">
+                           class="w-full p-4 rounded-xl border-2 border-kp-blue-200 hover:border-kp-blue-600 bg-kp-blue-50 hover:bg-kp-blue-50 transition flex items-center justify-between group cursor-pointer">
                             <div class="flex items-center gap-3">
-                                <span class="p-2.5 rounded-xl bg-emerald-600 text-white shadow-xs">
+                                <span class="p-2.5 rounded-xl bg-kp-blue-600 text-white shadow-xs">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
                                 </span>
                                 <div>
-                                    <div class="font-extrabold text-emerald-950 text-xs">Lembar KWITANSI Resmi</div>
+                                    <div class="font-extrabold text-kp-blue-950 text-xs">Lembar KWITANSI Resmi</div>
                                     <div class="text-[10px] text-slate-500">Format Continuous / Bukti Pembayaran Sah</div>
                                 </div>
                             </div>
-                            <span class="text-emerald-600 font-bold text-xs group-hover:translate-x-1 transition">→</span>
+                            <span class="text-kp-blue-600 font-bold text-xs group-hover:translate-x-1 transition">→</span>
                         </a>
                     </div>
                 </div>
@@ -233,7 +233,7 @@
                     @if($invoice->transaksiKoran)
                         <div class="text-xs space-y-2">
                             <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold text-[10px]">Iklan Koran</span>
+                                <span class="px-2 py-0.5 rounded-full bg-kp-blue-100 text-kp-blue-800 font-bold text-[10px]">Iklan Koran</span>
                                 <span class="font-bold text-slate-800">{{ $invoice->transaksiKoran->nofakturkoran }}</span>
                             </div>
                             <div class="text-[11px] text-slate-600">
@@ -244,7 +244,7 @@
                             <div class="pt-2">
                                 <a href="{{ route('transaksikoran.show', $invoice->transaksiKoran->id) }}" 
                                    target="_blank" 
-                                   class="text-[11px] font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
+                                   class="text-[11px] font-bold text-kp-blue-600 hover:underline inline-flex items-center gap-1">
                                     <span>Buka Order Koran Asli</span> ↗
                                 </a>
                             </div>
@@ -252,7 +252,7 @@
                     @elseif($invoice->transaksiOnline)
                         <div class="text-xs space-y-2">
                             <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Iklan Online</span>
+                                <span class="px-2 py-0.5 rounded-full bg-kp-blue-100 text-kp-blue-800 font-bold text-[10px]">Iklan Online</span>
                                 <span class="font-bold text-slate-800">{{ $invoice->transaksiOnline->nofakturonline }}</span>
                             </div>
                             <div class="text-[11px] text-slate-600">
@@ -262,7 +262,7 @@
                             <div class="pt-2">
                                 <a href="{{ route('transaksionline.show', $invoice->transaksiOnline->id) }}" 
                                    target="_blank" 
-                                   class="text-[11px] font-bold text-blue-600 hover:underline inline-flex items-center gap-1">
+                                   class="text-[11px] font-bold text-kp-blue-600 hover:underline inline-flex items-center gap-1">
                                     <span>Buka Order Online Asli</span> ↗
                                 </a>
                             </div>

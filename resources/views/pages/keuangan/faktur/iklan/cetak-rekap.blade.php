@@ -178,9 +178,9 @@
                         @endif
                     </td>
                     <td class="text-center font-mono">{{ $row->total_faktur }}</td>
-                    <td class="text-right font-mono font-bold">Rp {{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono">Rp {{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono">Rp {{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                    <td class="text-right font-mono font-bold">Rp {{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono">Rp {{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono">Rp {{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                     <td class="text-center">{{ $row->jumlah_lunas }} Lunas / {{ $row->jumlah_piutang }} Piutang</td>
                 </tr>
             @empty
@@ -194,9 +194,9 @@
                 <tr class="total-row">
                     <td colspan="2" class="text-center uppercase">TOTAL KESELURUHAN</td>
                     <td class="text-center font-mono">{{ $totalFakturAll }}</td>
-                    <td class="text-right font-mono">Rp {{ number_format($totalTagihanAll, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono">Rp {{ number_format($totalTerbayarAll, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono">Rp {{ number_format($totalPiutangAll, 0, ',', '.') }}</td>
+                    <td class="text-right font-mono">Rp {{ number_format($totalTagihanAll, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono">Rp {{ number_format($totalTerbayarAll, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono">Rp {{ number_format($totalPiutangAll, 2, ',', '.') }}</td>
                     <td class="text-center">100% Terkonsolidasi</td>
                 </tr>
             </tfoot>

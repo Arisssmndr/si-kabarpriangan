@@ -104,7 +104,7 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-mono font-bold text-blue-700">{{ $fp->no_faktur }}</span>
-                                <span class="font-mono font-black text-rose-600 text-[11px]">Rp {{ number_format($fp->sisa_piutang, 0, ',', '.') }}</span>
+                                <span class="font-mono font-black text-rose-600 text-[11px]">Rp {{ number_format($fp->sisa_piutang, 2, ',', '.') }}</span>
                             </div>
                             <div class="font-bold text-slate-900 truncate">{{ $fp->customer->nama_customer ?? 'UMUM' }}</div>
                             <div class="text-[10px] text-slate-400 truncate">{{ $fp->customer->alamat ?? '-' }}</div>
@@ -212,7 +212,7 @@
                             <td class="py-3 px-2.5 font-mono font-bold text-blue-700 whitespace-nowrap">
                                 {{ $itemFaktur->no_faktur }}
                                 @if(!empty($itemFaktur->kh_insentif_nominal) && $itemFaktur->kh_insentif_nominal > 0)
-                                    <div class="text-[9px] font-sans font-semibold text-emerald-700">KH: Rp {{ number_format($itemFaktur->kh_insentif_nominal, 0, ',', '.') }}</div>
+                                    <div class="text-[9px] font-sans font-semibold text-emerald-700">KH: Rp {{ number_format($itemFaktur->kh_insentif_nominal, 2, ',', '.') }}</div>
                                 @endif
                                 @if($itemFaktur->tanggal_faktur)
                                     <div class="text-[10px] font-normal text-slate-400">{{ $itemFaktur->tanggal_faktur->format('d/m/Y') }}</div>
@@ -231,13 +231,13 @@
                                 @endif
                             </td>
                             <td class="py-3 px-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                                Rp {{ number_format($itemFaktur->total_tagihan, 0, ',', '.') }}
+                                Rp {{ number_format($itemFaktur->total_tagihan, 2, ',', '.') }}
                             </td>
                             <td class="py-3 px-2.5 text-right font-mono text-emerald-600 font-semibold whitespace-nowrap">
-                                Rp {{ number_format($itemFaktur->total_terbayar, 0, ',', '.') }}
+                                Rp {{ number_format($itemFaktur->total_terbayar, 2, ',', '.') }}
                             </td>
                             <td class="py-3 px-2.5 text-right font-black font-mono text-rose-600 text-xs whitespace-nowrap">
-                                Rp {{ number_format($itemFaktur->sisa_piutang, 0, ',', '.') }}
+                                Rp {{ number_format($itemFaktur->sisa_piutang, 2, ',', '.') }}
                             </td>
                             <td class="py-3 px-3 border-l border-slate-200 align-top">
                                 <div class="space-y-2 text-[11px] text-slate-700">
@@ -260,13 +260,13 @@
                             Total Kewajiban Penagihan ({{ $listFakturs->count() }} Faktur):
                         </td>
                         <td class="py-2.5 px-2.5 text-right font-mono text-slate-900 whitespace-nowrap">
-                            Rp {{ number_format($totalTagihanInkaso, 0, ',', '.') }}
+                            Rp {{ number_format($totalTagihanInkaso, 2, ',', '.') }}
                         </td>
                         <td class="py-2.5 px-2.5 text-right font-mono text-emerald-700 whitespace-nowrap">
-                            Rp {{ number_format($totalTerbayarInkaso, 0, ',', '.') }}
+                            Rp {{ number_format($totalTerbayarInkaso, 2, ',', '.') }}
                         </td>
                         <td class="py-2.5 px-2.5 text-right font-mono font-black text-rose-700 text-xs whitespace-nowrap">
-                            Rp {{ number_format($totalSisaPiutangInkaso, 0, ',', '.') }}
+                            Rp {{ number_format($totalSisaPiutangInkaso, 2, ',', '.') }}
                         </td>
                         <td class="py-2.5 px-3 border-l border-slate-300 text-[11px] text-slate-800">
                             <div class="flex items-baseline gap-1">

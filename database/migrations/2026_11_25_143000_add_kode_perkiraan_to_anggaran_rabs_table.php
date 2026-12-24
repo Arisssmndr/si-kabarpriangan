@@ -11,24 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('anggaran_rabs')) {
-            return;
-        }
+        Schema::table('anggaran_rabs', function (Blueprint $table) {
+            // Drop old unique constraint on periode + kode_bagian if it exists
+            $table->dropUnique('anggaran_rabs_periode_kode_bagian_unique');
 
-        if (!Schema::hasColumn('anggaran_rabs', 'kode_perkiraan')) {
-            Schema::table('anggaran_rabs', function (Blueprint $table) {
-                try {
-                    $table->dropUnique('anggaran_rabs_periode_kode_bagian_unique');
-                } catch (\Throwable $e) {
-                    // Index sudah tidak ada
-                }
-            });
+            // Add kode_perkiraan
+            $table->string('kode_perkiraan', 50)->default('')->after('kode_bagian');
 
-            Schema::table('anggaran_rabs', function (Blueprint $table) {
-                $table->string('kode_perkiraan', 50)->default('')->after('kode_bagian');
-                $table->unique(['periode', 'kode_bagian', 'kode_perkiraan'], 'anggaran_rabs_periode_bagian_perkiraan_unique');
-            });
-        }
+            // New unique constraint on periode + kode_bagian + kode_perkiraan
+            $table->unique(['periode', 'kode_bagian', 'kode_perkiraan'], 'anggaran_rabs_periode_bagian_perkiraan_unique');
+        });
     }
 
     /**
@@ -36,15 +28,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (!Schema::hasTable('anggaran_rabs') || !Schema::hasColumn('anggaran_rabs', 'kode_perkiraan')) {
-            return;
-        }
-
         Schema::table('anggaran_rabs', function (Blueprint $table) {
-            try {
-                $table->dropUnique('anggaran_rabs_periode_bagian_perkiraan_unique');
-            } catch (\Throwable $e) {
-            }
+            $table->dropUnique('anggaran_rabs_periode_bagian_perkiraan_unique');
             $table->dropColumn('kode_perkiraan');
             $table->unique(['periode', 'kode_bagian'], 'anggaran_rabs_periode_kode_bagian_unique');
         });

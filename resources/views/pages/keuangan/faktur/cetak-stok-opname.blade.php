@@ -148,9 +148,9 @@
                         <td>{{ $faktur->tanggal_faktur ? $faktur->tanggal_faktur->translatedFormat('d/m/Y') : '-' }}</td>
                         <td>{{ $faktur->customer->nama_customer ?? '-' }}</td>
                         <td class="text-center">{{ ucfirst($faktur->tipe_faktur) }}</td>
-                        <td class="text-right font-mono">{{ number_format($faktur->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($faktur->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($faktur->sisa_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($faktur->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($faktur->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($faktur->sisa_piutang, 2, ',', '.') }}</td>
                         <td class="text-center">
                             @if($faktur->status === 'lunas')
                                 <span style="color: #059669; font-weight: bold;">Lunas</span>
@@ -169,9 +169,9 @@
                 <tfoot>
                     <tr class="total-row">
                         <td colspan="5" class="text-center">TOTAL KESELURUHAN</td>
-                        <td class="text-right font-mono">{{ number_format($totT, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($totT, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 2, ',', '.') }}</td>
                         <td></td>
                     </tr>
                 </tfoot>
@@ -212,9 +212,9 @@
                         <td class="text-center">{{ $row->total_reguler }}</td>
                         <td class="text-center">{{ $row->total_stopper }}</td>
                         <td class="text-center">{{ $row->total_bonus }}</td>
-                        <td class="text-right font-mono">{{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -228,9 +228,9 @@
                         <td colspan="2" class="text-center">TOTAL KESELURUHAN</td>
                         <td class="text-center">{{ $totF }}</td>
                         <td colspan="4"></td>
-                        <td class="text-right font-mono">{{ number_format($totT, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($totT, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 2, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -269,9 +269,9 @@
                         <td class="text-center">{{ $row->total_reguler }}</td>
                         <td class="text-center">{{ $row->total_stopper }}</td>
                         <td class="text-center">{{ $row->total_bonus }}</td>
-                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -285,9 +285,9 @@
                         <td colspan="2" class="text-center">TOTAL KESELURUHAN</td>
                         <td class="text-center">{{ $totF }}</td>
                         <td colspan="4"></td>
-                        <td class="text-right font-mono">{{ number_format($totT, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($totT, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 2, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -323,9 +323,9 @@
                         <td>{{ $row->daftar_ae ?: 'Umum/Kasir' }}</td>
                         <td class="text-center font-bold">{{ $row->total_faktur }}</td>
                         <td class="font-mono" style="font-size: 10px;">{{ $row->seri_awal }} &bull; {{ $row->seri_akhir }}</td>
-                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -337,9 +337,9 @@
                 <tfoot>
                     <tr class="total-row">
                         <td colspan="6" class="text-center">TOTAL KESELURUHAN</td>
-                        <td class="text-right font-mono">{{ number_format($totT, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">{{ number_format($totT, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($totB, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($totP, 2, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -369,9 +369,9 @@
                         <td class="font-mono" style="font-size: 10px;">{{ $row->seri_awal }} &bull; {{ $row->seri_akhir }}</td>
                         <td class="text-center">{{ $row->total_ae }} AE</td>
                         <td class="text-center">{{ $row->total_pemasang }} Client</td>
-                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">{{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>

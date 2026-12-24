@@ -24,7 +24,7 @@
             </div>
 
             <div class="flex items-center gap-2.5 flex-wrap">
-                <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition">
+                <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition whitespace-nowrap">
                     &larr; Buku Kas Utama
                 </a>
                 <a href="{{ route('keuangan.kas.cetak', ['mode' => 'bulanan', 'bulan' => $bulan, 'tahun' => $tahun]) }}" target="_blank"
@@ -94,7 +94,7 @@
                         <option value="{{ $y }}" {{ $tahun == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
                 </select>
-                <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer">
+                <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer whitespace-nowrap">
                     Tampilkan Rekap
                 </button>
             </form>
@@ -116,7 +116,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
                                 <th class="py-2.5 px-3.5">Kategori Pemasukan</th>
                                 <th class="py-2.5 px-3.5 text-right">Nominal</th>
@@ -153,7 +153,7 @@
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm border-collapse">
-                        <thead class="bg-slate-50/50 border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold text-xs whitespace-nowrap">
                             <tr>
                                 <th class="py-2.5 px-3.5">Kategori Pengeluaran</th>
                                 <th class="py-2.5 px-3.5 text-right">Nominal</th>

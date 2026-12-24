@@ -16,19 +16,19 @@
 
         <!-- Notifikasi Pesan Sistem (Tanpa Emoji, Menggunakan SVG Heroicons) -->
         @if(session('success'))
-            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-[#0E527B] text-xs font-bold flex items-center gap-2 shadow-xs">
+            <div class="p-3.5 rounded-2xl bg-kp-blue-50 border border-kp-blue-200 text-[#0E527B] text-xs font-bold flex items-center gap-2 shadow-xs">
                 <svg class="w-4 h-4 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
         @if(session('warning'))
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-2 shadow-xs">
-                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-bold flex items-center gap-2 shadow-xs">
+                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>{{ session('warning') }}</span>
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-[#07334F] text-xs font-bold flex items-center gap-2 shadow-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-300 text-[#07334F] text-xs font-bold flex items-center gap-2 shadow-xs">
                 <svg class="w-4 h-4 text-[#FFB900] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M6 18L18 6M6 6l12 12"/></svg>
                 <span>{{ session('error') }}</span>
             </div>
@@ -46,7 +46,7 @@
             <div class="relative overflow-hidden rounded-[2rem] p-6 text-white shadow-xl border border-white/20"
                  style="background: linear-gradient(135deg, #0E527B 0%, #0A72AC 45%, #D97706 125%) !important;">
                 <!-- Ambient overlay glow -->
-                <div class="absolute -right-8 -bottom-8 w-48 h-48 rounded-full bg-amber-400/20 blur-2xl pointer-events-none"></div>
+                <div class="absolute -right-8 -bottom-8 w-48 h-48 rounded-full bg-kp-blue-600 blur-2xl pointer-events-none"></div>
 
                 <!-- Top Row: Glass Icon Badge + Circular White Action Button -->
                 <div class="flex items-center justify-between relative z-10">
@@ -83,12 +83,12 @@
                     </span>
                     <!-- Progress Dots Chain -->
                     <div class="flex items-center gap-1.5" title="Progres Penugasan">
-                        <span class="w-2 h-2 rounded-full bg-white/40"></span>
-                        <span class="w-2.5 h-2.5 rounded-full bg-white/60"></span>
-                        <span class="w-3 h-3 rounded-full bg-white shadow-xs"></span>
-                        <span class="w-3.5 h-3.5 rounded-full bg-white shadow-xs"></span>
+                        
+                        
+                        
+                        
                         <span class="w-4 h-4 rounded-full bg-white shadow-xs flex items-center justify-center">
-                            <span class="w-2 h-2 rounded-full bg-[#0E527B]"></span>
+                            
                         </span>
                     </div>
                 </div>
@@ -101,7 +101,7 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'surat_penugasan'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0E527B] shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
@@ -118,11 +118,11 @@
                         </div>
                         <!-- Mini bar chart icon matching reference image Card 1 -->
                         <div class="flex items-end gap-1 h-5 pb-0.5">
-                            <span class="w-1 h-2 bg-[#0E527B]/30 rounded-full"></span>
-                            <span class="w-1 h-3.5 bg-[#0E527B]/60 rounded-full"></span>
-                            <span class="w-1 h-5 bg-[#0E527B] rounded-full"></span>
-                            <span class="w-1 h-3 bg-[#0E527B] rounded-full"></span>
-                            <span class="w-1 h-4 bg-[#0E527B] rounded-full"></span>
+                            
+                            
+                            
+                            
+                            
                         </div>
                     </div>
                 </div>
@@ -131,7 +131,7 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'semua_faktur'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
@@ -147,7 +147,7 @@
                             <span class="text-[10px] text-slate-500 font-semibold ml-1">Faktur</span>
                         </div>
                         <!-- Mini sparkline wave matching reference image Card 2 -->
-                        <svg class="w-12 h-6 text-amber-500" viewBox="0 0 50 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <svg class="w-12 h-6 text-slate-500" viewBox="0 0 50 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                             <path d="M2 14 Q 10 4, 18 10 T 34 5 T 48 12"/>
                         </svg>
                     </div>
@@ -157,7 +157,7 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'setor_kasir'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0E527B] shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
                             </svg>
@@ -183,7 +183,7 @@
                 <div @click="mobileTab = 'riwayat'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0E527B] shrink-0">
+                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
@@ -200,14 +200,14 @@
                         </div>
                         <!-- Mini dot matrix matching reference image Card 4 -->
                         <div class="grid grid-cols-4 gap-1 pb-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#0E527B]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#0E527B]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#FFB900]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#0E527B]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-[#FFB900]"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
-                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
                         </div>
                     </div>
                 </div>
@@ -226,7 +226,7 @@
                 </div>
                 <button type="button" 
                         @click="mobileTab = 'penagihan'; subFilter = 'setor_kasir'; window.scrollTo({top: 0, behavior: 'smooth'})"
-                        class="w-11 h-11 rounded-full bg-slate-900 hover:bg-[#0E527B] active:scale-95 text-white flex items-center justify-center shadow-md transition cursor-pointer shrink-0"
+                        class="w-11 h-11 rounded-full bg-kp-blue-600 hover:bg-[#0E527B] active:scale-95 text-white flex items-center justify-center shadow-md transition cursor-pointer shrink-0"
                         title="Buka QR Code Kasir">
                     <svg class="w-5 h-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7V17"/>
@@ -242,8 +242,8 @@
             <div class="bg-white rounded-[1.75rem] p-5 shadow-sm border border-slate-100 space-y-3.5">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-[#FFB900] shrink-0">
-                            <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <div class="w-9 h-9 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-[#FFB900] shrink-0">
+                            <svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                             </svg>
                         </div>
@@ -252,7 +252,7 @@
                             <p class="text-[11px] text-slate-500 font-normal">Realisasi setor kasir vs target aktif</p>
                         </div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-full text-xs font-bold font-mono {{ $persenTerkumpul >= 100 ? 'bg-sky-50 text-[#0E527B] border border-sky-200' : 'bg-slate-100 text-slate-700' }}">
+                    <span class="px-2.5 py-1 rounded-full text-xs font-bold font-mono {{ $persenTerkumpul >= 100 ? 'bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200' : 'bg-slate-100 text-slate-700' }}">
                         {{ $persenTerkumpul }}% Tercapai
                     </span>
                 </div>
@@ -276,7 +276,7 @@
                 <div class="bg-white rounded-[1.75rem] p-5 shadow-sm border border-slate-100 space-y-3.5">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 rounded-full bg-sky-50 border border-sky-100 flex items-center justify-center text-[#0E527B] shrink-0">
+                            <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
                                 <svg class="w-5 h-5 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -335,7 +335,7 @@
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            
                             <h4 class="text-xs font-bold text-slate-900 tracking-tight">Loket Kasir Keuangan</h4>
                         </div>
                         <p class="text-[11px] text-slate-500 font-normal truncate mt-0.5">Operasional Senin - Sabtu &bull; 08:00 - 16:30 WIB</p>
@@ -430,7 +430,7 @@
                             $suratCode = $tugas->no_surat_grup ?: $tugas->no_tugas;
                         @endphp
 
-                        <div class="relative overflow-hidden bg-white rounded-3xl p-4 sm:p-5 shadow-sm border {{ $pendingBsk ? 'border-[#FFB900]/70' : ($rejectedBsk ? 'border-rose-300' : 'border-slate-200') }} space-y-3.5">
+                        <div class="relative overflow-hidden bg-white rounded-3xl p-4 sm:p-5 shadow-sm border {{ $pendingBsk ? 'border-[#FFB900]/70' : ($rejectedBsk ? 'border-slate-300' : 'border-slate-200') }} space-y-3.5">
                             <!-- Pita Pojok Diagonal -->
                             @if($pendingBsk)
                                 <div class="absolute bg-[#FFB900] text-[#07334F] font-bold text-[10px] tracking-widest uppercase py-1 text-center rotate-45 shadow-2xs pointer-events-none"
@@ -454,19 +454,19 @@
                                     <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0E527B] text-xs font-mono font-bold border border-slate-200">
                                         {{ $tugas->faktur->no_faktur }}
                                     </span>
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-sky-50 text-[#0E527B] border border-sky-100">
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-100">
                                         {{ $suratCode }}
                                     </span>
                                     @if($pendingBsk)
-                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-[#07334F] border border-amber-300">
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-[#07334F] border border-slate-300">
                                             Sudah Input &bull; QR Siap
                                         </span>
                                     @elseif($rejectedBsk)
-                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                                             BSK Ditolak Kasir
                                         </span>
                                     @elseif($isCicilan)
-                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-[#0E527B]">
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-kp-blue-50 text-[#0E527B]">
                                             Cicilan
                                         </span>
                                     @else
@@ -487,7 +487,7 @@
                             </div>
 
                             @if(!$pendingBsk && $rejectedBsk)
-                                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-0.5">
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 space-y-0.5">
                                     <div class="font-bold">Setoran {{ $rejectedBsk->no_bsk }} Ditolak Kasir</div>
                                     <div class="font-normal">Alasan: {{ $rejectedBsk->catatan_kasir ?? 'Perlu verifikasi ulang fisik uang' }}. Silakan input pembayaran ulang.</div>
                                 </div>
@@ -514,7 +514,7 @@
                                     @if($tugas->status_tugas !== 'selesai')
                                         <button type="button"
                                                 onclick="bukaModalEditBayar('{{ $pendingBsk->id }}', '{{ $pendingBsk->no_bsk }}', '{{ $tugas->faktur->no_faktur }}', '{{ addslashes($tugas->faktur->customer->nama_customer ?? '-') }}', '{{ $sisaFaktur }}', '{{ (float) $pendingBsk->nominal_titipan }}', '{{ $pendingBsk->metode_bayar }}', '{{ addslashes($pendingBsk->keterangan_angsuran ?? '') }}')"
-                                                class="h-11 px-4 rounded-xl bg-[#FFB900] hover:bg-amber-400 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer shrink-0">
+                                                class="h-11 px-4 rounded-xl bg-[#FFB900] hover:bg-kp-blue-600 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                                             <span>Ubah</span>
                                         </button>
@@ -596,10 +596,10 @@
                                         <div class="min-w-0">
                                             <div class="flex items-center gap-1.5 flex-wrap">
                                                 <span class="text-sm font-bold tabular-nums text-[#0E527B] font-mono group-hover:underline">{{ $noSuratLabel }}</span>
-                                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Surat Tugas Baru</span>
+                                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800">Surat Tugas Baru</span>
                                             </div>
                                             <span class="text-xs text-[#0E527B] font-bold inline-flex items-center gap-0.5 mt-0.5">
-                                                <span>{{ $tugasList->count() }} Faktur &bull; Lihat Surat Resmi &rsaquo;</span>
+                                                <span>{{ $tugasList->count() }} Faktur &bull; Lihat Surat &rsaquo;</span>
                                             </span>
                                         </div>
                                     </a>
@@ -628,7 +628,7 @@
                                                     <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-[#0E527B] text-xs font-mono font-bold">
                                                         {{ $tugas->faktur->no_faktur }}
                                                     </span>
-                                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-amber-50 text-amber-800">
+                                                    <span class="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-slate-50 text-slate-800">
                                                         {{ strtoupper($tugas->faktur->kategori ?? 'iklan') }}
                                                     </span>
                                                 </div>
@@ -644,7 +644,7 @@
                                         <div class="grid grid-cols-2 gap-2.5">
                                             <button type="button"
                                                     onclick="bukaModalTolak('{{ $tugas->id }}', '{{ $tugas->faktur->no_faktur }}', '{{ addslashes($tugas->faktur->customer->nama_customer ?? '-') }}')"
-                                                    class="h-11 px-3 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-1 transition cursor-pointer">
+                                                    class="h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:scale-98 text-[#07334F] text-sm font-bold flex items-center justify-center gap-1 transition cursor-pointer">
                                                 <svg class="w-4 h-4 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                                                 <span>Tolak Faktur Ini</span>
                                             </button>
@@ -653,7 +653,7 @@
                                                 @csrf
                                                 <input type="hidden" name="aksi" value="terima">
                                                 <button type="submit"
-                                                        class="w-full h-11 px-3 rounded-xl bg-[#0E527B] hover:bg-[#0A3D5C] active:scale-98 text-white text-sm font-bold flex items-center justify-center gap-1 shadow-xs transition cursor-pointer">
+                                                        class="w-full h-11 px-3 rounded-xl bg-[#0E527B] hover:bg-[#0A3D5C] active:scale-98 text-white text-sm font-bold flex items-center justify-center gap-1 shadow-xs transition cursor-pointer whitespace-nowrap">
                                                     <svg class="w-4 h-4 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                                     <span>Terima Tugas</span>
                                                 </button>
@@ -719,7 +719,7 @@
                                         </span>
                                         @if($sudahInputCount > 0)
                                             <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white border border-white/25 flex items-center gap-1.5">
-                                                <span class="w-2 h-2 rounded-full bg-[#FFB900]"></span>
+                                                
                                                 <span>{{ $sudahInputCount }} Pending QR</span>
                                             </span>
                                         @endif
@@ -789,7 +789,7 @@
                                     <span class="text-base sm:text-lg font-bold tabular-nums text-[#0E527B] font-mono block">
                                         Rp {{ number_format($setoran->nominal_titipan, 0, ',', '.') }}
                                     </span>
-                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 mt-1">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-900 mt-1">
                                         Menunggu Kasir
                                     </span>
                                 </div>
@@ -804,7 +804,7 @@
                                 @if(!$tugasLocked)
                                     <button type="button"
                                             onclick="bukaModalEditBayar('{{ $setoran->id }}', '{{ $setoran->no_bsk }}', '{{ $setoran->faktur->no_faktur ?? '-' }}', '{{ addslashes($setoran->nama_pembayar) }}', '{{ (float) ($setoran->faktur->sisa_piutang ?? 0) }}', '{{ (float) $setoran->nominal_titipan }}', '{{ $setoran->metode_bayar }}', '{{ addslashes($setoran->keterangan_angsuran ?? '') }}')"
-                                            class="h-11 px-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-sm font-bold transition cursor-pointer shrink-0">
+                                            class="h-11 px-4 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-900 text-sm font-bold transition cursor-pointer shrink-0">
                                         Ubah
                                     </button>
                                 @endif
@@ -872,19 +872,19 @@
                     </div>
                     <button type="button"
                             @click="showRiwayatFilter = !showRiwayatFilter"
-                            :class="(showRiwayatFilter || riwayatPeriod !== 'semua') ? 'bg-[#0E527B] text-white border-2 border-[#0E527B] shadow-xs' : 'bg-white text-[#0E527B] border-2 border-[#0E527B] hover:bg-sky-50 shadow-2xs'"
+                            :class="(showRiwayatFilter || riwayatPeriod !== 'semua') ? 'bg-[#0E527B] text-white border-2 border-[#0E527B] shadow-xs' : 'bg-white text-[#0E527B] border-2 border-[#0E527B] hover:bg-kp-blue-50 shadow-2xs'"
                             class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition cursor-pointer relative"
                             title="Filter Riwayat">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                         </svg>
-                        <span x-show="riwayatPeriod !== 'semua'" class="w-3 h-3 rounded-full bg-[#FFB900] border-2 border-white absolute -top-0.5 -right-0.5"></span>
+                        
                     </button>
                 </div>
 
                 <!-- Active Filter Indicator Badge -->
                 <div x-show="riwayatPeriod !== 'semua'" x-cloak class="flex items-center justify-between px-1">
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-[#0E527B] text-xs font-bold">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-kp-blue-50 border border-kp-blue-200 text-[#0E527B] text-xs font-bold">
                         <span>Filter:</span>
                         <span x-text="riwayatPeriod === '1h' ? '1 Hari' : (riwayatPeriod === '3h' ? '3 Hari' : (riwayatPeriod === '1b' ? '1 Bulan' : (riwayatPeriod === '1t' ? '1 Tahun' : 'Rentang Khusus')))"></span>
                         <button type="button" @click="riwayatPeriod = 'semua'; riwayatDateFrom = ''; riwayatDateTo = ''" class="ml-1 text-slate-400 hover:text-slate-600 cursor-pointer p-1">
@@ -898,13 +898,13 @@
 
                 <!-- Modern App Filter Modal / Bottom Sheet -->
                 <div x-show="showRiwayatFilter" x-cloak
-                     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-0 sm:p-4">
+                     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4">
                     <div @click.away="showRiwayatFilter = false"
                          class="bg-white w-full sm:max-w-md rounded-t-[2rem] sm:rounded-[2rem] p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in slide-in-from-bottom duration-200">
                         <!-- Sheet Header -->
                         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                             <div class="flex items-center gap-2.5">
-                                <div class="w-10 h-10 rounded-full bg-sky-50 text-[#0E527B] flex items-center justify-center border border-sky-100">
+                                <div class="w-10 h-10 rounded-full bg-kp-blue-50 text-[#0E527B] flex items-center justify-center border border-kp-blue-100">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                                     </svg>
@@ -934,7 +934,7 @@
                                     <button type="button"
                                             @click="riwayatPeriod = '{{ $pKey }}'"
                                             :class="riwayatPeriod === '{{ $pKey }}' ? 'bg-[#0E527B] text-white font-bold border-[#0E527B] shadow-xs' : 'bg-slate-50 text-slate-700 font-semibold border-slate-200 hover:bg-slate-100'"
-                                            class="min-h-[44px] py-2.5 px-2 rounded-xl text-xs sm:text-sm border text-center transition cursor-pointer">
+                                            class="min-h-[44px] py-2.5 px-2 rounded-xl text-xs sm:text-sm border text-center transition cursor-pointer whitespace-nowrap">
                                         {{ $pLabel }}
                                     </button>
                                 @endforeach
@@ -979,7 +979,7 @@
                         @click="riwayatTab = 'surat'"
                         :class="riwayatTab === 'surat' ? 'bg-[#0E527B] text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:text-slate-900 border border-slate-200/60 hover:bg-white'"
                         class="flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap select-none">
-                    <svg class="w-4 h-4 shrink-0" :class="riwayatTab === 'surat' ? 'text-[#FFB900]' : 'text-amber-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <svg class="w-4 h-4 shrink-0" :class="riwayatTab === 'surat' ? 'text-[#FFB900]' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Surat Penugasan</span>
                     <span class="px-2 py-0.5 rounded-full text-xs font-bold"
                           :class="riwayatTab === 'surat' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200/70'">
@@ -1065,7 +1065,7 @@
                                             </h4>
                                             <span class="text-xs text-slate-500 font-normal block mt-0.5">{{ $rTanggalLabel }}</span>
                                         </div>
-                                        <span class="shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 group-hover:bg-sky-100 active:bg-sky-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-sky-200 transition-all shadow-2xs select-none">
+                                        <span class="shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kp-blue-50 group-hover:bg-kp-blue-100 active:bg-kp-blue-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-kp-blue-200 transition-all shadow-2xs select-none">
                                             <template x-if="isOpening">
                                                 <svg class="animate-spin w-3.5 h-3.5 text-[#0E527B]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -1082,7 +1082,7 @@
                                             <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">Total Tagihan</span>
                                             <span class="font-bold text-xs sm:text-sm text-slate-800 font-mono block mt-0.5">Rp {{ number_format($rTotalTagihan, 0, ',', '.') }}</span>
                                             @if($rTotalTerbayar > 0 && $rTotalSisaRiil > 0)
-                                                <span class="text-xs text-amber-900 font-medium block mt-1">
+                                                <span class="text-xs text-slate-900 font-medium block mt-1">
                                                     Sisa Tagihan: <span class="font-bold font-mono">Rp {{ number_format($rTotalSisaRiil, 0, ',', '.') }}</span>
                                                 </span>
                                             @endif
@@ -1131,7 +1131,7 @@
                             <!-- Baris 1: Header (No Faktur + No Surat di kiri, Status Badge di kanan) -->
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0E527B] font-mono text-xs font-bold border border-sky-100">
+                                    <span class="px-2.5 py-1 rounded-lg bg-kp-blue-50 text-[#0E527B] font-mono text-xs font-bold border border-kp-blue-100">
                                         {{ $fTask->faktur->no_faktur ?? '-' }}
                                     </span>
                                     @if($fTask->no_surat_grup)
@@ -1142,21 +1142,21 @@
                                 </div>
                                 <div class="shrink-0">
                                     @if($fIsLunas)
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                                             <svg class="w-3.5 h-3.5 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                             <span>Lunas</span>
                                         </span>
                                     @elseif($bskLatest && $bskLatest->status_approval === 'pending')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                                            <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200">
+                                            <svg class="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                             <span>Menunggu Kasir</span>
                                         </span>
                                     @elseif($bskLatest && $bskLatest->status_approval === 'rejected')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-50 text-slate-700 border border-slate-200">
                                             <span>Ditolak Kasir</span>
                                         </span>
                                     @elseif($fBayarDisplay > 0)
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                                             <span>Cicilan</span>
                                         </span>
                                     @else
@@ -1177,7 +1177,7 @@
                                 </div>
                                 @if($bskLatest)
                                     <a href="{{ route('keuangan.inkaso.bsk.show', [$bskLatest->no_bsk, 'from' => 'riwayat']) }}"
-                                       class="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-sky-200/80 transition-colors shadow-2xs">
+                                       class="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kp-blue-50 hover:bg-kp-blue-100 active:bg-kp-blue-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-kp-blue-200 transition-colors shadow-2xs">
                                         <svg class="w-4 h-4 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -1193,7 +1193,7 @@
                                     <span class="text-xs font-medium text-slate-500 uppercase tracking-wider block">Total Tagihan</span>
                                     <span class="font-bold text-sm text-slate-800 font-mono block mt-0.5">Rp {{ number_format($fTotal, 0, ',', '.') }}</span>
                                     @if($fSisaRiil > 0 && !$fIsLunas)
-                                        <span class="text-xs text-amber-900 font-medium block mt-1">
+                                        <span class="text-xs text-slate-900 font-medium block mt-1">
                                             Sisa Tagihan: <span class="font-bold font-mono">Rp {{ number_format($fSisaRiil, 0, ',', '.') }}</span>
                                         </span>
                                     @endif
@@ -1221,10 +1221,10 @@
                         <div x-show="window.matchesRiwayatItem('{{ $sTanggal }}', '{{ addslashes($sSearchText) }}', riwayatQuery, riwayatPeriod, riwayatDateFrom, riwayatDateTo)"
                              class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/90 space-y-3">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-[#0E527B] font-mono text-xs font-bold border border-sky-100">
+                                <span class="px-2.5 py-1 rounded-lg bg-kp-blue-50 text-[#0E527B] font-mono text-xs font-bold border border-kp-blue-100">
                                     {{ $setoran->faktur->no_faktur ?? '-' }}
                                 </span>
-                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-[#0E527B] border border-sky-200">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-kp-blue-50 text-[#0E527B] border border-kp-blue-200">
                                     <svg class="w-3.5 h-3.5 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                     <span>Disetujui Kasir</span>
                                 </span>
@@ -1235,7 +1235,7 @@
                                     <p class="text-xs text-slate-500 font-normal mt-0.5">{{ $sTanggalLabel }} &bull; BKM: <span class="font-mono text-slate-700 font-bold">{{ $setoran->no_kuitansi_kasir ?? '-' }}</span></p>
                                 </div>
                                 <a href="{{ route('keuangan.inkaso.bsk.show', [$setoran->no_bsk, 'from' => 'riwayat']) }}"
-                                   class="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:bg-sky-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-sky-200/80 transition-colors shadow-2xs">
+                                   class="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-kp-blue-50 hover:bg-kp-blue-100 active:bg-kp-blue-200 text-[#0E527B] text-xs sm:text-sm font-bold border border-kp-blue-200 transition-colors shadow-2xs">
                                     <svg class="w-4 h-4 text-[#0E527B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -1318,14 +1318,14 @@
                     <div class="flex items-center justify-between gap-3 py-1.5">
                         <span class="text-slate-500 font-medium">Status Tugas</span>
                         <span class="font-bold text-[#0E527B] text-sm flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#0E527B]"></span>
+                            
                             <span>Kolektor Lapangan</span>
                         </span>
                     </div>
                 </div>
 
                 <!-- Kebijakan Keamanan Akun Terpadu Korporat (Dilarang Ganti Password Mandiri) -->
-                <div class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-left text-xs sm:text-sm space-y-1.5">
+                <div class="p-4 rounded-2xl bg-kp-blue-50 border border-kp-blue-200 text-left text-xs sm:text-sm space-y-1.5">
                     <div class="flex items-center gap-2 font-bold text-[#0E527B]">
                         <svg class="w-5 h-5 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -1350,7 +1350,7 @@
 
                     <button type="button" 
                             @click="showLogoutModal = true" 
-                            class="w-full h-12 rounded-2xl border border-slate-300 hover:border-amber-300 hover:bg-amber-50 text-slate-700 hover:text-[#07334F] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-98">
+                            class="w-full h-12 rounded-2xl border border-slate-300 hover:border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-[#07334F] text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer active:scale-98">
                         <svg class="w-5 h-5 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                         <span>Keluar dari Akun Inkaso</span>
                     </button>
@@ -1371,7 +1371,7 @@
             <button type="button" 
                     @click="mobileTab = 'beranda'; window.scrollTo({top: 0, behavior: 'smooth'})" 
                     class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'beranda' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
+                    :class="mobileTab === 'beranda' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'beranda' ? 'text-[#0E527B]' : 'text-white'" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                 </svg>
@@ -1382,13 +1382,13 @@
             <button type="button" 
                     @click="mobileTab = 'penagihan'; subFilter = 'semua_faktur'; window.scrollTo({top: 0, behavior: 'smooth'})" 
                     class="cursor-pointer transition-all duration-300 select-none shrink-0 relative min-h-[44px]"
-                    :class="mobileTab === 'penagihan' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
+                    :class="mobileTab === 'penagihan' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
                 <div class="relative flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'penagihan' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
                     </svg>
                     @if(($suratTugasMenunggu->count() + $tagihanAktif->count()) > 0)
-                        <span x-show="mobileTab !== 'penagihan'" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-amber-400 text-amber-950 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0E527B]">
+                        <span x-show="mobileTab !== 'penagihan'" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-kp-blue-600 text-white rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0E527B]">
                             {{ $suratTugasMenunggu->count() + $tagihanAktif->count() }}
                         </span>
                     @endif
@@ -1405,7 +1405,7 @@
             <button type="button" 
                     @click="mobileTab = 'riwayat'; window.scrollTo({top: 0, behavior: 'smooth'})" 
                     class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'riwayat' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
+                    :class="mobileTab === 'riwayat' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'riwayat' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
@@ -1416,7 +1416,7 @@
             <button type="button" 
                     @click="mobileTab = 'profil'; window.scrollTo({top: 0, behavior: 'smooth'})" 
                     class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'profil' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
+                    :class="mobileTab === 'profil' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'profil' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                 </svg>
@@ -1428,7 +1428,7 @@
         <!-- ═══════════════════════════════════════════════════════════════════════ -->
         <!-- MODAL 1: INPUT PEMBAYARAN (PROTEKSI DOUBLE-CLICK & CEGAH MULTI BSK)     -->
         <!-- ═══════════════════════════════════════════════════════════════════════ -->
-        <div id="modalBayar" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4 hidden">
+        <div id="modalBayar" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 hidden">
             <div class="bg-white rounded-[1.75rem] max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in duration-150">
                 <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                     <h3 class="text-base font-bold text-[#0E527B] tracking-tight">
@@ -1489,11 +1489,11 @@
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1.5">Metode Pembayaran</label>
                         <div class="grid grid-cols-2 gap-2.5">
-                            <label class="min-h-[48px] flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-sky-50/60 has-checked:text-[#0E527B] transition">
+                            <label class="min-h-[48px] flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-kp-blue-50 has-checked:text-[#0E527B] transition">
                                 <input type="radio" name="metode_bayar" value="tunai" checked class="w-4 h-4 text-[#0E527B] focus:ring-[#0E527B]">
                                 <span class="text-sm font-bold text-slate-800">Tunai</span>
                             </label>
-                            <label class="min-h-[48px] flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-sky-50/60 has-checked:text-[#0E527B] transition">
+                            <label class="min-h-[48px] flex items-center gap-2.5 p-3 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-kp-blue-50 has-checked:text-[#0E527B] transition">
                                 <input type="radio" name="metode_bayar" value="transfer" class="w-4 h-4 text-[#0E527B] focus:ring-[#0E527B]">
                                 <span class="text-sm font-bold text-slate-800">Transfer Bank</span>
                             </label>
@@ -1527,7 +1527,7 @@
         <!-- ═══════════════════════════════════════════════════════════════════════ -->
         <!-- MODAL 2: TOLAK FAKTUR SPESIFIK (JIKA BEDA ARAH / RUTE)                  -->
         <!-- ═══════════════════════════════════════════════════════════════════════ -->
-        <div id="modalTolak" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 hidden">
+        <div id="modalTolak" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 hidden">
             <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in duration-150">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div>
@@ -1567,10 +1567,10 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button" onclick="tutupModalTolak()" class="h-12 px-4 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold cursor-pointer">
+                        <button type="button" onclick="tutupModalTolak()" class="h-12 px-4 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold cursor-pointer whitespace-nowrap">
                             Batal
                         </button>
-                        <button type="submit" class="h-12 px-4 rounded-xl bg-[#FFB900] hover:bg-amber-400 text-[#07334F] text-sm font-bold shadow-xs transition cursor-pointer">
+                        <button type="submit" class="h-12 px-4 rounded-xl bg-[#FFB900] hover:bg-kp-blue-600 text-[#07334F] text-sm font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
                             Konfirmasi Tolak Faktur
                         </button>
                     </div>
@@ -1588,7 +1588,7 @@
              x-transition:leave="transition ease-in duration-100"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+             class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl p-5 sm:p-6 border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto"
                  @click.away="editProfileModal = false">
                 
@@ -1623,7 +1623,7 @@
                             </template>
 
                             <label for="inputFotoProfil" 
-                                   class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-[#FFB900] hover:bg-amber-400 text-[#07334F] flex items-center justify-center shadow-md border-2 border-white cursor-pointer transition transform active:scale-95" 
+                                   class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-[#FFB900] hover:bg-kp-blue-600 text-[#07334F] flex items-center justify-center shadow-md border-2 border-white cursor-pointer transition transform active:scale-95" 
                                    title="Pilih Foto Baru">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -1997,14 +1997,14 @@
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
     <!-- MODAL EDIT PEMBAYARAN BSK (SELAGI SURAT BELUM DISIMPAN/SELESAI)         -->
     <!-- ═══════════════════════════════════════════════════════════════════════ -->
-    <div id="modalEditBayar" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4 hidden">
+    <div id="modalEditBayar" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4 hidden">
         <div class="bg-white rounded-[1.75rem] max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2 flex-wrap">
                     <h3 class="text-lg font-bold text-[#0E527B] tracking-tight">
                         Ubah Pembayaran
                     </h3>
-                    <span id="editNoBsk" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-[#0E527B] border border-sky-100">-</span>
+                    <span id="editNoBsk" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-kp-blue-50 text-[#0E527B] border border-kp-blue-100">-</span>
                 </div>
                 <button type="button" onclick="tutupModalEditBayar()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer transition" title="Tutup">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -2055,11 +2055,11 @@
                 <div>
                     <label class="block text-sm font-bold text-slate-700 mb-1.5">Metode Pembayaran</label>
                     <div class="grid grid-cols-2 gap-2.5">
-                        <label class="flex items-center gap-2.5 h-12 px-3.5 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-sky-50/60 has-checked:text-[#0E527B] transition">
+                        <label class="flex items-center gap-2.5 h-12 px-3.5 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-kp-blue-50 has-checked:text-[#0E527B] transition">
                             <input type="radio" name="metode_bayar_edit" value="tunai" onchange="document.getElementById('editMetodeHidden').value=this.value" class="w-4 h-4 text-[#0E527B] focus:ring-[#0E527B]">
                             <span class="text-sm font-bold text-slate-800">Tunai</span>
                         </label>
-                        <label class="flex items-center gap-2.5 h-12 px-3.5 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-sky-50/60 has-checked:text-[#0E527B] transition">
+                        <label class="flex items-center gap-2.5 h-12 px-3.5 rounded-2xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-checked:border-[#0E527B] has-checked:bg-kp-blue-50 has-checked:text-[#0E527B] transition">
                             <input type="radio" name="metode_bayar_edit" value="transfer" onchange="document.getElementById('editMetodeHidden').value=this.value" class="w-4 h-4 text-[#0E527B] focus:ring-[#0E527B]">
                             <span class="text-sm font-bold text-slate-800">Transfer Bank</span>
                         </label>

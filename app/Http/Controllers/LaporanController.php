@@ -752,7 +752,7 @@ class LaporanController extends Controller
         $media = $request->input('media', 'all'); // 'all', 'koran', 'online', 'tv'
         $status = $request->input('status', 'all'); // 'all', 'lunas', 'piutang'
 
-        $salesAes = SalesAe::where('is_active', true)->where('kode_ae', '!=', 'FO')->orderBy('kode_ae')->get();
+        $salesAes = SalesAe::where('is_active', true)->where('jenis_kode', '!=', 'FO')->where('kode_ae', '!=', 'FO')->orderBy('kode_ae')->get();
         $aeGroups = ($salesAeId !== 'all' && $salesAeId !== '')
             ? $salesAes->where('id', (int) $salesAeId)
             : $salesAes;

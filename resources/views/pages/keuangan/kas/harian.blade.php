@@ -24,7 +24,7 @@
             </div>
 
             <div class="flex items-center gap-2.5 flex-wrap">
-                <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition">
+                <a href="{{ route('keuangan.kas.index') }}" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-xs transition whitespace-nowrap">
                     &larr; Buku Kas Utama
                 </a>
                 <a href="{{ route('keuangan.kas.cetak', ['mode' => 'harian', 'tanggal' => $tanggal]) }}" target="_blank"
@@ -84,7 +84,7 @@
                 <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">Pilih Tanggal:</label>
                 <input type="date" name="tanggal" value="{{ $tanggal }}" 
                        class="h-11 text-xs font-mono font-semibold rounded-xl border border-slate-300 px-3 bg-white text-slate-800 focus:ring-1 focus:ring-kp-blue-600 focus:border-kp-blue-600">
-                <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer">
+                <button type="submit" class="h-11 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer whitespace-nowrap">
                     Tampilkan Rekap
                 </button>
             </form>

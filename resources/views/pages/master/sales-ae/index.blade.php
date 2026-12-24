@@ -273,16 +273,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="font-bold text-slate-700 mb-1.5 block">Kode AE <span class="text-rose-500">*</span></label>
-                        <div class="flex gap-1.5">
-                            <input type="text" name="kode_ae" id="tambah_kode_ae" required maxlength="20"
-                                   class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600"
-                                   placeholder="Contoh: S15">
-                            <button type="button" onclick="autoGenerateKode()" title="Generate otomatis"
-                                    class="h-10 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg text-slate-600 transition cursor-pointer flex items-center justify-center">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                            </button>
-                        </div>
+                        <label class="font-bold text-slate-700 mb-1.5 block">Kode AE (Otomatis DBMS)</label>
+                        <input type="text" name="kode_ae" id="tambah_kode_ae" readonly maxlength="20"
+                               value="{{ \App\Models\SalesAe::generateNextCode() }}"
+                               class="w-full h-10 px-3 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono font-bold text-kp-blue-700 cursor-not-allowed"
+                               placeholder="Otomatis: AE0001">
                     </div>
                 </div>
                 <div>

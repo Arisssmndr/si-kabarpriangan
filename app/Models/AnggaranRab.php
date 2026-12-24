@@ -30,11 +30,11 @@ class AnggaranRab extends Model
     ];
 
     protected $casts = [
-        'pengajuan_awal'   => 'decimal:2',
-        'plafon_anggaran'  => 'decimal:2',
-        'rab_ditetapkan'   => 'boolean',
-        'diusulkan_at'     => 'datetime',
-        'disetujui_rab_at' => 'datetime',
+        'pengajuan_awal'  => 'decimal:2',
+        'plafon_anggaran' => 'decimal:2',
+        'rab_ditetapkan'  => 'boolean',
+        'diusulkan_at'    => 'datetime',
+        'disetujui_rab_at'=> 'datetime',
     ];
 
     public function creator(): BelongsTo

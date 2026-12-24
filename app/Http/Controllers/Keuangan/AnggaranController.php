@@ -5,41 +5,26 @@ namespace App\Http\Controllers\Keuangan;
 use App\Http\Controllers\Controller;
 use App\Models\AkunPerkiraan;
 use App\Models\BuktiPengeluaran;
-use App\Models\JurnalUmum;
-use App\Models\JurnalUmumDetail;
+use App\Models\User;
 use App\Models\KasKeluar;
-use App\Models\KasMasuk;
 use App\Models\KasTransaksi;
 use App\Models\PengajuanAnggaran;
-use App\Models\PeriodeAkuntansi;
 use App\Models\AnggaranRab;
 use App\Models\TutupAnggaran;
 use App\Models\DpKasbon;
 use App\Models\MasterPerkiraan;
-use App\Services\AccountingService;
 use App\Services\AnggaranPengajuanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AnggaranController extends Controller
 {
     public function __construct(private readonly AnggaranPengajuanService $anggaranService)
     {
-    }
-    /**
-     * Resolve fallback user ID safely from database if Auth::id() is not set.
-     */
-    protected function getFallbackUserId(): int
-    {
-        return (int) (Auth::id()
-            ?? \App\Models\User::where('role', 'anggaran')->value('id')
-            ?? \App\Models\User::where('role', 'administrator')->value('id')
-            ?? \App\Models\User::value('id')
-            ?? 1);
     }
 
     /**
@@ -88,12 +73,36 @@ class AnggaranController extends Controller
             $query->where('status', $request->status);
         }
 
-        // Filter Divisi
+        // Filter Divisi / Bidang (mendukung kode 01..21 maupun slug divisi)
         if ($request->filled('divisi')) {
-            $query->where('divisi', $request->divisi);
+            $selectedDiv = trim((string) $request->divisi);
+            $master21 = BuktiPengeluaran::getMaster21Bidang();
+            $matchedSlug = $master21[$selectedDiv]['slug'] ?? null;
+
+            $query->where(function ($qDiv) use ($selectedDiv, $matchedSlug) {
+                $qDiv->where('divisi', $selectedDiv);
+                if ($matchedSlug) {
+                    $qDiv->orWhere('divisi', $matchedSlug);
+                }
+                $qDiv->orWhereHas('buktiPengeluaran', function ($bp) use ($selectedDiv, $matchedSlug) {
+                    $bp->where('kode_bagian', $selectedDiv)
+                       ->orWhere('divisi', $selectedDiv);
+                    if ($matchedSlug) {
+                        $bp->orWhere('divisi', $matchedSlug);
+                    }
+                });
+            });
         }
 
-        $pengajuans = $query->latest('tanggal_pengajuan')->paginate(12)->withQueryString();
+        $pengajuans = $query->latest('tanggal_pengajuan')->latest('id')->paginate(12)->withQueryString();
+
+        // Antrean khusus Approval Manajer Keuangan (seluruh item Pending agar selalu tampak di atas tabel)
+        $pendingQueue = PengajuanAnggaran::with(['creator', 'buktiPengeluaran'])
+            ->where('status', 'pending')
+            ->latest('tanggal_pengajuan')
+            ->latest('id')
+            ->limit(20)
+            ->get();
 
         // Ringkasan Anggaran Kumulatif
         $totalDiajukan  = (float) PengajuanAnggaran::sum('nominal_diajukan');
@@ -110,6 +119,7 @@ class AnggaranController extends Controller
 
         return view('pages.keuangan.anggaran.index', compact(
             'pengajuans',
+            'pendingQueue',
             'totalDiajukan',
             'totalDicairkan',
             'pendingCount',
@@ -126,7 +136,7 @@ class AnggaranController extends Controller
      */
     public function create()
     {
-        $formData = $this->anggaranService->buildCreateFormData(null);
+        $formData = $this->anggaranService->buildCreateFormData(User::REQUESTING_ANGGARAN_BIDANG_CODES);
         $selectedDivisi = request('divisi', '');
 
         return view('pages.keuangan.anggaran.create', array_merge($formData, compact('selectedDivisi')));
@@ -148,7 +158,8 @@ class AnggaranController extends Controller
             }
         }
 
-        $result = $this->anggaranService->storePengajuan($request, null, true);
+        $allowDirectApprove = Auth::user()?->isManajerKeuangan() ?? false;
+        $result = $this->anggaranService->storePengajuan($request, null, $allowDirectApprove);
 
         if ($result['multi']) {
             $statusMsg = $result['is_approved']
@@ -198,29 +209,14 @@ class AnggaranController extends Controller
         return DB::transaction(function () use ($id, $request) {
             $pengajuan = PengajuanAnggaran::lockForUpdate()->findOrFail($id);
             if ($pengajuan->status !== 'pending') {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Hanya pengajuan dengan status Pending yang dapat disetujui.',
+                    ], 422);
+                }
+
                 return back()->with('error', 'Hanya pengajuan dengan status Pending yang dapat disetujui.');
-            }
-
-            $bp = BuktiPengeluaran::where('pengajuan_anggaran_id', $pengajuan->id)->first();
-            $resolvedBidang = $this->anggaranService->resolveBidang((string) ($bp?->kode_bagian ?: $pengajuan->divisi));
-            $kodeBagian = $bp?->kode_bagian ?: ($resolvedBidang['kode'] ?? '03');
-            $periodeApprove = $pengajuan->tanggal_pengajuan ? $pengajuan->tanggal_pengajuan->format('Y-m') : date('Y-m');
-
-            if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeApprove)) {
-                $errMsg = "Periode akuntansi {$periodeApprove} sudah ditutup (Tutup Buku). Persetujuan anggaran di periode terkunci ditolak.";
-                if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => $errMsg], 422);
-                }
-                return back()->with('error', $errMsg);
-            }
-
-            $budget = $this->anggaranService->computeBidangBudgetSummary($kodeBagian, $periodeApprove);
-            if ((float) $request->nominal_disetujui > (float) $budget['sisa']) {
-                $errMsg = 'Nominal persetujuan (Rp ' . number_format((float) $request->nominal_disetujui, 0, ',', '.') . ') melebihi sisa plafon RAB Bidang ' . ($resolvedBidang['nama'] ?? $kodeBagian) . ' (Sisa Plafon: Rp ' . number_format(max(0, (float) $budget['sisa']), 0, ',', '.') . ').';
-                if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => $errMsg], 422);
-                }
-                return back()->with('error', $errMsg);
             }
 
             $userId = Auth::id();
@@ -231,29 +227,17 @@ class AnggaranController extends Controller
             ]);
 
             // Cari atau buatkan Dokumen BP Priangan
+            $bp = BuktiPengeluaran::where('pengajuan_anggaran_id', $pengajuan->id)->first();
             if (!$bp) {
                 $noBp = BuktiPengeluaran::generateNoBp();
                 $bp = new BuktiPengeluaran();
                 $bp->no_bp = $noBp;
                 $bp->pengajuan_anggaran_id = $pengajuan->id;
-                $bp->divisi = $resolvedBidang['nama'] ?? $pengajuan->nama_divisi;
-                $bp->kode_bagian = $kodeBagian;
-                $bp->kode_perkiraan = $resolvedBidang['pos_beban'] ?? '6.00.01.01.01.04';
-                $bp->nama_perkiraan = $resolvedBidang['nama_pos'] ?? ('Beban Operasional ' . $pengajuan->nama_divisi);
+                $bp->divisi = $pengajuan->nama_divisi;
                 $bp->tanggal_pengajuan = $pengajuan->tanggal_pengajuan;
                 $bp->pemohon = $pengajuan->creator->name ?? 'Staf ' . $pengajuan->nama_divisi;
                 $bp->keperluan = $pengajuan->keterangan;
                 $bp->nominal_pengajuan = $pengajuan->nominal_diajukan;
-            } else {
-                if (empty($bp->kode_bagian)) {
-                    $bp->kode_bagian = $kodeBagian;
-                }
-                if (empty($bp->kode_perkiraan)) {
-                    $bp->kode_perkiraan = $resolvedBidang['pos_beban'] ?? '6.00.01.01.01.04';
-                }
-                if (empty($bp->nama_perkiraan)) {
-                    $bp->nama_perkiraan = $resolvedBidang['nama_pos'] ?? ('Beban Operasional ' . $pengajuan->nama_divisi);
-                }
             }
 
             // Terbitkan Nomor Register Anggaran resmi (PR-YYYYMMDD-XXXX)
@@ -265,7 +249,7 @@ class AnggaranController extends Controller
             $bp->approved_by = $userId;
             $bp->save();
 
-            $successMsg = "Pengajuan Anggaran {$pengajuan->no_pengajuan} [BP: {$bp->no_bp}] disetujui (ACC) dengan Register PR: {$noRegister} senilai Rp " . number_format($request->nominal_disetujui, 0, ',', '.') . ". Siap dicairkan ke Kas!";
+            $successMsg = "Pengajuan Anggaran {$pengajuan->no_pengajuan} [BP: {$bp->no_bp}] disetujui (ACC) dengan Register PR: {$noRegister} senilai Rp " . number_format($request->nominal_disetujui, 0, ',', '.') . " dan otomatis masuk ke antrean pencairan di Kas!";
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success'           => true,
@@ -359,16 +343,8 @@ class AnggaranController extends Controller
                 return back()->with('error', $errMsg);
             }
 
-            $userId = Auth::id() ?? $this->getFallbackUserId();
+            $userId = Auth::id() ?? 1;
             $tanggalCair = $request->input('tanggal_cair', Carbon::now()->toDateString());
-            $periodeCair = Carbon::parse($tanggalCair)->format('Y-m');
-            if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeCair)) {
-                $errMsg = "Periode akuntansi {$periodeCair} sudah ditutup (Tutup Buku). Pencairan anggaran pada periode terkunci ditolak.";
-                if ($request->wantsJson() || $request->ajax()) {
-                    return response()->json(['success' => false, 'message' => $errMsg], 422);
-                }
-                return back()->with('error', $errMsg);
-            }
             $metodeBayar = $request->input('metode_bayar', 'kas_fisik');
 
             // 1. Update Pengajuan Anggaran
@@ -378,7 +354,11 @@ class AnggaranController extends Controller
                 'tanggal_cair' => $tanggalCair,
             ]);
 
-            // 2. Ambil atau Buatkan Bukti Pengeluaran (BP)
+            // 2. Resolusi Kode Bidang & COA sebelum membuat / memperbarui Bukti Pengeluaran (BP)
+            $bidangResolved = $this->anggaranService->resolveBidang((string) $pengajuan->divisi);
+            $kodeBagianFallback = $bidangResolved['kode'] ?? '03';
+            $coaFallback = BuktiPengeluaran::getCoaPerBidang($kodeBagianFallback)[0]['kode'] ?? '6.00.01.00.01.04';
+
             $bp = BuktiPengeluaran::where('pengajuan_anggaran_id', $pengajuan->id)->first();
             if (!$bp) {
                 $bp = BuktiPengeluaran::create([
@@ -386,7 +366,9 @@ class AnggaranController extends Controller
                     'no_register_anggaran'  => BuktiPengeluaran::generateNoRegister(),
                     'pengajuan_anggaran_id' => $pengajuan->id,
                     'divisi'                => $pengajuan->nama_divisi,
-                    'kode_bagian'           => '03',
+                    'kode_bagian'           => $kodeBagianFallback,
+                    'kode_perkiraan'        => $coaFallback,
+                    'nama_perkiraan'        => $bidangResolved['nama_pos'] ?? ('Beban Operasional ' . $pengajuan->nama_divisi),
                     'tanggal_pengajuan'     => $pengajuan->tanggal_pengajuan,
                     'pemohon'               => $pengajuan->creator->name ?? 'Pemohon',
                     'keperluan'             => $pengajuan->keterangan,
@@ -409,10 +391,8 @@ class AnggaranController extends Controller
             $noBkk = KasKeluar::generateNoBkk();
 
             // 4. Catat ke Tabel Kas Keluar (BKK)
-            $resolvedBidang = $this->anggaranService->resolveBidang((string) ($bp->kode_bagian ?: $pengajuan->divisi));
-            $kodeBagian = $bp->kode_bagian ?: ($resolvedBidang['kode'] ?? '03');
-            $kodePerkiraan = $bp->kode_perkiraan ?: ($resolvedBidang['pos_beban'] ?? '6.00.01.01.01.04');
-            $namaPerkiraan = $bp->nama_perkiraan ?: ($resolvedBidang['nama_pos'] ?? ('Beban Operasional ' . $pengajuan->nama_divisi));
+            $kodeBagian = $bp->kode_bagian ?: $kodeBagianFallback;
+            $kodePerkiraan = $bp->kode_perkiraan ?: $coaFallback;
 
             $kasKeluar = KasKeluar::create([
                 'no_bkk'               => $noBkk,
@@ -422,7 +402,7 @@ class AnggaranController extends Controller
                 'no_register_anggaran' => $bp->no_register_anggaran,
                 'kode_bagian'          => $kodeBagian,
                 'kode_perkiraan'       => $kodePerkiraan,
-                'nama_perkiraan'       => $namaPerkiraan,
+                'nama_perkiraan'       => $bp->nama_perkiraan ?: ('Beban Operasional ' . $pengajuan->nama_divisi),
                 'diberikan_kepada'     => $bp->pemohon,
                 'nama_penerima'        => $bp->pemohon,
                 'kategori'             => 'umum',
@@ -566,277 +546,212 @@ class AnggaranController extends Controller
     }
 
     /**
-     * Tabel Master: PERKIRAAN PRIANGAN (Bagan Akun COA Pengeluaran Standar ANGGARAN.EXE)
+     * Tabel Master: PERKIRAAN PRIANGAN (Langsung mengambil dari Master COA Accounting: akun_perkiraan)
      */
     public function tabelPerkiraan(Request $request)
     {
         $search = $request->get('q');
         $bidangFilter = $request->get('bidang');
 
-        $useMasterCoa = Schema::hasTable('akun_perkiraan') && AkunPerkiraan::exists();
-
-        if ($useMasterCoa) {
-            $query = AkunPerkiraan::where('status_aktif', true);
-
-            if ($bidangFilter) {
-                $query->where(function ($q) use ($bidangFilter) {
-                    $q->where('kode_bidang', $bidangFilter)
-                      ->orWhere('nama_bidang', 'like', "%{$bidangFilter}%");
-                });
-            }
-
-            if ($search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nama_perkiraan', 'like', "%{$search}%")
-                      ->orWhere('kode_perkiraan', 'like', "%{$search}%")
-                      ->orWhere('nama_bidang', 'like', "%{$search}%")
-                      ->orWhere('kategori', 'like', "%{$search}%");
-                });
-            }
-
-            $akunModels = $query->orderBy('kode_perkiraan', 'asc')->get();
-            $glByCoa = app(AccountingService::class)->getGlExpenseActualByBidangAndCoa(date('Y-m'))['by_coa'];
-            $bpStats = BuktiPengeluaran::selectRaw('kode_perkiraan, COUNT(*) as cnt, COALESCE(SUM(nominal_acc), 0) as total_acc')
-                ->groupBy('kode_perkiraan')
-                ->get()
-                ->keyBy('kode_perkiraan');
-
-            $perkiraanList = $akunModels->map(function (AkunPerkiraan $item) use ($glByCoa, $bpStats) {
-                $bpStat = $bpStats[$item->kode_perkiraan] ?? null;
-
-                return [
-                    'id'           => $item->id,
-                    'kode'         => $item->kode_perkiraan,
-                    'nama'         => $item->nama_perkiraan,
-                    'kode_bagian'  => $item->kode_bidang,
-                    'bidang'       => $item->nama_bidang ?: 'Umum',
-                    'kategori'     => $item->kategori ?: 'Operasional',
-                    'tipe'         => strtoupper((string) $item->saldo_normal) === 'KREDIT' ? 'KREDIT' : 'DEBIT',
-                    'keterangan'   => $item->deskripsi ?: '-',
-                    'total_bp'     => (int) ($bpStat->cnt ?? 0),
-                    'total_rupiah' => (float) ($bpStat->total_acc ?? 0),
-                    'total_gl'     => (float) ($glByCoa[$item->kode_perkiraan] ?? 0),
-                ];
-            })->toArray();
-        } else {
-            MasterPerkiraan::seedDefaultData();
-            $query = MasterPerkiraan::where('is_active', true);
-
-            if ($bidangFilter) {
-                $query->where(function ($q) use ($bidangFilter) {
-                    $q->where('kode_bagian', $bidangFilter)
-                      ->orWhere('bidang', 'like', "%{$bidangFilter}%");
-                });
-            }
-
-            if ($search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nama', 'like', "%{$search}%")
-                      ->orWhere('kode', 'like', "%{$search}%")
-                      ->orWhere('bidang', 'like', "%{$search}%")
-                      ->orWhere('kategori', 'like', "%{$search}%");
-                });
-            }
-
-            $perkiraanModels = $query->orderBy('kode', 'asc')->get();
-            $perkiraanList = $perkiraanModels->map(function ($item) {
-                $totalBp = BuktiPengeluaran::where('kode_perkiraan', $item->kode)->count();
-                $totalRupiah = (float) BuktiPengeluaran::where('kode_perkiraan', $item->kode)->sum('nominal_acc');
-
-                return [
-                    'id'           => $item->id,
-                    'kode'         => $item->kode,
-                    'nama'         => $item->nama,
-                    'kode_bagian'  => $item->kode_bagian,
-                    'bidang'       => $item->bidang ?: 'Umum',
-                    'kategori'     => $item->kategori ?: 'Operasional',
-                    'tipe'         => $item->tipe ?: 'DEBIT',
-                    'keterangan'   => $item->keterangan ?: '-',
-                    'total_bp'     => $totalBp,
-                    'total_rupiah' => $totalRupiah,
-                    'total_gl'     => 0.0,
-                ];
-            })->toArray();
+        // Pastikan tabel akun_perkiraan (Accounting) terisi jika masih kosong
+        if (AkunPerkiraan::count() === 0) {
+            (new \Database\Seeders\AkunPerkiraanSeeder())->run();
         }
 
+        $query = AkunPerkiraan::where('status_aktif', true);
+
+        if ($bidangFilter) {
+            $query->where(function ($q) use ($bidangFilter) {
+                $q->where('kode_bidang', $bidangFilter)
+                  ->orWhere('nama_bidang', 'like', "%{$bidangFilter}%");
+            });
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_perkiraan', 'like', "%{$search}%")
+                  ->orWhere('kode_perkiraan', 'like', "%{$search}%")
+                  ->orWhere('nama_bidang', 'like', "%{$search}%")
+                  ->orWhere('kategori', 'like', "%{$search}%");
+            });
+        }
+
+        $perkiraanModels = $query->orderBy('kode_bidang', 'asc')->orderBy('kode_perkiraan', 'asc')->get();
         $daftarBidang = BuktiPengeluaran::getMaster21Bidang();
+
+        // Hitung realisasi pemakaian BP per kode perkiraan Accounting
+        $perkiraanList = $perkiraanModels->map(function (AkunPerkiraan $item) use ($daftarBidang) {
+            $kb = $item->kode_bidang;
+            $bpQuery = BuktiPengeluaran::where('kode_perkiraan', $item->kode_perkiraan)
+                ->when($kb, fn ($q, $kodeBagian) => $q->where('kode_bagian', $kodeBagian));
+            $totalBp = (clone $bpQuery)->count();
+            $totalRupiah = (float) $bpQuery->sum('nominal_acc');
+
+            $namaBidangLabel = ($kb && isset($daftarBidang[$kb]))
+                ? $daftarBidang[$kb]['nama_lengkap']
+                : ($item->nama_bidang ?: 'Umum');
+
+            return [
+                'id'           => $item->id,
+                'kode'         => $item->kode_perkiraan,
+                'nama'         => $item->nama_perkiraan,
+                'kode_bagian'  => $kb,
+                'bidang'       => $namaBidangLabel,
+                'kategori'     => $item->kategori ?: 'Operasional',
+                'tipe'         => strtoupper((string) ($item->saldo_normal ?: 'debit')) === 'KREDIT' ? 'KREDIT' : 'DEBIT',
+                'keterangan'   => $item->deskripsi ?: '-',
+                'total_bp'     => $totalBp,
+                'total_rupiah' => $totalRupiah,
+            ];
+        })->toArray();
+
         $activeTab = 'perkiraan';
 
         return view('pages.keuangan.anggaran.tabel', compact('perkiraanList', 'activeTab', 'search', 'bidangFilter', 'daftarBidang'));
     }
 
     /**
-     * Tambah Akun Perkiraan (COA) Baru langsung ke Master COA Akuntansi (akun_perkiraan) & mirror ke master_perkiraans.
+     * Validasi payload Akun Perkiraan Accounting dengan keunikan kode terikat per bidang.
+     */
+    private function validatePerkiraan(Request $request, ?int $ignoreId = null, ?string $fallbackKodeBagian = null): array
+    {
+        $kodeBagian = $request->has('kode_bagian') ? $request->input('kode_bagian') : $fallbackKodeBagian;
+        $uniqueRule = Rule::unique('akun_perkiraan', 'kode_perkiraan')->where(function ($query) use ($kodeBagian) {
+            if (!empty($kodeBagian)) {
+                return $query->where('kode_bidang', $kodeBagian);
+            }
+
+            return $query->whereNull('kode_bidang');
+        });
+
+        if ($ignoreId !== null) {
+            $uniqueRule->ignore($ignoreId);
+        }
+
+        return $request->validate([
+            'kode'        => ['required', 'string', 'max:60', $uniqueRule],
+            'nama'        => 'required|string|max:255',
+            'kode_bagian' => 'nullable|string|max:10',
+            'kategori'    => 'nullable|string|max:100',
+            'tipe'        => 'required|in:DEBIT,KREDIT',
+            'keterangan'  => 'nullable|string',
+        ]);
+    }
+
+    /**
+     * Tambah Akun Perkiraan (COA) Baru langsung ke Master COA Accounting (akun_perkiraan)
      */
     public function storePerkiraan(Request $request)
     {
-        $validated = $request->validate([
-            'kode'        => 'required|string|max:60',
-            'nama'        => 'required|string|max:255',
-            'kode_bagian' => 'nullable|string|max:10',
-            'kategori'    => 'nullable|string|max:100',
-            'tipe'        => 'required|in:DEBIT,KREDIT',
-            'keterangan'  => 'nullable|string',
+        $validated = $this->validatePerkiraan($request);
+
+        $kode = trim($validated['kode']);
+        $nama = trim($validated['nama']);
+        $kodeBidang = !empty($validated['kode_bagian']) ? trim((string) $validated['kode_bagian']) : null;
+        $namaBidang = 'UMUM';
+        if ($kodeBidang) {
+            $m21 = BuktiPengeluaran::getMaster21Bidang();
+            $namaBidang = isset($m21[$kodeBidang])
+                ? ('BIDANG ' . $kodeBidang . ' ' . strtoupper($m21[$kodeBidang]['nama']))
+                : ('BIDANG ' . $kodeBidang);
+        }
+
+        AkunPerkiraan::create([
+            'kode_bidang'    => $kodeBidang,
+            'nama_bidang'    => $namaBidang,
+            'kode_perkiraan' => $kode,
+            'kode_induk'     => AkunPerkiraan::deriveParentKodeFromKode($kode),
+            'nama_perkiraan' => $nama,
+            'kepala'         => AkunPerkiraan::deriveKepalaFromKode($kode),
+            'level'          => AkunPerkiraan::deriveLevelFromKode($kode),
+            'kategori'       => ($validated['kategori'] ?? null) ?: $namaBidang,
+            'saldo_normal'   => strtolower($validated['tipe']),
+            'saldo_awal'     => 0,
+            'entitas'        => 'Kabar Priangan',
+            'status_aktif'   => true,
+            'is_header'      => AkunPerkiraan::deriveIsHeaderFromKode($kode, $nama),
+            'deskripsi'      => $validated['keterangan'] ?? null,
         ]);
 
-        $kodeClean = trim($validated['kode']);
-        $kodeBidang = trim((string) ($validated['kode_bagian'] ?? '')) ?: '05';
-
-        if (Schema::hasTable('akun_perkiraan')
-            && AkunPerkiraan::where('kode_bidang', $kodeBidang)->where('kode_perkiraan', $kodeClean)->exists()) {
-            return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-                ->with('error', "Kode Perkiraan {$kodeClean} pada Bidang {$kodeBidang} sudah terdaftar di Master COA Akuntansi.");
-        }
-
-        $bidang = 'Umum';
-        if (!empty($validated['kode_bagian'])) {
-            $m21 = BuktiPengeluaran::getMaster21Bidang();
-            $bidang = $m21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
-        }
-
-        if (Schema::hasTable('akun_perkiraan')) {
-            AkunPerkiraan::create([
-                'kode_bidang'    => $kodeBidang,
-                'nama_bidang'    => $bidang,
-                'kode_perkiraan' => $kodeClean,
-                'nama_perkiraan' => trim($validated['nama']),
-                'kepala'         => AkunPerkiraan::deriveKepalaFromKode($kodeClean),
-                'kategori'       => $validated['kategori'] ?? 'Operasional',
-                'saldo_normal'   => $validated['tipe'] === 'KREDIT' ? 'kredit' : 'debet',
-                'saldo_awal'     => 0,
-                'entitas'        => 'Kabar Priangan',
-                'status_aktif'   => true,
-                'deskripsi'      => $validated['keterangan'] ?? null,
-            ]);
-        }
-
-        if (Schema::hasTable('master_perkiraans')) {
-            MasterPerkiraan::updateOrCreate(
-                ['kode' => $kodeClean],
-                [
-                    'nama'            => trim($validated['nama']),
-                    'kode_bagian'     => $validated['kode_bagian'] ?? $kodeBidang,
-                    'bidang'          => $bidang,
-                    'kategori'        => $validated['kategori'] ?? 'Operasional',
-                    'tipe'            => $validated['tipe'],
-                    'keterangan'      => $validated['keterangan'] ?? null,
-                    'default_alokasi' => 0,
-                    'is_active'       => true,
-                ]
-            );
-        }
-
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$kodeClean} - {$validated['nama']} berhasil ditambahkan dan tersinkron ke Master COA Akuntansi.");
+            ->with('success', "Akun Perkiraan {$kode} - {$nama} berhasil ditambahkan ke Master COA Accounting.");
     }
 
     /**
-     * Update / Edit Akun Perkiraan (COA) pada Master COA Akuntansi & sinkron ke histori BP / Kas Keluar / GL.
+     * Update / Edit Akun Perkiraan (COA) langsung di Master COA Accounting (akun_perkiraan)
      */
     public function updatePerkiraan(Request $request, $id)
     {
-        $akun = Schema::hasTable('akun_perkiraan') ? AkunPerkiraan::find($id) : null;
-        $legacy = MasterPerkiraan::find($id);
-        if (!$akun && !$legacy) {
-            abort(404);
+        $perkiraan = AkunPerkiraan::findOrFail($id);
+
+        $validated = $this->validatePerkiraan($request, (int) $perkiraan->id, $perkiraan->kode_bidang);
+
+        $oldKode = $perkiraan->kode_perkiraan;
+        $oldBagian = $perkiraan->kode_bidang;
+        $newKode = trim($validated['kode']);
+        $newNama = trim($validated['nama']);
+        $newKodeBidang = !empty($validated['kode_bagian']) ? trim((string) $validated['kode_bagian']) : $perkiraan->kode_bidang;
+
+        $namaBidang = $perkiraan->nama_bidang;
+        if ($newKodeBidang) {
+            $m21 = BuktiPengeluaran::getMaster21Bidang();
+            $namaBidang = isset($m21[$newKodeBidang])
+                ? ('BIDANG ' . $newKodeBidang . ' ' . strtoupper($m21[$newKodeBidang]['nama']))
+                : ('BIDANG ' . $newKodeBidang);
         }
 
-        $validated = $request->validate([
-            'kode'        => 'required|string|max:60',
-            'nama'        => 'required|string|max:255',
-            'kode_bagian' => 'nullable|string|max:10',
-            'kategori'    => 'nullable|string|max:100',
-            'tipe'        => 'required|in:DEBIT,KREDIT',
-            'keterangan'  => 'nullable|string',
+        $perkiraan->update([
+            'kode_bidang'    => $newKodeBidang,
+            'nama_bidang'    => $namaBidang,
+            'kode_perkiraan' => $newKode,
+            'kode_induk'     => AkunPerkiraan::deriveParentKodeFromKode($newKode),
+            'nama_perkiraan' => $newNama,
+            'kepala'         => AkunPerkiraan::deriveKepalaFromKode($newKode),
+            'level'          => AkunPerkiraan::deriveLevelFromKode($newKode),
+            'kategori'       => ($validated['kategori'] ?? null) ?: $perkiraan->kategori,
+            'saldo_normal'   => strtolower($validated['tipe']),
+            'is_header'      => AkunPerkiraan::deriveIsHeaderFromKode($newKode, $newNama),
+            'deskripsi'      => $validated['keterangan'] ?? null,
         ]);
 
-        $oldKode = $akun ? $akun->kode_perkiraan : $legacy->kode;
-        $newKode = trim($validated['kode']);
-        $kodeBidang = trim((string) ($validated['kode_bagian'] ?? ($akun?->kode_bidang ?? $legacy?->kode_bagian ?? '05'))) ?: '05';
-
-        $bidang = $akun?->nama_bidang ?? $legacy?->bidang ?? 'Umum';
-        if (!empty($validated['kode_bagian'])) {
-            $m21 = BuktiPengeluaran::getMaster21Bidang();
-            $bidang = $m21[$validated['kode_bagian']]['nama_lengkap'] ?? $validated['kode_bagian'];
-        }
-
-        if ($akun) {
-            $akun->update([
-                'kode_perkiraan' => $newKode,
-                'nama_perkiraan' => trim($validated['nama']),
-                'kode_bidang'    => $kodeBidang,
-                'nama_bidang'    => $bidang,
-                'kepala'         => AkunPerkiraan::deriveKepalaFromKode($newKode),
-                'kategori'       => $validated['kategori'] ?? $akun->kategori,
-                'saldo_normal'   => $validated['tipe'] === 'KREDIT' ? 'kredit' : 'debet',
-                'deskripsi'      => $validated['keterangan'] ?? null,
-            ]);
-        }
-
-        if (Schema::hasTable('master_perkiraans')) {
-            $masterRow = $legacy ?: MasterPerkiraan::where('kode', $oldKode)->first();
-            if ($masterRow) {
-                $masterRow->update([
-                    'kode'        => $newKode,
-                    'nama'        => trim($validated['nama']),
-                    'kode_bagian' => $kodeBidang,
-                    'bidang'      => $bidang,
-                    'kategori'    => $validated['kategori'] ?? $masterRow->kategori,
-                    'tipe'        => $validated['tipe'],
-                    'keterangan'  => $validated['keterangan'] ?? null,
-                ]);
-            }
-        }
-
+        // Jika nomor kode diubah, sinkronkan juga catatan di BP, RAB, dan Kas Keluar bidang terkait
         if ($oldKode !== $newKode) {
-            BuktiPengeluaran::where('kode_perkiraan', $oldKode)->update(['kode_perkiraan' => $newKode]);
-            KasKeluar::where('kode_perkiraan', $oldKode)->update(['kode_perkiraan' => $newKode]);
-            if (Schema::hasTable('jurnal_umum_detail')) {
-                JurnalUmumDetail::where('kode_perkiraan', $oldKode)->update([
-                    'kode_perkiraan' => $newKode,
-                    'nama_perkiraan' => trim($validated['nama']),
-                ]);
-            }
+            BuktiPengeluaran::where('kode_perkiraan', $oldKode)
+                ->when($oldBagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+                ->update(['kode_perkiraan' => $newKode]);
+            KasKeluar::where('kode_perkiraan', $oldKode)
+                ->when($oldBagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+                ->update(['kode_perkiraan' => $newKode]);
+            AnggaranRab::where('kode_perkiraan', $oldKode)
+                ->when($oldBagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+                ->update(['kode_perkiraan' => $newKode]);
         }
 
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$newKode} ({$validated['nama']}) berhasil diperbarui pada Master COA & Anggaran.");
+            ->with('success', "Akun Perkiraan {$newKode} ({$newNama}) berhasil diperbarui pada Master COA Accounting.");
     }
 
     /**
-     * Hapus / Nonaktifkan Akun Perkiraan (COA)
+     * Hapus / Nonaktifkan Akun Perkiraan (COA) pada Master COA Accounting (akun_perkiraan)
      */
     public function destroyPerkiraan($id)
     {
-        $akun = Schema::hasTable('akun_perkiraan') ? AkunPerkiraan::find($id) : null;
-        $legacy = $akun ? MasterPerkiraan::where('kode', $akun->kode_perkiraan)->first() : MasterPerkiraan::find($id);
-        if (!$akun && !$legacy) {
-            abort(404);
-        }
-
-        $kode = $akun ? $akun->kode_perkiraan : $legacy->kode;
-        $totalUsed = BuktiPengeluaran::where('kode_perkiraan', $kode)->count()
-            + (Schema::hasTable('jurnal_umum_detail') ? JurnalUmumDetail::where('kode_perkiraan', $kode)->count() : 0);
+        $perkiraan = AkunPerkiraan::findOrFail($id);
+        $totalUsed = BuktiPengeluaran::where('kode_perkiraan', $perkiraan->kode_perkiraan)
+            ->when($perkiraan->kode_bidang, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+            ->count();
 
         if ($totalUsed > 0) {
-            if ($akun) {
-                $akun->update(['status_aktif' => false]);
-            }
-            if ($legacy) {
-                $legacy->update(['is_active' => false]);
-            }
+            // Jika sudah ada riwayat transaksi, nonaktifkan agar catatan histori akuntansi tetap utuh
+            $perkiraan->update(['status_aktif' => false]);
             return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-                ->with('success', "Akun Perkiraan {$kode} telah dinonaktifkan (karena telah memiliki {$totalUsed} riwayat transaksi BP / Jurnal GL).");
+                ->with('success', "Akun Perkiraan {$perkiraan->kode_perkiraan} telah dinonaktifkan (karena telah memiliki {$totalUsed} riwayat transaksi BP).");
         }
 
-        if ($akun) {
-            $akun->delete();
-        }
-        if ($legacy) {
-            $legacy->delete();
-        }
+        $kodeDeleted = $perkiraan->kode_perkiraan;
+        $perkiraan->delete();
         return redirect()->route('keuangan.anggaran.tabel.perkiraan')
-            ->with('success', "Akun Perkiraan {$kode} berhasil dihapus.");
+            ->with('success', "Akun Perkiraan {$kodeDeleted} berhasil dihapus dari Master COA Accounting.");
     }
 
     /**
@@ -875,14 +790,17 @@ class AnggaranController extends Controller
         }
         $activeTab = $request->get('tab', 'perkiraan');
 
-        // Master 17 Bidang Priangan
+        // Master Bidang Priangan
         $bidangMaster = BuktiPengeluaran::getMaster21Bidang();
 
         $selectedBidang = $request->get('kode_bagian');
         if (!$selectedBidang && $request->has('divisi')) {
-            $resolved = $this->anggaranService->resolveBidang((string) $request->get('divisi'));
-            if ($resolved) {
-                $selectedBidang = $resolved['kode'];
+            $divisiSlug = $request->get('divisi');
+            foreach ($bidangMaster as $kb => $bm) {
+                if ($bm['slug'] === $divisiSlug) {
+                    $selectedBidang = $bm['kode'];
+                    break;
+                }
             }
         }
         $selectedBidang = str_pad((string) ($selectedBidang ?: '01'), 2, '0', STR_PAD_LEFT);
@@ -1008,13 +926,22 @@ class AnggaranController extends Controller
                 'plafon_anggaran' => $request->plafon_anggaran,
                 'keterangan'      => $request->keterangan,
             ]],
-            Auth::id() ?? $this->getFallbackUserId()
+            Auth::id() ?? 1
         );
 
-        $namaPerkiraan = (Schema::hasTable('akun_perkiraan')
-            ? AkunPerkiraan::where('kode_perkiraan', $request->kode_perkiraan)->value('nama_perkiraan')
-            : null)
-            ?? MasterPerkiraan::where('kode', $request->kode_perkiraan)->value('nama')
+        // Sinkronkan RAB pada Master COA Accounting (akun_perkiraan) & fallback master_perkiraans jika periode berjalan
+        $akunQuery = AkunPerkiraan::where('kode_perkiraan', $request->kode_perkiraan)
+            ->when($request->kode_bagian, fn ($q, $kb) => $q->where('kode_bidang', $kb));
+        $perkiraanQuery = MasterPerkiraan::where('kode', $request->kode_perkiraan)
+            ->when($request->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb));
+
+        if ($request->periode === date('Y-m')) {
+            (clone $akunQuery)->update(['rab' => $request->plafon_anggaran]);
+            (clone $perkiraanQuery)->update(['default_alokasi' => $request->plafon_anggaran]);
+        }
+
+        $namaPerkiraan = $akunQuery->value('nama_perkiraan')
+            ?? $perkiraanQuery->value('nama')
             ?? $request->kode_perkiraan;
 
         return redirect()->route('keuangan.anggaran.entry.rab', [
@@ -1042,7 +969,7 @@ class AnggaranController extends Controller
             $validated['kode_bagian'],
             $validated['periode'],
             $validated['items'],
-            Auth::id() ?? $this->getFallbackUserId()
+            Auth::id() ?? 1
         );
 
         $master21 = BuktiPengeluaran::getMaster21Bidang();
@@ -1073,12 +1000,8 @@ class AnggaranController extends Controller
         $totalCair     = (float) BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periode}%")->where('status', 'dicairkan_kasir')->sum('nominal_acc');
         $totalPending  = (float) BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periode}%")->where('status', '!=', 'dicairkan_kasir')->sum('nominal_acc');
         
-        $totalPlafonRAB = (float) AnggaranRab::where('periode', $periode)->sum('plafon_anggaran');
-        if ($totalPlafonRAB <= 0) {
-            $totalPlafonRAB = (float) array_sum(array_column(BuktiPengeluaran::getMaster21Bidang(), 'default_plafon'));
-        }
+        $totalPlafonRAB = $this->resolveTotalPlafonPeriode($periode);
 
-        $totalGlAktual = (float) app(AccountingService::class)->getGlExpenseActualByBidangAndCoa($periode)['total'];
         $sisaAnggaran = $totalPlafonRAB - $totalAcc;
 
         $riwayatClosing = TutupAnggaran::with('closedBy')->orderBy('periode', 'desc')->get();
@@ -1091,7 +1014,6 @@ class AnggaranController extends Controller
             'totalCair',
             'totalPending',
             'totalPlafonRAB',
-            'totalGlAktual',
             'sisaAnggaran',
             'riwayatClosing'
         ));
@@ -1106,14 +1028,7 @@ class AnggaranController extends Controller
 
         $periode = $request->periode;
 
-        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periode)) {
-            return redirect()->back()->with('error', "Periode akuntansi {$periode} sudah dikunci (Tutup Buku GL). Buka periode GL terlebih dahulu bila ingin memperbarui Tutup Anggaran.");
-        }
-
-        $totalPlafon = (float) AnggaranRab::where('periode', $periode)->sum('plafon_anggaran');
-        if ($totalPlafon <= 0) {
-            $totalPlafon = (float) array_sum(array_column(BuktiPengeluaran::getMaster21Bidang(), 'default_plafon'));
-        }
+        $totalPlafon = $this->resolveTotalPlafonPeriode($periode);
 
         $totalAcc   = (float) BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periode}%")->sum('nominal_acc');
         $totalCair  = (float) BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periode}%")->where('status', 'dicairkan_kasir')->sum('nominal_acc');
@@ -1129,12 +1044,26 @@ class AnggaranController extends Controller
                 'sisa_anggaran'    => $sisa,
                 'status'           => 'closed',
                 'catatan'          => $request->catatan ?? "Tutup Anggaran Periode " . Carbon::parse($periode)->translatedFormat('F Y'),
-                'ditutup_oleh'     => Auth::id() ?? $this->getFallbackUserId(),
+                'ditutup_oleh'     => Auth::id() ?? 1,
             ]
         );
 
         return redirect()->route('keuangan.anggaran.entry.tutup-anggaran', ['periode' => $periode])
             ->with('success', "Proses Tutup Anggaran Periode {$periode} berhasil dikunci dan ditutup resmi!");
+    }
+
+    /**
+     * Hitung total plafon efektif seluruh 21 bidang pada suatu periode.
+     */
+    private function resolveTotalPlafonPeriode(string $periode): float
+    {
+        $total = 0.0;
+        foreach (array_keys(BuktiPengeluaran::getMaster21Bidang()) as $kode) {
+            $summary = $this->anggaranService->computeBidangBudgetSummary($kode, $periode);
+            $total += (float) ($summary['plafon'] ?? 0);
+        }
+
+        return $total;
     }
 
     /**
@@ -1172,9 +1101,6 @@ class AnggaranController extends Controller
         $jumlahAktif = DpKasbon::where('status', 'aktif')->count();
 
         $suggestedNoKb = DpKasbon::generateNoKasbon();
-        $daftarAkunBeban = Schema::hasTable('akun_perkiraan')
-            ? AkunPerkiraan::aktif()->whereIn('kepala', [5, 6, 8])->orderBy('kode_perkiraan')->get()
-            : collect();
 
         return view('pages.keuangan.anggaran.dp-kasbon', compact(
             'kasbonList',
@@ -1183,8 +1109,7 @@ class AnggaranController extends Controller
             'totalKasbonAktif',
             'totalKasbonSelesai',
             'jumlahAktif',
-            'suggestedNoKb',
-            'daftarAkunBeban'
+            'suggestedNoKb'
         ));
     }
 
@@ -1198,245 +1123,44 @@ class AnggaranController extends Controller
             'nominal'         => 'required|numeric|min:1000',
             'keperluan'       => 'required|string|max:1000',
             'tgl_jatuh_tempo' => 'nullable|date',
-            'post_gl'         => 'nullable|boolean',
         ]);
 
-        $periodeKasbon = Carbon::parse($request->tanggal_kasbon)->format('Y-m');
-        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeKasbon)) {
-            return redirect()->back()->withInput()->with('error', "Periode akuntansi {$periodeKasbon} sudah ditutup (terkunci). Registrasi DP Kasbon ditolak.");
-        }
+        $kodeBagian = match ($request->divisi) {
+            'iklan'          => '01',
+            'sirkulasi'      => '02',
+            'sekum'          => '03',
+            'akuntansi'      => '04',
+            'keuangan'       => '05',
+            'redaksi'        => '06',
+            'management_fee' => '07',
+            default          => '03',
+        };
 
-        $resolvedKasbon = $this->anggaranService->resolveBidang((string) $request->divisi);
-        $kodeBagian = $resolvedKasbon['kode'] ?? '03';
-        $userId = Auth::id() ?? $this->getFallbackUserId();
-        $nominal = (float) $request->nominal;
-        $tglKasbon = Carbon::parse($request->tanggal_kasbon)->toDateString();
-
-        $kasbon = DB::transaction(function () use ($request, $kodeBagian, $userId, $nominal, $tglKasbon) {
-            $kasKeluarId = null;
-            $jurnalId = null;
-            $acctService = app(AccountingService::class);
-            $acctService->ensureAccountMappingsSeeded();
-            $akunUm = $acctService->getMappedAccount('uang_muka_kasbon');
-            $akunKas = $acctService->getMappedAccount('kas_operasional');
-
-            if ($request->boolean('post_gl', true)) {
-                $noBkk = KasKeluar::generateNoBkk();
-                $kk = KasKeluar::create([
-                    'no_bkk'                => $noBkk,
-                    'jenis_dokumen'         => 'BKK',
-                    'tanggal_keluar'        => $tglKasbon,
-                    'tgl_transaksi'         => $tglKasbon,
-                    'no_bp_ref'             => $request->no_kasbon,
-                    'kode_bagian'           => $kodeBagian,
-                    'kode_perkiraan'        => $akunUm['kode'],
-                    'nama_perkiraan'        => $akunUm['nama'],
-                    'diberikan_kepada'      => $request->penerima,
-                    'nama_penerima'         => $request->penerima,
-                    'kategori_beban'        => 'kasbon',
-                    'kategori'              => 'kasbon',
-                    'jumlah_keluar'         => $nominal,
-                    'nominal_keluar'        => $nominal,
-                    'metode_bayar'          => 'kas_fisik',
-                    'is_kasbon'             => true,
-                    'keterangan'            => "Panjar DP Kasbon {$request->no_kasbon} ({$request->penerima}): {$request->keperluan}",
-                    'kasir_id'              => $userId,
-                    'user_id'               => $userId,
-                    'is_closed'             => true,
-                    'is_pulled_accounting'  => true,
-                    'status_tarik_akunting' => true,
-                ]);
-                $kasKeluarId = $kk->id;
-
-                KasTransaksi::catatMutasi(
-                    'keluar',
-                    'Pencairan DP Kasbon',
-                    $nominal,
-                    "KO {$noBkk} - DP Kasbon {$request->no_kasbon} ({$request->penerima})",
-                    $kk,
-                    $userId,
-                    $tglKasbon
-                );
-
-                $jurnal = $acctService->postJurnalUmum([
-                    'tanggal'    => $tglKasbon,
-                    'tipe'       => 'auto',
-                    'sumber'     => 'kasir',
-                    'referensi'  => $request->no_kasbon,
-                    'keterangan' => "Pencairan Uang Muka Kasbon {$request->no_kasbon} ({$request->penerima})",
-                    'status'     => 'posted',
-                    'user_id'    => $userId,
-                ], [
-                    ['kode_perkiraan' => $akunUm['kode'], 'kode_bidang' => $kodeBagian, 'nama_perkiraan' => $akunUm['nama'], 'debet' => $nominal, 'kredit' => 0],
-                    ['kode_perkiraan' => $akunKas['kode'], 'kode_bidang' => '05', 'nama_perkiraan' => $akunKas['nama'], 'debet' => 0, 'kredit' => $nominal],
-                ]);
-                $jurnalId = $jurnal->id;
-            }
-
-            return DpKasbon::create([
-                'no_kasbon'       => $request->no_kasbon,
-                'tanggal_kasbon'  => $tglKasbon,
-                'kode_bagian'     => $kodeBagian,
-                'divisi'          => $request->divisi,
-                'penerima'        => $request->penerima,
-                'nominal'         => $nominal,
-                'keperluan'       => $request->keperluan,
-                'tgl_jatuh_tempo' => $request->tgl_jatuh_tempo,
-                'status'          => 'aktif',
-                'kas_keluar_id'   => $kasKeluarId,
-                'jurnal_umum_id'  => $jurnalId,
-                'created_by'      => $userId,
-            ]);
-        });
+        DpKasbon::create([
+            'no_kasbon'       => $request->no_kasbon,
+            'tanggal_kasbon'  => $request->tanggal_kasbon,
+            'kode_bagian'     => $kodeBagian,
+            'divisi'          => $request->divisi,
+            'penerima'        => $request->penerima,
+            'nominal'         => $request->nominal,
+            'keperluan'       => $request->keperluan,
+            'tgl_jatuh_tempo' => $request->tgl_jatuh_tempo,
+            'status'          => 'aktif',
+            'created_by'      => Auth::id() ?? 1,
+        ]);
 
         return redirect()->route('keuangan.anggaran.entry.dp-kasbon')
-            ->with('success', "DP Kasbon {$kasbon->no_kasbon} berhasil didaftarkan & dijurnal sebagai Uang Muka ke GL!");
+            ->with('success', "Data DP Kasbon {$request->no_kasbon} berhasil didaftarkan!");
     }
 
     public function selesaikanKasbon(Request $request, $id)
     {
         $kasbon = DpKasbon::findOrFail($id);
-        if ($kasbon->status === 'selesai') {
-            return redirect()->route('keuangan.anggaran.entry.dp-kasbon')
-                ->with('error', "Kasbon {$kasbon->no_kasbon} sudah diselesaikan sebelumnya.");
-        }
-
-        $nominalAwal = (float) $kasbon->nominal;
-        $nominalLpj = $request->filled('nominal_lpj') ? (float) $request->input('nominal_lpj') : $nominalAwal;
-        $tanggalLpj = $request->input('tanggal_lpj', Carbon::today()->toDateString());
-        $periodeLpj = Carbon::parse($tanggalLpj)->format('Y-m');
-
-        if (Schema::hasTable('periode_akuntansi') && PeriodeAkuntansi::isPeriodeLocked($periodeLpj)) {
-            return redirect()->back()->with('error', "Periode akuntansi {$periodeLpj} sudah ditutup (terkunci). Penyelesaian LPJ kasbon ditolak.");
-        }
-
-        $resolvedBidang = $this->anggaranService->resolveBidang((string) ($kasbon->kode_bagian ?: $kasbon->divisi));
-        $kodeBagian = $kasbon->kode_bagian ?: ($resolvedBidang['kode'] ?? '03');
-        $kodeBeban = trim((string) $request->input('kode_perkiraan_beban', ''))
-            ?: ($resolvedBidang['pos_beban'] ?? '6.00.01.01.01.04');
-        $userId = Auth::id() ?? $this->getFallbackUserId();
-
-        DB::transaction(function () use ($kasbon, $nominalAwal, $nominalLpj, $tanggalLpj, $kodeBagian, $kodeBeban, $userId) {
-            $acctService = app(AccountingService::class);
-            $acctService->ensureAccountMappingsSeeded();
-            $akunUm = $acctService->getMappedAccount('uang_muka_kasbon');
-            $akunKas = $acctService->getMappedAccount('kas_operasional');
-            $akunBebanModel = AkunPerkiraan::where('kode_perkiraan', $kodeBeban)->first();
-            $namaBeban = $akunBebanModel?->nama_perkiraan ?: "Beban LPJ Kasbon ({$kodeBeban})";
-
-            $lines = [];
-            if ($nominalLpj > 0) {
-                $lines[] = [
-                    'kode_perkiraan' => $kodeBeban,
-                    'kode_bidang'    => $kodeBagian,
-                    'nama_perkiraan' => $namaBeban,
-                    'debet'          => $nominalLpj,
-                    'kredit'         => 0,
-                ];
-            }
-
-            $selisih = $nominalAwal - $nominalLpj;
-            if ($selisih > 0.001) {
-                // Sisa panjar dikembalikan ke Kas Tunai
-                $lines[] = [
-                    'kode_perkiraan' => $akunKas['kode'],
-                    'kode_bidang'    => '05',
-                    'nama_perkiraan' => $akunKas['nama'],
-                    'debet'          => $selisih,
-                    'kredit'         => 0,
-                ];
-                $noKi = KasMasuk::generateNoKuitansi('05');
-                $km = KasMasuk::create([
-                    'no_kuitansi'           => $noKi,
-                    'no_bkm'                => $noKi,
-                    'jenis_dokumen'         => 'BKM',
-                    'tanggal_terima'        => $tanggalLpj,
-                    'tgl_transaksi'         => $tanggalLpj,
-                    'kode_bagian'           => $kodeBagian,
-                    'kode_perkiraan'        => $akunUm['kode'],
-                    'nama_perkiraan'        => $akunUm['nama'],
-                    'terima_dari'           => $kasbon->penerima,
-                    'nama_pembayar'         => $kasbon->penerima,
-                    'no_faktur_ref'         => $kasbon->no_kasbon,
-                    'tipe_transaksi'        => 'tunai',
-                    'metode_bayar'          => 'tunai',
-                    'jumlah_tagihan'        => $selisih,
-                    'jumlah_diterima'       => $selisih,
-                    'jumlah_dibayar'        => $selisih,
-                    'status_bayar'          => 'lunas',
-                    'keterangan'            => "Pengembalian Sisa Kasbon {$kasbon->no_kasbon} ({$kasbon->penerima})",
-                    'kasir_id'              => $userId,
-                    'user_id'               => $userId,
-                    'is_closed'             => true,
-                    'is_pulled_accounting'  => true,
-                    'status_tarik_akunting' => true,
-                ]);
-                KasTransaksi::catatMutasi('masuk', 'Pengembalian Sisa Kasbon', $selisih, "KI {$noKi} - Sisa Kasbon {$kasbon->no_kasbon}", $km, $userId, $tanggalLpj);
-            } elseif ($selisih < -0.001) {
-                // Kekurangan biaya (reimburse) dibayar tambahan dari Kas Tunai
-                $tambahan = abs($selisih);
-                $lines[] = [
-                    'kode_perkiraan' => $akunKas['kode'],
-                    'kode_bidang'    => '05',
-                    'nama_perkiraan' => $akunKas['nama'],
-                    'debet'          => 0,
-                    'kredit'         => $tambahan,
-                ];
-                $noBkk = KasKeluar::generateNoBkk();
-                $kk = KasKeluar::create([
-                    'no_bkk'                => $noBkk,
-                    'jenis_dokumen'         => 'BKK',
-                    'tanggal_keluar'        => $tanggalLpj,
-                    'tgl_transaksi'         => $tanggalLpj,
-                    'no_bp_ref'             => $kasbon->no_kasbon,
-                    'kode_bagian'           => $kodeBagian,
-                    'kode_perkiraan'        => $kodeBeban,
-                    'nama_perkiraan'        => $namaBeban,
-                    'diberikan_kepada'      => $kasbon->penerima,
-                    'nama_penerima'         => $kasbon->penerima,
-                    'kategori_beban'        => 'umum',
-                    'kategori'              => 'umum',
-                    'jumlah_keluar'         => $tambahan,
-                    'nominal_keluar'        => $tambahan,
-                    'metode_bayar'          => 'kas_fisik',
-                    'keterangan'            => "Reimburse Kekurangan LPJ Kasbon {$kasbon->no_kasbon}",
-                    'kasir_id'              => $userId,
-                    'user_id'               => $userId,
-                    'is_closed'             => true,
-                    'is_pulled_accounting'  => true,
-                    'status_tarik_akunting' => true,
-                ]);
-                KasTransaksi::catatMutasi('keluar', 'Reimburse LPJ Kasbon', $tambahan, "KO {$noBkk} - Selisih LPJ {$kasbon->no_kasbon}", $kk, $userId, $tanggalLpj);
-            }
-
-            $lines[] = [
-                'kode_perkiraan' => $akunUm['kode'],
-                'kode_bidang'    => '05',
-                'nama_perkiraan' => $akunUm['nama'],
-                'debet'          => 0,
-                'kredit'         => $nominalAwal,
-            ];
-
-            $jurnalLpj = $acctService->postJurnalUmum([
-                'tanggal'    => $tanggalLpj,
-                'tipe'       => 'auto',
-                'sumber'     => 'kasir',
-                'referensi'  => "LPJ-{$kasbon->no_kasbon}",
-                'keterangan' => "LPJ Penyelesaian Kasbon {$kasbon->no_kasbon} ({$kasbon->penerima}) -> {$namaBeban}",
-                'status'     => 'posted',
-                'user_id'    => $userId,
-            ], $lines);
-
-            $kasbon->update([
-                'status'               => 'selesai',
-                'nominal_lpj'          => $nominalLpj,
-                'kode_perkiraan_beban' => $kodeBeban,
-                'jurnal_lpj_id'        => $jurnalLpj->id,
-            ]);
-        });
+        $kasbon->status = 'selesai';
+        $kasbon->save();
 
         return redirect()->route('keuangan.anggaran.entry.dp-kasbon')
-            ->with('success', "Kasbon {$kasbon->no_kasbon} ({$kasbon->penerima}) telah di-LPJ-kan (Rp " . number_format($nominalLpj, 0, ',', '.') . ") & direklasifikasi ke Beban GL!");
+            ->with('success', "Kasbon {$kasbon->no_kasbon} ({$kasbon->penerima}) telah diselesaikan / di-LPJ-kan!");
     }
 
     /**
@@ -1668,35 +1392,34 @@ class AnggaranController extends Controller
         $periode = $request->get('periode', date('Y-m'));
         $isPrint = $request->get('cetak') == '1' || $request->get('print') == '1';
 
-        $perkiraanMaster = [
-            ['kode' => '6.00.01.01.01.02', 'nama' => 'Beban Operasional Iklan',              'bidang' => '01 - Iklan'],
-            ['kode' => '6.00.01.00.01.04', 'nama' => 'Beban Sirkulasi & Ekspedisi',          'bidang' => '02 - Sirkulasi'],
-            ['kode' => '6.00.01.00.01.04', 'nama' => 'Beban Umum & SDM / Perlengkapan RT',   'bidang' => '03 - Sekum & SDM'],
-            ['kode' => '6.00.01.01.01.03', 'nama' => 'Beban Administrasi Akuntansi',         'bidang' => '04 - Akuntansi'],
-            ['kode' => '6.00.01.01.01.02', 'nama' => 'Beban Keuangan & Pajak',               'bidang' => '05 - Keuangan'],
-            ['kode' => '5.00.01.01.02',    'nama' => 'Beban Redaksi & Honor Wartawan',        'bidang' => '06 - Redaksi'],
-            ['kode' => '6.00.01.01.00.00', 'nama' => 'Beban Operasional Pimpinan',           'bidang' => '07 - Pimpinan'],
-        ];
+        $masterBidang = BuktiPengeluaran::getMaster21Bidang();
+        $approvedBps = BuktiPengeluaran::where('tanggal_pengajuan', 'like', "{$periode}%")
+            ->whereIn('status', ['approved', 'dicairkan_kasir'])
+            ->orderBy('kode_bagian')
+            ->orderBy('kode_perkiraan')
+            ->get();
+
+        $grouped = $approvedBps->groupBy(fn (BuktiPengeluaran $bp) => ($bp->kode_bagian ?: '-') . '|' . ($bp->kode_perkiraan ?: '-'));
 
         $rekapCoa = [];
         $grandTotal = 0;
 
-        foreach ($perkiraanMaster as $pm) {
-            $bpQ = BuktiPengeluaran::where('kode_perkiraan', $pm['kode'])
-                ->where('tanggal_pengajuan', 'like', "{$periode}%")
-                ->whereIn('status', ['approved', 'dicairkan_kasir']);
+        foreach ($grouped as $items) {
+            /** @var BuktiPengeluaran $first */
+            $first = $items->first();
+            $kodeBagian = $first->kode_bagian ?: '-';
+            $bidangLabel = isset($masterBidang[$kodeBagian])
+                ? $masterBidang[$kodeBagian]['nama_lengkap']
+                : ($first->divisi ?: $kodeBagian);
 
-            $totalNominal = (float) $bpQ->sum('nominal_acc');
-            $countBp      = $bpQ->count();
-
+            $totalNominal = (float) $items->sum('nominal_acc');
             $rekapCoa[] = [
-                'kode'     => $pm['kode'],
-                'nama'     => $pm['nama'],
-                'bidang'   => $pm['bidang'],
+                'kode'     => $first->kode_perkiraan ?: '-',
+                'nama'     => $first->nama_perkiraan ?: 'Perkiraan Operasional',
+                'bidang'   => $bidangLabel,
                 'total'    => $totalNominal,
-                'count_bp' => $countBp,
+                'count_bp' => $items->count(),
             ];
-
             $grandTotal += $totalNominal;
         }
 

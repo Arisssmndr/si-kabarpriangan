@@ -419,22 +419,24 @@
             </div>
         </div>
 
-        <!-- Modal Jurnal Pembalik (Reversal) -->
+        <!-- Modal Jurnal Pembalik -->
         <div x-show="modalReverse" x-cloak class="fixed inset-0 z-50 overflow-y-auto">
             <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="modalReverse = false"></div>
             <div class="flex min-h-full items-center justify-center p-4">
                 <div class="relative w-full max-w-md bg-white rounded-xl shadow-xl p-6 border border-slate-200">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Buat Jurnal Pembalik (Reversal)</h3>
+                            <h3 class="text-base font-bold text-slate-900">Buat Jurnal Pembalik</h3>
                             <p class="text-xs text-slate-500 mt-0.5 font-mono tabular-nums" x-text="'Referensi: ' + reverseNoJurnal"></p>
                         </div>
                         <button type="button" @click="modalReverse = false" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
                     </div>
-                    <form method="POST" :action="reverseAction" class="space-y-4 mt-4">
+                    <form method="POST" :action="reverseAction"
+                          onsubmit="return confirmSubmit(this, event, { title: 'Buat Jurnal Pembalik?', text: 'Apakah Anda yakin ingin membuat jurnal pembalik untuk <strong>' + reverseNoJurnal + '</strong>? Posisi Debet & Kredit akan dibalik secara permanen.', theme: 'rose', icon: 'warning', confirmText: 'Ya, Buat Jurnal Pembalik' })"
+                          class="space-y-4 mt-4">
                         @csrf
                         <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700">
-                            Sesuai prinsip <strong>Immutable General Ledger</strong>, jurnal yang sudah diposting tidak dihapus. Sistem akan membuat jurnal lawan (Debet &harr; Kredit) dengan nilai identik.
+                            Jurnal yang sudah diposting tidak dapat dihapus demi menjaga riwayat pembukuan. Sistem akan membuat <strong>jurnal pembalik</strong> (membalik posisi Debet &harr; Kredit) dengan nominal yang sama.
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alasan Koreksi / Pembalikan</label>

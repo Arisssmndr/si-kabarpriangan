@@ -68,6 +68,11 @@ class SistemConfigController extends Controller
      */
     public function update(Request $request)
     {
+        if (!auth()->user()?->hasRole(['accounting', 'administrator', 'admin'])) {
+            return redirect()->route('iklan.pengaturan.index')
+                ->with('error', 'Mode Baca: Pengaturan tarif, PPN, & jam cut-off Iklan hanya dapat diubah oleh Divisi Akuntansi.');
+        }
+
         $cleanCurrency = static function ($value): ?int {
             if ($value === null || $value === '') {
                 return null;

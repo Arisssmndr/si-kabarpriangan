@@ -146,22 +146,22 @@
     <div class="summary-cards">
         <div class="summary-card" style="border-left: 4px solid #e11d48;">
             <div class="label">Total Piutang Berjalan</div>
-            <div class="value" style="color: #e11d48;">Rp {{ number_format($grandTotalPiutang, 0, ',', '.') }}</div>
+            <div class="value" style="color: #e11d48;">Rp {{ number_format($grandTotalPiutang, 2, ',', '.') }}</div>
             <div style="font-size: 9px; color: #64748b; margin-top: 2px;">{{ $grandTotalPiutangCount }} Faktur Belum Lunas</div>
         </div>
         <div class="summary-card" style="border-left: 4px solid #059669;">
             <div class="label">1. Lancar (Belum Tempo)</div>
-            <div class="value" style="color: #059669;">Rp {{ number_format($grandLancarNominal, 0, ',', '.') }}</div>
+            <div class="value" style="color: #059669;">Rp {{ number_format($grandLancarNominal, 2, ',', '.') }}</div>
             <div style="font-size: 9px; color: #64748b; margin-top: 2px;">Tagihan aman</div>
         </div>
         <div class="summary-card" style="border-left: 4px solid #d97706;">
             <div class="label">2. Perhatian (1 - 30 Hari)</div>
-            <div class="value" style="color: #d97706;">Rp {{ number_format($grandPerhatianNominal, 0, ',', '.') }}</div>
+            <div class="value" style="color: #d97706;">Rp {{ number_format($grandPerhatianNominal, 2, ',', '.') }}</div>
             <div style="font-size: 9px; color: #64748b; margin-top: 2px;">Lewat tempo s/d 1 bulan</div>
         </div>
         <div class="summary-card" style="border-left: 4px solid #dc2626;">
             <div class="label">3. Kritis (> 30 Hari)</div>
-            <div class="value" style="color: #dc2626;">Rp {{ number_format($grandKritisNominal, 0, ',', '.') }}</div>
+            <div class="value" style="color: #dc2626;">Rp {{ number_format($grandKritisNominal, 2, ',', '.') }}</div>
             <div style="font-size: 9px; color: #dc2626; margin-top: 2px;">Prioritas penagihan inkaso</div>
         </div>
     </div>
@@ -190,12 +190,12 @@
                     <td class="text-center">{{ $idx + 1 }}</td>
                     <td class="font-bold">{{ $namaBulan }} {{ $tahun }}</td>
                     <td class="text-center font-bold">{{ $row->total_faktur }}</td>
-                    <td class="text-right font-mono">{{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono font-bold" style="color: #e11d48;">{{ number_format($row->total_piutang, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->nominal_lancar, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #d97706;">{{ number_format($row->nominal_perhatian, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->nominal_kritis, 0, ',', '.') }}</td>
+                    <td class="text-right font-mono">{{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono font-bold" style="color: #e11d48;">{{ number_format($row->total_piutang, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($row->nominal_lancar, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #d97706;">{{ number_format($row->nominal_perhatian, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($row->nominal_kritis, 2, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
@@ -210,12 +210,12 @@
                 <tr class="total-row">
                     <td colspan="2" class="text-center">GRAND TOTAL</td>
                     <td class="text-center">{{ $grandTotalPiutangCount }}</td>
-                    <td class="text-right font-mono">{{ number_format($grandTotalTagihan, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($grandTotalTerbayar, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #e11d48;">{{ number_format($grandTotalPiutang, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($grandLancarNominal, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #d97706;">{{ number_format($grandPerhatianNominal, 0, ',', '.') }}</td>
-                    <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($grandKritisNominal, 0, ',', '.') }}</td>
+                    <td class="text-right font-mono">{{ number_format($grandTotalTagihan, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($grandTotalTerbayar, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #e11d48;">{{ number_format($grandTotalPiutang, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #059669;">{{ number_format($grandLancarNominal, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #d97706;">{{ number_format($grandPerhatianNominal, 2, ',', '.') }}</td>
+                    <td class="text-right font-mono" style="color: #dc2626;">{{ number_format($grandKritisNominal, 2, ',', '.') }}</td>
                 </tr>
             </tfoot>
         @endif

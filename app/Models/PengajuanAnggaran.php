@@ -87,18 +87,18 @@ class PengajuanAnggaran extends Model
         }
 
         return match ($this->divisi) {
-            'iklan'                            => 'Divisi Iklan',
-            'sirkulasi'                        => 'Divisi Sirkulasi',
-            'sekum'                            => 'Sekretariat, Umum & SDM (Sekum)',
-            'redaksi'                          => 'Divisi Redaksi',
-            'akuntansi'                        => 'Divisi Akuntansi',
-            'keuangan'                         => 'Divisi Keuangan',
-            'pimpinan'                         => 'Pimpinan',
+            'iklan'                         => 'Divisi Iklan',
+            'sirkulasi'                     => 'Divisi Sirkulasi',
+            'sekum'                         => 'Sekretariat, Umum & SDM (Sekum)',
+            'redaksi'                       => 'Divisi Redaksi',
+            'akuntansi'                     => 'Divisi Akuntansi',
+            'keuangan'                      => 'Divisi Keuangan',
+            'pimpinan'                      => 'Pimpinan',
             'teknik_redaksi', 'tehnik_redaksi' => 'Teknik Redaksi',
-            'online', 'on_line'                => 'Divisi Online',
-            'bank'                             => 'Kas & Bank',
-            'management_fee'                   => 'Management Fee',
-            default                            => strtoupper((string) $this->divisi),
+            'online', 'on_line'             => 'Divisi Online',
+            'bank'                          => 'Kas & Bank',
+            'management_fee'                => 'Management Fee',
+            default                         => strtoupper((string) $this->divisi),
         };
     }
 

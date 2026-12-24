@@ -73,7 +73,7 @@ class BuktiPengeluaran extends Model
         $ymd = date('Ymd');
         $prefix = "PR-{$ymd}-";
         $latest = self::where('no_register_anggaran', 'like', "{$prefix}%")
-            ->orderBy('id', 'desc')
+            ->orderByRaw('CAST(SUBSTRING(no_register_anggaran, -4) AS UNSIGNED) DESC')
             ->value('no_register_anggaran');
 
         $seq = 1;
@@ -81,7 +81,12 @@ class BuktiPengeluaran extends Model
             $seq = intval(substr($latest, strlen($prefix))) + 1;
         }
 
-        return $prefix . sprintf('%04d', $seq);
+        do {
+            $noReg = $prefix . sprintf('%04d', $seq);
+            $seq++;
+        } while (self::where('no_register_anggaran', $noReg)->exists());
+
+        return $noReg;
     }
 
     protected $casts = [
@@ -213,7 +218,7 @@ class BuktiPengeluaran extends Model
                 'nama'           => 'Beban Lain-Lain Usaha',
                 'nama_lengkap'   => '14 - Beban Lain-Lain Usaha',
                 'deskripsi'      => 'Biaya management PT Berkah Pikiran Rakyat, pengeluaran lain-lain, setoran pendapatan PT BPR, pengeluaran portal grup.',
-                'pos_beban'      => '6.00.01.01',
+                'pos_beban'      => '8.00.01.01',
                 'nama_pos'       => 'Beban Lain-Lain Usaha & Management Grup',
                 'pj'             => 'Manajer Keuangan / Direksi',
                 'default_plafon' => 10000000,
@@ -304,37 +309,39 @@ class BuktiPengeluaran extends Model
      */
     public static function getCoaPerBidang(string $kodeBagian): array
     {
-        // Sumber tunggal utama: Master COA Akuntansi (akun_perkiraan) di /accounting/pengaturan/coa
+        // 1. Sumber utama (Single Source of Truth): Master COA Accounting (tabel akun_perkiraan)
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('akun_perkiraan')) {
-                $akunCoas = AkunPerkiraan::where('kode_bidang', $kodeBagian)
-                    ->where('status_aktif', true)
-                    ->orderBy('kode_perkiraan', 'asc')
-                    ->get();
+            $accountingCoas = AkunPerkiraan::where('kode_bidang', $kodeBagian)
+                ->where('status_aktif', true)
+                ->orderBy('kode_perkiraan', 'asc')
+                ->get();
 
-                if ($akunCoas->isNotEmpty()) {
-                    $baselineMap = \Illuminate\Support\Facades\Schema::hasTable('master_perkiraans')
-                        ? MasterPerkiraan::where('kode_bagian', $kodeBagian)->pluck('default_alokasi', 'kode')->all()
-                        : [];
-
-                    return $akunCoas->map(function (AkunPerkiraan $c) use ($baselineMap) {
-                        $alokasi = (float) $c->rab > 0
-                            ? (float) $c->rab
-                            : (float) ($baselineMap[$c->kode_perkiraan] ?? 0);
-
-                        return [
-                            'kode'    => $c->kode_perkiraan,
-                            'nama'    => $c->nama_perkiraan,
-                            'alokasi' => $alokasi,
-                        ];
-                    })->all();
+            if ($accountingCoas->isNotEmpty()) {
+                $defaultAlokasiMap = [];
+                try {
+                    $defaultAlokasiMap = MasterPerkiraan::where('kode_bagian', $kodeBagian)
+                        ->pluck('default_alokasi', 'kode')
+                        ->all();
+                } catch (\Throwable $e) {
+                    $defaultAlokasiMap = [];
                 }
+
+                return $accountingCoas->map(function (AkunPerkiraan $c) use ($defaultAlokasiMap) {
+                    $rabVal = (float) ($c->rab ?? 0);
+                    $fallbackAlokasi = (float) ($defaultAlokasiMap[$c->kode_perkiraan] ?? 0);
+
+                    return [
+                        'kode'    => $c->kode_perkiraan,
+                        'nama'    => $c->nama_perkiraan,
+                        'alokasi' => $rabVal > 0 ? $rabVal : $fallbackAlokasi,
+                    ];
+                })->all();
             }
         } catch (\Throwable $e) {
-            // Fallback jika database belum termigrasi
+            // Fallback jika tabel akun_perkiraan belum termigrasi
         }
 
-        // Fallback sekunder: tabel master_perkiraans bila akun_perkiraan belum di-seed
+        // 2. Fallback: tabel master_perkiraans jika akun_perkiraan bidang ini belum terisi
         try {
             $dbCoas = MasterPerkiraan::where('kode_bagian', $kodeBagian)
                 ->where('is_active', true)
@@ -365,7 +372,7 @@ class BuktiPengeluaran extends Model
                 ['kode' => '6.00.01.00.01.02.00.02.00', 'nama' => 'Tunj. Uang Makan',                 'alokasi' => 850000],
                 ['kode' => '6.00.01.00.01.02.00.02.01', 'nama' => 'Tunj. Transportasi',               'alokasi' => 750000],
                 ['kode' => '6.00.01.00.01.02.00.02.02', 'nama' => 'Tunj. Kesehatan',                  'alokasi' => 450000],
-                ['kode' => '6.00.01.00.01.02.00.02.03', 'nama' => 'Piket / Kelebihan jam kerja',      'alokasi' => 300000],
+                ['kode' => '6.00.01.00.01.02.00.02.03', 'nama' => 'Piket/Kelebihan jam kerja',        'alokasi' => 300000],
                 ['kode' => '6.00.01.00.01.02.00.02.04', 'nama' => 'Tunjangan Hari Raya',              'alokasi' => 0],
                 ['kode' => '6.00.01.00.01.02.00.02.05', 'nama' => 'TUNJANGAN JABATAN',                'alokasi' => 500000],
                 ['kode' => '6.00.01.00.01.02.00.02.06', 'nama' => 'Tunjangan Natura',                 'alokasi' => 250000],
@@ -375,13 +382,27 @@ class BuktiPengeluaran extends Model
                 ['kode' => '6.00.01.00.01.02.01.00.02', 'nama' => 'Hotel / Akomodasi Dinas',          'alokasi' => 500000],
                 ['kode' => '6.00.01.00.01.02.01.01.00', 'nama' => 'Sewa',                             'alokasi' => 0],
                 ['kode' => '6.00.01.00.01.02.01.01.01', 'nama' => 'BBM',                              'alokasi' => 300000],
-                ['kode' => '6.00.01.00.01.02.01.01.02', 'nama' => 'Service / Suku Cadang / Oli',       'alokasi' => 200000],
-                ['kode' => '6.00.01.00.01.02.01.02.00', 'nama' => 'Perlengkapan kantor / ATK',         'alokasi' => 150000],
-                ['kode' => '6.00.01.00.01.02.01.02.01', 'nama' => 'Surat menyurat / Fotokopi',         'alokasi' => 50000],
-                ['kode' => '6.00.01.00.01.02.01.02.02', 'nama' => 'Jamuan Rapat / Relasi',             'alokasi' => 150000],
+                ['kode' => '6.00.01.00.01.02.01.01.02', 'nama' => 'Servic/Suku Cadang/Oli',           'alokasi' => 200000],
+                ['kode' => '6.00.01.00.01.02.01.02.00', 'nama' => 'Perlengkapan kantor / Alat tul',   'alokasi' => 150000],
+                ['kode' => '6.00.01.00.01.02.01.02.01', 'nama' => 'Surat menyurat / Fotokopi',        'alokasi' => 50000],
+                ['kode' => '6.00.01.00.01.02.01.02.02', 'nama' => 'Jamuan Rapat / Relasi',            'alokasi' => 150000],
                 ['kode' => '6.00.01.00.01.02.01.02.03', 'nama' => 'Telepon / Handphone / Pager',      'alokasi' => 100000],
                 ['kode' => '6.00.01.00.01.02.01.02.04', 'nama' => 'Bantuan Konsumsi',                 'alokasi' => 50000],
                 ['kode' => '6.00.01.00.01.02.01.02.05', 'nama' => 'Bantuan Mobilitas',                'alokasi' => 50000],
+                ['kode' => '6.00.01.00.01.02.02.00',    'nama' => 'Insentif Salesman',                'alokasi' => 1500000],
+                ['kode' => '6.00.01.00.01.02.02.01',    'nama' => 'Komisi Humas',                     'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.02',    'nama' => 'Komisi Biro Iklan',                'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.03',    'nama' => 'Sarana Biro Iklan',                'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.04',    'nama' => 'Potongan harga',                   'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.05',    'nama' => 'Ongkos kirim bukti iklan',         'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.06.00', 'nama' => 'Iklan Gratis',                     'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.06.01', 'nama' => 'Iklan Barter',                     'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.06.02', 'nama' => 'Iklan Stopper',                    'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.06.03', 'nama' => 'Iklan intern / Relasi',            'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.06.04', 'nama' => 'Insentif Desain Iklan',            'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.07',    'nama' => 'Cash Discount',                    'alokasi' => 0],
+                ['kode' => '6.00.01.00.01.02.02.08',    'nama' => 'LANGG.KORAN/MAJALAH',              'alokasi' => 0],
+                ['kode' => '6.00.01.01.01.06',          'nama' => 'BEBAN IKLAN ONLINE',               'alokasi' => 0],
             ];
         }
 

@@ -33,7 +33,9 @@ class MasterPerkiraan extends Model
      */
     public function getStatistikPenggunaanAttribute(): array
     {
-        $bps = BuktiPengeluaran::where('kode_perkiraan', $this->kode)->get();
+        $bps = BuktiPengeluaran::where('kode_perkiraan', $this->kode)
+            ->when($this->kode_bagian, fn ($q, $kb) => $q->where('kode_bagian', $kb))
+            ->get();
         return [
             'total_bp'     => $bps->count(),
             'total_rupiah' => (float) $bps->whereIn('status', ['approved', 'dicairkan_kasir'])->sum('nominal_acc'),
@@ -41,14 +43,10 @@ class MasterPerkiraan extends Model
     }
 
     /**
-     * Seed data awal standar COA Anggaran jika tabel masih kosong
+     * Seed data awal standar COA jika tabel masih kosong
      */
     public static function seedDefaultData(): void
     {
-        if (self::count() > 0) {
-            return;
-        }
-
         $seeder = new \Database\Seeders\MasterPerkiraanSeeder();
         $seeder->run();
     }

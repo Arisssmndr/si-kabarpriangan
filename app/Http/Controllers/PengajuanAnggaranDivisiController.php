@@ -53,17 +53,16 @@ class PengajuanAnggaranDivisiController extends Controller
                 }
             });
 
-        $statsQuery = (clone $scopedQuery);
+        // Summary counts across scoped requests
+        $allScoped = (clone $scopedQuery)->get();
         $summaryStats = [
-            'total'          => (clone $statsQuery)->count(),
-            'pending'        => (clone $statsQuery)->where('status', 'pending')->count(),
-            'approved'       => (clone $statsQuery)->where('status', 'approved')->count(),
-            'cair'           => (clone $statsQuery)->where('status', 'cair')->count(),
-            'rejected'       => (clone $statsQuery)->where('status', 'rejected')->count(),
-            'nominal_usulan' => (float) (clone $statsQuery)->sum('nominal_diajukan'),
-            'nominal_cair'   => (float) (clone $statsQuery)->where('status', 'cair')
-                ->selectRaw('COALESCE(SUM(COALESCE(nominal_disetujui, nominal_diajukan)), 0) as total_cair')
-                ->value('total_cair'),
+            'total'    => $allScoped->count(),
+            'pending'  => $allScoped->where('status', 'pending')->count(),
+            'approved' => $allScoped->where('status', 'approved')->count(),
+            'cair'     => $allScoped->where('status', 'cair')->count(),
+            'rejected' => $allScoped->where('status', 'rejected')->count(),
+            'nominal_usulan' => (float) $allScoped->sum('nominal_diajukan'),
+            'nominal_cair'   => (float) $allScoped->where('status', 'cair')->sum(fn ($r) => (float) ($r->nominal_disetujui ?: $r->nominal_diajukan)),
         ];
 
         // Hitung Plafon, Realisasi, Pengajuan Awal, dan Sisa RAB khusus bidang milik divisi user
@@ -93,11 +92,11 @@ class PengajuanAnggaranDivisiController extends Controller
         $query = clone $scopedQuery;
 
         if ($filterBidang !== '') {
-            $filterSlugs = $this->anggaranService->getAllowedDivisiSlugs([$filterBidang]);
-            $query->where(function ($q) use ($filterBidang, $filterSlugs) {
+            $selectedSlug = $master21[$filterBidang]['slug'] ?? '';
+            $query->where(function ($q) use ($filterBidang, $selectedSlug) {
                 $q->whereHas('buktiPengeluaran', fn ($bp) => $bp->where('kode_bagian', $filterBidang));
-                if (!empty($filterSlugs)) {
-                    $q->orWhereIn('divisi', $filterSlugs);
+                if ($selectedSlug !== '') {
+                    $q->orWhere('divisi', $selectedSlug);
                 }
             });
         }
@@ -220,18 +219,18 @@ class PengajuanAnggaranDivisiController extends Controller
             'items'                      => 'required|array|min:1',
             'items.*.kode_perkiraan'     => 'required|string',
             'items.*.pengajuan_awal'     => 'nullable|numeric|min:0',
-            'items.*.usulan_keterangan'  => 'nullable|string|max:500',
+            'items.*.usulan_keterangan'  => 'nullable|string|max:255',
         ]);
 
         if (!in_array($validated['kode_bagian'], $allowedCodes, true)) {
-            abort(403, 'Anda tidak berwenang mengusulkan RAB awal untuk bidang/divisi lain.');
+            abort(403, 'Anda tidak berwenang mengusulkan RAB awal untuk bidang lain.');
         }
 
         $savedCount = $this->anggaranService->saveDivisionInitialProposal(
             $validated['kode_bagian'],
             $validated['periode'],
             $validated['items'],
-            (int) ($user->id ?? Auth::id() ?? 1)
+            (int) Auth::id()
         );
 
         $master21 = BuktiPengeluaran::getMaster21Bidang();

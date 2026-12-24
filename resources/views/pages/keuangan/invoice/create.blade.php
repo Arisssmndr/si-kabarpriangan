@@ -1,25 +1,26 @@
 <x-app-layout>
     <div class="space-y-6" id="invoice_create_container" x-data="{
-        no_faktur_iklan: '{{ old('no_faktur_iklan', $orderData['no_faktur_iklan'] ?? '') }}',
-        transaksi_koran_id: '{{ old('transaksi_koran_id', $orderData['transaksi_koran_id'] ?? '') }}',
-        transaksi_online_id: '{{ old('transaksi_online_id', $orderData['transaksi_online_id'] ?? '') }}',
-        no_invoice: '{{ old('no_invoice', $suggestedNoInvoice) }}',
-        tanggal_invoice: '{{ old('tanggal_invoice', $orderData['tanggal_invoice'] ?? date('Y-m-d')) }}',
-        status_pembayaran: '{{ old('status_pembayaran', 'belum_lunas') }}',
-        kepada: '{{ old('kepada', $orderData['kepada'] ?? '') }}',
-        attn: '{{ old('attn', $orderData['attn'] ?? 'Bagian Keuangan') }}',
-        alamat: '{{ old('alamat', $orderData['alamat'] ?? '') }}',
-        deskripsi: `{{ old('deskripsi', $orderData['deskripsi'] ?? '') }}`,
-        qty: {{ old('qty', $orderData['qty'] ?? 1) }},
-        unit_price: {{ old('unit_price', $orderData['unit_price'] ?? 0) }},
-        dpp: {{ old('dpp', $orderData['dpp'] ?? 0) }},
-        ppn_nominal: {{ old('ppn_nominal', $orderData['ppn_nominal'] ?? 0) }},
-        total_amount: {{ old('total_amount', $orderData['total_amount'] ?? 0) }},
-        terbilang: '{{ old('terbilang', $orderData['terbilang'] ?? '') }}',
-        catatan_transfer: `{{ old('catatan_transfer', $defaultTransferNote) }}`,
-        kota_terbit: '{{ old('kota_terbit', 'Tasikmalaya') }}',
-        nama_penandatangan: '{{ old('nama_penandatangan', 'Eli Yulianti') }}',
-        jabatan_penandatangan: '{{ old('jabatan_penandatangan', 'Manager Keuangan') }}',
+        no_faktur_iklan: {{ json_encode((string) old('no_faktur_iklan', $orderData['no_faktur_iklan'] ?? '')) }},
+        transaksi_koran_id: {{ json_encode((string) old('transaksi_koran_id', $orderData['transaksi_koran_id'] ?? '')) }},
+        transaksi_online_id: {{ json_encode((string) old('transaksi_online_id', $orderData['transaksi_online_id'] ?? '')) }},
+        no_invoice: {{ json_encode((string) old('no_invoice', $suggestedNoInvoice)) }},
+        tanggal_invoice: {{ json_encode((string) old('tanggal_invoice', $orderData['tanggal_invoice'] ?? date('Y-m-d'))) }},
+        status_pembayaran: {{ json_encode((string) old('status_pembayaran', 'belum_lunas')) }},
+        kepada: {{ json_encode((string) old('kepada', $orderData['kepada'] ?? '')) }},
+        attn: {{ json_encode((string) old('attn', $orderData['attn'] ?? 'Bagian Keuangan')) }},
+        alamat: {{ json_encode((string) old('alamat', $orderData['alamat'] ?? '')) }},
+        deskripsi: {{ json_encode((string) old('deskripsi', $orderData['deskripsi'] ?? '')) }},
+        qty: {{ (int) old('qty', $orderData['qty'] ?? 1) }},
+        unit_price: {{ (float) old('unit_price', $orderData['unit_price'] ?? 0) }},
+        dpp: {{ (float) old('dpp', $orderData['dpp'] ?? 0) }},
+        ppn_persen: {{ (float) old('ppn_persen', $orderData['ppn_persen'] ?? ($ppnPersen ?? 11)) }},
+        ppn_nominal: {{ (float) old('ppn_nominal', $orderData['ppn_nominal'] ?? 0) }},
+        total_amount: {{ (float) old('total_amount', $orderData['total_amount'] ?? 0) }},
+        terbilang: {{ json_encode((string) old('terbilang', $orderData['terbilang'] ?? '')) }},
+        catatan_transfer: {{ json_encode((string) old('catatan_transfer', $defaultTransferNote)) }},
+        kota_terbit: {{ json_encode((string) old('kota_terbit', 'Tasikmalaya')) }},
+        nama_penandatangan: {{ json_encode((string) old('nama_penandatangan', 'Eli Yulianti')) }},
+        jabatan_penandatangan: {{ json_encode((string) old('jabatan_penandatangan', 'Manager Keuangan')) }},
 
         // UI states
         openModalCari: false,
@@ -101,6 +102,9 @@
             this.qty = d.qty || 1;
             this.unit_price = d.unit_price || 0;
             this.dpp = d.dpp || 0;
+            if (d.ppn_persen !== undefined && d.ppn_persen !== null) {
+                this.ppn_persen = parseFloat(d.ppn_persen) || 0;
+            }
             this.ppn_nominal = d.ppn_nominal || 0;
             this.total_amount = d.total_amount || 0;
             this.terbilang = d.terbilang || '';
@@ -129,7 +133,8 @@
 
         hitungDariTotal() {
             const total = parseFloat(this.total_amount) || 0;
-            const dpp = Math.round(total / 1.11);
+            const divisor = 1 + ((parseFloat(this.ppn_persen) || 0) / 100);
+            const dpp = divisor > 0 ? Math.round(total / divisor) : total;
             const ppn = Math.round(total - dpp);
             this.dpp = dpp;
             this.ppn_nominal = ppn;
@@ -140,7 +145,8 @@
 
         hitungDariDpp() {
             const dpp = parseFloat(this.dpp) || 0;
-            const ppn = Math.round(dpp * 0.11);
+            const rate = (parseFloat(this.ppn_persen) || 0) / 100;
+            const ppn = Math.round(dpp * rate);
             this.ppn_nominal = ppn;
             this.total_amount = dpp + ppn;
             const q = parseInt(this.qty) || 1;
@@ -157,13 +163,15 @@
 
         generateTerbilang() {
             const angka = Math.round(parseFloat(this.total_amount) || 0);
-            this.terbilang = this.konversiTerbilang(angka);
+            this.terbilang = angka <= 0
+                ? 'Nol Rupiah'
+                : this.konversiTerbilang(angka).replace(/\s+/g, ' ').trim() + ' Rupiah';
             const el = document.getElementById('input_terbilang');
             if (el) el.value = this.terbilang;
         },
 
         konversiTerbilang(nilai) {
-            nilai = Math.abs(nilai);
+            nilai = Math.floor(Math.abs(nilai));
             const huruf = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
             let hasil = '';
 
@@ -189,7 +197,7 @@
                 hasil = this.konversiTerbilang(Math.floor(nilai / 1000000000000)) + ' Triliun' + this.konversiTerbilang(nilai % 1000000000000);
             }
 
-            return hasil.replace(/\s+/g, ' ').trim() + ' Rupiah';
+            return hasil;
         }
     }">
 
@@ -216,7 +224,7 @@
             <div class="flex items-center gap-2">
                 <button type="button" 
                         @click="openModalCari = true; cariOrderTable();" 
-                        class="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition border border-slate-300 cursor-pointer">
+                        class="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition border border-slate-300 cursor-pointer whitespace-nowrap">
                     <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                     </svg>
@@ -226,7 +234,7 @@
         </div>
 
         @if(isset($errors) && $errors->any())
-            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs font-semibold">
                 <div class="font-bold mb-1">Perhatian! Ada beberapa data yang belum lengkap:</div>
                 <ul class="list-disc list-inside space-y-0.5">
                     @foreach($errors->all() as $error)
@@ -250,7 +258,7 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+                        <div class="w-10 h-10 rounded-xl bg-kp-blue-50 text-kp-blue-600 flex items-center justify-center shrink-0 border border-kp-blue-100">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                             </svg>
@@ -258,7 +266,7 @@
                         <div>
                             <h2 class="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
                                 <span>Tarik Data dari No. Faktur Transaksi Iklan</span>
-                                <span class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md normal-case">Otomatis &amp; Bisa Diedit</span>
+                                <span class="text-[10px] font-semibold text-kp-blue-700 bg-kp-blue-50 border border-kp-blue-200 px-2 py-0.5 rounded-md normal-case">Otomatis &amp; Bisa Diedit</span>
                             </h2>
                             <p class="text-xs text-slate-500 mt-0.5">
                                 Pilih atau ketik No. Faktur order untuk mengisi data di bawah otomatis. Seluruh isian tetap dapat diedit bebas.
@@ -269,7 +277,7 @@
                     <!-- Badge Status Order Terpilih -->
                     <div x-show="selectedOrderLabel" 
                          x-text="selectedOrderLabel" 
-                         class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200/80 self-start sm:self-auto flex items-center gap-1.5">
+                         class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-kp-blue-50 text-kp-blue-800 border border-kp-blue-200 self-start sm:self-auto flex items-center gap-1.5">
                     </div>
                 </div>
 
@@ -293,11 +301,11 @@
                                @keydown.enter.prevent="cariByNoFaktur(no_faktur_iklan)"
                                list="datalist_no_faktur"
                                placeholder="Ketik / pilih No. Faktur (contoh: FKKRN001, 0143/10/2026, FKONL001)..." 
-                               class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition shadow-2xs">
+                               class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 pl-10 pr-10 py-2.5 bg-slate-50/50 hover:bg-white focus:bg-white focus:ring-2 focus:ring-kp-blue-500 focus:border-kp-blue-500 transition shadow-2xs">
 
                         <!-- Spinner Loading -->
                         <div x-show="isFetchingFaktur" class="absolute inset-y-0 right-0 pr-3.5 flex items-center">
-                            <span class="text-xs text-blue-600 animate-spin">⏳</span>
+                            <span class="text-xs text-kp-blue-600 animate-spin">⏳</span>
                         </div>
 
                         <datalist id="datalist_no_faktur">
@@ -316,7 +324,7 @@
 
                     <button type="button" 
                             @click="cariByNoFaktur(no_faktur_iklan)" 
-                            class="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            class="h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-2 shrink-0 cursor-pointer whitespace-nowrap">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                         </svg>
@@ -325,7 +333,7 @@
 
                     <button type="button" 
                             @click="openModalCari = true; cariOrderTable();" 
-                            class="h-10 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-2xs">
+                            class="h-10 px-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-2xs whitespace-nowrap">
                         <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                         </svg>
@@ -336,21 +344,21 @@
                 <!-- Notifikasi Status Berhasil -->
                 <div x-show="msgSuccess" 
                      x-transition 
-                     class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between gap-3">
+                     class="p-3 rounded-xl bg-kp-blue-50 border border-kp-blue-200 text-kp-blue-900 text-xs flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
-                        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                         </svg>
                         <span x-text="msgSuccess" class="font-medium"></span>
                     </div>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md shrink-0">Bisa Diedit</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-kp-blue-700 bg-kp-blue-100 px-2 py-0.5 rounded-md shrink-0">Bisa Diedit</span>
                 </div>
 
                 <!-- Notifikasi Error -->
                 <div x-show="msgError" 
                      x-transition 
-                     class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
-                    <svg class="w-4 h-4 text-rose-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                     class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-xs flex items-center gap-2">
+                    <svg class="w-4 h-4 text-slate-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
                     </svg>
                     <span x-text="msgError" class="font-medium"></span>
@@ -363,18 +371,18 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        
                         <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
                             1. Identitas Dokumen &amp; Penerima (Kepada / To)
                         </h2>
                     </div>
-                    <span class="text-[11px] font-semibold text-slate-400">Kolom bertanda <span class="text-rose-500">*</span> wajib diisi</span>
+                    <span class="text-[11px] font-semibold text-slate-400">Kolom bertanda <span class="text-slate-500">*</span> wajib diisi</span>
                 </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                                Nomor Invoice Resmi <span class="text-rose-500">*</span>
+                                Nomor Invoice Resmi <span class="text-slate-500">*</span>
                             </label>
                             <input type="text" 
                                    name="no_invoice" 
@@ -383,13 +391,13 @@
                                    x-model="no_invoice" 
                                    required 
                                    placeholder="Contoh: 006/KEU-HU.KP/XI/2026" 
-                                   class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 bg-slate-50/50">
+                                   class="w-full text-xs font-mono font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500 bg-slate-50/50">
                             <p class="text-[10px] text-slate-400 mt-1">Format: {No Urut}/KEU-HU.KP/{Bulan Romawi}/{Tahun}</p>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                                Tanggal Invoice <span class="text-rose-500">*</span>
+                                Tanggal Invoice <span class="text-slate-500">*</span>
                             </label>
                             <input type="date" 
                                    name="tanggal_invoice" 
@@ -397,18 +405,18 @@
                                    value="{{ old('tanggal_invoice', date('Y-m-d')) }}"
                                    x-model="tanggal_invoice" 
                                    required 
-                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                                Status Pembayaran <span class="text-rose-500">*</span>
+                                Status Pembayaran <span class="text-slate-500">*</span>
                             </label>
                             <select name="status_pembayaran" 
                                     id="input_status_pembayaran"
                                     x-model="status_pembayaran" 
                                     required 
-                                    class="w-full text-xs font-semibold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                                    class="w-full text-xs font-semibold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                                 <option value="belum_lunas">Belum Lunas (Piutang)</option>
                                 <option value="lunas">Sudah Lunas</option>
                             </select>
@@ -418,7 +426,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3.5">
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                                Kepada / To (Nama Instansi / Perusahaan) <span class="text-rose-500">*</span>
+                                Kepada / To (Nama Instansi / Perusahaan) <span class="text-slate-500">*</span>
                             </label>
                             <input type="text" 
                                    name="kepada" 
@@ -427,7 +435,7 @@
                                    x-model="kepada" 
                                    required 
                                    placeholder="Contoh: Prokopim Kota Tasikmalaya" 
-                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
 
                         <div>
@@ -440,7 +448,7 @@
                                    value="{{ old('attn', 'Bagian Keuangan') }}"
                                    x-model="attn" 
                                    placeholder="Contoh: Bagian Keuangan" 
-                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
 
                         <div class="md:col-span-3">
@@ -453,7 +461,7 @@
                                    value="{{ old('alamat', '') }}"
                                    x-model="alamat" 
                                    placeholder="Contoh: Jl. Letnan Harun No.01 Bungursari Kota Tasikmalaya" 
-                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
                     </div>
                 </div>
@@ -464,7 +472,7 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        
                         <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
                             2. Rincian Deskripsi &amp; Nilai Tagihan (Sesuai Format Foto)
                         </h2>
@@ -473,12 +481,12 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <button type="button" 
                                 @click="hitungDariTotal()" 
-                                class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 transition border border-amber-200 cursor-pointer shadow-2xs">
-                            ⚡ Hitung DPP &amp; PPN 11% dari Total
+                                class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-50 text-slate-800 hover:bg-slate-100 transition border border-slate-200 cursor-pointer shadow-2xs whitespace-nowrap">
+                            ⚡ Hitung DPP &amp; PPN <span x-text="ppn_persen"></span>% dari Total
                         </button>
                         <button type="button" 
                                 @click="hitungDariDpp()" 
-                                class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-blue-50 text-blue-800 hover:bg-blue-100 transition border border-blue-200 cursor-pointer shadow-2xs">
+                                class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-kp-blue-50 text-kp-blue-800 hover:bg-kp-blue-100 transition border border-kp-blue-200 cursor-pointer shadow-2xs whitespace-nowrap">
                             ⚡ Hitung PPN &amp; Total dari DPP
                         </button>
                     </div>
@@ -486,7 +494,7 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">
-                        Deskripsi / Rincian Iklan <span class="text-rose-500">*</span>
+                        Deskripsi / Rincian Iklan <span class="text-slate-500">*</span>
                     </label>
                     <textarea name="deskripsi" 
                               id="input_deskripsi"
@@ -494,7 +502,7 @@
                               x-model="deskripsi" 
                               required 
                               placeholder="Advertorial FC dengan tema :&#10;Kota Tasikmalaya Masuk 20 Kota Indonesia dalam Global Cities Index 2026&#10;Tanggal Muat : 12 November 2026 Ukuran : 7 klm x 240 mm" 
-                              class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 leading-relaxed font-sans">{{ old('deskripsi', '') }}</textarea>
+                              class="w-full text-xs rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500 leading-relaxed font-sans">{{ old('deskripsi', '') }}</textarea>
                     <p class="text-[10px] text-slate-400 mt-1">Tercetak persis pada tabel lembar Invoice dan kolom 'Untuk Pembayaran' pada Kwitansi.</p>
                 </div>
 
@@ -510,7 +518,7 @@
                                x-model.number="qty" 
                                @input="onQtyPriceChange()" 
                                required 
-                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
 
                     <div>
@@ -523,7 +531,7 @@
                                x-model.number="unit_price" 
                                @input="onQtyPriceChange()" 
                                required 
-                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500">
                     </div>
 
                     <div>
@@ -536,12 +544,12 @@
                                x-model.number="dpp" 
                                @input="hitungDariDpp()" 
                                required 
-                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 bg-slate-50/70">
+                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500 bg-slate-50/70">
                         <input type="hidden" name="subtotal" :value="dpp">
                     </div>
 
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN 11% (Rp)</label>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">PPN <span x-text="ppn_persen"></span>% (Rp)</label>
                         <input type="number" 
                                step="0.01" 
                                name="ppn_nominal" 
@@ -549,12 +557,12 @@
                                value="{{ old('ppn_nominal', 0) }}"
                                x-model.number="ppn_nominal" 
                                required 
-                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-blue-500 bg-slate-50/70">
-                        <input type="hidden" name="ppn_persen" value="11.00">
+                               class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2.5 px-3 focus:ring-2 focus:ring-kp-blue-500 bg-slate-50/70">
+                        <input type="hidden" name="ppn_persen" :value="ppn_persen">
                     </div>
 
                     <div class="col-span-2 sm:col-span-1">
-                        <label class="block text-[11px] font-bold text-blue-950 mb-1">Grand Total (Rp) <span class="text-rose-500">*</span></label>
+                        <label class="block text-[11px] font-bold text-kp-blue-950 mb-1">Grand Total (Rp) <span class="text-slate-500">*</span></label>
                         <input type="number" 
                                step="0.01" 
                                name="total_amount" 
@@ -563,7 +571,7 @@
                                x-model.number="total_amount" 
                                @input="hitungDariTotal()" 
                                required 
-                               class="w-full text-sm font-black text-blue-900 rounded-xl border-2 border-blue-500 py-2 px-3 focus:ring-2 focus:ring-blue-500 bg-blue-50/50 shadow-2xs">
+                               class="w-full text-sm font-black text-kp-blue-900 rounded-xl border-2 border-kp-blue-500 py-2 px-3 focus:ring-2 focus:ring-kp-blue-500 bg-kp-blue-50 shadow-2xs">
                     </div>
                 </div>
 
@@ -579,10 +587,10 @@
                                value="{{ old('terbilang', '') }}"
                                x-model="terbilang" 
                                placeholder="Contoh: Dua Puluh Tiga Juta Rupiah" 
-                               class="w-full text-xs font-bold italic rounded-xl border border-slate-300 py-2.5 pl-3 pr-32 focus:ring-2 focus:ring-blue-500 bg-amber-50/30 text-amber-950">
+                               class="w-full text-xs font-bold italic rounded-xl border border-slate-300 py-2.5 pl-3 pr-32 focus:ring-2 focus:ring-kp-blue-500 bg-slate-50 text-slate-950">
                         <button type="button" 
                                 @click="generateTerbilang()" 
-                                class="absolute right-2 top-2 px-3 py-1 text-[11px] font-bold bg-amber-200 hover:bg-amber-300 text-amber-900 rounded-lg transition cursor-pointer">
+                                class="absolute right-2 top-2 px-3 py-1 text-[11px] font-bold bg-slate-200 hover:bg-kp-blue-700 text-slate-900 rounded-lg transition cursor-pointer whitespace-nowrap">
                             Update Terbilang
                         </button>
                     </div>
@@ -595,7 +603,7 @@
             <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
                 <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        
                         <h2 class="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
                             3. Info Rekening Bank &amp; Penandatangan
                         </h2>
@@ -611,7 +619,7 @@
                                   id="input_catatan_transfer"
                                   rows="6" 
                                   x-model="catatan_transfer" 
-                                  class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-blue-500 font-mono leading-relaxed">{{ old('catatan_transfer', $defaultTransferNote) }}</textarea>
+                                  class="w-full text-xs rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-kp-blue-500 font-mono leading-relaxed">{{ old('catatan_transfer', $defaultTransferNote) }}</textarea>
                     </div>
 
                     <div class="space-y-3">
@@ -623,7 +631,7 @@
                                    value="{{ old('kota_terbit', 'Tasikmalaya') }}"
                                    x-model="kota_terbit" 
                                    required 
-                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
 
                         <div>
@@ -634,7 +642,7 @@
                                    value="{{ old('nama_penandatangan', 'Eli Yulianti') }}"
                                    x-model="nama_penandatangan" 
                                    required 
-                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
 
                         <div>
@@ -645,7 +653,7 @@
                                    value="{{ old('jabatan_penandatangan', 'Manager Keuangan') }}"
                                    x-model="jabatan_penandatangan" 
                                    required 
-                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-blue-500">
+                                   class="w-full text-xs font-bold rounded-xl border border-slate-300 py-2 px-3 focus:ring-2 focus:ring-kp-blue-500">
                         </div>
                     </div>
                 </div>
@@ -654,11 +662,11 @@
             <!-- TOMBOL SIMPAN -->
             <div class="flex items-center justify-end gap-3 pt-2">
                 <a href="{{ route('keuangan.invoice.index') }}" 
-                   class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+                   class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition whitespace-nowrap">
                     Batal
                 </a>
                 <button type="submit" 
-                        class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer flex items-center gap-2">
+                        class="px-6 py-2.5 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-extrabold shadow-md transition cursor-pointer flex items-center gap-2 whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
@@ -672,14 +680,14 @@
         <!-- ============================================== -->
         <div x-cloak 
              x-show="openModalCari" 
-             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
             
             <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]" 
                  @click.away="openModalCari = false">
                 
                 <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
                     <div class="flex items-center gap-2.5">
-                        <span class="p-2 rounded-xl bg-blue-100 text-blue-700">
+                        <span class="p-2 rounded-xl bg-kp-blue-100 text-kp-blue-700">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
                             </svg>
@@ -700,7 +708,7 @@
                                x-model="searchQuery" 
                                @input.debounce.300ms="cariOrderTable()" 
                                placeholder="Ketik No Faktur, Nama Pemasang, atau Tema Iklan..." 
-                               class="w-full text-xs rounded-xl border border-slate-300 pl-9 pr-4 py-2.5 focus:ring-2 focus:ring-blue-500">
+                               class="w-full text-xs rounded-xl border border-slate-300 pl-9 pr-4 py-2.5 focus:ring-2 focus:ring-kp-blue-500">
                         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
@@ -714,13 +722,11 @@
 
                     <template x-for="item in searchResults" :key="item.type + '_' + item.id">
                         <div @click="pilihOrderDariModal(item)" 
-                             class="p-3.5 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 cursor-pointer transition flex items-center justify-between gap-3">
+                             class="p-3.5 rounded-xl border border-slate-200 hover:border-kp-blue-500 hover:bg-kp-blue-50 cursor-pointer transition flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2">
-                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" 
-                                          :class="item.type === 'koran' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'"
-                                          x-text="item.type === 'koran' ? 'Koran' : 'Online'"></span>
-                                    <span class="text-xs font-extrabold text-blue-900" x-text="item.no_faktur"></span>
+                                    
+                                    <span class="text-xs font-extrabold text-kp-blue-900" x-text="item.no_faktur"></span>
                                     <span class="text-[10px] text-slate-400" x-text="'Order: ' + item.no_order"></span>
                                 </div>
                                 <div class="text-xs font-bold text-slate-900 mt-1" x-text="item.nama_pemasang"></div>
@@ -729,7 +735,7 @@
                             </div>
                             <div class="text-right shrink-0">
                                 <div class="text-xs font-black text-slate-900" x-text="'Rp ' + Number(item.total_tagihan || 0).toLocaleString('id-ID')"></div>
-                                <button type="button" class="mt-1 px-3 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold shadow-2xs">
+                                <button type="button" class="mt-1 px-3 py-1 rounded-lg bg-kp-blue-600 text-white text-[10px] font-bold shadow-2xs whitespace-nowrap">
                                     Pilih
                                 </button>
                             </div>
@@ -742,7 +748,7 @@
                 </div>
 
                 <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-                    <button type="button" @click="openModalCari = false" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300">
+                    <button type="button" @click="openModalCari = false" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-kp-blue-700 whitespace-nowrap">
                         Tutup
                     </button>
                 </div>

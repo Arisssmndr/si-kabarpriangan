@@ -153,8 +153,8 @@
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="font-bold">
                             {{ $row->customer->nama_customer ?? '-' }}
-                            @if(!empty($row->customer->kode_customer))
-                                <span style="font-size: 9px; color: #64748b; font-weight: normal;">({{ $row->customer->kode_customer }})</span>
+                            @if(!empty($row->customer->identitas))
+                                <span style="font-size: 9px; color: #64748b; font-weight: normal;">({{ $row->customer->identitas }})</span>
                             @endif
                         </td>
                         <td>{{ $row->wilayah ?? '-' }}</td>
@@ -162,11 +162,11 @@
                         <td class="text-center font-mono">{{ number_format($row->eceran_eks, 0, ',', '.') }}</td>
                         <td class="text-center font-mono">{{ number_format($row->gratis_eks, 0, ',', '.') }}</td>
                         <td class="text-center font-mono font-bold">{{ number_format($row->total_oplah_eks, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format($row->saldo_awal, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($row->penjualan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #15803d;">Rp {{ number_format($row->pembayaran, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono" style="color: #b91c1c;">Rp {{ number_format($row->retur_nominal, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold" style="color: #1e3a8a;">Rp {{ number_format($row->saldo_akhir, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($row->saldo_awal, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($row->penjualan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #15803d;">Rp {{ number_format($row->pembayaran, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono" style="color: #b91c1c;">Rp {{ number_format($row->retur_nominal, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold" style="color: #1e3a8a;">Rp {{ number_format($row->saldo_akhir, 2, ',', '.') }}</td>
                     </tr>
                 @empty
                     <tr>
@@ -182,11 +182,11 @@
                         <td class="text-center font-mono font-bold">{{ number_format($rekapData->sum('eceran_eks'), 0, ',', '.') }}</td>
                         <td class="text-center font-mono font-bold">{{ number_format($rekapData->sum('gratis_eks'), 0, ',', '.') }}</td>
                         <td class="text-center font-mono font-bold">{{ number_format($grandTotalOplah ?? $rekapData->sum('total_oplah_eks'), 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandSaldoAwal ?? $rekapData->sum('saldo_awal'), 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPenjualan ?? $rekapData->sum('penjualan'), 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPembayaran ?? $rekapData->sum('pembayaran'), 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandRetur ?? $rekapData->sum('retur_nominal'), 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandSaldoAkhir ?? $rekapData->sum('saldo_akhir'), 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandSaldoAwal ?? $rekapData->sum('saldo_awal'), 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPenjualan ?? $rekapData->sum('penjualan'), 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPembayaran ?? $rekapData->sum('pembayaran'), 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandRetur ?? $rekapData->sum('retur_nominal'), 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandSaldoAkhir ?? $rekapData->sum('saldo_akhir'), 2, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             @endif
@@ -223,9 +223,9 @@
                         <td class="text-center font-mono font-bold">{{ $row->total_faktur }}</td>
                         <td class="text-center font-mono">{{ $row->total_susulan ?? 0 }}</td>
                         <td class="text-center font-mono">{{ $row->total_insidentil ?? 0 }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($row->total_tagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format($row->total_terbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono">Rp {{ number_format($row->total_piutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($row->total_tagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($row->total_terbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono">Rp {{ number_format($row->total_piutang, 2, ',', '.') }}</td>
                         <td class="text-center">{{ $pct }}%</td>
                     </tr>
                 @empty
@@ -241,9 +241,9 @@
                         <td class="text-center font-mono font-bold">{{ $grandFaktur ?? $rekapData->sum('total_faktur') }}</td>
                         <td class="text-center font-mono">{{ $rekapData->sum('total_susulan') }}</td>
                         <td class="text-center font-mono">{{ $rekapData->sum('total_insidentil') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandTagihan, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandTerbayar, 0, ',', '.') }}</td>
-                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPiutang, 0, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandTagihan, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandTerbayar, 2, ',', '.') }}</td>
+                        <td class="text-right font-mono font-bold">Rp {{ number_format($grandPiutang, 2, ',', '.') }}</td>
                         <td class="text-center font-bold">{{ $grandTagihan > 0 ? round(($grandTerbayar / $grandTagihan) * 100, 1) : 0 }}%</td>
                     </tr>
                 </tfoot>

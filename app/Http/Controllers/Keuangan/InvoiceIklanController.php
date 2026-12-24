@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Keuangan;
 
 use App\Http\Controllers\Controller;
 use App\Models\InvoiceIklan;
+use App\Models\SistemConfig;
 use App\Models\TransaksiKoran;
 use App\Models\TransaksiOnline;
+use App\Models\TransaksiPriangan;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,10 +67,11 @@ class InvoiceIklanController extends Controller
      */
     public function create(Request $request)
     {
+        $ppnPersen = SistemConfig::getPpnPersen();
         $suggestedNoInvoice = InvoiceIklan::generateNoInvoice();
         $defaultTransferNote = InvoiceIklan::defaultCatatanTransfer();
 
-        // Ambil daftar No Faktur terbaru dari Iklan Koran & Online untuk autocomplete
+        // Ambil daftar No Faktur terbaru dari Iklan Koran, Online & Priangan TV untuk autocomplete
         $daftarFakturKoran = TransaksiKoran::whereNotNull('nofakturkoran')
             ->where('nofakturkoran', '!=', '')
             ->latest('tanggal_transaksikoran')
@@ -104,11 +107,17 @@ class InvoiceIklanController extends Controller
                 $online = TransaksiOnline::where('nofakturonline', $noFakturParam)->first();
                 if ($online) {
                     $orderData = $this->formatOrderOnlineData($online);
+                } else {
+                    $priangan = TransaksiPriangan::where('nofakturpriangan', $noFakturParam)->first();
+                    if ($priangan) {
+                        $orderData = $this->formatOrderPrianganData($priangan);
+                    }
                 }
             }
         }
 
         return view('pages.keuangan.invoice.create', compact(
+            'ppnPersen',
             'suggestedNoInvoice',
             'defaultTransferNote',
             'orderData',
@@ -168,6 +177,18 @@ class InvoiceIklanController extends Controller
                     'source'  => 'online',
                     'data'    => $this->formatOrderOnlineData($onlineLike),
                     'message' => "Order Iklan Online {$onlineLike->nofakturonline} berhasil ditemukan."
+                ]);
+            }
+
+            $priangan = TransaksiPriangan::where('nofakturpriangan', $noFakturParam)->first()
+                ?: TransaksiPriangan::where('nofakturpriangan', 'like', "%{$noFakturParam}%")->first();
+            if ($priangan) {
+                return response()->json([
+                    'success' => true,
+                    'found'   => true,
+                    'source'  => 'tv',
+                    'data'    => $this->formatOrderPrianganData($priangan),
+                    'message' => "Order Priangan TV {$priangan->nofakturpriangan} berhasil ditemukan."
                 ]);
             }
 
@@ -245,6 +266,37 @@ class InvoiceIklanController extends Controller
             ];
         }
 
+        // 3. Cari di Transaksi Priangan TV
+        $priangans = TransaksiPriangan::where(function ($sub) use ($q) {
+                $sub->where('nofakturpriangan', 'like', "%{$q}%")
+                    ->orWhere('nama_pemasangpriangan', 'like', "%{$q}%");
+            })
+            ->latest('tanggal_transaksipriangan')
+            ->take(10)
+            ->get();
+
+        foreach ($priangans as $p) {
+            $results[] = [
+                'type'             => 'tv',
+                'id'               => $p->id,
+                'no_order'         => '-',
+                'no_faktur'        => $p->nofakturpriangan ?: '-',
+                'nama_pemasang'    => $p->nama_pemasangpriangan ?: '-',
+                'alamat'           => $p->alamat_pemasangpriangan ?? '',
+                'attn'             => 'Bagian Keuangan',
+                'materi'           => 'Iklan Siaran Priangan TV',
+                'tanggal_transaksi'=> $p->tanggal_transaksipriangan ? Carbon::parse($p->tanggal_transaksipriangan)->translatedFormat('d F Y') : '-',
+                'tanggal_muat'     => $p->tanggal_tayang_transaksipriangan ?? '-',
+                'ukuran'           => '-',
+                'warna'            => 'TV',
+                'kategori_form'    => 'Priangan TV',
+                'qty'              => 1,
+                'total_tagihan'    => (float) ($p->totaltagihan_transaksipriangan ?: $p->harga_transaksipriangan ?: 0),
+                'netto'            => (float) ($p->harga_transaksipriangan ?: 0),
+                'formatted_data'   => $this->formatOrderPrianganData($p),
+            ];
+        }
+
         return response()->json([
             'success' => true,
             'data'    => $results
@@ -262,18 +314,18 @@ class InvoiceIklanController extends Controller
         $tglMuat = $k->tanggal_muatkoran ?: ($k->tanggal_transaksikoran ? Carbon::parse($k->tanggal_transaksikoran)->translatedFormat('d F Y') : '-');
         $ukuran = $k->ukuran_iklan ?: '-';
 
-        // Susun teks deskripsi persis seperti contoh fisik invoice/kwitansi
         $deskripsi = "{$kategoriForm} {$warna} dengan tema :\n{$materi}\nTanggal Muat : {$tglMuat} Ukuran : {$ukuran}";
 
         $totalTagihan = (float) ($k->totaltagihan_transaksikoran ?: $k->harga_transaksikoran ?: 0);
         $qty = (int) ($k->total_muatkoran ?: 1);
+        $ppnPersen = SistemConfig::getPpnPersen();
+        $ppnDivisor = 1 + ($ppnPersen / 100);
 
-        // Jika netto/DPP ada di data koran gunakan itu, jika tidak hitung DPP = Total / 1.11
         if ($k->netto_transaksikoran > 0) {
             $dpp = (float) $k->netto_transaksikoran;
             $ppn = (float) ($k->ppn_transaksikoran ?: ($totalTagihan - $dpp));
         } else {
-            $dpp = round($totalTagihan / 1.11, 2);
+            $dpp = round($totalTagihan / $ppnDivisor, 2);
             $ppn = round($totalTagihan - $dpp, 2);
         }
 
@@ -291,7 +343,7 @@ class InvoiceIklanController extends Controller
             'unit_price'          => $unitPrice,
             'subtotal'            => $dpp,
             'dpp'                 => $dpp,
-            'ppn_persen'          => 11.00,
+            'ppn_persen'          => $ppnPersen,
             'ppn_nominal'         => $ppn,
             'total_amount'        => $totalTagihan,
             'terbilang'           => InvoiceIklan::terbilang($totalTagihan),
@@ -311,8 +363,10 @@ class InvoiceIklanController extends Controller
 
         $totalTagihan = (float) ($o->totaltagihan_transaksionline ?: $o->harga_transaksionline ?: 0);
         $qty = (int) ($o->total_muatiklanonline ?: 1);
+        $ppnPersen = SistemConfig::getPpnPersen();
+        $ppnDivisor = 1 + ($ppnPersen / 100);
 
-        $dpp = round($totalTagihan / 1.11, 2);
+        $dpp = round($totalTagihan / $ppnDivisor, 2);
         $ppn = round($totalTagihan - $dpp, 2);
         $unitPrice = $qty > 0 ? round($dpp / $qty, 2) : $dpp;
 
@@ -328,11 +382,46 @@ class InvoiceIklanController extends Controller
             'unit_price'          => $unitPrice,
             'subtotal'            => $dpp,
             'dpp'                 => $dpp,
-            'ppn_persen'          => 11.00,
+            'ppn_persen'          => $ppnPersen,
             'ppn_nominal'         => $ppn,
             'total_amount'        => $totalTagihan,
             'terbilang'           => InvoiceIklan::terbilang($totalTagihan),
             'tanggal_invoice'     => $o->tanggal_transaksionline ? Carbon::parse($o->tanggal_transaksionline)->format('Y-m-d') : date('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Format Data Order Transaksi Priangan TV agar siap di-autofill ke Invoice
+     */
+    protected function formatOrderPrianganData(TransaksiPriangan $p): array
+    {
+        $tglTayang = $p->tanggal_transaksipriangan ? Carbon::parse($p->tanggal_transaksipriangan)->translatedFormat('d F Y') : '-';
+        $deskripsi = "Pemasangan Iklan Siaran Priangan TV\nTanggal Tayang : {$tglTayang}";
+
+        $totalTagihan = (float) ($p->totaltagihan_transaksipriangan ?: $p->harga_transaksipriangan ?: 0);
+        $ppnPersen = SistemConfig::getPpnPersen();
+        $ppnDivisor = 1 + ($ppnPersen / 100);
+
+        $dpp = round($totalTagihan / $ppnDivisor, 2);
+        $ppn = round($totalTagihan - $dpp, 2);
+
+        return [
+            'no_faktur_iklan'     => $p->nofakturpriangan ?: '',
+            'transaksi_koran_id'  => null,
+            'transaksi_online_id' => null,
+            'kepada'              => $p->nama_pemasangpriangan ?: '',
+            'alamat'              => $p->alamat_pemasangpriangan ?? '',
+            'attn'                => 'Bagian Keuangan',
+            'deskripsi'           => $deskripsi,
+            'qty'                 => 1,
+            'unit_price'          => $dpp,
+            'subtotal'            => $dpp,
+            'dpp'                 => $dpp,
+            'ppn_persen'          => $ppnPersen,
+            'ppn_nominal'         => $ppn,
+            'total_amount'        => $totalTagihan,
+            'terbilang'           => InvoiceIklan::terbilang($totalTagihan),
+            'tanggal_invoice'     => $p->tanggal_transaksipriangan ? Carbon::parse($p->tanggal_transaksipriangan)->format('Y-m-d') : date('Y-m-d'),
         ];
     }
 
@@ -400,6 +489,7 @@ class InvoiceIklanController extends Controller
     public function edit($id)
     {
         $invoice = InvoiceIklan::findOrFail($id);
+        $ppnPersen = (float) ($invoice->ppn_persen ?? SistemConfig::getPpnPersen());
 
         $daftarFakturKoran = TransaksiKoran::whereNotNull('nofakturkoran')
             ->where('nofakturkoran', '!=', '')
@@ -415,7 +505,7 @@ class InvoiceIklanController extends Controller
             ->take(30)
             ->get();
 
-        return view('pages.keuangan.invoice.edit', compact('invoice', 'daftarFakturKoran', 'daftarFakturOnline'));
+        return view('pages.keuangan.invoice.edit', compact('invoice', 'ppnPersen', 'daftarFakturKoran', 'daftarFakturOnline'));
     }
 
     /**

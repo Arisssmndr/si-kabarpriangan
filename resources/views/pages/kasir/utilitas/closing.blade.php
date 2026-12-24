@@ -93,6 +93,10 @@
                         <h1 class="text-xl font-bold text-slate-900 tracking-tight truncate">
                             Tutup Kas Harian (Closing Shift)
                         </h1>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200" title="Dikelola oleh Divisi Accounting (Mode Baca)">
+                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Cut-Off Kasir: {{ \App\Models\SistemConfig::getJamCutoffKasir() }} WIB
+                        </span>
                         @if(in_array($activeShift->status, ['closed', 'ditutup']))
                             <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                                 Kas Ditutup (Terkunci)

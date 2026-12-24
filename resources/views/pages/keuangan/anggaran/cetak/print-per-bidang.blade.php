@@ -83,20 +83,20 @@
         <div class="my-3 py-2 px-3 border border-slate-300 bg-slate-50/70 rounded-lg flex flex-wrap justify-between items-center text-xs">
             <div>
                 <span class="text-slate-500 text-[10px] uppercase block font-semibold">Plafon RAB Bulan Ini:</span>
-                <strong class="text-slate-900 text-sm">Rp {{ number_format($plafon, 0, ',', '.') }}</strong>
+                <strong class="text-slate-900 text-sm">Rp {{ number_format($plafon, 2, ',', '.') }}</strong>
             </div>
             <div>
                 <span class="text-slate-500 text-[10px] uppercase block font-semibold">Total Realisasi BP:</span>
-                <strong class="text-blue-900 text-sm">Rp {{ number_format($totalRealisasi, 0, ',', '.') }}</strong>
+                <strong class="text-blue-900 text-sm">Rp {{ number_format($totalRealisasi, 2, ',', '.') }}</strong>
             </div>
             <div>
                 <span class="text-slate-500 text-[10px] uppercase block font-semibold">Sudah Cair di Kasir:</span>
-                <strong class="text-slate-900 text-sm">Rp {{ number_format($totalCair, 0, ',', '.') }}</strong>
+                <strong class="text-slate-900 text-sm">Rp {{ number_format($totalCair, 2, ',', '.') }}</strong>
             </div>
             <div>
                 <span class="text-slate-500 text-[10px] uppercase block font-semibold">Sisa Plafon Anggaran:</span>
                 <strong class="text-sm {{ $sisaPlafon >= 0 ? 'text-amber-900' : 'text-rose-600' }}">
-                    Rp {{ number_format($sisaPlafon, 0, ',', '.') }}
+                    Rp {{ number_format($sisaPlafon, 2, ',', '.') }}
                 </strong>
             </div>
         </div>
@@ -126,17 +126,17 @@
                             <td class="py-1 px-2 font-bold text-slate-800 font-mono">{{ $c['kode'] }}</td>
                             <td class="py-1 px-2 text-slate-900 font-medium">{{ $c['nama'] }}</td>
                             <td class="py-1 px-2 text-right text-slate-900 font-bold">
-                                {{ $c['alokasi'] > 0 ? number_format($c['alokasi'], 0, ',', '.') : '-' }}
+                                {{ $c['alokasi'] > 0 ? number_format($c['alokasi'], 2, ',', '.') : '-' }}
                             </td>
                             <td class="py-1 px-2 text-right text-blue-900 font-bold">
                                 {{-- Jika ada transaksi BP yang mencocoki perkiraan ini --}}
                                 @php
                                     $realisasiCoa = (float) $bpList->where('kode_perkiraan', $c['kode'])->sum('nominal_acc');
                                 @endphp
-                                {{ $realisasiCoa > 0 ? number_format($realisasiCoa, 0, ',', '.') : '-' }}
+                                {{ $realisasiCoa > 0 ? number_format($realisasiCoa, 2, ',', '.') : '-' }}
                             </td>
                             <td class="py-1 px-2 text-right font-bold {{ ($c['alokasi'] - ($realisasiCoa ?? 0)) >= 0 ? 'text-amber-900' : 'text-rose-600' }}">
-                                {{ $c['alokasi'] > 0 ? number_format($c['alokasi'] - ($realisasiCoa ?? 0), 0, ',', '.') : '-' }}
+                                {{ $c['alokasi'] > 0 ? number_format($c['alokasi'] - ($realisasiCoa ?? 0), 2, ',', '.') : '-' }}
                             </td>
                         </tr>
                     @endforeach
@@ -144,9 +144,9 @@
                 <tfoot class="border-t-2 border-slate-900 text-xs font-black">
                     <tr>
                         <td colspan="2" class="py-2 px-2 uppercase text-blue-950 font-black">TOTAL ALOKASI PERKIRAAN BIDANG {{ $kodeBagian }}</td>
-                        <td class="py-2 px-2 text-right text-slate-900">Rp {{ number_format($sumCoaAlokasi, 0, ',', '.') }}</td>
-                        <td class="py-2 px-2 text-right text-blue-900">Rp {{ number_format($totalRealisasi, 0, ',', '.') }}</td>
-                        <td class="py-2 px-2 text-right {{ ($sumCoaAlokasi - $totalRealisasi) >= 0 ? 'text-amber-900' : 'text-rose-600' }}">Rp {{ number_format($sumCoaAlokasi - $totalRealisasi, 0, ',', '.') }}</td>
+                        <td class="py-2 px-2 text-right text-slate-900">Rp {{ number_format($sumCoaAlokasi, 2, ',', '.') }}</td>
+                        <td class="py-2 px-2 text-right text-blue-900">Rp {{ number_format($totalRealisasi, 2, ',', '.') }}</td>
+                        <td class="py-2 px-2 text-right {{ ($sumCoaAlokasi - $totalRealisasi) >= 0 ? 'text-amber-900' : 'text-rose-600' }}">Rp {{ number_format($sumCoaAlokasi - $totalRealisasi, 2, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             </table>
@@ -180,7 +180,7 @@
                         <tr>
                             <td class="py-1.5 px-2 border-r border-slate-300 text-center">{{ $idx + 1 }}</td>
                             <td class="py-1.5 px-2 border-r border-slate-300">{{ \Carbon\Carbon::parse($bp->tanggal_pengajuan)->format('d/m/Y') }}</td>
-                            <td class="py-1.5 px-2 border-r border-slate-300 font-bold text-kp-blue-700">
+                            <td class="py-1.5 px-2 border-r border-slate-300 font-bold text-purple-900">
                                 <div>{{ $bp->no_bp }}</div>
                                 <div class="text-[9px] text-slate-400">PR: {{ $bp->no_register_anggaran ?? '-' }}</div>
                             </td>
@@ -188,7 +188,7 @@
                                 <strong>{{ $bp->pemohon }}</strong>: {{ $bp->keperluan }}
                             </td>
                             <td class="py-1.5 px-2 border-r border-slate-300 text-right font-bold text-slate-900">
-                                {{ number_format($bp->nominal_acc ?? $bp->nominal_pengajuan, 0, ',', '.') }}
+                                {{ number_format($bp->nominal_acc ?? $bp->nominal_pengajuan, 2, ',', '.') }}
                             </td>
                             <td class="py-1.5 px-2 text-center text-[10px] font-bold uppercase">
                                 {{ $bp->status === 'dicairkan_kasir' ? 'CAIR KASIR' : ($bp->status === 'approved' ? 'ACC MANAJER' : $bp->status) }}
@@ -207,8 +207,8 @@
                         <td colspan="4" class="py-2 px-2 border-r border-slate-300 text-center uppercase">
                             TOTAL REALISASI PENGELUARAN BIDANG {{ $kodeBagian }} ({{ strtoupper($namaBidang) }})
                         </td>
-                        <td class="py-2 px-2 border-r border-slate-300 text-right text-kp-blue-700">
-                            Rp {{ number_format($totalRealisasi, 0, ',', '.') }}
+                        <td class="py-2 px-2 border-r border-slate-300 text-right text-purple-900">
+                            Rp {{ number_format($totalRealisasi, 2, ',', '.') }}
                         </td>
                         <td class="py-2 px-2 text-center text-[10px] text-slate-500">
                             {{ $bpList->count() }} Dokumen
