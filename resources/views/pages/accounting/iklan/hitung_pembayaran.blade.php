@@ -180,11 +180,14 @@
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">
                         Metode Pembayaran
                     </label>
+                    @php $daftarBankIklan = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                     <select name="metode" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ request('metode', $metode ?? 'all') === 'all' ? 'selected' : '' }}>Semua Metode</option>
                         <option value="tunai" {{ request('metode', $metode ?? '') === 'tunai' ? 'selected' : '' }}>Kasir Tunai</option>
-                        <option value="bca" {{ request('metode', $metode ?? '') === 'bca' ? 'selected' : '' }}>Transfer BCA</option>
-                        <option value="bjb" {{ request('metode', $metode ?? '') === 'bjb' ? 'selected' : '' }}>Transfer BJB</option>
+                        <option value="transfer" {{ request('metode', $metode ?? '') === 'transfer' ? 'selected' : '' }}>Semua Transfer Bank</option>
+                        @foreach($daftarBankIklan as $bCoa)
+                            <option value="{{ $bCoa->kode_perkiraan }}" {{ request('metode', $metode ?? '') === $bCoa->kode_perkiraan ? 'selected' : '' }}>Transfer {{ $bCoa->nama_perkiraan }}</option>
+                        @endforeach
                         <option value="qris" {{ request('metode', $metode ?? '') === 'qris' ? 'selected' : '' }}>QRIS</option>
                     </select>
                 </div>

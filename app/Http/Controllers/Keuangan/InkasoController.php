@@ -1445,7 +1445,9 @@ class InkasoController extends Controller
         }
 
         $from = request('from', 'riwayat');
-        if ($from === 'penagihan') {
+        if ($from === 'penagihan_faktur') {
+            $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'penagihan', 'sub' => 'semua_faktur']);
+        } elseif ($from === 'penagihan') {
             $backUrl = route('keuangan.inkaso.mobile', ['tab' => 'penagihan', 'sub' => 'setor_kasir']);
         } elseif ($from === 'surat_resmi' && $setoran->penugasan && $setoran->penugasan->no_surat_grup) {
             $backUrl = route('keuangan.inkaso.surat-penugasan.show', $setoran->penugasan->no_surat_grup);

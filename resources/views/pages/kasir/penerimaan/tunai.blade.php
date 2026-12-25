@@ -226,7 +226,7 @@
                         <div x-show="tunaiForm.kategori.includes('Koran Sisa')" class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                             <div class="text-xs font-semibold text-slate-800 flex items-center justify-between">
                                 <span>Kalkulator Koran Sisa Cetak / Eceran (KI-14)</span>
-                                <span class="font-mono text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">COA 7.00.02.01.02</span>
+                                <span class="font-mono text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">COA {{ app(\App\Services\AccountingService::class)->getMappedAccount('penjualan_koran_sisa')['kode'] }}</span>
                             </div>
                             <div class="grid grid-cols-3 gap-2">
                                 <div>
@@ -395,7 +395,7 @@
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Identitas</span>
                                     <span class="mr-2">:</span>
-                                    <span class="font-bold">{{ $nota['kode_perkiraan'] ?? '1.00.01.01.00.01' }}</span>
+                                    <span class="font-bold">{{ $nota['kode_perkiraan'] ?? app(\App\Services\AccountingService::class)->getMappedAccount('kas_operasional')['kode'] }}</span>
                                 </div>
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Nama</span>

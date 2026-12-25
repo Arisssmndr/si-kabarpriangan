@@ -25,14 +25,19 @@ class AuthenticatedSessionController extends Controller
             cookie()->queue(cookie()->forever('kp_device_id', $deviceId));
         }
 
-        // 2. Cek apakah perangkat ini sedang dalam masa jeda 15 menit
-        $deviceThrottleKey = Str::transliterate('device|' . $request->ip() . '|' . $deviceId);
+        // 2. Cek apakah perangkat (cookie atau IP lintas-browser) sedang dalam masa jeda 15 menit
+        $normalizedIp = LoginRequest::normalizeIp($request->ip());
+        $ipThrottleKey = Str::transliterate('ip|' . $normalizedIp);
+        $deviceThrottleKey = Str::transliterate('device|' . $normalizedIp . '|' . $deviceId);
         $lockoutSeconds = 0;
 
         if ($request->session()->has('lockout_seconds')) {
             $lockoutSeconds = (int) $request->session()->get('lockout_seconds');
-        } elseif (RateLimiter::tooManyAttempts($deviceThrottleKey, 3)) {
-            $lockoutSeconds = RateLimiter::availableIn($deviceThrottleKey);
+        } elseif (RateLimiter::tooManyAttempts($ipThrottleKey, 3) || RateLimiter::tooManyAttempts($deviceThrottleKey, 3)) {
+            $lockoutSeconds = max(
+                RateLimiter::availableIn($ipThrottleKey),
+                RateLimiter::availableIn($deviceThrottleKey)
+            );
         } elseif (config('app.debug') && $request->has('preview_lockout')) {
             $lockoutSeconds = (int) $request->get('preview_lockout', 896);
         }

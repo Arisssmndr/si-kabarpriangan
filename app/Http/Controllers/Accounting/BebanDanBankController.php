@@ -101,7 +101,7 @@ class BebanDanBankController extends Controller
         if (!$kasKeluar->is_closed) {
             $shift = $kasKeluar->shift_id ? ShiftKasir::find($kasKeluar->shift_id) : null;
             if ($shift && in_array($shift->status, ['open', 'aktif'])) {
-                return redirect()->back()->with('error', "Bukti kas keluar ini tercatat pada Shift Kasir yang masih AKTIF (belum ditutup). Sesuai standar operasional, penarikan & posting beban ke GL hanya dapat dilakukan setelah kasir melakukan Tutup Kasir (Closing Shift).");
+                return redirect()->back()->with('error', 'Shift kasir masih aktif. Tutup kasir terlebih dahulu sebelum posting ke jurnal.');
             }
         }
 
@@ -121,11 +121,9 @@ class BebanDanBankController extends Controller
 
         // Tentukan akun sumber dana kasir/bank secara dinamis berdasarkan bank_tujuan / metode_bayar / keterangan
         $metode = strtolower((string) ($kasKeluar->metode_bayar ?? 'tunai'));
-        $ketLower = strtolower((string) ($kasKeluar->bank_tujuan ?? '') . ' ' . ($kasKeluar->keterangan ?? '') . ' ' . ($kasKeluar->diberikan_kepada ?? ''));
-        if (in_array($metode, ['transfer', 'qris', 'giro', 'cek'], true) && str_contains($ketLower, 'bjb')) {
-            $akunSumber = $this->accountingService->getMappedAccount('bank_bjb');
-        } elseif (in_array($metode, ['transfer', 'qris', 'giro', 'cek'], true)) {
-            $akunSumber = $this->accountingService->getMappedAccount('bank_bca');
+        $ketLower = trim((string) ($kasKeluar->bank_tujuan ?? '') . ' ' . ($kasKeluar->keterangan ?? '') . ' ' . ($kasKeluar->diberikan_kepada ?? ''));
+        if (in_array($metode, ['transfer', 'qris', 'giro', 'cek'], true)) {
+            $akunSumber = $this->accountingService->resolveBankAccountByText($ketLower, 'bank_bca');
         } else {
             $akunSumber = $this->accountingService->getMappedAccount('kas_operasional');
         }
@@ -384,7 +382,7 @@ class BebanDanBankController extends Controller
     {
         $request->validate([
             'periode'           => 'required|date_format:Y-m',
-            'rekening_bank'     => 'required|in:BCA,BJB',
+            'rekening_bank'     => 'required|string|max:100',
             'tanggal_transaksi' => 'required|date',
             'uraian_bank'       => 'required|string|max:255',
             'tipe_mutasi'       => 'required|in:kredit_masuk,debet_keluar',
@@ -392,12 +390,21 @@ class BebanDanBankController extends Controller
             'referensi_bank'    => 'nullable|string|max:100',
         ]);
 
-        $mapKey = $request->rekening_bank === 'BJB' ? 'bank_bjb' : 'bank_bca';
-        $akunBank = $this->accountingService->getMappedAccount($mapKey);
+        $akunBank = $this->accountingService->resolveBankAccountByText($request->rekening_bank, 'bank_bca');
+        $namaLower = strtolower((string) $akunBank['nama']);
+        $shortBank = match (true) {
+            str_contains($namaLower, 'bca')     => 'BCA',
+            str_contains($namaLower, 'btn')     => 'BTN',
+            str_contains($namaLower, 'bmi')     => 'BMI',
+            str_contains($namaLower, 'bri')     => 'BRI SYARIAH',
+            str_contains($namaLower, 'bjb'),
+            str_contains($namaLower, 'jabar')   => 'BJB',
+            default                             => mb_substr((string) $akunBank['nama'], 0, 30),
+        };
 
         RekonsiliasiBank::create([
             'periode'             => $request->periode,
-            'rekening_bank'       => $request->rekening_bank,
+            'rekening_bank'       => $shortBank,
             'kode_perkiraan_bank' => $akunBank['kode'],
             'tanggal_transaksi'   => $request->tanggal_transaksi,
             'uraian_bank'         => $request->uraian_bank,
@@ -408,7 +415,7 @@ class BebanDanBankController extends Controller
             'user_id'             => auth()->id() ?? 1,
         ]);
 
-        AuditLogAkuntansi::catat('REKON_TAMBAH', 'BANK', "Input mutasi rekening koran {$request->rekening_bank}: {$request->uraian_bank} (Rp " . number_format((float) $request->nominal, 0, ',', '.') . ")");
+        AuditLogAkuntansi::catat('REKON_TAMBAH', 'BANK', "Input mutasi rekening koran {$shortBank} ({$akunBank['kode']}): {$request->uraian_bank} (Rp " . number_format((float) $request->nominal, 0, ',', '.') . ")");
 
         return redirect()->back()->with('success', 'Baris mutasi rekening koran berhasil ditambahkan ke daftar rekonsiliasi.');
     }
@@ -495,9 +502,8 @@ class BebanDanBankController extends Controller
                     $alreadyMatchedKk[] = $kk->id;
                     $matchedCount++;
                 } elseif (class_exists(\App\Models\VendorPembayaran::class)) {
-                    $kodeBankTarget = $rek->rekening_bank === 'BJB'
-                        ? $this->accountingService->getMappedAccount('bank_bjb')['kode']
-                        : $this->accountingService->getMappedAccount('bank_bca')['kode'];
+                    $kodeBankTarget = $rek->kode_perkiraan_bank
+                        ?: $this->accountingService->resolveBankAccountByText($rek->rekening_bank, 'bank_bca')['kode'];
 
                     $vp = \App\Models\VendorPembayaran::query()
                         ->when(!empty($alreadyMatchedVp), fn ($q) => $q->whereNotIn('id', $alreadyMatchedVp))
@@ -513,7 +519,33 @@ class BebanDanBankController extends Controller
                         ]);
                         $alreadyMatchedVp[] = $vp->id;
                         $matchedCount++;
+                        continue;
                     }
+                }
+
+                // Cocokkan juga dengan KI-09 (Penarikan Cek/Tunai dari Bank ke Kas) pada KasMasuk
+                $kmTarikBank = $this->accountingService->kasMasukAktif()
+                    ->when(!empty($alreadyMatchedKm), fn ($q) => $q->whereNotIn('id', $alreadyMatchedKm))
+                    ->where('kode_bagian', '09')
+                    ->where(fn ($q) => $q->whereNull('metode_bayar')->orWhere('metode_bayar', '!=', 'transfer'))
+                    ->where(function ($q) use ($bankKeyword) {
+                        $q->where('bank_tujuan', 'like', "%{$bankKeyword}%")
+                          ->orWhere('keterangan', 'like', "%{$bankKeyword}%");
+                    })
+                    ->whereBetween('tanggal_terima', [$start, $end])
+                    ->where(function ($q) use ($nominal) {
+                        $q->where('jumlah_dibayar', $nominal)->orWhere('jumlah_diterima', $nominal);
+                    })
+                    ->first();
+
+                if ($kmTarikBank) {
+                    $rek->update([
+                        'status_match'  => 'matched',
+                        'matched_model' => 'KasMasuk',
+                        'matched_id'    => $kmTarikBank->id,
+                    ]);
+                    $alreadyMatchedKm[] = $kmTarikBank->id;
+                    $matchedCount++;
                 }
             }
         }
@@ -535,8 +567,10 @@ class BebanDanBankController extends Controller
         }
 
         $nominal = (float) $rek->nominal;
-        $mapKeyBank = $rek->rekening_bank === 'BJB' ? 'bank_bjb' : 'bank_bca';
-        $akunBank = $this->accountingService->getMappedAccount($mapKeyBank);
+        $akunBank = $this->accountingService->resolveBankAccountByText(
+            $rek->kode_perkiraan_bank ?: $rek->rekening_bank,
+            'bank_bca'
+        );
 
         DB::transaction(function () use ($rek, $tgl, $nominal, $akunBank) {
             $isCreditBank = $rek->tipe_mutasi === 'kredit_masuk'; // Bunga / Jasa Giro masuk bank
@@ -700,7 +734,7 @@ class BebanDanBankController extends Controller
             'harga_beli'         => 'required|numeric|min:1000',
             'tarif_susut'        => 'required|numeric|min:1|max:100',
             'posting_perolehan'  => 'nullable|boolean',
-            'sumber_pembayaran'  => 'nullable|in:bank_bca,bank_bjb,kas_operasional,utang_usaha_ap',
+            'sumber_pembayaran'  => 'nullable|string|max:100',
         ]);
 
         $assets = $this->accountingService->getDaftarAsetTetap(true);
@@ -729,8 +763,10 @@ class BebanDanBankController extends Controller
 
             if ($request->boolean('posting_perolehan')) {
                 $tgl = $request->tgl_perolehan;
-                $sumberKey = $request->input('sumber_pembayaran', 'bank_bca');
-                $akunKredit = $this->accountingService->getMappedAccount($sumberKey);
+                $sumberKey = (string) $request->input('sumber_pembayaran', 'bank_bca');
+                $akunKredit = in_array($sumberKey, ['kas_operasional', 'utang_usaha_ap', 'bank_bca', 'bank_bjb'], true)
+                    ? $this->accountingService->getMappedAccount($sumberKey)
+                    : $this->accountingService->resolveBankAccountByText($sumberKey, 'bank_bca');
 
                 $jurnal = $this->accountingService->postJurnalUmum([
                     'tanggal'     => $tgl,

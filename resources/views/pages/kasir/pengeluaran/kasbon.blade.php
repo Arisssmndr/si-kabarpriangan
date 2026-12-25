@@ -575,8 +575,9 @@
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-700 mb-1">Rekening Bank Sumber</label>
                                     <select name="bank_sumber" class="h-9 w-full px-3 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-kp-blue-600">
-                                        <option value="Bank BJB Operasional">Bank BJB Operasional</option>
-                                        <option value="Bank BCA Tasikmalaya">Bank BCA Tasikmalaya</option>
+                                        @foreach(app(\App\Services\AccountingService::class)->getBankAccountsFromCoa() as $bCoa)
+                                            <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                        @endforeach
                                     </select>
                                 </div>
                             </div>

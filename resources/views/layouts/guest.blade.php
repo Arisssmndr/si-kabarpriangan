@@ -72,7 +72,6 @@
         <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[420px] bg-gradient-to-tr from-[#0A72AC]/12 via-sky-400/8 to-transparent rounded-full blur-[110px] pointer-events-none"></div>
         <div class="absolute -bottom-24 -right-16 w-[400px] h-[400px] bg-sky-200/25 rounded-full blur-[100px] pointer-events-none"></div>
         <div class="absolute -top-20 -left-16 w-[350px] h-[350px] bg-[#0A72AC]/8 rounded-full blur-[90px] pointer-events-none"></div>
-        <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#0A72AC] to-transparent"></div>
     </div>
 
     <div class="w-full max-w-md relative z-10">

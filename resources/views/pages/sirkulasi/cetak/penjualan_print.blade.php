@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @php
-        $periodeHeader = strtoupper(\Carbon\Carbon::parse($bulanPilihan . '-01')->translatedFormat('F Y'));
+        $periodeHeader = strtoupper($periodeLabel);
     @endphp
-    <title>LAPORAN PENJUALAN KORAN BULANAN HU. KABAR PRIANGAN - {{ $periodeHeader }}</title>
+    <title>LAPORAN PENJUALAN KORAN HU. KABAR PRIANGAN - {{ $periodeHeader }}</title>
     <link rel="icon" href="{{ asset('kabarpriangan.png') }}" type="image/png">
     @vite(['resources/css/app.css'])
     <style>
@@ -63,12 +63,12 @@
     <!-- Toolbar Non-Cetak -->
     <div class="no-print sticky top-0 z-40 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs font-sans">
         <div class="flex items-center gap-3">
-            <a href="{{ route('sirkulasi.cetak.penjualan', ['bulan' => $bulanPilihan]) }}"
+            <a href="{{ route('sirkulasi.cetak.penjualan', request()->query()) }}"
                class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-                &larr; Kembali ke Laporan Penjualan
+                &larr; Kembali
             </a>
             <span class="text-xs text-slate-500 hidden md:inline">
-                Dicetak sesuai periode: <strong class="text-slate-800">{{ \Carbon\Carbon::parse($bulanPilihan . '-01')->translatedFormat('F Y') }}</strong>
+                Dicetak sesuai periode: <strong class="text-slate-800">{{ $periodeLabel }}</strong>
             </span>
         </div>
         <button type="button" onclick="window.print()"

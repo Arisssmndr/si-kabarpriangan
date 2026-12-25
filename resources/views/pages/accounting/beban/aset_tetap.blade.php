@@ -180,9 +180,11 @@
                             </label>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Pembayaran / Kredit</label>
+                                @php $daftarBankAset = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                                 <select name="sumber_pembayaran" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
-                                    <option value="bank_bca">Bank BCA Giro</option>
-                                    <option value="bank_bjb">Bank BJB Giro</option>
+                                    @foreach($daftarBankAset as $bCoa)
+                                        <option value="{{ $bCoa->kode_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                    @endforeach
                                     <option value="kas_operasional">Kas Operasional</option>
                                     <option value="utang_usaha_ap">Utang Usaha / Vendor (Kredit)</option>
                                 </select>

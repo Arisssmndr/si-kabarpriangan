@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 
-    <title>Kabar Priangan &bull; Portal Operasional Lintas Divisi</title>
+    <title>SIKAPRI - PT Berkah Pikiran Rakyat</title>
     <link rel="icon" href="{{ asset('kabarpriangan.png') }}" type="image/png">
 
     <!-- Tipografi Plus Jakarta Sans -->
@@ -18,7 +18,7 @@
     <style>
         [x-cloak] { display: none !important; }
 
-        /* 60% Dominan: Latar Bersih Halus Tanpa Pola Apapun */
+        /* 60% Dominan: Latar Bersih */
         .kp-canvas-clean {
             background-color: #F8FAFC;
             background: radial-gradient(circle at 10% 15%, rgba(10, 114, 172, 0.05) 0%, transparent 50%),
@@ -41,82 +41,112 @@
         .kp-btn-action:active {
             transform: translateY(0);
         }
+
+        /* Lintasan Role Bergerak Kontinu (Berhenti Saat Hover) */
+        .kp-marquee-wrap {
+            overflow: hidden;
+            width: 100%;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+        }
+        .kp-marquee-track {
+            display: flex;
+            align-items: center;
+            width: max-content;
+            gap: 0.5rem;
+            animation: kp-marquee-scroll 30s linear infinite;
+            will-change: transform;
+        }
+        .kp-marquee-wrap:hover .kp-marquee-track {
+            animation-play-state: paused;
+        }
+        @keyframes kp-marquee-scroll {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-50%);
+            }
+        }
     </style>
 </head>
 
 <body class="kp-canvas-clean text-slate-900 min-h-screen flex flex-col justify-center items-center p-4 sm:p-6 lg:p-10 font-sans antialiased selection:bg-[#0A72AC] selection:text-white relative">
 
-    <!-- Garis Halus Identitas Biru di Bagian Atas Halaman -->
-    <div class="fixed top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#0A72AC] to-transparent pointer-events-none"></div>
-
-    <!-- =====================================================================
-         30% SEKUNDER: Main Dual-Pane Landing Page Container (Bersih, Visual Kuat)
-         ===================================================================== -->
     <div class="w-full max-w-5xl my-auto transition-all duration-300">
         <main class="flex flex-col-reverse lg:flex-row bg-white rounded-3xl shadow-[0_20px_50px_-15px_rgba(15,23,42,0.1),0_1px_3px_rgba(0,0,0,0.04)] border border-slate-200/90 overflow-hidden">
 
-            <!-- PANEL KIRI: Ringkas, Bersih, Tanpa Tumpukan Teks -->
-            <div class="flex-1 p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
-                
+            <!-- PANEL KIRI -->
+            <div class="flex-1 min-w-0 p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
+
                 <div>
-                    <!-- Header Logo & Identitas Perusahaan -->
+                    <!-- Header Logo Murni Tanpa Kotak Pembungkus -->
                     <div class="flex items-center gap-3.5 mb-8">
-                        <div class="w-12 h-12 rounded-2xl bg-white p-1 shadow-xs border border-slate-200 flex items-center justify-center shrink-0">
-                            <img src="{{ asset('images/kabarpriangan.png') }}" 
-                                 alt="Logo Kabar Priangan" 
-                                 class="w-full h-full object-contain"
-                                 onerror="this.src='{{ asset('logo.png') }}'">
-                        </div>
+                        <img src="{{ asset('images/kabarpriangan.png') }}"
+                             alt="Logo Kabar Priangan"
+                             class="w-11 h-11 object-contain shrink-0"
+                             onerror="this.src='{{ asset('logo.png') }}'">
                         <div>
-                            <h2 class="text-xl font-black text-black tracking-tight leading-tight">
-                                Kabar Priangan
-                            </h2>
-                            <p class="text-xs font-bold text-[#0A72AC] tracking-wider uppercase">
-                                SiKAPRI &bull; Portal Internal
+                            <p class="text-lg font-extrabold text-slate-900 tracking-tight leading-tight">
+                                SIKAPRI
+                            </p>
+                            <p class="text-xs font-semibold text-[#0A72AC] tracking-wide uppercase">
+                                PT Berkah Pikiran Rakyat
                             </p>
                         </div>
                     </div>
 
-                    <!-- Judul Utama (Modern, Berbobot, Lintas Divisi) -->
-                    <h1 class="text-3xl sm:text-4xl lg:text-[40px] font-black text-black leading-tight tracking-tight mb-4">
-                        Portal Operasional <br>
-                        <span class="text-[#0A72AC]">Lintas Divisi</span>
+                    <!-- Hierarki Judul & Identitas Resmi -->
+                    <h1 class="text-3xl sm:text-4xl lg:text-[40px] font-black text-slate-900 leading-[1.15] tracking-tight mb-3">
+                        Harian Umum <br>
+                        <span class="text-[#0A72AC]">Kabar Priangan</span>
                     </h1>
 
-                    <!-- Deskripsi Ringkas 1 Kalimat (Tanpa Paragraf Panjang) -->
-                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-8 max-w-md font-medium">
-                        Sistem informasi manajemen terintegrasi untuk staf seluruh divisi Harian Umum Kabar Priangan.
+                    <p class="text-slate-700 text-sm sm:text-base font-semibold leading-snug mb-1.5">
+                        PT Berkah Pikiran Rakyat
+                    </p>
+                    <p class="text-slate-500 text-xs sm:text-sm leading-relaxed mb-7 max-w-md font-normal">
+                        Jl. Dr. Soekardjo No. 70, Kel. Tawangsari, Kec. Tawang, Kota Tasikmalaya, Jawa Barat 46112
                     </p>
 
-                    <!-- Tag Divisi Bersih & Simpel (Tanpa Teks Penjelasan Panjang) -->
-                    <div class="flex flex-wrap gap-2 mb-8 max-w-lg">
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Iklan (Front Office)
-                        </span>
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Sirkulasi
-                        </span>
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Kasir
-                        </span>
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Akuntansi (Accounting)
-                        </span>
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Faktur
-                        </span>
-                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200/80">
-                            Divisi Anggaran
-                        </span>
+                    <!-- Lintasan 13 Role Bergerak Kontinu (Pause saat Hover) -->
+                    @php
+                        $rolesList = [
+                            'Divisi Iklan',
+                            'Divisi Sirkulasi',
+                            'Divisi Kasir',
+                            'Divisi Akuntansi',
+                            'Divisi Faktur',
+                            'Divisi Anggaran',
+                            'Divisi Inkaso',
+                            'Divisi Keuangan',
+                            'Divisi Redaksi',
+                            'Teknik Redaksi',
+                            'Umum & SDM',
+                            'Pimpinan',
+                            'Divisi Online',
+                        ];
+                    @endphp
+                    <div class="kp-marquee-wrap mb-8 py-1" title="Arahkan kursor untuk berhenti">
+                        <div class="kp-marquee-track">
+                            @foreach ($rolesList as $roleName)
+                                <span class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200/90 whitespace-nowrap select-none hover:bg-[#0A72AC]/10 hover:text-[#0A72AC] hover:border-[#0A72AC]/30 transition-colors">
+                                    {{ $roleName }}
+                                </span>
+                            @endforeach
+                            @foreach ($rolesList as $roleName)
+                                <span aria-hidden="true" class="px-3.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200/90 whitespace-nowrap select-none hover:bg-[#0A72AC]/10 hover:text-[#0A72AC] hover:border-[#0A72AC]/30 transition-colors">
+                                    {{ $roleName }}
+                                </span>
+                            @endforeach
+                        </div>
                     </div>
 
-                    <!-- =====================================================================
-                         10% AKSEN: Tombol Aksi Utama
-                         ===================================================================== -->
-                    <div x-data="{ isNavigating: false }" 
+                    <!-- Tombol Aksi Utama -->
+                    <div x-data="{ isNavigating: false }"
                          x-init="window.addEventListener('pageshow', () => { isNavigating = false })">
                         @auth
-                            <a href="{{ route('dashboard') }}" 
+                            <a href="{{ route('dashboard') }}"
                                @click="isNavigating = true"
                                :class="isNavigating ? 'opacity-85 pointer-events-none cursor-wait' : ''"
                                class="kp-btn-action inline-flex items-center justify-center gap-3 px-8 py-3.5 font-bold text-sm rounded-xl transition duration-150">
@@ -135,12 +165,12 @@
                                 </span>
                             </a>
                         @else
-                            <a href="{{ route('login') }}" 
+                            <a href="{{ route('login') }}"
                                @click="isNavigating = true"
                                :class="isNavigating ? 'opacity-85 pointer-events-none cursor-wait' : ''"
                                class="kp-btn-action inline-flex items-center justify-center gap-3 px-8 py-3.5 font-bold text-sm rounded-xl transition duration-150">
                                 <span x-show="!isNavigating" class="inline-flex items-center gap-2.5">
-                                    <span>Masuk ke Portal</span>
+                                    <span>Masuk</span>
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                                     </svg>
@@ -150,48 +180,45 @@
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <span>Membuka Portal...</span>
+                                    <span>Memproses...</span>
                                 </span>
                             </a>
                         @endauth
                     </div>
                 </div>
 
-                <!-- Footer Bersih & Minimalis -->
-                <div class="mt-10 pt-5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <!-- Footer Resmi -->
+                <div class="mt-10 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <p class="font-medium">
                         &copy; {{ date('Y') }} <strong class="text-slate-800 font-bold">Harian Umum Kabar Priangan</strong>
                     </p>
-                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                         PT Berkah Pikiran Rakyat
                     </span>
                 </div>
 
             </div>
 
-            <!-- PANEL KANAN: Visual Kantor Pusat & Redaksi yang Ditonjolkan -->
-            <div class="relative lg:w-[480px] shrink-0 overflow-hidden bg-slate-900 min-h-[300px] lg:min-h-full flex flex-col justify-end p-6 sm:p-8">
-                
-                <!-- Foto Gedung Kabar Priangan -->
-                <img src="{{ asset('images/text.jpg') }}" 
-                     alt="Kantor Kabar Priangan"
+            <!-- PANEL KANAN: Foto Gedung Kantor Pusat -->
+            <div class="relative lg:w-[460px] shrink-0 overflow-hidden bg-slate-900 min-h-[300px] lg:min-h-full flex flex-col justify-end p-6 sm:p-8">
+
+                <img src="{{ asset('images/text.jpg') }}"
+                     alt="Kantor Harian Umum Kabar Priangan"
                      class="absolute inset-0 w-full h-full object-cover object-center scale-100 hover:scale-105 transition-transform duration-700 ease-in-out"
                      onerror="this.src='{{ asset('images/kabarpriangan.png') }}'" />
 
-                <!-- Gradien Halus Menegaskan Visual Tanpa Menghalangi Bangunan -->
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
                 <div class="absolute inset-0 bg-[#0A72AC]/10 mix-blend-multiply"></div>
 
-                <!-- Kartu Identitas Gedung Modern Glassmorphism di Bagian Bawah -->
                 <div class="relative z-10 p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-xl">
-                    <h3 class="text-base font-extrabold text-white tracking-tight">
-                        Kantor Pusat & Graha Redaksi
+                    <h3 class="text-base font-bold text-white tracking-tight">
+                        Kantor Pusat &amp; Graha Redaksi
                     </h3>
                     <p class="text-xs text-slate-200 mt-1 leading-snug font-medium">
-                        Harian Umum Kabar Priangan &bull; PT Berkah Pikiran Rakyat
+                        PT Berkah Pikiran Rakyat
                     </p>
-                    <p class="text-[11px] text-sky-200/90 mt-1 font-medium">
-                        Tasikmalaya, Jawa Barat
+                    <p class="text-[11px] text-sky-200/90 mt-1 font-normal">
+                        Jl. Dr. Soekardjo No. 70, Kota Tasikmalaya, Jawa Barat
                     </p>
                 </div>
 

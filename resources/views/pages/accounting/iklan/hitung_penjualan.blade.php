@@ -260,7 +260,10 @@
                                 $piutang = (float) ($f->piutang ?? $f->piutang_transaksikoran ?? 0);
                                 $isLunas = $f->is_lunas ?? ($piutang <= 0);
                                 $tipeAkun = $f->tipe_akun_display ?? ($isLunas ? 'Uang Muka' : 'Piutang');
-                                $kodePerkiraan = $f->kode_perkiraan_display ?? ($isLunas ? '2.00.01.01.01.01.00001' : '1.00.04.01.01.01.00001');
+                                $acctSvcView = $acctSvcView ?? app(\App\Services\AccountingService::class);
+                                $kodePerkiraan = $f->kode_perkiraan_display ?? ($isLunas
+                                    ? $acctSvcView->getMappedAccount('uang_muka_iklan')['kode']
+                                    : $acctSvcView->getMappedAccount('piutang_iklan')['kode']);
                             @endphp
                             <tr class="hover:bg-slate-50/70 transition">
                                 <td class="py-3.5 px-3.5 text-center text-slate-500 font-mono tabular-nums text-sm">{{ $key + 1 }}</td>

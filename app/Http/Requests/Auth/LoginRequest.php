@@ -63,11 +63,25 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Kunci throttle untuk perangkat fisik / browser pengguna.
+     * Normalisasi IP agar localhost IPv4 (127.0.0.1) dan IPv6 (::1) berbagi kunci yang sama lintas browser.
      */
+    public static function normalizeIp(?string $ip): string
+    {
+        $ip = trim((string) $ip);
+        return in_array($ip, ['127.0.0.1', '::1', 'localhost', ''], true) ? 'localhost' : $ip;
+    }
+
+    /**
+     * Kunci throttle lintas-browser berbasis IP perangkat (Edge, Chrome, Firefox, Safari, Incognito).
+     */
+    public function ipThrottleKey(): string
+    {
+        return Str::transliterate('ip|' . static::normalizeIp($this->ip()));
+    }
+
     public function deviceThrottleKey(): string
     {
-        return Str::transliterate('device|' . $this->ip() . '|' . $this->deviceId());
+        return Str::transliterate('device|' . static::normalizeIp($this->ip()) . '|' . $this->deviceId());
     }
 
     /**
@@ -75,7 +89,7 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')) . '|' . $this->ip() . '|' . $this->deviceId());
+        return Str::transliterate(Str::lower($this->string('email')) . '|' . static::normalizeIp($this->ip()) . '|' . $this->deviceId());
     }
 
     /**
@@ -115,13 +129,15 @@ class LoginRequest extends FormRequest
 
         // 4. Eksekusi verifikasi password
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            // Hit rate limiter dengan durasi 15 menit (900 detik)
+            // Hit rate limiter dengan durasi 15 menit (900 detik) pada level akun, cookie perangkat, dan IP lintas-browser
             RateLimiter::hit($this->throttleKey(), 900);
             RateLimiter::hit($this->deviceThrottleKey(), 900);
+            RateLimiter::hit($this->ipThrottleKey(), 900);
 
             $attempts = max(
                 RateLimiter::attempts($this->throttleKey()),
-                RateLimiter::attempts($this->deviceThrottleKey())
+                RateLimiter::attempts($this->deviceThrottleKey()),
+                RateLimiter::attempts($this->ipThrottleKey())
             );
 
             if ($user) {
@@ -183,6 +199,7 @@ class LoginRequest extends FormRequest
         // 5. Autentikasi Berhasil: Bersihkan seluruh throttle & kunci
         RateLimiter::clear($this->throttleKey());
         RateLimiter::clear($this->deviceThrottleKey());
+        RateLimiter::clear($this->ipThrottleKey());
         session()->forget('lockout_seconds');
 
         /** @var User $authenticatedUser */
@@ -255,7 +272,8 @@ class LoginRequest extends FormRequest
     {
         $isDbLocked = $user && $user->isLocked();
         $isThrottleLocked = RateLimiter::tooManyAttempts($this->throttleKey(), 3)
-            || RateLimiter::tooManyAttempts($this->deviceThrottleKey(), 3);
+            || RateLimiter::tooManyAttempts($this->deviceThrottleKey(), 3)
+            || RateLimiter::tooManyAttempts($this->ipThrottleKey(), 3);
 
         if (! $isDbLocked && ! $isThrottleLocked) {
             return;
@@ -264,7 +282,8 @@ class LoginRequest extends FormRequest
         // Hitung sisa detik penguncian
         $seconds = max(
             RateLimiter::availableIn($this->throttleKey()),
-            RateLimiter::availableIn($this->deviceThrottleKey())
+            RateLimiter::availableIn($this->deviceThrottleKey()),
+            RateLimiter::availableIn($this->ipThrottleKey())
         );
 
         if ($user && $user->isLocked() && $user->locked_until->isFuture()) {
@@ -282,6 +301,7 @@ class LoginRequest extends FormRequest
             }
             RateLimiter::clear($this->throttleKey());
             RateLimiter::clear($this->deviceThrottleKey());
+            RateLimiter::clear($this->ipThrottleKey());
             session()->forget('lockout_seconds');
             return;
         }

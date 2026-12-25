@@ -309,7 +309,7 @@
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Identitas</span>
                                     <span class="mr-2">:</span>
-                                    <span class="font-bold">1.00.01.01.00.01</span>
+                                    <span class="font-bold">{{ $trx->kode_perkiraan ?? app(\App\Services\AccountingService::class)->getMappedAccount('kas_operasional')['kode'] }}</span>
                                 </div>
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Nama Pihak</span>

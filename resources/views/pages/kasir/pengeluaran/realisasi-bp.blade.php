@@ -1,20 +1,25 @@
 <x-app-layout>
     @php
+        $acctSvcBp = app(\App\Services\AccountingService::class);
+        $bidangCoaMap = [];
+        foreach (\App\Models\BuktiPengeluaran::getMaster21Bidang() as $kdBid => $infoBid) {
+            $firstAkunBid = \App\Models\AkunPerkiraan::where('kode_bidang', $kdBid)
+                ->where('status_aktif', true)
+                ->where('is_header', false)
+                ->orderBy('kode_perkiraan')
+                ->first();
+            $bidangCoaMap[$kdBid] = [
+                'coa'   => $firstAkunBid?->kode_perkiraan ?? ($infoBid['pos_beban'] ?? $acctSvcBp->getMappedAccount('beban_admin_bank')['kode']),
+                'kat'   => match($kdBid) { '01' => 'komisi_kh', '02' => 'bbm_armada', '06' => 'redaksi', default => 'umum' },
+                'label' => $firstAkunBid?->nama_perkiraan ?? ($infoBid['nama_pos'] ?? 'Beban Operasional'),
+            ];
+        }
         $firstApproved = $bpList->where('status', 'approved')->first();
         $firstDiv = strtolower($firstApproved->divisi ?? 'umum');
-        $firstBagian = match($firstDiv) {
-            'iklan' => '01',
-            'sirkulasi' => '02',
-            'redaksi' => '06',
-            'keuangan' => '05',
-            'akuntansi' => '04',
-            default => '03'
-        };
-        $firstCoa = match($firstBagian) {
-            '01' => '6.00.01.01.01.02',
-            '06' => '5.00.01.01.02',
-            default => '6.00.01.00.01.04'
-        };
+        $firstBagian = !empty($firstApproved?->kode_bagian)
+            ? $firstApproved->kode_bagian
+            : \App\Models\KasBagianMaster::resolveKodeByDivisi($firstDiv, '03');
+        $firstCoa = $firstApproved?->kode_perkiraan ?: ($bidangCoaMap[$firstBagian]['coa'] ?? $acctSvcBp->getMappedAccount('beban_admin_bank')['kode']);
     @endphp
 
     <div class="space-y-6" 
@@ -23,6 +28,8 @@
         showCairModal: false, 
         showTolakModal: false,
         showCetakModal: false,
+        showPpnModal: false,
+        ppnMetode: 'kas_fisik',
         bkkPrintData: {{ session('cetak_bkk') ? json_encode(session('cetak_bkk')) : 'null' }},
         activeBp: { 
             id: {{ $firstApproved ? $firstApproved->id : 'null' }},
@@ -47,15 +54,7 @@
             catatan: '{{ $firstApproved ? 'Pencairan BP ' . $firstApproved->no_bp : '' }}'
         },
         updateCoa() {
-            const coaMap = {
-                '01': { coa: '6.00.01.01.01.02', kat: 'komisi_kh', label: 'Beban Komisi Humas & Insentif AE' },
-                '02': { coa: '6.00.01.00.01.04', kat: 'bbm_armada', label: 'Beban Sirkulasi & Ekspedisi / BBM' },
-                '03': { coa: '6.00.01.00.01.04', kat: 'umum', label: 'Beban Umum & SDM / RT / BBM' },
-                '04': { coa: '6.00.01.01.01.03', kat: 'umum', label: 'Beban Administrasi Akuntansi' },
-                '05': { coa: '6.00.01.01.01.02', kat: 'umum', label: 'Beban Keuangan & Pajak' },
-                '06': { coa: '5.00.01.01.02', kat: 'redaksi', label: 'Beban Liputan Redaksi & Honor' },
-                '07': { coa: '6.00.01.01.00.00', kat: 'umum', label: 'Beban Operasional Pimpinan' }
-            };
+            const coaMap = @json($bidangCoaMap);
             if (coaMap[this.activeBp.kode_bagian]) {
                 this.activeBp.kode_perkiraan = coaMap[this.activeBp.kode_bagian].coa;
                 this.activeBp.kategori = coaMap[this.activeBp.kode_bagian].kat;
@@ -106,12 +105,18 @@
                     </div>
                 </div>
 
-                @if(session('cetak_bkk'))
-                    <button type="button" @click="showCetakModal = true" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-xl transition shadow-xs flex items-center gap-2 shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                        <span>Cetak Bukti Kas Keluar (KO)</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" @click="showPpnModal = true" class="h-10 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs rounded-xl transition shadow-xs flex items-center gap-2 cursor-pointer">
+                        <span>Setor PPN (KO-17)</span>
+                        <span class="font-mono font-bold text-kp-blue-700">Rp {{ number_format($saldoHutangPpn['saldo'] ?? 0, 0, ',', '.') }}</span>
                     </button>
-                @endif
+                    @if(session('cetak_bkk'))
+                        <button type="button" @click="showCetakModal = true" class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 text-white font-semibold text-xs rounded-xl transition shadow-xs flex items-center gap-2 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                            <span>Cetak Bukti Kas Keluar (KO)</span>
+                        </button>
+                    @endif
+                </div>
             </div>
 
             <!-- 2. KPI Cards Standar Divisi Iklan -->
@@ -222,20 +227,12 @@
                     <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden divide-y divide-slate-100 max-h-[700px] overflow-y-auto">
                         @forelse($bpList as $bp)
                         @php
-                            $divLower = strtolower($bp->divisi ?? 'umum');
-                            $defaultBagian = match($divLower) {
-                                'iklan' => '01',
-                                'sirkulasi' => '02',
-                                'redaksi' => '06',
-                                'keuangan' => '05',
-                                'akuntansi' => '04',
-                                default => '03'
-                            };
-                            $defaultCoa = match($defaultBagian) {
-                                '01' => '6.00.01.01.01.02',
-                                '06' => '5.00.01.01.02',
-                                default => '6.00.01.00.01.04'
-                            };
+                            $defaultBagian = !empty($bp->kode_bagian)
+                                ? $bp->kode_bagian
+                                : \App\Models\KasBagianMaster::resolveKodeByDivisi($bp->divisi, '03');
+                            $defaultCoa = !empty($bp->kode_perkiraan)
+                                ? $bp->kode_perkiraan
+                                : ($bidangCoaMap[$defaultBagian]['coa'] ?? $acctSvcBp->getMappedAccount('beban_admin_bank')['kode']);
                             $isApproved = $bp->status === 'approved';
                             $isBedaBulan = $bp->tanggal_pengajuan && $bp->tanggal_pengajuan->format('Y-m') !== now()->format('Y-m');
                         @endphp
@@ -686,5 +683,63 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Modal Setor Akumulasi Hutang PPN (KO-17) -->
+    <div x-cloak x-show="showPpnModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div @click.away="showPpnModal = false" class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+                <div>
+                    <h4 class="text-sm font-bold text-slate-900">Setor Hutang PPN Iklan (KO-17)</h4>
+                    <p class="text-[11px] text-slate-500">COA {{ $saldoHutangPpn['kode'] ?? '2.00.03.01.01.00.01' }} — {{ $saldoHutangPpn['nama'] ?? 'Hutang PPn Iklan SK PRI' }}</p>
+                </div>
+                <button type="button" @click="showPpnModal = false" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
+            </div>
+            <form method="POST" action="{{ route('kasir.pengeluaran.setor-ppn') }}" class="p-5 space-y-3.5">
+                @csrf
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Akumulasi Kredit PPN (GL):</span>
+                        <span class="font-mono font-semibold text-slate-800">Rp {{ number_format($saldoHutangPpn['total_kredit'] ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Sudah Disetor / Debet:</span>
+                        <span class="font-mono font-semibold text-slate-800">Rp {{ number_format($saldoHutangPpn['total_debet'] ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="flex justify-between pt-1 border-t border-slate-200 font-bold">
+                        <span class="text-slate-700">Sisa Hutang PPN:</span>
+                        <span class="font-mono text-kp-blue-700">Rp {{ number_format($saldoHutangPpn['saldo'] ?? 0, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nominal Setor (Rp)</label>
+                    <input type="number" name="nominal" step="0.01" min="1" value="{{ ($saldoHutangPpn['saldo'] ?? 0) > 0 ? $saldoHutangPpn['saldo'] : '' }}" required class="w-full h-10 px-3 rounded-xl border border-slate-300 font-mono font-bold text-sm text-slate-900">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sumber Pembayaran</label>
+                    <select name="metode_bayar" x-model="ppnMetode" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white">
+                        <option value="kas_fisik">Kas Tunai Kasir</option>
+                        <option value="transfer">Transfer Bank</option>
+                    </select>
+                </div>
+                <div x-show="ppnMetode === 'transfer'" x-cloak>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Rekening Bank</label>
+                    @php $daftarBankPpn = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
+                    <select name="bank_tujuan" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-800 bg-white">
+                        @foreach($daftarBankPpn as $bCoa)
+                            <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. NTPN / Referensi Pajak (Opsional)</label>
+                    <input type="text" name="no_ntpn" placeholder="Contoh: NTPN-202612..." class="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs font-mono text-slate-800">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" @click="showPpnModal = false" class="h-10 px-4 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer">Batal</button>
+                    <button type="submit" class="h-10 px-4 rounded-xl bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-semibold cursor-pointer">Simpan Setoran</button>
+                </div>
+            </form>
+        </div>
     </div>
 </x-app-layout>

@@ -299,7 +299,7 @@
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Identitas</span>
                                     <span class="mr-2">:</span>
-                                    <span class="font-bold" x-text="doc.kode_coa || '1.00.01.01.00.01'"></span>
+                                    <span class="font-bold" x-text="doc.kode_coa || '{{ app(\App\Services\AccountingService::class)->getMappedAccount('kas_operasional')['kode'] }}'"></span>
                                 </div>
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap" x-text="doc.tipe === 'KI' ? 'Terima Dari' : 'Kepada'"></span>

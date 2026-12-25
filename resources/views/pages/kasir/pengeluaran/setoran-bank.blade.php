@@ -130,9 +130,14 @@
                     <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Rekening Bank Tujuan</label>
+                            @php $daftarBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                             <select name="bank_tujuan" x-model="formBank" class="h-10 w-full px-3 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600">
-                                <option value="Bank BJB Cabang Tasikmalaya (Giro: 05.00.01.006270.9)">Bank BJB Cabang Tasikmalaya (Giro: 05.00.01.006270.9)</option>
-                                <option value="Bank BCA Cabang Tasikmalaya (Giro: 054-0388-991)">Bank BCA Cabang Tasikmalaya (Giro: 054-0388-991)</option>
+                                @forelse($daftarBankCoa as $bCoa)
+                                    <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                @empty
+                                    <option value="Bank BJB Cabang Tasikmalaya">Bank BJB</option>
+                                    <option value="Bank BCA Cabang Tasikmalaya">Bank BCA</option>
+                                @endforelse
                             </select>
                         </div>
 

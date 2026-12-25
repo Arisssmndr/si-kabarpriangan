@@ -68,7 +68,7 @@
                             Penjualan Koran Sisa Cetak (KI-14)
                         </h1>
                         <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-medium bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                            Pendapatan Lain (7.00.02.01.02)
+                            {{ app(\App\Services\AccountingService::class)->getMappedAccount('penjualan_koran_sisa')['nama'] }} ({{ app(\App\Services\AccountingService::class)->getMappedAccount('penjualan_koran_sisa')['kode'] }})
                         </span>
                     </div>
                     <p class="text-xs sm:text-sm font-normal text-slate-500 mt-0.5 truncate max-w-2xl">

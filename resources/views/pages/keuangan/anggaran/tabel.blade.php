@@ -240,12 +240,8 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200">
-                                Total {{ count($perkiraanList) }} Akun Perkiraan
+                                Total {{ count($perkiraanList) }} Akun Perkiraan (View Only)
                             </span>
-                            <button type="button" @click="showCreateModal = true"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs font-bold transition shadow-2xs cursor-pointer whitespace-nowrap">
-                                <span>+ Tambah Akun</span>
-                            </button>
                         </div>
                     </div>
 
@@ -260,7 +256,6 @@
                                     <th class="py-3 px-4 min-w-[240px]">Keterangan Pos Operasional</th>
                                     <th class="py-3 px-4 w-20 text-center">Posisi</th>
                                     <th class="py-3 px-4 w-36 text-right">Realisasi (BP)</th>
-                                    <th class="py-3 px-4 w-28 text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody  class="divide-y divide-slate-200/80 text-slate-700 whitespace-nowrap">
@@ -303,28 +298,6 @@
                                             </div>
                                             <div class="font-mono text-[11px] text-kp-blue-700 font-bold mt-0.5">
                                                 Rp {{ number_format($item['total_rupiah'], 2, ',', '.') }}
-                                            </div>
-                                        </td>
-                                        <td class="py-4 px-4 text-center">
-                                            <div class="inline-flex items-center gap-1">
-                                                @if(!empty($item['id']))
-                                                    <button type="button" 
-                                                            @click="openEdit({{ json_encode($item) }})"
-                                                            class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-kp-blue-400 hover:bg-kp-blue-50 text-kp-blue-700 text-[11px] font-bold transition cursor-pointer shadow-2xs whitespace-nowrap">
-                                                        Edit
-                                                    </button>
-                                                    <form id="form-del-coa-{{ $item['id'] }}" action="{{ route('keuangan.anggaran.tabel.perkiraan.destroy', $item['id']) }}" method="POST" class="inline">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="button"
-                                                                @click="openDelete({{ json_encode(['id' => $item['id'], 'kode' => $item['kode'], 'nama' => $item['nama']]) }}, 'form-del-coa-{{ $item['id'] }}')"
-                                                                class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-600 text-[11px] font-bold transition cursor-pointer">
-                                                            Hapus
-                                                        </button>
-                                                    </form>
-                                                @else
-                                                    <span class="text-[10px] text-slate-400 italic">Master Static</span>
-                                                @endif
                                             </div>
                                         </td>
                                     </tr>

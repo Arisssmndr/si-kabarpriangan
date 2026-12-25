@@ -436,6 +436,8 @@ Route::middleware(['auth', 'role:accounting,administrator'])->prefix('accounting
         Route::post('/hitung-pembayaran', [AccountingKartuSirkulasiController::class, 'prosesSirkulasiHitungPembayaran'])->name('hitung-pembayaran.proses');
         Route::get('/koreksi', [AccountingKartuSirkulasiController::class, 'sirkulasiKoreksi'])->name('koreksi');
         Route::post('/koreksi', [AccountingKartuSirkulasiController::class, 'storeSirkulasiKoreksi'])->name('koreksi.store');
+        Route::post('/koreksi/{id}/posting', [AccountingKartuSirkulasiController::class, 'postingSirkulasiKoreksi'])->name('koreksi.posting');
+        Route::delete('/koreksi/{id}', [AccountingKartuSirkulasiController::class, 'destroySirkulasiKoreksi'])->name('koreksi.destroy');
         Route::get('/koreksi/{id}/cetak', [AccountingKartuSirkulasiController::class, 'cetakSirkulasiKoreksi'])->name('koreksi.cetak');
         Route::get('/faktur-bulanan', [AccountingKartuSirkulasiController::class, 'sirkulasiFakturBulanan'])->name('faktur-bulanan');
         Route::post('/faktur-bulanan/generate', [AccountingKartuSirkulasiController::class, 'prosesGenerateFakturBulanan'])->name('faktur-bulanan.generate');
@@ -691,6 +693,7 @@ Route::middleware(['auth', 'role:kasir,admin,administrator,keuangan,manajer_keua
         Route::post('/kasir/pengeluaran/realisasi-bp', [KasirController::class, 'storeRealisasiBp'])->name('kasir.pengeluaran.realisasi-bp.store');
         Route::post('/kasir/pengeluaran/realisasi-bp/{id}', [KasirController::class, 'storeRealisasiBp'])->name('kasir.pengeluaran.realisasi-bp.store-id');
         Route::post('/kasir/pengeluaran/realisasi-bp/{id}/tolak', [KasirController::class, 'tolakRealisasiBp'])->name('kasir.pengeluaran.realisasi-bp.tolak');
+    Route::post('/kasir/pengeluaran/setor-ppn', [KasirController::class, 'storeSetorPpn'])->name('kasir.pengeluaran.setor-ppn');
 
         Route::get('/kasir/voucher', [KasirController::class, 'voucherPengeluaran'])->name('kasir.voucher');
         Route::post('/kasir/voucher', [KasirController::class, 'storeVoucherPengeluaran'])->name('kasir.voucher.store');

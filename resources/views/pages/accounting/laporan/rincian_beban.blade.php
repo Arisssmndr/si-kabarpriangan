@@ -113,7 +113,7 @@
                                 <td class="py-3.5 px-3.5">{{ $b->diberikan_kepada ?: ($b->nama_penerima ?: '-') }}</td>
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums text-xs">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200 font-semibold">
-                                        {{ $b->kode_perkiraan ?: '6.00.01' }}
+                                        {{ $b->kode_perkiraan ?: '-' }}
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-3.5 max-w-xs truncate text-slate-600">{{ $b->keterangan }}</td>

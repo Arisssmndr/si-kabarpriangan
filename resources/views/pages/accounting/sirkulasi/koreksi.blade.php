@@ -184,7 +184,11 @@
                                     {{ $cn->nomor_bukti }}
                                 </td>
                                 <td class="py-3.5 px-3.5 font-mono tabular-nums text-slate-600">
-                                    {{ $cn->jurnal?->no_jurnal ?? '-' }}
+                                    @if($cn->jurnal?->no_jurnal)
+                                        {{ $cn->jurnal->no_jurnal }}
+                                    @else
+                                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-sans font-semibold">Draft</span>
+                                    @endif
                                 </td>
                                 <td class="py-3.5 px-3.5 font-semibold text-slate-900">
                                     {{ $cn->nama_entitas }}
@@ -239,6 +243,43 @@
                                              x-transition:leave-end="opacity-0 scale-95"
                                              class="absolute right-0 {{ $loop->remaining < 2 && $loop->count > 2 ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right' }} w-48 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 focus:outline-none text-left">
                                             
+                                            @if(!$cn->jurnal_umum_id)
+                                                <!-- Posting ke GL -->
+                                                <form method="POST" action="{{ route('accounting.sirkulasi.koreksi.posting', $cn->id) }}">
+                                                    @csrf
+                                                    <button type="submit"
+                                                            onclick="return confirmSubmit(this, event, {
+                                                                title: 'Posting Retur ke GL?',
+                                                                text: 'Nota kredit {{ $cn->no_bukti }} akan diposting ke Jurnal Umum dan mengurangi piutang agen.',
+                                                                theme: 'blue',
+                                                                icon: 'journal',
+                                                                confirmText: 'Ya, Posting GL'
+                                                            })"
+                                                            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-semibold text-kp-blue-700 hover:bg-kp-blue-50 rounded-lg transition cursor-pointer">
+                                                        <svg class="w-4 h-4 text-kp-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                        <span>Posting GL</span>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Hapus Draft -->
+                                                <form method="POST" action="{{ route('accounting.sirkulasi.koreksi.destroy', $cn->id) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                            onclick="return confirmSubmit(this, event, {
+                                                                title: 'Hapus Draft Retur?',
+                                                                text: 'Draft {{ $cn->no_bukti }} akan dihapus permanen.',
+                                                                theme: 'red',
+                                                                icon: 'trash',
+                                                                confirmText: 'Ya, Hapus'
+                                                            })"
+                                                            class="w-full flex items-center gap-2.5 px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+                                                        <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                        <span>Hapus Draft</span>
+                                                    </button>
+                                                </form>
+                                            @endif
+
                                             <!-- Cetak Bukti Retur -->
                                             <a href="{{ route('accounting.sirkulasi.koreksi.cetak', $cn->id) }}" 
                                                target="_blank"
@@ -277,6 +318,10 @@
                 agenId: '',
                 periodeTagihan: '{{ $defaultPeriodeTagihan ?? date('Y-m', strtotime('-1 month')) }}',
                 saldoPiutang: 0,
+                piutangLanggananRp: 0,
+                piutangLanggananEks: 0,
+                piutangEceranRp: 0,
+                piutangEceranEks: 0,
                 fakturInfo: null,
                 kirimL: 0,
                 terjualL: 0,
@@ -367,6 +412,10 @@
                 fetchSaldo() {
                     if (!this.agenId) {
                         this.saldoPiutang = 0;
+                        this.piutangLanggananRp = 0;
+                        this.piutangLanggananEks = 0;
+                        this.piutangEceranRp = 0;
+                        this.piutangEceranEks = 0;
                         this.fakturInfo = null;
                         return;
                     }
@@ -382,9 +431,13 @@
                                     this.kirimL = Number(data.periode_detail.kirim_langganan_eks) || 0;
                                     this.terjualL = this.kirimL;
                                     this.hargaL = Number(data.periode_detail.harga_langganan) || this.hargaL;
+                                    this.piutangLanggananEks = this.kirimL;
+                                    this.piutangLanggananRp = Number(data.periode_detail.tagihan_langganan_rp) || 0;
                                     this.kirimE = Number(data.periode_detail.kirim_eceran_eks) || 0;
                                     this.terjualE = this.kirimE;
                                     this.hargaE = Number(data.periode_detail.harga_eceran) || this.hargaE;
+                                    this.piutangEceranEks = this.kirimE;
+                                    this.piutangEceranRp = Number(data.periode_detail.tagihan_eceran_rp) || 0;
                                     this.fakturInfo = data.periode_detail.faktur_bulanan || null;
                                 }
                             }
@@ -466,21 +519,33 @@
                                     data-placeholder="Ketik kode atau nama agen..."
                                     @change="agenId = $event.target.value; fetchSaldo()"
                                     class="js-coa-select w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
-                                <option value="">-- Pilih Agen --</option>
+                                <option value="">{{ $daftarAgen->isEmpty() ? '-- Belum ada agen dengan piutang resmi (belum posting jurnal) --' : '-- Pilih Agen --' }}</option>
                                 @foreach($daftarAgen as $ag)
                                     <option value="{{ $ag->id }}"
                                             data-code="{{ $ag->kode_agen }}"
                                             data-name="{{ $ag->nama_agen }}"
-                                            data-badge="{{ $ag->wilayah ?? 'Umum' }}">{{ $ag->kode_agen }} - {{ $ag->nama_agen }} ({{ $ag->wilayah ?? 'Umum' }})</option>
+                                            data-badge="Rp {{ number_format((float) $ag->saldo_piutang, 0, ',', '.') }}">{{ $ag->kode_agen }} - {{ $ag->nama_agen }} (Piutang: Rp {{ number_format((float) $ag->saldo_piutang, 0, ',', '.') }})</option>
                                 @endforeach
                             </select>
                         </div>
 
-                        <!-- Info Saldo Piutang -->
-                        <div x-show="agenId" x-cloak class="px-4 py-2.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-                            <div>
-                                <span class="text-slate-600">Piutang:</span>
-                                <span class="font-mono tabular-nums font-bold text-kp-blue-700 ml-1" x-text="formatRp(saldoPiutang)">Rp 0</span>
+                        <!-- Info Saldo Piutang & Rincian Langganan vs Eceran -->
+                        <div x-show="agenId" x-cloak class="px-4 py-2.5 rounded-xl bg-kp-blue-50/70 border border-kp-blue-200/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                <div>
+                                    <span class="text-slate-600">Piutang:</span>
+                                    <span class="font-mono tabular-nums font-bold text-kp-blue-700 ml-1" x-text="formatRp(saldoPiutang)">Rp 0</span>
+                                </div>
+                                <span class="text-slate-300">|</span>
+                                <div>
+                                    <span class="text-slate-600">Langganan:</span>
+                                    <span class="font-mono tabular-nums font-semibold text-slate-900 ml-1" x-text="formatRp(piutangLanggananRp) + ' (' + piutangLanggananEks + ' eks)'">Rp 0 (0 eks)</span>
+                                </div>
+                                <span class="text-slate-300">|</span>
+                                <div>
+                                    <span class="text-slate-600">Eceran:</span>
+                                    <span class="font-mono tabular-nums font-semibold text-slate-900 ml-1" x-text="formatRp(piutangEceranRp) + ' (' + piutangEceranEks + ' eks)'">Rp 0 (0 eks)</span>
+                                </div>
                             </div>
                             <template x-if="fakturInfo">
                                 <div class="text-slate-700 font-mono tabular-nums">

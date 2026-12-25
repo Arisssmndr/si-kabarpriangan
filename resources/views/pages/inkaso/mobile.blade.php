@@ -46,7 +46,7 @@
             <div class="relative overflow-hidden rounded-[2rem] p-6 text-white shadow-xl border border-white/20"
                  style="background: linear-gradient(135deg, #0E527B 0%, #0A72AC 45%, #D97706 125%) !important;">
                 <!-- Ambient overlay glow -->
-                <div class="absolute -right-8 -bottom-8 w-48 h-48 rounded-full bg-kp-blue-600 blur-2xl pointer-events-none"></div>
+                <div class="absolute -right-8 -bottom-8 w-48 h-48 rounded-full bg-amber-400/20 blur-2xl pointer-events-none"></div>
 
                 <!-- Top Row: Glass Icon Badge + Circular White Action Button -->
                 <div class="flex items-center justify-between relative z-10">
@@ -83,12 +83,12 @@
                     </span>
                     <!-- Progress Dots Chain -->
                     <div class="flex items-center gap-1.5" title="Progres Penugasan">
-                        
-                        
-                        
-                        
+                        <span class="w-2 h-2 rounded-full bg-white/40"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-white/60"></span>
+                        <span class="w-3 h-3 rounded-full bg-white shadow-xs"></span>
+                        <span class="w-3.5 h-3.5 rounded-full bg-white shadow-xs"></span>
                         <span class="w-4 h-4 rounded-full bg-white shadow-xs flex items-center justify-center">
-                            
+                            <span class="w-2 h-2 rounded-full bg-[#0E527B]"></span>
                         </span>
                     </div>
                 </div>
@@ -101,11 +101,9 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'surat_penugasan'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                        </div>
+                        <svg class="w-9 h-9 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
                         <div class="flex items-center gap-0.5 text-slate-400">
                             <span class="text-[11px] font-bold text-slate-700">Surat Tugas</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -118,11 +116,11 @@
                         </div>
                         <!-- Mini bar chart icon matching reference image Card 1 -->
                         <div class="flex items-end gap-1 h-5 pb-0.5">
-                            
-                            
-                            
-                            
-                            
+                            <span class="w-1 h-2 bg-[#0E527B]/30 rounded-full"></span>
+                            <span class="w-1 h-3.5 bg-[#0E527B]/60 rounded-full"></span>
+                            <span class="w-1 h-5 bg-[#0E527B] rounded-full"></span>
+                            <span class="w-1 h-3 bg-[#0E527B] rounded-full"></span>
+                            <span class="w-1 h-4 bg-[#0E527B] rounded-full"></span>
                         </div>
                     </div>
                 </div>
@@ -131,11 +129,9 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'semua_faktur'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-600 shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </div>
+                        <svg class="w-9 h-9 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
                         <div class="flex items-center gap-0.5 text-slate-400">
                             <span class="text-[11px] font-bold text-slate-700">Tagihan Aktif</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -147,7 +143,7 @@
                             <span class="text-[10px] text-slate-500 font-semibold ml-1">Faktur</span>
                         </div>
                         <!-- Mini sparkline wave matching reference image Card 2 -->
-                        <svg class="w-12 h-6 text-slate-500" viewBox="0 0 50 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <svg class="w-12 h-6 text-amber-500" viewBox="0 0 50 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                             <path d="M2 14 Q 10 4, 18 10 T 34 5 T 48 12"/>
                         </svg>
                     </div>
@@ -157,11 +153,9 @@
                 <div @click="mobileTab = 'penagihan'; subFilter = 'setor_kasir'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
-                            </svg>
-                        </div>
+                        <svg class="w-9 h-9 text-[#0E527B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                        </svg>
                         <div class="flex items-center gap-0.5 text-slate-400">
                             <span class="text-[11px] font-bold text-slate-700">Setoran BSK</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -179,15 +173,13 @@
                     </div>
                 </div>
 
-                <!-- CARD 4: SETORAN KASIR (DENGAN MINI DOT MATRIX VISUAL - 60-30-10) -->
+                <!-- CARD 4: SETORAN KASIR (DENGAN MINI DOT MATRIX VISUAL) -->
                 <div @click="mobileTab = 'riwayat'; window.scrollTo({top: 0, behavior: 'smooth'})"
                      class="bg-white rounded-[1.75rem] p-4 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition cursor-pointer active:scale-98">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-full bg-kp-blue-50 border border-kp-blue-100 flex items-center justify-center text-[#0E527B] shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </div>
+                        <svg class="w-9 h-9 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
                         <div class="flex items-center gap-0.5 text-slate-400">
                             <span class="text-[11px] font-bold text-slate-700">Setoran Kasir</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
@@ -196,18 +188,18 @@
                     <div class="mt-4 flex items-end justify-between">
                         <div>
                             <span class="text-base sm:text-lg font-bold text-slate-900 leading-none tabular-nums">Rp {{ number_format($totalTerkumpulHariIni, 0, ',', '.') }}</span>
-                            <span class="text-[10px] text-[#0E527B] font-bold block mt-0.5">Lunas Kasir</span>
+                            <span class="text-[10px] text-emerald-600 font-bold block mt-0.5">Lunas Kasir</span>
                         </div>
                         <!-- Mini dot matrix matching reference image Card 4 -->
                         <div class="grid grid-cols-4 gap-1 pb-1">
-                            
-                            
-                            
-                            
-                            
-                            
-                            
-                            
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-slate-200"></span>
                         </div>
                     </div>
                 </div>
@@ -226,7 +218,7 @@
                 </div>
                 <button type="button" 
                         @click="mobileTab = 'penagihan'; subFilter = 'setor_kasir'; window.scrollTo({top: 0, behavior: 'smooth'})"
-                        class="w-11 h-11 rounded-full bg-kp-blue-600 hover:bg-[#0E527B] active:scale-95 text-white flex items-center justify-center shadow-md transition cursor-pointer shrink-0"
+                        class="w-11 h-11 rounded-full bg-slate-900 hover:bg-[#0E527B] active:scale-95 text-white flex items-center justify-center shadow-md transition cursor-pointer shrink-0"
                         title="Buka QR Code Kasir">
                     <svg class="w-5 h-5" style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H7M17 7V17"/>
@@ -505,7 +497,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-2.5">
-                                    <a href="{{ route('keuangan.inkaso.bsk.show', [$pendingBsk->no_bsk, 'from' => 'penagihan']) }}"
+                                    <a href="{{ route('keuangan.inkaso.bsk.show', [$pendingBsk->no_bsk, 'from' => 'penagihan_faktur']) }}"
                                        class="flex-1 h-11 px-4 rounded-xl bg-[#0E527B] hover:bg-[#07334F] active:scale-98 text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer">
                                         <svg class="w-5 h-5 text-[#FFB900]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
                                         <span>Lihat QR</span>
@@ -990,11 +982,15 @@
                         @click="riwayatTab = 'faktur'"
                         :class="riwayatTab === 'faktur' ? 'bg-[#0E527B] text-white shadow-xs' : 'bg-white/80 text-slate-600 hover:text-slate-900 border border-slate-200/60 hover:bg-white'"
                         class="flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap select-none">
+                    @php
+                        $riwayatExtraSetoranCount = $riwayatSetoranSah->filter(fn($s) => !isset($riwayatSemuaFaktur) || !$riwayatSemuaFaktur->contains('faktur_id', $s->faktur_id))->count();
+                        $totalRiwayatFakturCount = (isset($riwayatSemuaFaktur) ? $riwayatSemuaFaktur->count() : 0) + $riwayatExtraSetoranCount;
+                    @endphp
                     <svg class="w-4 h-4 shrink-0" :class="riwayatTab === 'faktur' ? 'text-white' : 'text-slate-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
                     <span>Semua Faktur</span>
                     <span class="px-2 py-0.5 rounded-full text-xs font-bold"
                           :class="riwayatTab === 'faktur' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200/70'">
-                        {{ (isset($riwayatSemuaFaktur) ? $riwayatSemuaFaktur->count() : 0) + $riwayatSetoranSah->count() }}
+                        {{ $totalRiwayatFakturCount }}
                     </span>
                 </button>
             </div>
@@ -1020,7 +1016,7 @@
                             $rCustomerPreview = $rCustomerNames->take(2)->implode(', ') . ($rCustomerNames->count() > 2 ? ' +' . ($rCustomerNames->count() - 2) . ' lainnya' : '');
                             $rSearchText = trim($noSurat . ' ' . $suratItems->map(fn($t) => ($t->faktur->no_faktur ?? '') . ' ' . ($t->faktur->customer->nama_customer ?? ''))->implode(' '));
                         @endphp
-                        <div id="inkasoMobileRoot" x-data="{ isOpening: false }">
+                        <div x-data="{ isOpening: false }">
                             <a href="{{ route('keuangan.inkaso.surat-penugasan.show', [$noSurat, 'from' => 'riwayat']) }}"
                                @click="isOpening = true"
                                x-show="window.matchesRiwayatItem('{{ $rTanggal }}', '{{ addslashes($rSearchText) }}', riwayatQuery, riwayatPeriod, riwayatDateFrom, riwayatDateTo)"
@@ -1365,13 +1361,13 @@
         <!-- FLOATING BOTTOM DOCK NAVIGATION (SAFE-AREA AWARE, MIN 44PX TOUCH TARGET)-->
         <!-- ═══════════════════════════════════════════════════════════════════════ -->
         <nav class="fixed left-1/2 -translate-x-1/2 z-[60] inline-flex items-center gap-2 sm:gap-2.5 p-2 px-2.5 rounded-full bg-[#0E527B] shadow-[0_16px_40px_rgba(14,82,123,0.50)] border border-white/20 select-none backdrop-blur-xl transition-all duration-300"
-             style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
+             style="bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));">
             
             {{-- 1. Beranda --}}
             <button type="button" 
                     @click="mobileTab = 'beranda'; window.scrollTo({top: 0, behavior: 'smooth'})" 
-                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'beranda' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
+                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px] whitespace-nowrap"
+                    :class="mobileTab === 'beranda' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'beranda' ? 'text-[#0E527B]' : 'text-white'" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                 </svg>
@@ -1381,14 +1377,14 @@
             {{-- 2. Penagihan --}}
             <button type="button" 
                     @click="mobileTab = 'penagihan'; subFilter = 'semua_faktur'; window.scrollTo({top: 0, behavior: 'smooth'})" 
-                    class="cursor-pointer transition-all duration-300 select-none shrink-0 relative min-h-[44px]"
-                    :class="mobileTab === 'penagihan' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
+                    class="cursor-pointer transition-all duration-300 select-none shrink-0 relative min-h-[44px] whitespace-nowrap"
+                    :class="mobileTab === 'penagihan' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
                 <div class="relative flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'penagihan' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
                     </svg>
                     @if(($suratTugasMenunggu->count() + $tagihanAktif->count()) > 0)
-                        <span x-show="mobileTab !== 'penagihan'" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-kp-blue-600 text-white rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0E527B]">
+                        <span x-show="mobileTab !== 'penagihan'" class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[#FFB900] text-[#07334F] rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#0E527B]">
                             {{ $suratTugasMenunggu->count() + $tagihanAktif->count() }}
                         </span>
                     @endif
@@ -1404,8 +1400,8 @@
             {{-- 3. Riwayat --}}
             <button type="button" 
                     @click="mobileTab = 'riwayat'; window.scrollTo({top: 0, behavior: 'smooth'})" 
-                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'riwayat' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
+                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px] whitespace-nowrap"
+                    :class="mobileTab === 'riwayat' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'riwayat' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
@@ -1415,8 +1411,8 @@
             {{-- 4. Profil --}}
             <button type="button" 
                     @click="mobileTab = 'profil'; window.scrollTo({top: 0, behavior: 'smooth'})" 
-                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px]"
-                    :class="mobileTab === 'profil' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white' whitespace-nowrap">
+                    class="cursor-pointer transition-all duration-300 select-none shrink-0 min-h-[44px] whitespace-nowrap"
+                    :class="mobileTab === 'profil' ? 'bg-white text-[#0E527B] px-5 py-2.5 rounded-full font-bold text-sm shadow-md flex items-center gap-2.5' : 'w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center text-white'">
                 <svg class="w-5 h-5 shrink-0" :class="mobileTab === 'profil' ? 'text-[#0E527B]' : 'text-white'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                 </svg>
@@ -1918,7 +1914,9 @@
                         return true;
                     }
                 }
-                const openOverlays = document.querySelectorAll('.fixed.inset-0:not(.hidden)');
+                const openOverlays = Array.from(document.querySelectorAll('.fixed.inset-0')).filter(function(el) {
+                    return !el.classList.contains('hidden') && window.getComputedStyle(el).display !== 'none';
+                });
                 if (openOverlays.length > 0) {
                     return true;
                 }

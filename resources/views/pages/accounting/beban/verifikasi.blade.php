@@ -153,7 +153,7 @@
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-xs font-mono tabular-nums text-slate-500">{{ $b->kode_perkiraan ?: '6.00.01' }}</span>
+                                        <span class="text-xs font-mono tabular-nums text-slate-500">{{ $b->kode_perkiraan ?: '-' }}</span>
                                     @endif
                                 </td>
                             </tr>

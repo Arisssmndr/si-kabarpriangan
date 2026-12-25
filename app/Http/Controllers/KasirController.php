@@ -1426,8 +1426,7 @@ class KasirController extends Controller
 
             // 4b. Jika pembayaran via Transfer Bank / QRIS langsung dari klien (SOP BBM & Double-Entry KO-09):
             // Catat KO-09 Penyeimbang Mutasi Bank agar tidak menambah fisik uang tunai di laci kasir
-            $akunBankMapKey = str_contains(strtolower((string) ($request->bank_tujuan ?? '')), 'bca') ? 'bank_bca' : 'bank_bjb';
-            $akunBankTransfer = $acctService->getMappedAccount($akunBankMapKey);
+            $akunBankTransfer = $acctService->resolveBankAccountByText($request->bank_tujuan, 'bank_bjb');
             $noBkkBank = null;
             if (in_array($request->metode_pembayaran, ['transfer', 'qris']) && $uangFisikDiterima > 0) {
                 $noBkkBank = KasKeluar::generateNoBkk('09');
@@ -1921,7 +1920,7 @@ class KasirController extends Controller
             $nilaiRetur = $returEks > 0 ? ($returEks * $tarifRetur) : (float) ($validated['nilai_retur'] ?? 0);
             $totalPengurang = $nominalSetoran + $nilaiRetur;
 
-            $periodeInput = $validated['periode'] ?? Carbon::now()->format('Y-m');
+            $periodeInput = $request->input('periode_tagihan') ?: ($validated['periode'] ?? Carbon::now()->format('Y-m'));
             $tglTransaksi = ($periodeInput === Carbon::now()->format('Y-m'))
                 ? Carbon::today()
                 : Carbon::parse($periodeInput . '-01')->endOfMonth();
@@ -1960,13 +1959,14 @@ class KasirController extends Controller
             $acctService = app(\App\Services\AccountingService::class);
             $akunPiutangSirkulasi = $acctService->getMappedAccount('piutang_sirkulasi');
             $akunPpnKeluaran = $acctService->getMappedAccount('ppn_keluaran');
-            $kodePerkiraan = $estimasiSisaPiutang <= 0 ? $akunPiutangSirkulasi['kode'] : '2.00.01.01.01.00';
-            $namaPerkiraan = $estimasiSisaPiutang <= 0 ? $akunPiutangSirkulasi['nama'] : 'Uang Muka Sirkulasi';
+            $kodePerkiraan = $akunPiutangSirkulasi['kode'];
+            $namaPerkiraan = $akunPiutangSirkulasi['nama'];
 
             $jenisDokumen = in_array($validated['metode_pembayaran'], ['transfer', 'qris'], true) ? 'BBM' : 'BKM';
             $isCicilan = ($estimasiSisaPiutang > 0 || $request->boolean('is_cicilan') || !empty($validated['no_kuitansi_sementara']));
-            $bulanFakturAsal = (int) ($validated['bulan_faktur_asal'] ?? $tglTransaksi->month);
-            $tahunFakturAsal = (int) ($validated['tahun_faktur_asal'] ?? $tglTransaksi->year);
+            $periodeParts = explode('-', $periodeInput);
+            $bulanFakturAsal = (int) ($validated['bulan_faktur_asal'] ?? ($periodeParts[1] ?? $tglTransaksi->month));
+            $tahunFakturAsal = (int) ($validated['tahun_faktur_asal'] ?? ($periodeParts[0] ?? $tglTransaksi->year));
 
             // 3. Simpan ke kas_masuks (status belum ditarik akuntansi sehingga tabel piutang tetap utuh)
             $kasMasuk = KasMasuk::create([
@@ -2004,7 +2004,7 @@ class KasirController extends Controller
                 'jumlah_diterima'       => $nominalSetoran,
                 'jumlah_dibayar'        => $nominalSetoran,
                 'sisa_piutang'          => $estimasiSisaPiutang,
-                'status_bayar'          => $estimasiSisaPiutang <= 0 ? 'lunas' : 'uang_muka',
+                'status_bayar'          => $estimasiSisaPiutang <= 0 ? 'lunas' : 'cicilan',
                 'status_pembayaran'     => $estimasiSisaPiutang <= 0 ? 'lunas' : 'sebagian',
                 'is_cicilan'            => $isCicilan,
                 'no_kuitansi_sementara' => $validated['no_kuitansi_sementara'] ?? null,
@@ -2074,9 +2074,7 @@ class KasirController extends Controller
                 $noBkkBank = KasKeluar::generateNoBkk('09');
                 $bankLabel = $request->bank_tujuan ?? 'Bank BJB';
                 $uraianBank = "KO-09 Penyeimbang Setoran/Transfer Bank Sirkulasi ({$bankLabel}) Agen {$agen->nama_agen} ({$agen->kode_agen}) [BBM] [Ref: {$noKuitansi}]";
-                $bankMapped = str_contains(strtolower($bankLabel), 'bca')
-                    ? $acctService->getMappedAccount('bank_bca')
-                    : $acctService->getMappedAccount('bank_bjb');
+                $bankMapped = $acctService->resolveBankAccountByText($bankLabel, 'bank_bjb');
 
                 $kasKeluarBank = KasKeluar::create([
                     'no_bkk'                => $noBkkBank,
@@ -2186,8 +2184,11 @@ class KasirController extends Controller
         $search = $request->input('search');
         $tanggal = $request->input('tanggal');
 
+        $coaKoranSisa = app(\App\Services\AccountingService::class)->getMappedAccount('penjualan_koran_sisa')['kode'];
+        $kodeKoranSisaList = array_unique([$coaKoranSisa, '7.00.01.01.02', '7.00.02.01.02']);
+
         $query = KasMasuk::where('kode_bagian', '14')
-            ->where('kode_perkiraan', '7.00.02.01.02')
+            ->whereIn('kode_perkiraan', $kodeKoranSisaList)
             ->latest('id');
 
         if ($tanggal) {
@@ -2205,13 +2206,13 @@ class KasirController extends Controller
         $riwayatSisa = $query->paginate(15);
 
         $totalSisaBulanIni = (float) KasMasuk::where('kode_bagian', '14')
-            ->where('kode_perkiraan', '7.00.02.01.02')
+            ->whereIn('kode_perkiraan', $kodeKoranSisaList)
             ->whereMonth('tanggal_terima', $thisMonth)
             ->whereYear('tanggal_terima', $thisYear)
             ->sum('jumlah_dibayar');
 
         $totalSisaHariIni = (float) KasMasuk::where('kode_bagian', '14')
-            ->where('kode_perkiraan', '7.00.02.01.02')
+            ->whereIn('kode_perkiraan', $kodeKoranSisaList)
             ->whereDate('tanggal_terima', $today)
             ->sum('jumlah_dibayar');
 
@@ -2257,6 +2258,8 @@ class KasirController extends Controller
             $keteranganRinci = $request->keterangan 
                 ?? "Penjualan sisa cetak koran lepas ({$jumlahSatuan} {$satuanLabel} @ Rp " . number_format($hargaSatuan, 0, ',', '.') . ") kepada {$request->pembeli}";
 
+            $akunKoranSisa = app(\App\Services\AccountingService::class)->getMappedAccount('penjualan_koran_sisa');
+
             $kasMasuk = KasMasuk::create([
                 'no_kuitansi'           => $noKuitansi,
                 'no_bkm'                => $noKuitansi,
@@ -2265,8 +2268,8 @@ class KasirController extends Controller
                 'tgl_transaksi'         => Carbon::today(),
                 'no_blanko'             => $request->no_blanko,
                 'kode_bagian'           => '14',
-                'kode_perkiraan'        => '7.00.02.01.02',
-                'nama_perkiraan'        => 'Penjualan Koran Sisa Cetak',
+                'kode_perkiraan'        => $akunKoranSisa['kode'],
+                'nama_perkiraan'        => $akunKoranSisa['nama'],
                 'terima_dari'           => $request->pembeli,
                 'nama_pembayar'         => $request->pembeli,
                 'penagih_inkaso'        => 'Loket Kasir Tunai',
@@ -2399,6 +2402,11 @@ class KasirController extends Controller
                 $rincianKet .= " ({$volume} {$satuanLabel} @ Rp " . number_format($hargaSatuan, 0, ',', '.') . ")";
             }
 
+            $acctService = app(\App\Services\AccountingService::class);
+            $akunKi14 = $isKoranSisa
+                ? $acctService->getMappedAccount('penjualan_koran_sisa')
+                : $acctService->getMappedAccount('pendapatan_lainnya');
+
             $kasMasuk = KasMasuk::create([
                 'no_kuitansi'           => $noKuitansi,
                 'no_bkm'                => $noKuitansi,
@@ -2406,8 +2414,8 @@ class KasirController extends Controller
                 'tanggal_terima'        => Carbon::today(),
                 'tgl_transaksi'         => Carbon::today(),
                 'kode_bagian'           => '14',
-                'kode_perkiraan'        => $isKoranSisa ? '7.00.02.01.02' : '7.00.01.01.02',
-                'nama_perkiraan'        => $isKoranSisa ? 'Pendapatan Koran Sisa & Eceran (KI-14)' : 'Penerimaan Tunai & Lain-lain (KI-14)',
+                'kode_perkiraan'        => $akunKi14['kode'],
+                'nama_perkiraan'        => $akunKi14['nama'],
                 'terima_dari'           => $request->pembeli,
                 'nama_pembayar'         => $request->pembeli,
                 'penagih_inkaso'        => 'Loket Kasir Tunai',
@@ -2555,6 +2563,8 @@ class KasirController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
+        $saldoHutangPpn = app(\App\Services\AccountingService::class)->getSaldoHutangPpnIklan();
+
         return view('pages.kasir.pengeluaran.realisasi-bp', compact(
             'bpList',
             'search',
@@ -2563,8 +2573,86 @@ class KasirController extends Controller
             'tanggal',
             'periodeTipe',
             'bulan',
-            'tahun'
+            'tahun',
+            'saldoHutangPpn'
         ));
+    }
+
+    /**
+     * Penyetoran Akumulasi Hutang PPN Iklan (KO-17 -> 2.00.03.01.01.00.01)
+     */
+    public function storeSetorPpn(Request $request)
+    {
+        if ($unclosedMsg = $this->checkPreviousShiftClosed()) {
+            return redirect()->route('kasir.utilitas.closing')->with('error', $unclosedMsg);
+        }
+
+        $request->validate([
+            'nominal'      => 'required|numeric|min:1',
+            'metode_bayar' => 'required|in:kas_fisik,transfer',
+            'bank_tujuan'  => 'nullable|string',
+            'no_ntpn'      => 'nullable|string|max:100',
+            'keterangan'   => 'nullable|string|max:255',
+        ]);
+
+        return DB::transaction(function () use ($request) {
+            $shift = $this->getActiveShift();
+            $nominal = (float) $request->input('nominal');
+            $userId = Auth::id() ?? 1;
+            $acctService = app(\App\Services\AccountingService::class);
+            $akunPpn = $acctService->getMappedAccount('ppn_keluaran');
+            $noBkk = KasKeluar::generateNoBkk('17');
+            $isTransfer = $request->metode_bayar === 'transfer';
+
+            $ket = trim((string) $request->keterangan) ?: ('Setoran Hutang PPN Iklan ke Kas Negara' . ($request->no_ntpn ? " (NTPN: {$request->no_ntpn})" : ''));
+
+            $kasKeluar = KasKeluar::create([
+                'no_bkk'                => $noBkk,
+                'jenis_dokumen'         => $isTransfer ? 'BBK' : 'BKK',
+                'shift_id'              => $shift->id,
+                'tanggal_keluar'        => Carbon::today(),
+                'tgl_transaksi'         => Carbon::today(),
+                'no_bp_ref'             => $request->no_ntpn ?: $noBkk,
+                'no_register_anggaran'  => 'PPN-' . Carbon::today()->format('Ymd') . '-' . str_pad((string) rand(1, 9999), 4, '0', STR_PAD_LEFT),
+                'kode_bagian'           => '17',
+                'kode_perkiraan'        => $akunPpn['kode'],
+                'nama_perkiraan'        => $akunPpn['nama'],
+                'diberikan_kepada'      => 'KAS NEGARA (DIREKTORAT JENDERAL PAJAK)',
+                'nama_penerima'         => 'KAS NEGARA (DJP)',
+                'kategori_beban'        => 'pajak_ppn',
+                'kategori'              => 'umum',
+                'jumlah_keluar'         => $nominal,
+                'nominal_keluar'        => $nominal,
+                'metode_bayar'          => $request->metode_bayar,
+                'bank_tujuan'           => $isTransfer ? $request->bank_tujuan : null,
+                'keterangan'            => $ket,
+                'kasir_id'              => $userId,
+                'user_id'               => $userId,
+                'is_closed'             => false,
+                'is_pulled_accounting'  => false,
+                'status_tarik_akunting' => false,
+            ]);
+
+            if (!$isTransfer) {
+                $shift->total_ko += $nominal;
+                $shift->total_keluar += $nominal;
+                $shift->saldo_akhir_teoritis = $shift->saldo_awal_fisik + $shift->total_ki - $shift->total_ko;
+                $shift->saldo_akhir_fisik = $shift->saldo_akhir_fisik - $nominal;
+                $shift->save();
+            }
+
+            KasTransaksi::catatMutasi(
+                'keluar',
+                'Setor Hutang PPN (KO-17)',
+                $nominal,
+                "KO {$noBkk} - {$ket}",
+                $kasKeluar,
+                $userId,
+                Carbon::today()->toDateString()
+            );
+
+            return redirect()->back()->with('success', "Setoran Hutang PPN ({$noBkk}) sebesar Rp " . number_format($nominal, 0, ',', '.') . " berhasil diterbitkan dan siap diposting ke jurnal oleh Akuntansi.");
+        });
     }
 
     /**
@@ -2646,27 +2734,23 @@ class KasirController extends Controller
             $noPum = $request->input('no_pum') ?: $bp->no_pum;
             $noCek = $request->input('no_cek');
 
-            $kodePerkiraan = $bp->kode_perkiraan ?: match ($kodeBagian) {
-                '01' => '6.00.01.00.01.02.00.00',
-                '02' => '6.00.01.00.01.01.00.00',
-                '03' => '6.00.01.00.01.04',
-                '04' => '6.00.01.01.01.03',
-                '05' => '6.00.01.01.01.02.00.00',
-                '06' => '5.00.01.01.02.00.00',
-                '07' => '6.00.01.01.01.00.00.00',
-                default => '6.00.01.00.01.04',
-            };
+            $akunBidangFallback = null;
+            if (empty($bp->kode_perkiraan)) {
+                $akunBidangFallback = \App\Models\AkunPerkiraan::where('kode_bidang', $kodeBagian)
+                    ->where('status_aktif', true)
+                    ->where('is_header', false)
+                    ->whereIn('kepala', [5, 6])
+                    ->orderBy('kode_perkiraan')
+                    ->first()
+                    ?? \App\Models\AkunPerkiraan::where('status_aktif', true)
+                        ->where('is_header', false)
+                        ->where('kepala', 6)
+                        ->orderBy('kode_perkiraan')
+                        ->first();
+            }
 
-            $namaPerkiraan = $bp->nama_perkiraan ?: match ($kodeBagian) {
-                '01' => 'Beban Operasional Iklan',
-                '02' => 'Beban Sirkulasi & Ekspedisi',
-                '03' => 'Beban Umum & SDM / BBM / Perlengkapan RT',
-                '04' => 'Beban Administrasi Akuntansi',
-                '05' => 'Beban Keuangan & Pajak',
-                '06' => 'Beban Redaksi & Honor Wartawan',
-                '07' => 'Beban Operasional Pimpinan',
-                default => 'Beban Operasional ' . ucfirst($bp->divisi ?? 'Umum'),
-            };
+            $kodePerkiraan = $bp->kode_perkiraan ?: ($akunBidangFallback?->kode_perkiraan ?? app(\App\Services\AccountingService::class)->getMappedAccount('beban_admin_bank')['kode']);
+            $namaPerkiraan = $bp->nama_perkiraan ?: ($akunBidangFallback?->nama_perkiraan ?? 'Beban Operasional ' . ucfirst($bp->divisi ?? 'Umum'));
 
             $kategoriBeban = $request->kategori ?? match ($kodeBagian) {
                 '01'    => 'komisi_kh',
@@ -3195,6 +3279,8 @@ class KasirController extends Controller
             $nominal = (float) $request->input('nominal_setor');
             $userId = Auth::id() ?? 1;
             $noBkk = KasKeluar::generateNoBkk('09');
+            $acctService = app(\App\Services\AccountingService::class);
+            $bankCoa = $acctService->resolveBankAccountByText($request->bank_tujuan, 'bank_bjb');
 
             $kasKeluar = KasKeluar::create([
                 'no_bkk'                => $noBkk,
@@ -3204,8 +3290,8 @@ class KasirController extends Controller
                 'no_bp_ref'             => $request->no_slip,
                 'no_register_anggaran'  => 'STB-' . Carbon::today()->format('Ymd') . '-' . str_pad((string) rand(1, 9999), 4, '0', STR_PAD_LEFT),
                 'kode_bagian'           => '09',
-                'kode_perkiraan'        => '1.02.01.01.01',
-                'nama_perkiraan'        => 'Setoran Kas Tunai ke Rekening Bank',
+                'kode_perkiraan'        => $bankCoa['kode'],
+                'nama_perkiraan'        => $bankCoa['nama'],
                 'diberikan_kepada'      => $request->bank_tujuan,
                 'nama_penerima'         => $request->bank_tujuan,
                 'kategori_beban'        => 'setor_bank',
@@ -3502,7 +3588,7 @@ class KasirController extends Controller
         }
 
         $request->validate([
-            'bank_sumber'       => 'required|in:Bank BJB,Bank BCA',
+            'bank_sumber'       => 'required|string|max:150',
             'no_cek_giro'       => 'required|string',
             'nominal'           => 'required|numeric|min:1',
             'penarik'           => 'nullable|string',
@@ -3523,17 +3609,13 @@ class KasirController extends Controller
 
             $noKuitansi = KasMasuk::generateNoKuitansi('09');
             $bankSumber = $request->bank_sumber;
-            $noRekeningBank = $bankSumber === 'Bank BCA'
-                ? '054-0388-991'
-                : '05.00.01.006270.9';
             $acctService = app(\App\Services\AccountingService::class);
-            $defaultBankCoa = $bankSumber === 'Bank BCA'
-                ? $acctService->getMappedAccount('bank_bca')['kode']
-                : $acctService->getMappedAccount('bank_bjb')['kode'];
-            $kodePerkiraan = $request->kode_perkiraan ?? $defaultBankCoa;
+            $resolvedBank = $acctService->resolveBankAccountByText($bankSumber, 'bank_bjb');
+            $noRekeningBank = $resolvedBank['kode'];
+            $kodePerkiraan = $request->kode_perkiraan ?: $resolvedBank['kode'];
             $namaPerkiraan = $isTransferKlien
-                ? "Penerimaan Transfer Klien Langsung {$bankSumber} ({$noRekeningBank})"
-                : "Penarikan Tunai Cek/Giro {$bankSumber} ({$noRekeningBank})";
+                ? "Penerimaan Transfer Klien Langsung {$resolvedBank['nama']}"
+                : "Penarikan Tunai Cek/Giro {$resolvedBank['nama']}";
 
             $kasMasuk = KasMasuk::create([
                 'no_kuitansi'           => $noKuitansi,
@@ -4194,6 +4276,10 @@ class KasirController extends Controller
                 $noBkk = KasKeluar::generateNoBkk();
                 $uraianBkkc = "Penyelesaian BKKC ({$noBkkcRef}) atas Bon Sementara " . ($kasbon->no_bs ?? $kasbon->no_kasbon) . " ({$kasbon->nama_penerima}): {$kasbon->keperluan}" . $infoSelisih;
 
+                $akunKasKecil = \App\Models\AkunPerkiraan::where('kode_bidang', '03')
+                    ->where('status_aktif', true)->where('is_header', false)->orderBy('kode_perkiraan')->first();
+                $kodeCoaKasKecil = $akunKasKecil?->kode_perkiraan ?? app(\App\Services\AccountingService::class)->getMappedAccount('beban_admin_bank')['kode'];
+
                 $kasKeluarBkkc = KasKeluar::create([
                     'no_bkk'                => $noBkk,
                     'jenis_dokumen'         => 'BKKC',
@@ -4203,7 +4289,7 @@ class KasirController extends Controller
                     'no_bp_ref'             => $noBkkcRef,
                     'no_register_anggaran'  => $noBkkcRef,
                     'kode_bagian'           => '03',
-                    'kode_perkiraan'        => '6.00.01.00.01.04',
+                    'kode_perkiraan'        => $kodeCoaKasKecil,
                     'nama_perkiraan'        => 'Realisasi Kas Kecil (BKKC)',
                     'diberikan_kepada'      => $kasbon->nama_penerima,
                     'nama_penerima'         => $kasbon->nama_penerima,
@@ -4307,6 +4393,9 @@ class KasirController extends Controller
             ]);
 
             $noBkk = KasKeluar::generateNoBkk();
+            $akunKasKecilDirect = \App\Models\AkunPerkiraan::where('kode_bidang', '03')->where('status_aktif', true)->where('is_header', false)->orderBy('kode_perkiraan')->first();
+            $kodeCoaKasKecilDirect = $akunKasKecilDirect?->kode_perkiraan ?? app(\App\Services\AccountingService::class)->getMappedAccount('beban_admin_bank')['kode'];
+
             $kasKeluar = KasKeluar::create([
                 'no_bkk'                => $noBkk,
                 'jenis_dokumen'         => 'BKKC',
@@ -4316,7 +4405,7 @@ class KasirController extends Controller
                 'no_bp_ref'             => $noBkkcRef,
                 'no_register_anggaran'  => $noBkkcRef,
                 'kode_bagian'           => '03',
-                'kode_perkiraan'        => '6.00.01.00.01.04',
+                'kode_perkiraan'        => $kodeCoaKasKecilDirect,
                 'nama_perkiraan'        => 'Penggantian Biaya Kas Kecil (BKKC)',
                 'diberikan_kepada'      => $request->nama_penerima,
                 'nama_penerima'         => $request->nama_penerima,
@@ -4418,7 +4507,7 @@ class KasirController extends Controller
                 'tanggal_terima'        => Carbon::today(),
                 'tgl_transaksi'         => Carbon::today(),
                 'kode_bagian'           => '09',
-                'kode_perkiraan'        => '1.02.01.01.01',
+                'kode_perkiraan'        => app(\App\Services\AccountingService::class)->resolveBankAccountByText($bankSumber, 'bank_bjb')['kode'],
                 'nama_perkiraan'        => "Penarikan Tunai Bank ke Kas ({$noLkk})",
                 'terima_dari'           => "Keuangan / {$bankSumber} (Replenishment {$noLkk})",
                 'nama_pembayar'         => "Keuangan / {$bankSumber} (Replenishment {$noLkk})",
@@ -4621,42 +4710,39 @@ class KasirController extends Controller
         ];
         $posisiKasFisikHarian['saldo_fisik_laci'] = max(0, $posisiKasFisikHarian['saldo_awal_fisik'] + $posisiKasFisikHarian['kas_masuk_tunai'] - $posisiKasFisikHarian['kas_keluar_tunai']);
 
-        // Klasifikasi COA Sesuai Format Asli Rekap Kas HU. Priangan
+        // Klasifikasi COA Dinamis dari AccountingService & akun_perkiraan
+        $acctSvc = app(\App\Services\AccountingService::class);
         $coaPenerimaan = [
-            '1.02.01.01.01'    => ['nama' => 'BANK PENERBITAN (PENARIKAN GIRO)', 'nominal' => 0],
-            '1.00.04.01.01.00' => ['nama' => 'SIRKULASI KORAN AGEN', 'nominal' => 0],
-            '1.00.04.01.01.01' => ['nama' => 'PELUNASAN PIUTANG IKLAN', 'nominal' => 0],
-            '2.00.01.01.01.01' => ['nama' => 'HUTANG KEPADA KONSUMEN IKLAN (UANG MUKA)', 'nominal' => 0],
-            '7.00.02.01.02'    => ['nama' => 'PENJUALAN KORAN SISA CETAK', 'nominal' => 0],
-            '7.00.01.01.03'    => ['nama' => 'PENERIMAAN KARYAWAN', 'nominal' => 0],
-            '7.00.01.01.04'    => ['nama' => 'JASA IKLAN / LAIN-LAIN', 'nominal' => 0],
+            $acctSvc->getMappedAccount('bank_bjb')['kode']              => ['nama' => 'BANK PENERBITAN (PENARIKAN GIRO)', 'nominal' => 0],
+            $acctSvc->getMappedAccount('piutang_sirkulasi')['kode']     => ['nama' => 'SIRKULASI KORAN AGEN', 'nominal' => 0],
+            $acctSvc->getMappedAccount('piutang_iklan')['kode']         => ['nama' => 'PELUNASAN PIUTANG IKLAN', 'nominal' => 0],
+            $acctSvc->getMappedAccount('uang_muka_iklan')['kode']       => ['nama' => 'HUTANG KEPADA KONSUMEN IKLAN (UANG MUKA)', 'nominal' => 0],
+            $acctSvc->getMappedAccount('penjualan_koran_sisa')['kode']  => ['nama' => 'PENJUALAN KORAN SISA', 'nominal' => 0],
+            $acctSvc->getMappedAccount('pendapatan_lainnya')['kode']    => ['nama' => 'PENERIMAAN LAIN-LAIN', 'nominal' => 0],
         ];
 
+        $fallbackKiKode = $acctSvc->getMappedAccount('pendapatan_lainnya')['kode'];
         foreach ($kasMasuks as $ki) {
-            $coa = $ki->kode_perkiraan ?? '7.00.01.01.04';
-            if (isset($coaPenerimaan[$coa])) {
-                $coaPenerimaan[$coa]['nominal'] += (float) $ki->jumlah_dibayar;
-            } else {
-                $coaPenerimaan['7.00.01.01.04']['nominal'] += (float) $ki->jumlah_dibayar;
+            $coa = $ki->kode_perkiraan ?: $fallbackKiKode;
+            if (!isset($coaPenerimaan[$coa])) {
+                $coaPenerimaan[$coa] = ['nama' => $ki->nama_perkiraan ?: $coa, 'nominal' => 0];
             }
+            $coaPenerimaan[$coa]['nominal'] += (float) $ki->jumlah_dibayar;
         }
 
         $coaPengeluaran = [
-            '1.02.01.01.01'    => ['nama' => 'BANK PENERBITAN (SETOR BANK)', 'nominal' => 0],
-            '2.00.03.01.01'    => ['nama' => 'HUTANG PAJAK (PPN 11% & PPh 23)', 'nominal' => 0],
-            '6.00.01.00.01.02' => ['nama' => 'BEBAN IKLAN / KOMISI KH & INSENTIF AE', 'nominal' => 0],
-            '6.00.01.01.01.01' => ['nama' => 'BEBAN BIDANG KEUANGAN', 'nominal' => 0],
-            '6.00.01.00.01.04' => ['nama' => 'BEBAN UMUM & SDM / BBM / RT', 'nominal' => 0],
-            '8.00.01.01.03'    => ['nama' => 'PENGELUARAN OPERASIONAL LAIN-LAIN', 'nominal' => 0],
+            $acctSvc->getMappedAccount('bank_bjb')['kode']              => ['nama' => 'BANK PENERBITAN (SETOR BANK)', 'nominal' => 0],
+            $acctSvc->getMappedAccount('ppn_keluaran')['kode']          => ['nama' => 'HUTANG PAJAK (PPN & PPh)', 'nominal' => 0],
+            $acctSvc->getMappedAccount('beban_komisi_humas')['kode']    => ['nama' => 'KOMISI HUMAS (KH)', 'nominal' => 0],
+            $acctSvc->getMappedAccount('beban_insentif_sales')['kode']  => ['nama' => 'INSENTIF SALESMAN / AE', 'nominal' => 0],
         ];
 
         foreach ($kasKeluars as $ko) {
-            $coa = $ko->kode_perkiraan ?? '8.00.01.01.03';
-            if (isset($coaPengeluaran[$coa])) {
-                $coaPengeluaran[$coa]['nominal'] += (float) $ko->nominal_keluar;
-            } else {
-                $coaPengeluaran['8.00.01.01.03']['nominal'] += (float) $ko->nominal_keluar;
+            $coa = $ko->kode_perkiraan ?: 'LAIN-LAIN';
+            if (!isset($coaPengeluaran[$coa])) {
+                $coaPengeluaran[$coa] = ['nama' => $ko->nama_perkiraan ?: $coa, 'nominal' => 0];
             }
+            $coaPengeluaran[$coa]['nominal'] += (float) $ko->nominal_keluar;
         }
 
         // Subtotal Penerimaan & Pengeluaran per Divisi (di bawah payung Bidang Keuangan)
@@ -4819,18 +4905,21 @@ class KasirController extends Controller
         $tahun = $period['tahun'];
         $labelPeriode = $period['label'];
 
-        $daftarCoa = [
-            '1.00.04.01.01.01' => 'Piutang Iklan',
-            '1.00.04.01.01.00' => 'Piutang Sirkulasi Koran Agen',
-            '2.00.01.01.01.01' => 'Uang Muka / Titipan Iklan',
-            '2.00.01.01.01.00' => 'Uang Muka Sirkulasi',
-            '2.00.03.01.01'    => 'Potongan PPN / PPh Iklan',
-            '5.00.01.01.02'    => 'Beban Liputan Redaksi',
-            '6.00.01.00.01.04' => 'Beban Umum & SDM / Rumah Tangga / BBM',
-            '6.00.01.01.01.02' => 'Beban Komisi Humas & Insentif AE',
-            '7.00.01.01.01'    => 'Jasa Giro / Bunga Bank BJB',
-            '7.00.01.01.02'    => 'Penjualan Koran Sisa & Eceran Lepas',
-        ];
+        $acctSvc = app(\App\Services\AccountingService::class);
+        $daftarCoa = \App\Models\AkunPerkiraan::where('status_aktif', true)
+            ->where('is_header', false)
+            ->whereIn('kode_perkiraan', [
+                $acctSvc->getMappedAccount('piutang_iklan')['kode'],
+                $acctSvc->getMappedAccount('piutang_sirkulasi')['kode'],
+                $acctSvc->getMappedAccount('uang_muka_iklan')['kode'],
+                $acctSvc->getMappedAccount('ppn_keluaran')['kode'],
+                $acctSvc->getMappedAccount('beban_komisi_humas')['kode'],
+                $acctSvc->getMappedAccount('beban_insentif_sales')['kode'],
+                $acctSvc->getMappedAccount('penjualan_koran_sisa')['kode'],
+                $acctSvc->getMappedAccount('pendapatan_bunga_bank')['kode'],
+            ])
+            ->pluck('nama_perkiraan', 'kode_perkiraan')
+            ->toArray();
 
         $rekapPerkiraan = [];
 
@@ -4935,8 +5024,9 @@ class KasirController extends Controller
         $tanggal = $request->input('tanggal');
 
         // Uang Muka / Titipan (COA 2.00.01.01.01.01 atau 2.00.01.01.01.00)
-        $uangMukaQuery = KasMasuk::where(function($sub) {
-            $sub->whereIn('kode_perkiraan', ['2.00.01.01.01.01', '2.00.01.01.01.00'])
+        $kodeUangMukaIklan = app(\App\Services\AccountingService::class)->getMappedAccount('uang_muka_iklan')['kode'];
+        $uangMukaQuery = KasMasuk::where(function($sub) use ($kodeUangMukaIklan) {
+            $sub->where('kode_perkiraan', $kodeUangMukaIklan)
                 ->orWhere('status_bayar', 'uang_muka');
         });
 

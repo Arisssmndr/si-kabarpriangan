@@ -178,7 +178,7 @@
             </div>
 
             <!-- Tombol Aksi Tarik Data & Posting GL -->
-            <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
                 @if(!$sudahDihitung)
                     @php
                         $periodeAlertLabel = $mode === 'harian'
@@ -210,7 +210,7 @@
                                         confirmText: 'Ya, Tarik Data'
                                     })"
                                 @endif
-                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                class="h-10 px-4 bg-white hover:bg-kp-blue-50 border border-kp-blue-600 text-kp-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                             <span>{{ ($sudahDitarik ?? false) ? 'Tarik Ulang Data' : 'Tarik Data' }}</span>
                         </button>
@@ -229,7 +229,7 @@
                                         icon: 'journal',
                                         confirmText: 'Ya, Hitung &amp; Posting'
                                     })"
-                                    class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                    class="h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
                                 <span>Hitung &amp; Posting GL</span>
                             </button>

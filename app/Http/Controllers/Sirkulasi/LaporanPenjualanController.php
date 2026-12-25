@@ -16,7 +16,7 @@ class LaporanPenjualanController extends Controller
     }
 
     /**
-     * Laporan Distribusi & Penjualan Eksemplar Bulanan Sirkulasi (murni eksemplar, tanpa retur/piutang/nominal).
+     * Laporan Distribusi & Penjualan Eksemplar Sirkulasi (murni eksemplar, tanpa retur/piutang/nominal).
      */
     public function index(Request $request)
     {
@@ -33,15 +33,50 @@ class LaporanPenjualanController extends Controller
 
     protected function resolveData(Request $request): array
     {
-        $bulanPilihan = $request->input('bulan', Carbon::now()->format('Y-m'));
-        $startMonth = Carbon::parse($bulanPilihan . '-01')->startOfMonth()->toDateString();
-        $endMonth = Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString();
+        $modePeriode = in_array($request->input('mode_periode'), ['bulanan', 'harian', 'rentang'], true)
+            ? $request->input('mode_periode')
+            : 'bulanan';
 
-        $daftarAgen = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif')->values();
+        $bulanPilihan = $request->input('bulan', Carbon::now()->format('Y-m'));
+        $tanggalPilihan = $request->input('tanggal', Carbon::now()->toDateString());
+        $tanggalAwal = $request->input('tanggal_awal', Carbon::parse($bulanPilihan . '-01')->startOfMonth()->toDateString());
+        $tanggalAkhir = $request->input('tanggal_akhir', Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString());
+
+        if ($modePeriode === 'harian') {
+            $startDate = Carbon::parse($tanggalPilihan)->toDateString();
+            $endDate = $startDate;
+            $periodeLabel = 'Harian: ' . Carbon::parse($startDate)->translatedFormat('d F Y');
+        } elseif ($modePeriode === 'rentang') {
+            $startDate = Carbon::parse($tanggalAwal)->toDateString();
+            $endDate = Carbon::parse($tanggalAkhir)->toDateString();
+            if ($startDate > $endDate) {
+                [$startDate, $endDate] = [$endDate, $startDate];
+            }
+            $periodeLabel = Carbon::parse($startDate)->translatedFormat('d M Y') . ' - ' . Carbon::parse($endDate)->translatedFormat('d M Y');
+        } else {
+            $startDate = Carbon::parse($bulanPilihan . '-01')->startOfMonth()->toDateString();
+            $endDate = Carbon::parse($bulanPilihan . '-01')->endOfMonth()->toDateString();
+            $periodeLabel = Carbon::parse($bulanPilihan . '-01')->translatedFormat('F Y');
+        }
+
+        $wilayahFilter = trim((string) $request->input('wilayah', ''));
+        $jurusanFilter = trim((string) $request->input('jurusan', ''));
+        $statusKirim = $request->input('status_kirim', 'semua');
+        $searchQuery = trim((string) $request->input('q', ''));
+
+        $daftarAgenAktif = $this->sirkulasi->getDaftarAgen()->where('status', 'aktif')->values();
+
+        $daftarWilayah = $daftarAgenAktif->pluck('wilayah_nama')
+            ->filter(fn ($w) => !empty($w) && $w !== '-')
+            ->unique()->sort()->values();
+
+        $daftarJurusan = $daftarAgenAktif->pluck('jurusan_nama')
+            ->filter(fn ($j) => !empty($j) && $j !== '-')
+            ->unique()->sort()->values();
 
         $aggByAgen = [];
         if (Schema::hasTable('sirkulasi_jatah_harians')) {
-            $rows = SirkulasiJatahHarian::whereBetween('tanggal', [$startMonth, $endMonth])
+            $rows = SirkulasiJatahHarian::whereBetween('tanggal', [$startDate, $endDate])
                 ->selectRaw('agen_id, SUM(langganan) as langganan, SUM(konsinyasi) as konsinyasi, SUM(pengenalan) as pengenalan, SUM(gratis) as gratis')
                 ->groupBy('agen_id')
                 ->get();
@@ -55,11 +90,11 @@ class LaporanPenjualanController extends Controller
             }
         }
 
-        $rekapPenjualan = $daftarAgen->map(function ($agen) use ($aggByAgen) {
+        $rekapPenjualan = $daftarAgenAktif->map(function ($agen) use ($aggByAgen) {
             $row = $aggByAgen[$agen->id] ?? ['langganan' => 0, 'konsinyasi' => 0, 'pengenalan' => 0, 'gratis' => 0];
             $totalKirim = $row['langganan'] + $row['konsinyasi'] + $row['pengenalan'] + $row['gratis'];
 
-            return (object)[
+            return (object) [
                 'id'           => $agen->id,
                 'kode_agen'    => $agen->kode_agen,
                 'nama_agen'    => $agen->nama_agen,
@@ -75,7 +110,28 @@ class LaporanPenjualanController extends Controller
                 'gratis'       => $row['gratis'],
                 'kirim'        => $totalKirim,
             ];
-        });
+        })->filter(function ($item) use ($wilayahFilter, $jurusanFilter, $statusKirim, $searchQuery) {
+            if ($wilayahFilter !== '' && strcasecmp((string) $item->wilayah, $wilayahFilter) !== 0) {
+                return false;
+            }
+            if ($jurusanFilter !== '' && strcasecmp((string) $item->jurusan, $jurusanFilter) !== 0) {
+                return false;
+            }
+            if ($statusKirim === 'ada' && $item->kirim <= 0) {
+                return false;
+            }
+            if ($statusKirim === 'kosong' && $item->kirim > 0) {
+                return false;
+            }
+            if ($searchQuery !== '') {
+                $needle = mb_strtolower($searchQuery);
+                $haystack = mb_strtolower($item->kode_agen . ' ' . $item->nama_agen . ' ' . $item->wilayah . ' ' . $item->jurusan);
+                if (!str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+            return true;
+        })->values();
 
         $totalLangganan = $rekapPenjualan->sum('langganan');
         $totalKonsinyasi = $rekapPenjualan->sum('konsinyasi');
@@ -84,7 +140,18 @@ class LaporanPenjualanController extends Controller
         $totalKirim = $rekapPenjualan->sum('kirim');
 
         return compact(
+            'modePeriode',
             'bulanPilihan',
+            'tanggalPilihan',
+            'tanggalAwal',
+            'tanggalAkhir',
+            'periodeLabel',
+            'wilayahFilter',
+            'jurusanFilter',
+            'statusKirim',
+            'searchQuery',
+            'daftarWilayah',
+            'daftarJurusan',
             'rekapPenjualan',
             'totalLangganan',
             'totalKonsinyasi',

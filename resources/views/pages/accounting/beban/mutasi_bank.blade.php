@@ -84,10 +84,12 @@
 
                 <div class="sm:col-span-3">
                     <label class="block text-sm font-semibold text-slate-700 mb-1.5">Pos Rekening / Kas</label>
+                    @php $daftarBankFilter = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                     <select name="rekening" class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
                         <option value="all" {{ ($rekening ?? 'all') === 'all' ? 'selected' : '' }}>Semua Rekening Bank &amp; Kas</option>
-                        <option value="bca" {{ ($rekening ?? '') === 'bca' ? 'selected' : '' }}>BCA Giro (054-067-6270)</option>
-                        <option value="bjb" {{ ($rekening ?? '') === 'bjb' ? 'selected' : '' }}>BJB Giro (001-002-3456)</option>
+                        @foreach($daftarBankFilter as $bCoa)
+                            <option value="{{ $bCoa->kode_perkiraan }}" {{ ($rekening ?? '') === $bCoa->kode_perkiraan ? 'selected' : '' }}>{{ $bCoa->nama_perkiraan }}</option>
+                        @endforeach
                         <option value="kasir" {{ ($rekening ?? '') === 'kasir' ? 'selected' : '' }}>Kas Operasional / Kasir</option>
                     </select>
                 </div>
@@ -308,9 +310,14 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">Rekening Bank</label>
+                                @php $daftarBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                                 <select name="rekening_bank" required class="w-full h-11 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600">
-                                    <option value="BCA">Bank BCA Giro</option>
-                                    <option value="BJB">Bank BJB Giro</option>
+                                    @forelse($daftarBankCoa as $bCoa)
+                                        <option value="{{ $bCoa->kode_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                    @empty
+                                        <option value="BCA">Bank BCA Giro</option>
+                                        <option value="BJB">Bank BJB Giro</option>
+                                    @endforelse
                                 </select>
                             </div>
                             <div>

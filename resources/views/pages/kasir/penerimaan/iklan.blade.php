@@ -1013,9 +1013,10 @@
                                 </div>
                             </div>
                             <div>
+                                @php $akunPiutangIklanView = app(\App\Services\AccountingService::class)->getMappedAccount('piutang_iklan'); @endphp
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Perkiraan (COA)</label>
-                                <input type="hidden" name="kode_perkiraan" value="1.00.04.01.01.01">
-                                <input type="text" value="1.00.04.01.01.01 (Piutang Iklan)" readonly
+                                <input type="hidden" name="kode_perkiraan" value="{{ $akunPiutangIklanView['kode'] }}">
+                                <input type="text" value="{{ $akunPiutangIklanView['kode'] }} ({{ $akunPiutangIklanView['nama'] }})" readonly
                                        class="w-full h-9 px-2.5 rounded-lg border border-slate-200 font-mono text-xs text-slate-600 bg-slate-100 cursor-not-allowed">
                             </div>
                             <div>
@@ -1056,11 +1057,14 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Tujuan Rekening</label>
+                                    @php $daftarBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                                     <select name="bank_tujuan" x-model="bayarForm.bankTujuan" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
-                                        <option value="Bank BJB Cabang Tasikmalaya">Bank BJB (Giro: 0012-0034-5678)</option>
-                                        <option value="Bank BCA Tasikmalaya">Bank BCA (Giro: 054-8899-771)</option>
-                                        <option value="Bank Mandiri Tasikmalaya">Bank Mandiri (Giro: 131-00-9876543-2)</option>
-                                        <option value="Bank BRI Tasikmalaya">Bank BRI (Giro: 0100-01-002345-30-1)</option>
+                                        @forelse($daftarBankCoa as $bCoa)
+                                            <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                        @empty
+                                            <option value="Bank BJB Cabang Tasikmalaya">Bank BJB</option>
+                                            <option value="Bank BCA Cab Tasikmalaya">Bank BCA</option>
+                                        @endforelse
                                     </select>
                                 </div>
                                 <div>

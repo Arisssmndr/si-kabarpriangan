@@ -3,8 +3,9 @@
          @open-cetak-modal.window="showCetakModal = true"
          x-data="{
         showCetakModal: false,
-        bankSumber: 'Bank BJB',
-        kodeCoa: '1.02.01.01.01',
+        @php $firstBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa()->first(); @endphp
+        bankSumber: '{{ $firstBankCoa ? ($firstBankCoa->kode_perkiraan . " - " . $firstBankCoa->nama_perkiraan) : "Bank BJB" }}',
+        kodeCoa: '{{ $firstBankCoa?->kode_perkiraan ?? app(\App\Services\AccountingService::class)->getMappedAccount("bank_bjb")["kode"] }}',
         nominal: '',
         formatRupiah(val) {
             if (!val) return 'Rp 0';
@@ -51,7 +52,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 mt-1">
-                            Pencatatan penarikan dana tunai dari rekening giro Bank BJB / BCA via Cek ke brankas kasir (COA 1.02.01.01.01).
+                            Pencatatan penarikan dana tunai dari rekening giro Bank (COA 1.00.01.%) via Cek ke brankas kasir.
                         </p>
                     </div>
                 </div>
@@ -106,9 +107,14 @@
                         @csrf
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Sumber Rekening Giro</label>
-                            <select name="bank_sumber" x-model="bankSumber" @change="kodeCoa = (bankSumber === 'Bank BCA' ? '1.02.01.01.02' : '1.02.01.01.01')" class="h-10 w-full px-3 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
-                                <option value="Bank BJB">Bank BJB Tasikmalaya (Giro 05.00.01.006270.9)</option>
-                                <option value="Bank BCA">Bank BCA Tasikmalaya (Giro 054-0388-991)</option>
+                            @php $daftarBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
+                            <select name="bank_sumber" x-model="bankSumber" @change="kodeCoa = ($event.target.options[$event.target.selectedIndex]?.dataset?.coa || '1.00.01.01.01.00')" class="h-10 w-full px-3 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600">
+                                @forelse($daftarBankCoa as $bCoa)
+                                    <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}" data-coa="{{ $bCoa->kode_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                @empty
+                                    <option value="Bank BJB" data-coa="1.00.01.01.01.00">Bank BJB</option>
+                                    <option value="Bank BCA" data-coa="1.00.01.01.01.05">Bank BCA</option>
+                                @endforelse
                             </select>
                         </div>
 
@@ -173,8 +179,9 @@
                                 <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Pilih Bank</label>
                                 <select name="bank" onchange="this.form.submit()" class="h-11 w-full px-3.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-kp-blue-600">
                                     <option value="all" {{ ($bankFilter ?? 'all') == 'all' ? 'selected' : '' }}>Semua Bank</option>
-                                    <option value="BJB" {{ ($bankFilter ?? '') == 'BJB' ? 'selected' : '' }}>Bank BJB</option>
-                                    <option value="BCA" {{ ($bankFilter ?? '') == 'BCA' ? 'selected' : '' }}>Bank BCA</option>
+                                    @foreach(app(\App\Services\AccountingService::class)->getBankAccountsFromCoa() as $bCoa)
+                                        <option value="{{ $bCoa->nama_perkiraan }}" {{ ($bankFilter ?? '') == $bCoa->nama_perkiraan ? 'selected' : '' }}>{{ $bCoa->nama_perkiraan }}</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div class="min-w-[150px] flex-1">

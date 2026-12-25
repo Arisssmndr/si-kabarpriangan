@@ -42,7 +42,7 @@ class JatahTutupController extends Controller
             ? DailyCutoff::with('closedBy')->whereDate('tanggal_edisi', $tanggalPilihan)->first()
             : null;
         $isLockedHarian = (bool) ($cutoffRow && $cutoffRow->is_closed);
-        $permintaanBukaHarian = session('request_unlock_harian_' . $tanggalPilihan, Cache::get('request_unlock_harian_' . $tanggalPilihan, null));
+        $permintaanBukaHarian = null;
 
         $hasApprovedMemo = false;
         if (Schema::hasTable('memo_unlocks')) {
@@ -553,7 +553,7 @@ class JatahTutupController extends Controller
             SirkulasiDataService::executeTutupHarian($tanggal, $operator);
 
             return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'harian', 'tanggal' => $tanggal])
-                ->with('success', "Data Penjualan Harian Edisi {$formatTanggal} ({$tanggal}) berhasil DITUTUP & DIKUNCI (Status: READY TO PULL AKUNTING / REKONSILIASI KASIR). Data jatah dan retur harian terkunci dari perubahan.");
+                ->with('success', "Penjualan harian {$formatTanggal} berhasil ditutup dan siap ditarik Akuntansi.");
         }
 
         $periode = $request->input('periode', Carbon::now()->format('Y-m'));
@@ -621,7 +621,7 @@ class JatahTutupController extends Controller
         Cache::forget('request_unlock_bulanan_' . $periode);
 
         return redirect()->route('sirkulasi.jatah.tutup', ['mode' => 'bulanan', 'bulan' => $periode])
-            ->with('success', "Data Penjualan Periode Bulanan {$formatPeriode} berhasil DITUTUP & DIKUNCI (Status: READY TO PULL AKUNTING). Data jatah dan retur terkunci dari perubahan.");
+            ->with('success', "Penjualan bulanan {$formatPeriode} berhasil ditutup dan siap ditarik Akuntansi.");
     }
 
     /**

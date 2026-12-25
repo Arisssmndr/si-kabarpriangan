@@ -16,16 +16,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <form method="GET" action="{{ route('sirkulasi.cetak.penjualan') }}" class="flex items-center gap-2">
-                    <input type="month" name="bulan" value="{{ $bulanPilihan }}" class="h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition shadow-2xs">
-                    <button type="submit" class="h-10 px-4 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
-                        Filter
-                    </button>
-                </form>
-
-                <a href="{{ route('sirkulasi.cetak.penjualan.print', ['bulan' => $bulanPilihan]) }}"
+                <a href="{{ route('sirkulasi.cetak.penjualan.print', request()->query()) }}"
                    target="_blank"
-                   class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap">
+                   class="inline-flex items-center gap-2 h-10 px-4 bg-kp-blue-600 hover:bg-kp-blue-700 active:bg-kp-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0">
                     <svg class="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
@@ -58,10 +51,94 @@
             </div>
         </div>
 
+        <!-- Bar Filter Lengkap (Periode, Wilayah, Jurusan, Status Pengiriman, Pencarian Agen) -->
+        <form method="GET"
+              action="{{ route('sirkulasi.cetak.penjualan') }}"
+              x-data="{ mode: '{{ $modePeriode }}' }"
+              class="print:hidden bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
+            <!-- Baris 1: Periode, Wilayah, Rute Jurusan -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-2">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Mode Periode</label>
+                    <select name="mode_periode" x-model="mode" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                        <option value="bulanan">Bulanan</option>
+                        <option value="harian">Harian</option>
+                        <option value="rentang">Rentang Tanggal</option>
+                    </select>
+                </div>
+
+                <div x-show="mode === 'bulanan'" x-cloak class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Bulan</label>
+                    <input type="month" name="bulan" value="{{ $bulanPilihan }}" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                </div>
+
+                <div x-show="mode === 'harian'" x-cloak class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal</label>
+                    <input type="date" name="tanggal" value="{{ $tanggalPilihan }}" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                </div>
+
+                <div x-show="mode === 'rentang'" x-cloak class="sm:col-span-2 lg:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Dari - Sampai</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="date" name="tanggal_awal" value="{{ $tanggalAwal }}" class="w-full h-10 px-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                        <input type="date" name="tanggal_akhir" value="{{ $tanggalAkhir }}" class="w-full h-10 px-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:border-kp-blue-600">
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Wilayah</label>
+                    <select name="wilayah" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                        <option value="">Semua Wilayah</option>
+                        @foreach($daftarWilayah as $w)
+                            <option value="{{ $w }}" @selected($wilayahFilter === $w)>{{ $w }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="lg:col-span-4">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Rute Jurusan</label>
+                    <select name="jurusan" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                        <option value="">Semua Jurusan</option>
+                        @foreach($daftarJurusan as $j)
+                            <option value="{{ $j }}" @selected($jurusanFilter === $j)>{{ $j }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <!-- Baris 2: Status Kirim, Cari Agen, Tombol Aksi -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Status Kirim</label>
+                    <select name="status_kirim" class="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                        <option value="semua" @selected($statusKirim === 'semua')>Semua Agen</option>
+                        <option value="ada" @selected($statusKirim === 'ada')>Ada Kirim (&gt; 0)</option>
+                        <option value="kosong" @selected($statusKirim === 'kosong')>Belum Kirim (0)</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-6">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Cari Agen</label>
+                    <input type="text" name="q" value="{{ $searchQuery }}" placeholder="Ketik kode agen atau nama agen..." class="w-full h-10 px-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-kp-blue-600 focus:ring-1 focus:ring-kp-blue-600 transition">
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-3 flex items-center justify-end gap-2">
+                    <button type="submit" class="flex-1 lg:flex-none h-10 px-5 bg-kp-blue-600 hover:bg-kp-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0">
+                        Filter
+                    </button>
+                    @if($wilayahFilter !== '' || $jurusanFilter !== '' || $statusKirim !== 'semua' || $searchQuery !== '' || $modePeriode !== 'bulanan')
+                        <a href="{{ route('sirkulasi.cetak.penjualan') }}" class="h-10 px-4 inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl transition whitespace-nowrap shrink-0">
+                            Reset
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
         <!-- Header Khusus Cetak Continuous Form -->
         <div class="hidden print:block font-mono text-black mb-2">
-            <div class="text-xs font-bold uppercase tracking-wide">LAPORAN PENJUALAN KORAN BULANAN HU. KABAR PRIANGAN</div>
-            <div class="text-[11px] uppercase mt-0.5">PERIODE : {{ strtoupper(\Carbon\Carbon::parse($bulanPilihan . '-01')->translatedFormat('F Y')) }}</div>
+            <div class="text-xs font-bold uppercase tracking-wide">LAPORAN PENJUALAN KORAN HU. KABAR PRIANGAN</div>
+            <div class="text-[11px] uppercase mt-0.5">PERIODE : {{ strtoupper($periodeLabel) }}</div>
         </div>
 
         <!-- Tabel Rekapitulasi Eksemplar per Agen -->

@@ -53,7 +53,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'email'    => 'anggaran@kabarpriangan.co.id',
-                'name'     => 'Staf Pengeluaran & Anggaran',
+                'name'     => 'Staf Divisi Anggaran',
                 'password' => $defaultPassword,
                 'role'     => 'anggaran',
                 'status'   => 'active',

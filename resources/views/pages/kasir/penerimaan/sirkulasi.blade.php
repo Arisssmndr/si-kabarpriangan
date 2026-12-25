@@ -1204,7 +1204,7 @@
                                         </button>
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded"
                                               :class="sisaPiutangEstimasi > 0 ? 'bg-slate-100 text-slate-700 border border-slate-200' : 'bg-kp-blue-50 text-kp-blue-700 border border-kp-blue-200'"
-                                              x-text="sisaPiutangEstimasi > 0 ? 'CICILAN SEBAGIAN' : 'PELUNASAN / UANG MUKA'"></span>
+                                              x-text="sisaPiutangEstimasi > 0 ? 'CICILAN PIUTANG' : 'PELUNASAN PIUTANG'"></span>
                                     </div>
                                 </div>
                                 <input id="input-nominal-setoran"
@@ -1218,16 +1218,28 @@
                                        class="w-full h-11 px-3.5 text-base num font-bold rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-slate-900 bg-white placeholder:text-slate-400 placeholder:font-sans placeholder:text-xs placeholder:font-normal">
                             </div>
 
-                            <div>
-                                <label for="input-keterangan-setoran" class="block text-xs font-semibold text-slate-700 mb-1">
-                                    3. Keterangan Pembayaran
-                                </label>
-                                <input id="input-keterangan-setoran"
-                                       type="text"
-                                       name="keterangan"
-                                       x-model="activeAgen.keterangan"
-                                       placeholder="Keterangan pembayaran agen..."
-                                       class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-xs text-slate-900 bg-white">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="input-periode-tagihan" class="block text-xs font-semibold text-slate-700 mb-1">
+                                        Periode Tagihan yang Dibayar
+                                    </label>
+                                    <input id="input-periode-tagihan"
+                                           type="month"
+                                           name="periode_tagihan"
+                                           value="{{ $bulanPilihan ?? Carbon\Carbon::now()->format('Y-m') }}"
+                                           class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
+                                </div>
+                                <div>
+                                    <label for="input-keterangan-setoran" class="block text-xs font-semibold text-slate-700 mb-1">
+                                        3. Keterangan Pembayaran
+                                    </label>
+                                    <input id="input-keterangan-setoran"
+                                           type="text"
+                                           name="keterangan"
+                                           x-model="activeAgen.keterangan"
+                                           placeholder="Contoh: Cicilan ke-1 tagihan bulan..."
+                                           class="w-full h-10 px-3 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 focus:ring-2 focus:ring-kp-blue-600/20 text-xs text-slate-900 bg-white">
+                                </div>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1261,10 +1273,14 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <div>
                                         <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Tujuan Rekening</label>
+                                        @php $daftarBankCoa = app(\App\Services\AccountingService::class)->getBankAccountsFromCoa(); @endphp
                                         <select name="bank_tujuan" x-model="activeAgen.bankTujuan" class="w-full h-9 px-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-kp-blue-600 text-xs text-slate-800 bg-white">
-                                            <option value="Bank BJB Sirkulasi">Bank BJB Sirkulasi (Giro: 0012-0034-5678)</option>
-                                            <option value="Bank BCA Tasikmalaya">Bank BCA (Giro: 054-8899-771)</option>
-                                            <option value="Bank Mandiri Sirkulasi">Bank Mandiri (Giro: 131-00-9876543-2)</option>
+                                            @forelse($daftarBankCoa as $bCoa)
+                                                <option value="{{ $bCoa->kode_perkiraan }} - {{ $bCoa->nama_perkiraan }}">{{ $bCoa->kode_perkiraan }} — {{ $bCoa->nama_perkiraan }}</option>
+                                            @empty
+                                                <option value="Bank BJB Sirkulasi">Bank BJB</option>
+                                                <option value="Bank BCA Tasikmalaya">Bank BCA</option>
+                                            @endforelse
                                         </select>
                                     </div>
                                     <div>
@@ -1559,7 +1575,7 @@
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Identitas</span>
                                     <span class="mr-2">:</span>
-                                    <span class="font-bold">1.00.04.01.01.01.{{ $srk['kode_agen'] }}</span>
+                                    <span class="font-bold">{{ app(\App\Services\AccountingService::class)->getMappedAccount('piutang_sirkulasi')['kode'] }}.{{ $srk['kode_agen'] }}</span>
                                 </div>
                                 <div class="flex">
                                     <span class="w-28 shrink-0 font-bold whitespace-nowrap">Nama</span>
